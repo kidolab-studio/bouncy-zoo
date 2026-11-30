@@ -22,6 +22,13 @@ extends Resource
 ## Kutulardaki nesne türleri; her bölümde biri seçilir (iki kutuda aynı nesne).
 @export var object_textures: Array[Texture2D] = []
 
+@export_group("Sonsuz mod")
+## Sonsuz modda (20 bölüm bitince final ekranındaki "sonsuz" düğmesi) işlemler bu aşamadan son aşamaya
+## kadar karışık gelir (1'den sayılır). Zorluk son aşamayı geçmez.
+@export_range(1, 10) var endless_first_stage: int = 3
+## Sonsuz modda bu kadar işlemde bir büyük kutlama (üstteki çubuk bu kadar işlemde dolar).
+@export_range(2, 20) var endless_round: int = 5
+
 
 func level_count() -> int:
 	var total := 0
@@ -43,6 +50,12 @@ func stage_for_level(index: int) -> AdditionStage:
 	return stages[stages.size() - 1] if not stages.is_empty() else null
 
 
+# Sonsuz modda sıradaki işlemin aşaması: endless_first_stage'den son aşamaya kadar rastgele
+func endless_stage(rng: RandomNumberGenerator) -> AdditionStage:
+	var first := clampi(endless_first_stage - 1, 0, stages.size() - 1)
+	return stages[rng.randi_range(first, stages.size() - 1)]
+
+
 # Değerleri denetler; sorunları döndürür (boşsa her şey yolunda)
 func problems() -> PackedStringArray:
 	var result := PackedStringArray()
@@ -50,6 +63,8 @@ func problems() -> PackedStringArray:
 		result.append("hiç aşama yok")
 	if object_textures.is_empty():
 		result.append("hiç nesne görseli yok")
+	if endless_first_stage > stages.size():
+		result.append("endless_first_stage aşama sayısından büyük")
 	for i in stages.size():
 		var stage := stages[i]
 		if stage == null:
