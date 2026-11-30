@@ -9,7 +9,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 ## Yayınlanmamış
 
 ### Türkçe
-- Yeni oyun: Hayvan Banyosu! Çamurlu hayvanları süngerle köpürt, duşla durula, havluyla kurula.
+- Yeni oyun: Hayvan Banyosu! Çamurlu hayvanları süngerle köpürt, duşla durula, havluyla kurula. 10 hayvan bitince sonsuz modda yıkanacak hayvanlar hiç bitmiyor.
 - Yeni oyun: Sıradaki Ne? Boncuk kolyede, parti bayraklarında, çiçek bahçesinde, tırtılda ve hayvan geçidinde örüntüyü bul, eksik parçayı yerine sürükle. 15 bölüm bitince sonsuz modda her seferinde yeni örüntüler.
 - Yeni oyun: Yapboz! Çiftlikten uzaya, dinozorlardan kutba 12 renkli resim; 4 parçadan 12 parçaya kadar yapbozları tamamla.
 - Yeni oyun: Noktaları Birleştir! Numaralı noktaları sırayla birleştir (dokunarak ya da parmağını kaydırarak); evden roketten kaleye 12 resim renklenip canlanıyor, 5 noktadan 20 noktaya kadar.
@@ -22,7 +22,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Müzik Kutusu: Dans eden penguen dönerken artık incecik kalmıyor.
 
 ### English
-- New game: Animal Bath! Scrub the muddy animals with a sponge, rinse them with the shower and dry them with a towel.
+- New game: Animal Bath! Scrub the muddy animals with a sponge, rinse them with the shower and dry them with a towel. After 10 animals, an endless mode keeps the bath time going.
 - New game: What Comes Next? Spot the pattern in a bead necklace, party flags, a flower bed, a caterpillar and an animal parade, then drag the missing piece into place. After 15 levels, an endless mode brings new patterns every time.
 - New game: Jigsaw Puzzle! 12 colorful pictures, from a farm to outer space and from dinosaurs to the North Pole, with puzzles of 4 to 12 pieces.
 - New game: Connect the Dots! Join the numbered dots in order by tapping or sliding a finger; 12 pictures, from a house and a rocket to a castle, come to life in color, with 5 to 20 dots.
