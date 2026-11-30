@@ -4,7 +4,8 @@ extends Control
 # düğmelerinden sonucu seçer. Skor, can, süre yok. Yanlış düğme nazikçe kaybolur; doğruda rakam
 # "?" kartına uçar, A'dan B nesne tek tek B'deki soluk nesnelerin yerine uçar (alınır), kalanlar
 # tek tek sonuç kutusuna uçup sayılır, sonra sonraki bölüm.
-# Son bölümden sonra büyük kutlama ve 1. bölüme dönüş. Bütün zorluk ayarları ayarlar.tres içinde.
+# Son bölümden sonra büyük kutlama ve ortak final ekranı; oradan sonsuz mod (son aşamalardan karışık işlemler,
+# her endless_round işlemde bir büyük kutlama). Bütün zorluk ayarları ayarlar.tres içinde.
 #
 # Durumlar: SHOWING (işlem beliriyor) -> WAITING (cevap bekleniyor) -> WRONG (yanlış düğme
 # kayboluyor, sonra yine WAITING) ya da CORRECT (uçuş, alma ve sayma) -> LEVEL_DONE / FINALE -> SHOWING.
@@ -92,6 +93,8 @@ const MAJOR_SCALE := [0, 2, 4, 5, 7, 9, 11, 12]
 
 var state: State = State.SHOWING
 var level_index: int = 0
+var endless: bool = false         # sonsuz mod: bitmez, ilerleme kaydedilmez
+var endless_count: int = 0        # sonsuz modda bilinen işlem sayısı
 var generator: SubtractionGenerator
 var problem: SubtractionGenerator.Problem
 var buttons: Array[AnswerButton] = []
@@ -133,8 +136,22 @@ func _gelistirici_bitir() -> void:
 func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "cikarma", "karakter": load("res://ana_menu/kartlar/cikarma.svg"), "bolum_sayisi": settings.level_count(),
-		"kisa": kisa, "bolum_baslat": _start_level, "bastan": _start_level.bind(0),
+		"kisa": kisa, "bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0), "sonsuz": _start_endless,
 	})
+
+
+func _bolumden_basla(index: int) -> void:
+	endless = false
+	progress.setup(settings.level_count(), index)
+	_start_level(index)
+
+
+# Sonsuz mod: üstteki çubuk endless_round işlemlik turu gösterir
+func _start_endless() -> void:
+	endless = true
+	endless_count = 0
+	progress.setup(settings.endless_round, 0)
+	_show_problem(settings.endless_stage(generator.rng))
 
 
 # Başlangıç ipucu eli: "?" kartını, sonra sayı düğmelerini gösterir (cevabı vermez; seçim çocuğun)
@@ -321,12 +338,16 @@ func _count_pitch(number: int, total: int) -> float:
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save()
+	_show_problem(settings.stage_for_level(index))
+
+
+# İşlemi üretir, kutuları ve düğmeleri kurar (bölüm ya da sonsuz modda sıradaki işlem)
+func _show_problem(stage: SubtractionStage) -> void:
 	run_id += 1
 	var my_run := run_id
 	_set_state(State.SHOWING)
-	level_index = index
-	_save()
-	var stage := settings.stage_for_level(index)
 	problem = generator.generate(stage)
 	var texture := _next_texture()
 	# A ve B'de nesneler aynı boyda; sonuç kutusunda gerekirse daha küçük (uçarken küçülürler)
@@ -346,13 +367,17 @@ func _start_level(index: int) -> void:
 
 
 func _finish_level(my_run: int) -> void:
-	var last := level_index >= settings.level_count() - 1
-	_set_state(State.FINALE if last else State.LEVEL_DONE)
-	progress.complete(level_index)
+	var last := not endless and level_index >= settings.level_count() - 1
+	# Sonsuz modda her endless_round işlemde tur biter: son bölümdeki gibi büyük kutlama, çubuk boşalır
+	var big := last or (endless and (endless_count + 1) % settings.endless_round == 0)
+	_set_state(State.FINALE if big else State.LEVEL_DONE)
+	progress.complete(endless_count % settings.endless_round if endless else level_index)
+	if endless:
+		endless_count += 1
 	box_result.celebrate()
 	box_result.celebrate_card()
 	effects.sparkle(box_result.global_position, box_result.cell * row.scale.x * 3.0)
-	if last:
+	if big:
 		sounds.play("final")
 		effects.finale(BOX_SIZE.y * row.scale.y * 0.6)
 		await get_tree().create_timer(finale_time).timeout
@@ -365,15 +390,17 @@ func _finish_level(my_run: int) -> void:
 	box_result.clear(true)
 	box_b.clear(true)
 	box_result.set_counter(0)
-	if last:
+	if big:
 		progress.reset()
 	await get_tree().create_timer(0.35).timeout
 	if my_run != run_id:
 		return
 	if last:
 		_oyun_bitti(false)          # son bölüm: 1. bölüme sessizce dönmek yerine ortak final ekranı
-		return
-	_start_level(level_index + 1)
+	elif endless:
+		_show_problem(settings.endless_stage(generator.rng))
+	else:
+		_start_level(level_index + 1)
 
 
 # Her bölümde farklı bir nesne (bir öncekiyle aynı olmasın)

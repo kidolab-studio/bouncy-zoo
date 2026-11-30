@@ -1,6 +1,7 @@
 extends SceneTree
 # Oynanış testi: ana menüden Çıkarma kartına dokunur, 20 bölümü baştan sona oynar ve son bölümden
-# sonra 1. bölüme dönüldüğünü doğrular. Her bölümde önce yanlış bir düğmeye, sonra doğrusuna dokunur;
+# sonra final ekranından 1. bölüme dönüldüğünü, sonra sonsuz modu (endless_round + 1 işlem, tur sonunda büyük
+# kutlama, kayıt değişmiyor) doğrular. Her bölümde önce yanlış bir düğmeye, sonra doğrusuna dokunur;
 # yanlış kaybolurken ve doğru animasyonu sürerken gelen dokunuşların yok sayıldığını da denetler.
 # Çalıştırma (proje klasöründe; pencereli, ekran görüntüsü için isteğe bağlı klasör):
 #   Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 -s res://oyunlar/cikarma/testler/oynanis_testi.gd -- --ekran=C:/klasor
@@ -67,13 +68,49 @@ func _run() -> void:
 		if not await _play_level(game, level):
 			break
 	# Final sonrası baştan
-	await _final_bastan()
+	await _final_button("bastan")
 	var restarted := await _wait(func() -> bool: return game.state == game.State.WAITING and game.level_index == 0, 1200)
 	_check(restarted, "son bölümden sonra 1. bölüme dönülmedi")
 	var config := ConfigFile.new()
 	config.load(SAVE_PATH)
 	_check(int(config.get_value("ilerleme", "bolum", -1)) == 0, "kayıt baştan başlamadı")
+	await _play_endless(game)
 	_finish()
+
+
+# Sonsuz mod: kısa final ekranından "sonsuz"a dokunulur; her işlemde doğru cevap seçilir. Büyük kutlama (FINALE)
+# yalnızca tur sonunda gelir; ilerleme kaydı değişmez.
+func _play_endless(game: Node) -> void:
+	game._oyun_bitti(true)
+	await _final_button("sonsuz")
+	var round_size: int = game.settings.endless_round
+	for k in round_size + 1:
+		var ready := await _wait(func() -> bool:
+			return game.endless and game.endless_count == k and game.state == game.State.WAITING, 1200)
+		_check(ready, "sonsuz %d: işlem gelmedi" % (k + 1))
+		if not ready:
+			return
+		_check(game.problem.a <= game.settings.stages[-1].max_minuend, "sonsuz %d: eksilen son aşamayı aştı" % (k + 1))
+		_check(game.progress.count == round_size, "sonsuz %d: çubuk turu göstermiyor (%d)" % [k + 1, game.progress.count])
+		if k == 0:
+			await _shot("sonsuz_basla")
+		for button in game.buttons:
+			if button.value == game.problem.answer:
+				_tap(button.global_position)
+				break
+		var done := await _wait(func() -> bool:
+			return game.state == game.State.LEVEL_DONE or game.state == game.State.FINALE, 1500)
+		_check(done, "sonsuz %d: kutlamaya geçilmedi" % (k + 1))
+		var round_end := k == round_size - 1
+		_check((game.state == game.State.FINALE) == round_end,
+			"sonsuz %d: büyük kutlama %s" % [k + 1, "gelmedi" if round_end else "erken geldi"])
+		if round_end:
+			await create_timer(1.0 * SPEED).timeout
+			await _shot("sonsuz_tur_sonu")
+	_check(not OyunBitti.acik, "sonsuz modda final ekranı açıldı")
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	_check(int(config.get_value("ilerleme", "bolum", -1)) == 0, "sonsuz mod ilerleme kaydını değiştirdi")
 
 
 func _play_level(game: Node, level: int) -> bool:
@@ -204,8 +241,8 @@ func _transition() -> Node:
 	return root.get_node("SahneGecis")
 
 
-# Son bölümden sonra ortak final ekranı (OyunBitti) gelir; düğmeler belirince "Baştan oyna"ya dokunulur
-func _final_bastan() -> void:
+# Ortak final ekranı (OyunBitti) gelir; düğmeler belirince istenen düğmeye ("bastan", "sonsuz") dokunulur
+func _final_button(action: String) -> void:
 	for k in 3000:
 		if OyunBitti.acik:
 			break
@@ -221,10 +258,13 @@ func _final_bastan() -> void:
 		if ekran._hazir:
 			break
 		await process_frame
+	var found := false
 	for satir: Array in ekran._dugmeler:
-		if satir[1] == "bastan":
+		if satir[1] == action:
+			found = true
 			for basili in [true, false]:
 				var olay := InputEventScreenTouch.new()
 				olay.position = (satir[0] as Control).get_global_rect().get_center()
 				olay.pressed = basili
 				root.push_input(olay, true)
+	_check(found, "final ekranında '%s' düğmesi yok" % action)

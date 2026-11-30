@@ -22,6 +22,7 @@ func _init() -> void:
 	with_zero.zero_chance = 0.3
 	_test_stages(with_zero, true)
 	_test_layout()
+	_test_endless(settings)
 
 	if errors.is_empty():
 		print("ÇIKARMA TESTİ: tamam (%d aşama x %d işlem x 2 ayar)" % [settings.stages.size(), RUNS])
@@ -90,6 +91,23 @@ func _test_stages(settings: SubtractionSettings, zero_allowed: bool) -> void:
 			_check(zero_seen, tag + ": 0 açıkken hiç 0 çıkmadı")
 		if stage.max_minuend >= 10:
 			_check(operand_distractor_seen, tag + ": işlemdeki sayı çeldirici olarak hiç kullanılmadı")
+
+
+# Sonsuz mod: aşamalar endless_first_stage'den sona kadar karışık gelir, hepsi çıkar; işlemler art arda aynı değil
+func _test_endless(settings: SubtractionSettings) -> void:
+	var generator := SubtractionGenerator.new(settings, 2026)
+	var seen := {}
+	var previous := Vector2i.ZERO
+	for i in RUNS:
+		var stage := settings.endless_stage(generator.rng)
+		var index := settings.stages.find(stage)
+		seen[index] = true
+		_check(index >= settings.endless_first_stage - 1, "sonsuz: %d. aşama çıktı (en az %d olmalı)" % [index + 1, settings.endless_first_stage])
+		var p := generator.generate(stage)
+		_check(p.a <= stage.max_minuend and p.choices.size() == stage.choice_count, "sonsuz: %d - %d aşamaya uymuyor" % [p.a, p.b])
+		_check(Vector2i(p.a, p.b) != previous, "sonsuz: art arda aynı işlem (%d - %d)" % [p.a, p.b])
+		previous = Vector2i(p.a, p.b)
+	_check(seen.size() == settings.stages.size() - settings.endless_first_stage + 1, "sonsuz: bütün aşamalar çıkmadı (%s)" % [seen.keys()])
 
 
 func _test_layout() -> void:
