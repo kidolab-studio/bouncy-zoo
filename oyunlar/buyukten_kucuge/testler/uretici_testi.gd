@@ -5,7 +5,8 @@ extends SceneTree
 # bölüm üretip kuralları denetler (SizeLevelGenerator.problems): boyut farkı bölümün alt sınırının altına inmez,
 # en küçük nesnenin dokunma alanı yeterli, başlangıç sırası hiçbir zaman doğru/ters değil, nesneler üst üste
 # binmez, yuva/direk üstünde başlamaz, ekrandan taşmaz. Ayrıca tür çeşitliliği, renkler, dizi yuvaları, yön,
-# kule/diziliş hedefleri ve boy bölümünde sabit genişlik. Hata varsa listeler ve 1 koduyla çıkar.
+# kule/diziliş hedefleri ve boy bölümünde sabit genişlik. Sonsuz mod: endless_level yalnızca endless_first_level'dan
+# sonraki bölümleri verir, hepsi çıkar, art arda aynı gelmez. Hata varsa listeler ve 1 koduyla çıkar.
 
 const RUNS := 300
 const SCREENS := [Vector2(1280, 720), Vector2(1600, 720), Vector2(1520, 720), Vector2(1280, 960), Vector2(1280, 800)]
@@ -38,6 +39,7 @@ func _init() -> void:
 				_check_plan(plan, what)
 				arts[plan.art] = true
 				min_touch_seen = minf(min_touch_seen, minf(plan.touch_rect(plan.count - 1).size.x, plan.touch_rect(plan.count - 1).size.y))
+	_check_endless(settings)
 	for art in ["halka", "balon", "balik", "ayi", "agac", "zurafa", "kalem", "cicek", "kule", "tavsan", "penguen"]:
 		_check(arts.has(art), "hiç çıkmayan nesne: " + art)
 	if errors.is_empty():
@@ -54,6 +56,20 @@ func _init() -> void:
 func _check(ok: bool, message: String) -> void:
 	if not ok:
 		errors.append(message)
+
+
+func _check_endless(settings: SizeSettings) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	var seen := {}
+	var previous := -1
+	for k in 2000:
+		var index := settings.endless_level(rng, previous)
+		_check(index >= settings.endless_first_level - 1 and index < settings.level_count(), "sonsuz: %d. bölüm çıktı" % (index + 1))
+		_check(index != previous, "sonsuz: art arda aynı bölüm (%d)" % (index + 1))
+		seen[index] = true
+		previous = index
+	_check(seen.size() == settings.level_count() - settings.endless_first_level + 1, "sonsuz: bütün bölümler çıkmadı (%s)" % [seen.keys()])
 
 
 func _check_table(settings: SizeSettings) -> void:

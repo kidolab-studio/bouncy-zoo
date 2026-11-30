@@ -16,6 +16,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Yeni oyun: Labirent! Tavşanı havucuna, sincabı palamuduna, pandayı bambusuna götür: hayvanı parmağınla labirentte sürükle, yoldaki yıldızları topla. Küçük labirentlerden büyüklere 12 bölüm; hepsi bitince sonsuz modda her seferinde yepyeni bir labirent.
 - Toplama: 20 bölüm bitince sonsuz mod! Her seferinde yeni işlemler, her 5 doğru cevapta büyük kutlama.
 - Çıkarma: 20 bölüm bitince sonsuz mod! Her seferinde yeni işlemler, her 5 doğru cevapta büyük kutlama.
+- Büyükten Küçüğe: 15 bölüm bitince sonsuz mod! Halka, dizi ve iç içe bebekler karışık gelir, her 5 bölümde büyük kutlama.
 - Müzik Kutusu: Nota defterindeki şarkılarda çalınacak tuşlar artık görünüyor.
 - Müzik Kutusu: Dans eden penguen dönerken artık incecik kalmıyor.
 
@@ -27,6 +28,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - New game: Maze! Guide the bunny to its carrot, the squirrel to its acorn and the panda to its bamboo: drag the animal through the maze with your finger and collect the stars on the way. 12 levels, from small mazes to big ones, then an endless mode with a brand-new maze every time.
 - Addition: Endless mode after all 20 levels! New sums every time and a big celebration every 5 correct answers.
 - Subtraction: Endless mode after all 20 levels! New problems every time and a big celebration every 5 correct answers.
+- Big to Small: Endless mode after all 15 levels! Ring towers, rows and nesting dolls come in a mix, with a big celebration every 5 levels.
 - Music Box: The songbook now shows which keys to play.
 - Music Box: The dancing penguin no longer gets stuck looking paper-thin after a spin.
 
