@@ -9,7 +9,9 @@ extends SceneTree
 #   - tek ve çift sayılı bölümler parmağı yol boyunca yavaş, öbürleri hızlı gezdirerek (hayvan geride kalınca
 #     parmak bekler) biter; hayvan hiçbir karede yol ağının dışına çıkmaz, yoldaki yıldızlar toplanır;
 #   - yemeğe varınca kutlama, sonra sonraki bölüm gelir ve ilerleme kaydedilir; son bölümden sonra final
-#     ekranı (OyunBitti), "baştan oyna" 1. bölümü açar; çift dokunuşlu geri düğmesiyle menüye dönülür.
+#     ekranı (OyunBitti), "baştan oyna" 1. bölümü açar; çift dokunuşlu geri düğmesiyle menüye dönülür;
+#   - sonsuz mod: final ekranındaki "sonsuz" rastgele labirentler açar; ENDLESS_ROUND + 1 labirent oynanır, turun
+#     sonunda büyük kutlama (bütün yıldızlar dolar), sonra yıldızlar baştan; ilerleme kaydı değişmez.
 # <klasör> içine her bölümün (başında, sürüklerken, bitişinde) ekran görüntüsünü kaydeder. Kullanıcının
 # kayıtları yedeklenip geri yazılır.
 
@@ -48,6 +50,7 @@ func _initialize() -> void:
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _play_all()
+		await _play_endless()
 		await _back_to_menu()
 	_finish()
 
@@ -121,9 +124,47 @@ func _play_all() -> void:
 			await _wall()
 		await _walk(level, level % 3 != 2)
 		await _wait_level_end(level)
-	await _final_bastan()
+	await _final_button("bastan")
 	await _wait_playing()
 	_check(game.level_index == 0, "baştan oyna 1. bölümü açmadı (%d)" % (game.level_index + 1))
+
+
+# Sonsuz mod: final ekranını kısa açılışla yeniden açıp "sonsuz"a dokunur, ENDLESS_ROUND + 1 labirent oynar
+func _play_endless() -> void:
+	await _wait_playing()
+	var config := ConfigFile.new()
+	config.load(SAVE)
+	var saved := int(config.get_value("ilerleme", "bolum", -1))
+	game._oyun_bitti(true)
+	await _final_button("sonsuz")
+	var round_size := Settings.ENDLESS_ROUND
+	for k in round_size + 1:
+		for f in 1200:
+			if game.endless and game.endless_count == k and game.state == game.State.PLAYING and game.board != null:
+				break
+			await process_frame
+		_check(game.endless and game.state == game.State.PLAYING, "sonsuz %d: labirent gelmedi" % (k + 1))
+		if not game.endless or game.state != game.State.PLAYING:
+			return
+		for problem in Settings.level_problems(game.level):
+			_check(false, "sonsuz %d: %s" % [k + 1, problem])
+		_check(game.stars.count == round_size and game.stars.current == k % round_size,
+			"sonsuz %d: yıldızlar turu göstermiyor (%d / %d)" % [k + 1, game.stars.current, game.stars.count])
+		_check(game.board.cell >= 100.0, "sonsuz %d: hücre küçük (%.0f)" % [k + 1, game.board.cell])
+		await _frames(20)
+		await _shot("s%02d_basla" % (k + 1))
+		await _walk(100 + k, k % 2 == 0)
+		if k == round_size - 1:
+			for f in 600:
+				if game.stars.current == round_size:
+					break
+				await process_frame
+			_check(game.stars.current == round_size, "sonsuz: tur sonunda büyük kutlama olmadı")
+			await _frames(40)
+			await _shot("s%02d_tur_sonu" % (k + 1))
+	config = ConfigFile.new()
+	config.load(SAVE)
+	_check(int(config.get_value("ilerleme", "bolum", -1)) == saved, "sonsuz mod ilerleme kaydını değiştirdi")
 
 
 func _check_level_start(level: int) -> void:
@@ -291,8 +332,8 @@ func _back_to_menu() -> void:
 	_check(current_scene != null and current_scene.scene_file_path == MENU_SCENE, "çift dokunuşlu geri düğmesiyle menüye dönülmedi")
 
 
-# Son bölümden sonra ortak final ekranı (OyunBitti) gelir; düğmeler belirince "Baştan oyna"ya dokunulur
-func _final_bastan() -> void:
+# Ortak final ekranı (OyunBitti) gelir; düğmeler belirince istenen düğmeye ("bastan", "sonsuz") dokunulur
+func _final_button(action: String) -> void:
 	for k in 3000:
 		if OyunBitti.acik:
 			break
@@ -308,14 +349,17 @@ func _final_bastan() -> void:
 		if ekran._hazir:
 			break
 		await process_frame
-	await _shot("99_final")
+	await _shot("99_final_" + action)
+	var found := false
 	for satir: Array in ekran._dugmeler:
-		if satir[1] == "bastan":
+		if satir[1] == action:
+			found = true
 			for basili in [true, false]:
 				var olay := InputEventScreenTouch.new()
 				olay.position = (satir[0] as Control).get_global_rect().get_center()
 				olay.pressed = basili
 				root.push_input(olay, true)
+	_check(found, "final ekranında '%s' düğmesi yok" % action)
 
 
 # --- Yardımcılar ---

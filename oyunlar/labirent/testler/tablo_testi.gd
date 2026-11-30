@@ -4,6 +4,8 @@ extends SceneTree
 # Denetler: ayarlar.gd problems() boş; her bölüm çözülebilir ve yol bölümlerle uzuyor; 7 ekran oranında (çentikli ve
 # çentiksiz) tahta tasarım alanının ve güvenli alanın içinde, üstteki geri düğmesine binmiyor, hücre (sürükleme
 # koridoru) yeterince büyük; yol ağında hayvan duvardan geçemiyor, köşeleri dönüyor ve yemeğe varabiliyor.
+# Sonsuz mod: ENDLESS_TRIES rastgele labirent geçerli (level_problems boş), boyu ENDLESS_SIZES'ta, başlangıç sol,
+# yemek sağ sütunda, yol yeterince uzun, yıldız sayısı sınırda, aynı hayvan art arda gelmiyor; boyları her ekranda sığıyor.
 
 const Settings := preload("res://oyunlar/labirent/ayarlar.gd")
 const Walker := preload("res://oyunlar/labirent/yol_agi.gd")
@@ -12,6 +14,7 @@ const RATIOS := [16.0 / 9.0, 18.0 / 9.0, 19.5 / 9.0, 20.0 / 9.0, 21.0 / 9.0, 4.0
 const NOTCH := 96.0               # ekran testindeki çentik taklidinin en geniş yanı (EkranYardimcisi yatayda iki yana aynı verir)
 const BACK_BUTTON_BOTTOM := 120.0 # geri düğmesinin alt kenarı (sahnede 20 + 100)
 const MIN_CELL := 100.0           # en büyük labirentte bile hücre (hayvan) en az bu kadar
+const ENDLESS_TRIES := 300
 
 var _fails := 0
 
@@ -28,6 +31,7 @@ func _initialize() -> void:
 	_check_solutions()
 	_check_layout()
 	_check_walker()
+	_check_endless()
 	if _fails == 0:
 		print("labirent tablo_testi: TAMAM (%d bölüm, %d ekran oranı)" % [Settings.level_count(), RATIOS.size()])
 	else:
@@ -98,3 +102,39 @@ func _check_walker() -> void:
 
 func _on_network(walker: Walker) -> bool:
 	return walker.t == 0.0 or Settings.is_open(walker.map, walker.from_cell, walker.to_cell)
+
+
+func _check_endless() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	var previous := ""
+	var sizes := {}
+	for k in ENDLESS_TRIES:
+		var level := Settings.random_level(rng, previous)
+		var name := "Sonsuz %d" % (k + 1)
+		for problem in Settings.level_problems(level):
+			_check(false, "%s: %s" % [name, problem])
+		_check(level["animal"] != previous, "%s: aynı hayvan art arda geldi" % name)
+		previous = level["animal"]
+		var map := PackedStringArray(level["map"])
+		var size := Settings.grid_size(map)
+		sizes[size] = true
+		_check(Settings.ENDLESS_SIZES.has(size), "%s: boy listede yok (%s)" % [name, size])
+		var start := Settings.find_cell(map, "S")
+		var food := Settings.find_cell(map, "Y")
+		_check(start.x == 0 and food.x == size.x - 1, "%s: başlangıç solda / yemek sağda değil (%s, %s)" % [name, start, food])
+		_check(Settings.solution(map, start, food).size() >= size.x + 2, "%s: yol çok kısa" % name)
+		var star_count := Settings.cells_with(map, "*").size()
+		_check(star_count >= Settings.ENDLESS_STARS.x and star_count <= Settings.ENDLESS_STARS.y, "%s: yıldız sayısı %d" % [name, star_count])
+	_check(sizes.size() == Settings.ENDLESS_SIZES.size(), "sonsuz: bütün boylar üretilmedi (%s)" % [sizes.keys()])
+	# Boylar her ekran oranında sığıyor, hücre yeterince büyük
+	for size in Settings.ENDLESS_SIZES:
+		var map := Settings.random_map(rng, size)
+		for ratio in RATIOS:
+			var screen := Vector2(DESIGN.x, DESIGN.x / ratio) if ratio < DESIGN.x / DESIGN.y else Vector2(DESIGN.y * ratio, DESIGN.y)
+			var area := Rect2((screen - DESIGN) / 2.0, DESIGN)
+			var rect := Settings.board_rect(map, screen, area)
+			var cell := rect.size.x / size.x
+			var board := rect.grow(cell * Settings.BOARD_PAD)
+			_check(area.grow(0.5).encloses(board) and board.position.y >= BACK_BUTTON_BOTTOM and cell >= MIN_CELL,
+				"sonsuz %s, ekran %.2f: tahta sığmıyor ya da hücre küçük" % [size, ratio])
