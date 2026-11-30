@@ -1,7 +1,8 @@
 extends Control
 # Gölge Eşleştirme (ShadowMatchGame): 1-3 yaş için. Üstte gölgeler, altta eşyalar; çocuk eşyayı
 # sürükleyip kendi gölgesine bırakır. Metin, süre ve ceza yok. 10 bölüm; sonuncudan sonra büyük
-# kutlama ve 1. bölüme dönüş. Bölümler bolumler/*.tres, eşyalar esyalar/<kategori>/*.tres.
+# kutlama ve ortak final ekranı, oradan sonsuz mod (bölümlerdeki eşyalardan rastgele, her endless_round
+# bölümde bir büyük kutlama). Bölümler bolumler/*.tres, eşyalar esyalar/<kategori>/*.tres.
 #
 # Dokunmayı ortak DragInput (ortak/surukleme_girdisi.gd) okur: aynı anda tek bir parmak bir şey
 # tutabilir; diğer parmaklar ve avuç içi dokunuşları yok sayılır. Burada sadece sinyalleri dinlenir.
@@ -55,6 +56,13 @@ enum State { LOADING, PLAYING, CELEBRATING }
 ## Gölge rengi: koyu lacivert, yarı saydam.
 @export var shadow_color: Color = Color(0.16, 0.18, 0.4, 0.58)
 
+@export_group("Sonsuz mod")
+## Sonsuz modda (10 bölüm bitince final ekranındaki "sonsuz" düğmesi) bir bölümdeki eşya sayısı. Eşyalar bütün
+## bölümlerdeki eşyalardan rastgele seçilir (siluetleri benzeyenler aynı bölüme düşmez, önceki bölümün eşyaları gelmez).
+@export_range(2, 6) var endless_item_count: int = 4
+## Sonsuz modda bu kadar bölümde bir büyük kutlama (üstteki noktalar dolar, sonra baştan).
+@export_range(2, 20) var endless_round: int = 5
+
 const TOP_AREA := 150.0         # üstte geri düğmesi ve ilerleme noktaları
 const SIDE_MARGIN := 40.0
 const BOTTOM_MARGIN := 44.0
@@ -78,6 +86,9 @@ var state: State = State.LOADING:
 		if drag_input:
 			drag_input.enabled = value == State.PLAYING
 var level_index: int = 0
+var endless: bool = false        # sonsuz mod: bitmez, ilerleme kaydedilmez
+var endless_count: int = 0       # sonsuz modda bitirilen bölüm sayısı
+var level_items: Array[ShadowItemData] = []   # şu anki bölümün eşyaları (sonsuz modda tekrar gelmesin)
 var item_size: float = 200.0
 var items: Array[Item] = []
 var slots: Array[Slot] = []
@@ -134,13 +145,67 @@ func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "golge_eslestirme", "karakter": load("res://oyunlar/golge_eslestirme/esyalar/hayvanlar/kopek.svg"),
 		"bolum_sayisi": levels.size(), "kisa": kisa, "bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0),
+		"sonsuz": _sonsuz_basla,
 	})
 
 
 func _bolumden_basla(index: int) -> void:
 	await _clear_board()
+	endless = false
 	progress.setup(levels.size())
+	_layout_static()
 	_start_level(index)
+
+
+# Sonsuz mod: üstteki noktalar endless_round bölümlük turu gösterir
+func _sonsuz_basla() -> void:
+	await _clear_board()
+	endless = true
+	endless_count = 0
+	progress.setup(endless_round)
+	_layout_static()
+	_next_endless()
+
+
+func _next_endless() -> void:
+	progress.set_current(endless_count % endless_round)
+	_show_level(random_level())
+
+
+# Sonsuz modun bölümü: bütün bölümlerdeki eşyalardan endless_item_count tane, her biri başka siluet grubundan;
+# önceki bölümün eşyaları mümkünse gelmez. Gökyüzü bölümlerden birinin renkleri.
+func random_level() -> ShadowLevelData:
+	var pool: Array[ShadowItemData] = []
+	for level in levels:
+		if level == null:
+			continue
+		for item_data in _valid_items(level):
+			if not pool.has(item_data):
+				pool.append(item_data)
+	pool.shuffle()
+	var picked: Array[ShadowItemData] = []
+	var groups := {}
+	for allow_previous in [false, true]:
+		for item_data in pool:
+			if picked.size() >= endless_item_count:
+				break
+			if picked.has(item_data) or groups.has(_group_of(item_data)):
+				continue
+			if not allow_previous and level_items.has(item_data):
+				continue
+			picked.append(item_data)
+			groups[_group_of(item_data)] = true
+	var sky_from: ShadowLevelData = levels.filter(func(l: ShadowLevelData) -> bool: return l != null).pick_random()
+	var result := ShadowLevelData.new()
+	result.items = picked
+	result.sky_top = sky_from.sky_top
+	result.sky_bottom = sky_from.sky_bottom
+	return result
+
+
+# Siluet grubu (boşsa eşya kendine özgü)
+func _group_of(item_data: ShadowItemData) -> StringName:
+	return item_data.group if item_data.group != &"" else StringName(item_data.resource_path)
 
 
 # Başlangıç ipucu eli: yerleşmemiş ilk eşyayı kendi gölgesine sürükle
@@ -176,7 +241,7 @@ func _check_data() -> void:
 				push_error("Gölge Eşleştirme: %d. bölümde '%s' iki kez var" % [i + 1, item_data.item_name()])
 			seen[item_data] = true
 			# Aynı gruptaki siluetler birbirine çok benzer: aynı bölümde olmamalı
-			var group: StringName = item_data.group if item_data.group != &"" else StringName(item_data.resource_path)
+			var group := _group_of(item_data)
 			if groups.has(group) and groups[group] != item_data:
 				push_error("Gölge Eşleştirme: %d. bölümde '%s' ve '%s' siluetleri çok benziyor" % [i + 1, groups[group].item_name(), item_data.item_name()])
 			groups[group] = item_data
@@ -247,17 +312,22 @@ func _on_slot_filled(slot: Slot) -> void:
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save_progress()
+	progress.set_current(index)
+	_show_level(levels[index])
+
+
+# Bölümü kurar (tablodaki bölüm ya da sonsuz modun ürettiği)
+func _show_level(level: ShadowLevelData) -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.LOADING
-	level_index = index
 	placed_count = 0
 	idle_time = 0.0
-	_save_progress()
-	progress.set_current(index)
-	var level := levels[index]
+	level_items = _valid_items(level)
 	_blend_sky(level)
-	_build_board(_valid_items(level))
+	_build_board(level_items)
 	await get_tree().create_timer(0.3 + items.size() * 0.12 + 0.5).timeout
 	if my_run != run_id:
 		return
@@ -269,21 +339,35 @@ func _on_level_completed(index: int) -> void:
 	await get_tree().create_timer(0.45).timeout
 	if my_run != run_id:
 		return
-	progress.complete(index)
-	if index >= levels.size() - 1:
+	progress.complete(endless_count % endless_round if endless else index)
+	if not endless and index >= levels.size() - 1:
 		all_levels_completed.emit()
 		return
-	sounds.play("bolum_sonu")
-	effects.confetti(80)
-	for k in items.size():
-		items[k].hop(k * 0.08)
-	await get_tree().create_timer(celebration_time).timeout
+	if endless:
+		endless_count += 1
+	if endless and endless_count % endless_round == 0:
+		# Sonsuz modda tur bitti: büyük kutlama, bütün noktalar zıplar; sonraki bölümde noktalar baştan
+		sounds.play("final")
+		effects.finale(item_size)
+		progress.celebrate_all()
+		for k in items.size():
+			items[k].hop(k * 0.1, 3)
+		await get_tree().create_timer(finale_time * 0.8).timeout
+	else:
+		sounds.play("bolum_sonu")
+		effects.confetti(80)
+		for k in items.size():
+			items[k].hop(k * 0.08)
+		await get_tree().create_timer(celebration_time).timeout
 	if my_run != run_id:
 		return
 	await _clear_board()
 	if my_run != run_id:
 		return
-	_start_level(index + 1)
+	if endless:
+		_next_endless()
+	else:
+		_start_level(index + 1)
 
 
 # 10. bölüm bitti: büyük kutlama, sonra ortak final ekranı (bölüm seç / baştan oyna / ana menü)
@@ -409,7 +493,7 @@ func _layout_static() -> void:
 	tray.size = item_zone.size + Vector2(32.0, 32.0)
 	var dots_left := back_button.position.x + back_button.size.x + 30.0
 	var dots_width := screen.x - dots_left - SIDE_MARGIN
-	progress.spacing = minf(34.0, dots_width / maxf(1.0, levels.size()))
+	progress.spacing = minf(34.0, dots_width / maxf(1.0, progress.count))
 	progress.position = Vector2(dots_left + dots_width / 2.0, back_button.position.y + back_button.size.y / 2.0)
 
 
