@@ -17,6 +17,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Toplama: 20 bölüm bitince sonsuz mod! Her seferinde yeni işlemler, her 5 doğru cevapta büyük kutlama.
 - Çıkarma: 20 bölüm bitince sonsuz mod! Her seferinde yeni işlemler, her 5 doğru cevapta büyük kutlama.
 - Büyükten Küçüğe: 15 bölüm bitince sonsuz mod! Halka, dizi ve iç içe bebekler karışık gelir, her 5 bölümde büyük kutlama.
+- Hayvanları Besle: 12 bölüm bitince sonsuz mod! Her seferinde farklı aç hayvanlar, her 5 bölümde büyük kutlama.
 - Müzik Kutusu: Nota defterindeki şarkılarda çalınacak tuşlar artık görünüyor.
 - Müzik Kutusu: Dans eden penguen dönerken artık incecik kalmıyor.
 
@@ -29,6 +30,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Addition: Endless mode after all 20 levels! New sums every time and a big celebration every 5 correct answers.
 - Subtraction: Endless mode after all 20 levels! New problems every time and a big celebration every 5 correct answers.
 - Big to Small: Endless mode after all 15 levels! Ring towers, rows and nesting dolls come in a mix, with a big celebration every 5 levels.
+- Feed the Animals: Endless mode after all 12 levels! New hungry animals every time and a big celebration every 5 levels.
 - Music Box: The songbook now shows which keys to play.
 - Music Box: The dancing penguin no longer gets stuck looking paper-thin after a spin.
 

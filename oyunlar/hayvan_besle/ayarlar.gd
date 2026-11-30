@@ -8,6 +8,13 @@ extends Resource
 ## Sırayla oynanan aşamalar (her biri birkaç bölüm)
 @export var stages: Array[FeedStage] = []
 
+@export_group("Sonsuz mod")
+## Sonsuz modda (12 bölüm bitince final ekranındaki "sonsuz" düğmesi) bölümler bu aşamadan son aşamaya kadar
+## karışık gelir (1'den sayılır). Zorluk son aşamayı geçmez; arada kolay bölümler de gelir.
+@export_range(1, 10) var endless_first_stage: int = 2
+## Sonsuz modda bu kadar bölümde bir büyük kutlama (üstteki yıldızlar dolar, sonra baştan).
+@export_range(2, 20) var endless_round: int = 5
+
 
 func level_count() -> int:
 	var total := 0
@@ -29,11 +36,19 @@ func stage_for_level(index: int) -> FeedStage:
 	return stages[stages.size() - 1] if not stages.is_empty() else null
 
 
+# Sonsuz modda sıradaki bölümün aşaması: endless_first_stage'den son aşamaya kadar rastgele
+func endless_stage(rng: RandomNumberGenerator) -> FeedStage:
+	var first := clampi(endless_first_stage - 1, 0, stages.size() - 1)
+	return stages[rng.randi_range(first, stages.size() - 1)]
+
+
 # Değerleri denetler; sorunları döndürür (boşsa her şey yolunda)
 func problems() -> PackedStringArray:
 	var result := PackedStringArray()
 	if stages.is_empty():
 		result.append("hiç aşama yok")
+	if endless_first_stage > stages.size():
+		result.append("endless_first_stage aşama sayısından büyük")
 	var ids := {}
 	for animal in animals:
 		if animal == null:

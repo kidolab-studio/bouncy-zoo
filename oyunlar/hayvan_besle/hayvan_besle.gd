@@ -2,7 +2,8 @@ extends Control
 # Hayvanları Besle (FeedGame): 2-5 yaş, yatay ekran, hiç yazı yok. Üstte aç hayvanlar, altta masada
 # yiyecekler; çocuk her yiyeceği onu yiyen hayvana sürükler. Doğru hayvan yer ve doyar, yanlış hayvan
 # kibarca reddeder, boşluğa bırakılan yiyecek sessizce yerine döner. Skor, süre, can yok.
-# Hepsi doyunca hayvanlar dans eder ve sonraki bölüme geçilir; son bölümden sonra büyük kutlama ve 1. bölüm.
+# Hepsi doyunca hayvanlar dans eder ve sonraki bölüme geçilir; son bölümden sonra büyük kutlama ve ortak final
+# ekranı, oradan sonsuz mod (son aşamalardan karışık bölümler, her endless_round bölümde bir büyük kutlama).
 #
 # Bölümler ayarlar.tres'te (FeedSettings), bölümü bolum_uretici.gd (FeedLevelGenerator) üretir.
 # Dokunmayı ortak DragInput (ortak/surukleme_girdisi.gd) okur: aynı anda tek parmak bir yiyecek tutar.
@@ -74,6 +75,8 @@ var state: State = State.TRANSITION:
 		if drag_input:
 			drag_input.enabled = value != State.TRANSITION
 var level_index: int = 0
+var endless: bool = false        # sonsuz mod: bitmez, ilerleme kaydedilmez
+var endless_count: int = 0       # sonsuz modda bitirilen bölüm sayısı
 var plan: FeedLevelGenerator.Plan
 var generator: FeedLevelGenerator
 var animals: Array[Animal] = []
@@ -126,13 +129,31 @@ func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "hayvan_besle", "karakter": load("res://oyunlar/hayvan_besle/gorseller/kart_tavsan.svg"),
 		"bolum_sayisi": settings.level_count(), "kisa": kisa, "bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0),
+		"sonsuz": _sonsuz_basla,
 	})
 
 
 func _bolumden_basla(index: int) -> void:
 	await _clear_level()
+	endless = false
 	stars.setup(settings.level_count())
+	_layout_static()
 	_start_level(index)
+
+
+# Sonsuz mod: üstteki yıldızlar endless_round bölümlük turu gösterir
+func _sonsuz_basla() -> void:
+	await _clear_level()
+	endless = true
+	endless_count = 0
+	stars.setup(settings.endless_round)
+	_layout_static()
+	_next_endless()
+
+
+func _next_endless() -> void:
+	stars.set_current(endless_count % settings.endless_round)
+	_show_plan(generator.generate_stage(settings.endless_stage(generator.rng)))
 
 
 # Başlangıç ipucu eli: aç bir hayvanın istediği yiyeceği onun ağzına sürükle
@@ -316,14 +337,19 @@ func animal_at(point: Vector2, tolerance: float) -> Animal:
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save_progress()
+	stars.set_current(index)
+	_show_plan(generator.generate(index))
+
+
+# Bölümü kurar (tablodaki bölüm ya da sonsuz modun ürettiği)
+func _show_plan(new_plan: FeedLevelGenerator.Plan) -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
-	level_index = index
 	idle_time = 0.0
-	_save_progress()
-	stars.set_current(index)
-	plan = generator.generate(index)
+	plan = new_plan
 	for animal_data in plan.animals:
 		sounds.add_voice(animal_data)
 	_build_level()
@@ -353,21 +379,35 @@ func _on_level_completed(index: int) -> void:
 	for food in foods:
 		if is_instance_valid(food) and not food.eaten:
 			food.disappear(0.0)
-	stars.complete(index)
-	if index >= settings.level_count() - 1:
+	stars.complete(endless_count % settings.endless_round if endless else index)
+	if not endless and index >= settings.level_count() - 1:
 		all_levels_completed.emit()
 		return
-	sounds.play("bolum_sonu")
-	effects.confetti(90)
-	for k in animals.size():
-		animals[k].dance(k * 0.1, 4)
-	await get_tree().create_timer(celebration_time).timeout
+	if endless:
+		endless_count += 1
+	if endless and endless_count % settings.endless_round == 0:
+		# Sonsuz modda tur bitti: büyük kutlama, bütün yıldızlar zıplar, hayvanlar uzun dans eder
+		sounds.play("final")
+		effects.finale(animal_size)
+		stars.celebrate_all()
+		for k in animals.size():
+			animals[k].dance(k * 0.12, 8)
+		await get_tree().create_timer(finale_time * 0.7).timeout
+	else:
+		sounds.play("bolum_sonu")
+		effects.confetti(90)
+		for k in animals.size():
+			animals[k].dance(k * 0.1, 4)
+		await get_tree().create_timer(celebration_time).timeout
 	if my_run != run_id:
 		return
 	await _clear_level()
 	if my_run != run_id:
 		return
-	_start_level(index + 1)
+	if endless:
+		_next_endless()
+	else:
+		_start_level(index + 1)
 
 
 # Son bölüm bitti: büyük kutlama, sonra ortak final ekranı (bölüm seç / baştan oyna / ana menü)

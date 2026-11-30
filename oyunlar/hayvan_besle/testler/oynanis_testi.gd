@@ -9,7 +9,8 @@ extends SceneTree
 #   - doğru yiyecekler art arda verilince (hayvan yerken bile) noktalar dolar, hayvan doyar;
 #   - gizli balon: hayvana dokununca ve boşta kalınca belirir, sonra kaybolur;
 #   - hepsi doyunca bölüm ilerler, çeldirici kaybolur, bölüm geçişinde dokunma yok sayılır;
-#   - 12. bölümden sonra 1. bölüme dönülür; basılı geri düğmesiyle menüye dönülür.
+#   - 12. bölümden sonra final ekranı, "baştan oyna" 1. bölümü açar; sonsuz mod: "sonsuz" karışık bölümler açar,
+#     endless_round + 1 bölüm oynanır, tur sonunda büyük kutlama, kayıt değişmez; basılı geri düğmesiyle menüye dönülür.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları (oyun ve menü) yedeklenip geri yazılır.
 
 const GAME_SCENE := "res://oyunlar/hayvan_besle/hayvan_besle.tscn"
@@ -43,6 +44,7 @@ func _initialize() -> void:
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _play_all()
+		await _play_endless()
 		await _back_to_menu()
 	_finish()
 
@@ -118,10 +120,49 @@ func _play_all() -> void:
 		if level == 0:
 			await _shot("02_doydu")
 		await _wait_level_end(level)
-	await _final_bastan()
+	await _final_button("bastan")
 	await _wait_playing()
 	_check(game.level_index == 0, "son bölümden sonra 1. bölüme dönülmedi (%d)" % (game.level_index + 1))
 	_check(game.stars.current == 0, "yeni turda yıldızlar sıfırlanmadı")
+
+
+# Sonsuz mod: final ekranını kısa açılışla yeniden açıp "sonsuz"a dokunur, endless_round + 1 bölüm oynar
+func _play_endless() -> void:
+	await _wait_playing()
+	var settings: FeedSettings = game.settings
+	var config := ConfigFile.new()
+	config.load("user://hayvan_besle.cfg")
+	var saved := int(config.get_value("ilerleme", "bolum", -1))
+	game._oyun_bitti(true)
+	await _final_button("sonsuz")
+	var round_size := settings.endless_round
+	for k in round_size + 1:
+		for f in 1500:
+			if game.endless and game.endless_count == k and game.state == game.State.PLAYING:
+				break
+			await process_frame
+		_check(game.endless and game.state == game.State.PLAYING, "sonsuz %d: bölüm gelmedi" % (k + 1))
+		if not game.endless or game.state != game.State.PLAYING:
+			return
+		var stage_index: int = settings.stages.find(game.plan.stage)
+		_check(stage_index >= settings.endless_first_stage - 1, "sonsuz %d: %d. aşama çıktı" % [k + 1, stage_index + 1])
+		_check(game.animals.size() == game.plan.stage.animal_count, "sonsuz %d: hayvan sayısı tutmuyor" % (k + 1))
+		_check(game.stars.count == round_size and game.stars.current == k % round_size,
+			"sonsuz %d: yıldızlar turu göstermiyor (%d / %d)" % [k + 1, game.stars.current, game.stars.count])
+		await _frames(30)
+		await _shot("s%02d_asama%d" % [k + 1, stage_index + 1])
+		await _feed_all(100 + k)
+		if k == round_size - 1:
+			for f in 1200:
+				if game.stars.current == round_size:
+					break
+				await process_frame
+			_check(game.stars.current == round_size, "sonsuz: tur sonunda büyük kutlama olmadı")
+			await _frames(40)
+			await _shot("s%02d_tur_sonu" % (k + 1))
+	config = ConfigFile.new()
+	config.load("user://hayvan_besle.cfg")
+	_check(int(config.get_value("ilerleme", "bolum", -1)) == saved, "sonsuz mod ilerleme kaydını değiştirdi")
 
 
 func _check_level_start(level: int, plan) -> void:
@@ -376,8 +417,8 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
 
 
-# Son bölümden sonra ortak final ekranı (OyunBitti) gelir; düğmeler belirince "Baştan oyna"ya dokunulur
-func _final_bastan() -> void:
+# Ortak final ekranı (OyunBitti) gelir; düğmeler belirince istenen düğmeye ("bastan", "sonsuz") dokunulur
+func _final_button(action: String) -> void:
 	for k in 3000:
 		if OyunBitti.acik:
 			break
@@ -393,10 +434,13 @@ func _final_bastan() -> void:
 		if ekran._hazir:
 			break
 		await process_frame
+	var found := false
 	for satir: Array in ekran._dugmeler:
-		if satir[1] == "bastan":
+		if satir[1] == action:
+			found = true
 			for basili in [true, false]:
 				var olay := InputEventScreenTouch.new()
 				olay.position = (satir[0] as Control).get_global_rect().get_center()
 				olay.pressed = basili
 				root.push_input(olay, true)
+	_check(found, "final ekranında '%s' düğmesi yok" % action)
