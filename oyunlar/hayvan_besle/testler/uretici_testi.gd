@@ -5,6 +5,7 @@ extends SceneTree
 # her yiyeceğin bölümde tek sahibi olması, çeldiricinin hiçbir hayvana ait olmaması, masadaki yiyecek
 # sayısının isteklerle tutması, hiçbir tabağın kendi hayvanının altında olmaması, art arda aynı hayvan
 # kümesi gelmemesi, balon ayarı. Ayrıca yiyeceği çakışan hayvanlar eklenince de kuralların korunduğuna bakar.
+# Sonsuz mod: aşamalar endless_first_stage'den sona kadar karışık gelir, hepsi çıkar, bölümler kurallara uyar.
 # Hata varsa listeler ve 1 koduyla çıkar.
 
 const RUNS := 3000
@@ -20,6 +21,7 @@ func _init() -> void:
 	_check_table(settings)
 	_run(settings, "ayarlar.tres", 1)
 	_run(_with_shared_food(settings), "ortak yiyecekli", 2)
+	_check_endless(settings)
 
 	if errors.is_empty():
 		print("HAYVANLARI BESLE ÜRETİCİ TESTİ: tamam (%d aşama x %d bölüm x 2 ayar)" % [settings.stages.size(), RUNS])
@@ -79,6 +81,23 @@ func _run(settings: FeedSettings, tag: String, seed_value: int) -> void:
 	if tag == "ayarlar.tres":
 		_check(counts_seen.has(1) and counts_seen.has(2) and counts_seen.has(3), "1, 2 ve 3 adet isteklerin hepsi çıkmadı: %s" % [counts_seen.keys()])
 		_check(foods_seen.size() == 10, "bütün yiyecekler masaya gelmedi (%d)" % foods_seen.size())
+
+
+func _check_endless(settings: FeedSettings) -> void:
+	var generator := FeedLevelGenerator.new(settings, 2026)
+	var seen := {}
+	var previous_key := ""
+	for i in RUNS:
+		var stage := settings.endless_stage(generator.rng)
+		var index := settings.stages.find(stage)
+		seen[index] = true
+		_check(index >= settings.endless_first_stage - 1, "sonsuz: %d. aşama çıktı" % (index + 1))
+		var plan := generator.generate_stage(stage)
+		for p in FeedLevelGenerator.problems(plan):
+			_check(false, "sonsuz (%d. aşama, %s): %s" % [index + 1, plan.animal_key(), p])
+		_check(plan.animal_key() != previous_key, "sonsuz: aynı hayvanlar art arda geldi")
+		previous_key = plan.animal_key()
+	_check(seen.size() == settings.stages.size() - settings.endless_first_stage + 1, "sonsuz: bütün aşamalar çıkmadı (%s)" % [seen.keys()])
 
 
 # Kuralı zorlamak için: iki yeni hayvan, var olan hayvanlarla aynı yiyeceği yesin (maymun gibi muz yiyen,

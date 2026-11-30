@@ -48,7 +48,11 @@ func _init(feed_settings: FeedSettings, seed_value: int = -1) -> void:
 
 
 func generate(level_index: int) -> Plan:
-	var stage := settings.stage_for_level(level_index)
+	return generate_stage(settings.stage_for_level(level_index), level_index)
+
+
+# Verilen aşamadan bir bölüm (sonsuz modda level_index -1)
+func generate_stage(stage: FeedStage, level_index: int = -1) -> Plan:
 	var plan: Plan = null
 	for attempt in 300:
 		plan = _try(level_index, stage)
