@@ -28,6 +28,16 @@ const LEVELS: Array[Dictionary] = [
 ]
 const MAX_LENGTH := 8
 
+## Sonsuz mod (15 bölüm bitince, final ekranındaki "sonsuz" düğmesi): her bölümün kalıbı (örüntü, boşluk, seçenek
+## sayısı, uzunluk) ENDLESS_FROM. bölümden sonuna kadarki bölümlerden birinden alınır (zorluk tabloyu geçmez); tema
+## (art arda aynı gelmez) ve değişen özellik rastgele. Seçenek sayısı temanın parça havuzunu geçmez.
+const ENDLESS_FROM := 6
+const ENDLESS_ROUND := 5         # bu kadar bölümde bir büyük kutlama (üstteki yıldızlar dolar, sonra baştan)
+## Temada değişebilecek özellikler (pool() bunları tanır)
+const THEME_KINDS := {
+	"kolye": ["renk", "sekil"], "bayrak": ["renk", "sekil"], "bahce": ["renk", "tur"], "tirtil": ["renk"], "gecit": ["tur"],
+}
+
 ## Renkler (parça dosya adlarında). Açıklıkları birbirinden ayrışır; boncuk, bayrak ve tırtılda her rengin
 ## kendi iç işareti de var (renk körü çocuklar için; gorseller/svg_uret.py MARKS).
 const COLORS: Array[String] = ["kirmizi", "mavi", "sari", "yesil", "mor"]
@@ -111,30 +121,52 @@ static func pool(theme: String, kind: String, rng: RandomNumberGenerator) -> Arr
 	return out
 
 
+## Sonsuz modun bölümü: kalıp ENDLESS_FROM. bölümden sonrakilerden, tema (previous_theme hariç) ve özellik rastgele
+static func random_level(rng: RandomNumberGenerator, previous_theme: String = "") -> Dictionary:
+	var level: Dictionary = LEVELS[rng.randi_range(ENDLESS_FROM - 1, LEVELS.size() - 1)].duplicate()
+	var themes := THEMES.keys().filter(func(t: String) -> bool: return t != previous_theme)
+	level["theme"] = themes[rng.randi() % themes.size()]
+	var kinds: Array = THEME_KINDS[level["theme"]]
+	level["kind"] = kinds[rng.randi() % kinds.size()]
+	level["choices"] = mini(int(level["choices"]), pool(level["theme"], level["kind"], rng).size())
+	return level
+
+
 ## Her bölümün kurallara uyup uymadığı (oyun açılırken ve testte)
 static func problems() -> PackedStringArray:
 	var out := PackedStringArray()
-	var rng := RandomNumberGenerator.new()
+	if ENDLESS_FROM < 1 or ENDLESS_FROM > LEVELS.size():
+		out.append("ENDLESS_FROM bölüm sayısının dışında")
 	for i in LEVELS.size():
-		var level: Dictionary = LEVELS[i]
-		var name := "Bölüm %d" % (i + 1)
-		if not THEMES.has(level["theme"]):
-			out.append("%s: tema yok (%s)" % [name, level["theme"]])
-			continue
-		var p: String = level["pattern"]
-		var alphabet := {}
-		for ch in p:
-			alphabet[ch] = true
-		var n_pool := pool(level["theme"], level["kind"], rng).size()
-		if n_pool < alphabet.size() + 1:
-			out.append("%s: %s/%s için yeterli parça yok" % [name, level["theme"], level["kind"]])
-		var length := length_of(level)
-		if length < p.length() + int(level["gaps"]) or length > MAX_LENGTH:
-			out.append("%s: dizi uzunluğu uygun değil (%d)" % [name, length])
-		if int(level["choices"]) < int(level["gaps"]) + 1 or int(level["choices"]) > 5:
-			out.append("%s: seçenek sayısı uygun değil" % name)
-		if int(level["gaps"]) > length - p.length():
-			out.append("%s: boşluklar ilk birime taşıyor" % name)
+		for problem in level_problems(LEVELS[i]):
+			out.append("Bölüm %d: %s" % [i + 1, problem])
+	return out
+
+
+## Tek bölüm kaydının sorunları (tablodaki bölümler ve sonsuz modun ürettikleri için)
+static func level_problems(level: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not THEMES.has(level["theme"]):
+		out.append("tema yok (%s)" % level["theme"])
+		return out
+	if not level["kind"] in THEME_KINDS[level["theme"]]:
+		out.append("%s temasında %s değişmez" % [level["theme"], level["kind"]])
+	var p: String = level["pattern"]
+	var alphabet := {}
+	for ch in p:
+		alphabet[ch] = true
+	var n_pool := pool(level["theme"], level["kind"], RandomNumberGenerator.new()).size()
+	if n_pool < alphabet.size() + 1:
+		out.append("%s/%s için yeterli parça yok" % [level["theme"], level["kind"]])
+	if int(level["choices"]) > n_pool:
+		out.append("seçenek sayısı parça havuzundan büyük")
+	var length := length_of(level)
+	if length < p.length() + int(level["gaps"]) or length > MAX_LENGTH:
+		out.append("dizi uzunluğu uygun değil (%d)" % length)
+	if int(level["choices"]) < int(level["gaps"]) + 1 or int(level["choices"]) > 5:
+		out.append("seçenek sayısı uygun değil")
+	if int(level["gaps"]) > length - p.length():
+		out.append("boşluklar ilk birime taşıyor")
 	return out
 
 

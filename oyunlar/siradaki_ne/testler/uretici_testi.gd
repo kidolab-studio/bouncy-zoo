@@ -3,13 +3,16 @@ extends SceneTree
 #   godot --path . --headless --fixed-fps 60 -s res://oyunlar/siradaki_ne/testler/uretici_testi.gd
 # Bölüm tablosunu denetler, sonra 7 ekran oranında her bölümü 300 kez üretir ve problems() boş mu bakar
 # (seçenekler boşlukları karşılıyor mu, yanlış seçenek var mı, ilk birim görünüyor mu, ekrana sığıyor mu,
-# dokunma alanı yeterli mi). Sonunda her bölümün örnek dizisini ve yuva boyunu yazar.
+# dokunma alanı yeterli mi). Sonsuz mod: her ekran oranında ENDLESS_ROUNDS rastgele bölüm (level_problems ve
+# problems() boş, tema art arda aynı değil, bütün temalar ve özellikler çıkıyor). Sonunda her bölümün örnek dizisini
+# ve yuva boyunu yazar.
 
 const Settings := preload("res://oyunlar/siradaki_ne/ayarlar.gd")
 const Generator := preload("res://oyunlar/siradaki_ne/bolum_uretici.gd")
 const SCREENS := [Vector2(1280, 720), Vector2(1440, 720), Vector2(1560, 720), Vector2(1600, 720), Vector2(1680, 720),
 	Vector2(1280, 960), Vector2(1280, 800)]
 const ROUNDS := 300
+const ENDLESS_ROUNDS := 500
 
 
 func _initialize() -> void:
@@ -34,6 +37,29 @@ func _initialize() -> void:
 					var line := "%s bölüm %d: %s (%s, boşluk %s, seçenek %s)" % [screen, index + 1, problem, plan.letters, plan.gaps, plan.choices]
 					if not line in errors:
 						errors.append(line)
+	# Sonsuz mod
+	var seen := {}
+	for screen in SCREENS:
+		var area := Rect2((screen - Vector2(1280, 720)) / 2.0, Vector2(1280, 720))
+		var previous := ""
+		generator.rng.seed = hash([screen, "sonsuz"])
+		for r in ENDLESS_ROUNDS:
+			var level := Settings.random_level(generator.rng, previous)
+			seen["%s/%s" % [level["theme"], level["kind"]]] = true
+			if level["theme"] == previous:
+				errors.append("sonsuz: tema art arda aynı (%s)" % previous)
+			previous = level["theme"]
+			var found := Settings.level_problems(level)
+			var plan := generator.generate_level(level, screen, area)
+			found.append_array(generator.problems(plan))
+			for problem in found:
+				var line := "%s sonsuz (%s %s %s, %d seçenek): %s" % [screen, level["theme"], level["pattern"], level["kind"], level["choices"], problem]
+				if not line in errors:
+					errors.append(line)
+	for theme in Settings.THEME_KINDS:
+		for kind in Settings.THEME_KINDS[theme]:
+			if not seen.has("%s/%s" % [theme, kind]):
+				errors.append("sonsuz: %s/%s hiç çıkmadı" % [theme, kind])
 	# Örnek tablo
 	generator.rng.seed = 7
 	for index in Settings.level_count():
