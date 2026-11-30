@@ -48,9 +48,15 @@ var side: float = Settings.SIDE
 
 
 func generate(index: int, screen: Vector2, area: Rect2) -> Plan:
-	var plan := Plan.new()
+	var plan := generate_level(Settings.LEVELS[index], screen, area)
 	plan.index = index
-	plan.level = Settings.LEVELS[index]
+	return plan
+
+
+## level: bölüm kaydı (ayarlar.gd LEVELS biçiminde; sonsuz modda Settings.random_level)
+func generate_level(level: Dictionary, screen: Vector2, area: Rect2) -> Plan:
+	var plan := Plan.new()
+	plan.level = level
 	plan.theme = plan.level["theme"]
 	plan.pattern = plan.level["pattern"]
 	plan.screen = screen

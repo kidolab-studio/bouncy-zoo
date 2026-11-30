@@ -2,7 +2,8 @@ extends Control
 # Sıradaki Ne? (PatternGame): 4-8 yaş, yatay ekran, hiç yazı yok. Ekranın ortasında bir örüntü dizisi
 # (AB, AAB, ABB, ABC, AABB) durur; çocuk alttaki seçeneklerden doğru parçayı boş yuvaya sürükler.
 # Tema her bölümde değişir: boncuk kolye, parti bayrakları, çiçek bahçesi, tırtıl, hayvan geçidi.
-# 15 bölüm; sonra ortak final ekranı (OyunBitti). Skor, süre, can yok; yanlış parça yumuşakça geri döner.
+# 15 bölüm; sonra ortak final ekranı (OyunBitti), oradan sonsuz mod (rastgele tema ve örüntü, her 5 bölümde bir büyük
+# kutlama). Skor, süre, can yok; yanlış parça yumuşakça geri döner.
 #
 # Bu sahne bölüm akışını yönetir: bölümü üretir (bolum_uretici.gd, ayarlar.gd), temanın düğümünü kurar
 # (THEMES; ortak taban tema.gd), bitince kutlar ve sonrakine geçer; üstte metinsiz ilerleme yıldızları,
@@ -47,6 +48,9 @@ var state: State = State.TRANSITION:
 		if drag_input:
 			drag_input.enabled = value == State.PLAYING
 var level_index: int = 0
+var level: Dictionary = {}       # şu anki bölüm kaydı (sonsuz modda rastgele üretilen)
+var endless: bool = false        # sonsuz mod: bitmez, ilerleme kaydedilmez
+var endless_count: int = 0       # sonsuz modda bitirilen bölüm sayısı
 var plan: Generator.Plan
 var generator := Generator.new()
 var board: PatternTheme
@@ -79,15 +83,33 @@ func _ready() -> void:
 func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "siradaki_ne", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.level_count(), "kisa": kisa,
-		"bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0),
+		"bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0), "sonsuz": _sonsuz_basla,
 	})
 
 
 func _bolumden_basla(index: int) -> void:
 	if board:
 		await _clear_level()
+	endless = false
 	stars.setup(Settings.level_count())
+	_layout_static()
 	_start_level(index)
+
+
+# Sonsuz mod: üstteki yıldızlar ENDLESS_ROUND bölümlük turu gösterir
+func _sonsuz_basla() -> void:
+	if board:
+		await _clear_level()
+	endless = true
+	endless_count = 0
+	stars.setup(Settings.ENDLESS_ROUND)
+	_layout_static()
+	_next_endless()
+
+
+func _next_endless() -> void:
+	stars.set_current(endless_count % Settings.ENDLESS_ROUND)
+	_show_level(Settings.random_level(generator.rng, level.get("theme", "")))
 
 
 # Başlangıç ipucu eli: doğru parçayı ilk boş yuvaya sürükle
@@ -111,7 +133,7 @@ func _layout_static() -> void:
 func _on_resized() -> void:
 	_layout_static()
 	if state == State.PLAYING:
-		_start_level(level_index)
+		_show_level(level)
 	elif plan:
 		background.layout(get_viewport_rect().size, plan.floor_y)
 
@@ -119,17 +141,23 @@ func _on_resized() -> void:
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save_progress()
+	stars.set_current(index)
+	_show_level(Settings.LEVELS[index])
+
+
+# Bölümü üretir ve temasını kurar (tablodaki bölüm ya da sonsuz modun ürettiği)
+func _show_level(new_level: Dictionary) -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
 	drag_input.cancel()
-	level_index = index
-	_save_progress()
-	stars.set_current(index)
+	level = new_level
 	if board:
 		board.queue_free()
 	generator.side = maxf(EkranYardimcisi.kenar_payi(SIDE_LEFT, Settings.SIDE), EkranYardimcisi.kenar_payi(SIDE_RIGHT, Settings.SIDE))
-	plan = generator.generate(index, get_viewport_rect().size, EkranYardimcisi.tasarim_alani())
+	plan = generator.generate_level(level, get_viewport_rect().size, EkranYardimcisi.tasarim_alani())
 	background.show_theme(plan.theme, plan.screen, plan.floor_y)
 	board = THEMES[plan.theme].new()
 	holder.add_child(board)
@@ -159,18 +187,30 @@ func _on_completed() -> void:
 	await board.finish()
 	if my_run != run_id:
 		return
-	stars.complete(level_index)
-	if level_index >= Settings.level_count() - 1:
+	stars.complete(endless_count % Settings.ENDLESS_ROUND if endless else level_index)
+	if not endless and level_index >= Settings.level_count() - 1:
 		_finale()
 		return
-	sounds.play("bolum_sonu")
-	await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
+	if endless:
+		endless_count += 1
+	if endless and endless_count % Settings.ENDLESS_ROUND == 0:
+		# Sonsuz modda tur bitti: büyük kutlama, bütün yıldızlar zıplar; sonraki bölümde yıldızlar baştan
+		sounds.play("final")
+		effects.finale(minf(plan.screen.x, plan.screen.y) * 0.3)
+		stars.celebrate_all()
+		await get_tree().create_timer(Settings.FINALE_TIME * 0.7).timeout
+	else:
+		sounds.play("bolum_sonu")
+		await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
 	if my_run != run_id:
 		return
 	await _clear_level()
 	if my_run != run_id:
 		return
-	_start_level(level_index + 1)
+	if endless:
+		_next_endless()
+	else:
+		_start_level(level_index + 1)
 
 
 # Son bölüm bitti: büyük kutlama, sonra ortak final ekranı (bölüm seç / baştan oyna / ana menü)
