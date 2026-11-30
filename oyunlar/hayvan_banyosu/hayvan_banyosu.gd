@@ -2,7 +2,8 @@ extends Control
 # Hayvan Banyosu (BathGame): 3-6 yaş, yatay ekran, hiç yazı yok. Küvette çamura bulanmış bir hayvan durur;
 # sağdaki raftan sırası gelen aleti tutup hayvanın üstüne sürükler: süngerle çamuru köpürtür, duşla köpüğü
 # durular, havluyla kurular. Her leke (leke.gd) sırayla çamur → köpük → ıslak → temiz olur. Üç adım bitince
-# hayvan silkinir, sevinir; sonraki hayvan gelir. 10 hayvandan (bölüm) sonra ortak final ekranı (OyunBitti).
+# hayvan silkinir, sevinir; sonraki hayvan gelir. 10 hayvandan (bölüm) sonra ortak final ekranı (OyunBitti),
+# oradan sonsuz mod (rastgele hayvan ve leke sayısı, her 5 hayvanda bir büyük kutlama).
 # Skor, süre, can yok; sırası gelmeyen alete dokununca alet sadece kıpırdar.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak alet tutar (ikinci parmak yok sayılır),
@@ -44,6 +45,10 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 
 var state: State = State.TRANSITION
 var level_index: int = 0
+var endless: bool = false             # sonsuz mod: bitmez, ilerleme kaydedilmez
+var endless_count: int = 0            # sonsuz modda yıkanan hayvan sayısı
+var animal_name: String = ""          # şu anki hayvan (sonsuz modda art arda aynısı gelmesin)
+var rng := RandomNumberGenerator.new()
 var step: int = 0                     # 0 sünger, 1 duş, 2 havlu (ayarlar.gd STEPS)
 var animal: Animal
 var animal_size: float = 400.0
@@ -61,6 +66,7 @@ var _bubble_wait: float = 0.0
 
 
 func _ready() -> void:
+	rng.randomize()
 	_load_progress()
 	back_button.completed.connect(SahneGecis.ana_menuye_don)
 	stars.setup(Settings.level_count())
@@ -80,15 +86,33 @@ func _ready() -> void:
 func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "hayvan_banyosu", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.level_count(), "kisa": kisa,
-		"bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0),
+		"bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0), "sonsuz": _sonsuz_basla,
 	})
 
 
 func _bolumden_basla(index: int) -> void:
 	if not await _clear_level():
 		return
+	endless = false
 	stars.setup(Settings.level_count())
+	_layout()
 	_start_level(index)
+
+
+# Sonsuz mod: üstteki yıldızlar ENDLESS_ROUND hayvanlık turu gösterir
+func _sonsuz_basla() -> void:
+	if not await _clear_level():
+		return
+	endless = true
+	endless_count = 0
+	stars.setup(Settings.ENDLESS_ROUND)
+	_layout()
+	_next_endless()
+
+
+func _next_endless() -> void:
+	stars.set_current(endless_count % Settings.ENDLESS_ROUND)
+	_show_animal(Settings.random_animal(rng, animal_name), rng.randi_range(Settings.ENDLESS_SPOTS.x, Settings.ENDLESS_SPOTS.y))
 
 
 # Başlangıç ipucu eli: sırası gelen aleti raftan alıp bu adımın ilk lekesine sürükle
@@ -276,22 +300,28 @@ func _finish_step() -> void:
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save_progress()
+	stars.set_current(index)
+	_show_animal(Settings.ANIMALS[index], Settings.SPOTS[index])
+
+
+# Hayvan küvete atlar (tablodaki bölüm ya da sonsuz modun seçtiği hayvan ve leke sayısı)
+func _show_animal(new_animal: String, spot_count: int) -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
-	level_index = index
+	animal_name = new_animal
 	step = 0
 	idle_time = 0.0
 	_step_busy = false
-	_save_progress()
-	stars.set_current(index)
-	var data := Settings.animal(index)
+	var data := Settings.animal_named(new_animal)
 	sounds.set_voice(data)
 	animal = Animal.new()
 	animal_layer.add_child(animal)
 	animal.setup(data, animal_size)
 	animal.position = _feet()
-	animal.add_spots(Settings.SPOTS[index])
+	animal.add_spots(spot_count)
 	animal.appear(0.15)
 	tray.reset()
 	bubbles.enabled = true
@@ -327,22 +357,35 @@ func _finish_level() -> void:
 	sounds.play("ses", randf_range(0.98, 1.06))
 	effects.hearts(animal.head_top_global(), animal_size)
 	animal.hop()
-	stars.complete(level_index)
+	stars.complete(endless_count % Settings.ENDLESS_ROUND if endless else level_index)
 	await get_tree().create_timer(0.6).timeout
 	if my_run != run_id:
 		return
-	if level_index >= Settings.level_count() - 1:
+	if not endless and level_index >= Settings.level_count() - 1:
 		_finale()
 		return
-	sounds.play("bolum_sonu")
-	effects.confetti(90)
-	animal.dance(0.0, 4)
-	await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
+	if endless:
+		endless_count += 1
+	if endless and endless_count % Settings.ENDLESS_ROUND == 0:
+		# Sonsuz modda tur bitti: büyük kutlama, bütün yıldızlar zıplar, hayvan uzun dans eder
+		sounds.play("final")
+		effects.finale(animal_size)
+		stars.celebrate_all()
+		animal.dance(0.0, 8)
+		await get_tree().create_timer(Settings.FINALE_TIME * 0.7).timeout
+	else:
+		sounds.play("bolum_sonu")
+		effects.confetti(90)
+		animal.dance(0.0, 4)
+		await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
 	if my_run != run_id:
 		return
 	if not await _clear_level():
 		return
-	_start_level(level_index + 1)
+	if endless:
+		_next_endless()
+	else:
+		_start_level(level_index + 1)
 
 
 # Son hayvan da yıkandı: büyük kutlama, sonra ortak final ekranı (bölüm seç / baştan oyna / ana menü)

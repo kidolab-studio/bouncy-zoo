@@ -6,6 +6,12 @@ const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fa
 ## Bölüm başına çamur lekesi sayısı (ANIMALS ile aynı uzunlukta)
 const SPOTS: Array[int] = [3, 3, 3, 4, 4, 4, 5, 5, 6, 6]
 
+## Sonsuz mod (10 bölüm bitince, final ekranındaki "sonsuz" düğmesi): hayvan rastgele (art arda aynısı gelmez),
+## leke sayısı bu aralıkta rastgele (son bölümlerin zorluğu; tabloyu geçmez)
+const ENDLESS_SPOTS := Vector2i(4, 6)
+## Sonsuz modda bu kadar hayvanda bir büyük kutlama (üstteki yıldızlar dolar, sonra baştan)
+const ENDLESS_ROUND := 5
+
 ## Banyo adımları sırayla: sünger (çamur → köpük), duş (köpük → ıslak), havlu (ıslak → temiz)
 const STEPS: Array[String] = ["sunger", "dus", "havlu"]
 
@@ -33,4 +39,14 @@ static func level_count() -> int:
 
 
 static func animal(index: int) -> BathAnimalData:
-	return load("res://oyunlar/hayvan_banyosu/hayvanlar/%s.tres" % ANIMALS[index]) as BathAnimalData
+	return animal_named(ANIMALS[index])
+
+
+static func animal_named(animal_name: String) -> BathAnimalData:
+	return load("res://oyunlar/hayvan_banyosu/hayvanlar/%s.tres" % animal_name) as BathAnimalData
+
+
+## Sonsuz modda sıradaki hayvan (previous hariç)
+static func random_animal(rng: RandomNumberGenerator, previous: String = "") -> String:
+	var choices := ANIMALS.filter(func(a: String) -> bool: return a != previous)
+	return choices[rng.randi() % choices.size()]
