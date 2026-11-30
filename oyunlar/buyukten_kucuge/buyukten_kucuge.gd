@@ -1,7 +1,8 @@
 extends Control
 # Büyükten Küçüğe (SizeOrderGame): 2-5 yaş, yatay ekran, hiç yazı yok. Çocuk nesneleri boyutlarına göre
 # sıralar (büyük/küçük, uzun/kısa). Üç etkinlik türü bölümlere göre dönüşümlü gelir: Halka Kulesi,
-# Sıralama Dizisi, İç İçe Bebekler. 15 bölüm; son bölümden sonra büyük kutlama ve 1. bölüm. Skor, süre, can yok.
+# Sıralama Dizisi, İç İçe Bebekler. 15 bölüm; son bölümden sonra büyük kutlama ve ortak final ekranı, oradan
+# sonsuz mod (son bölümlerden rastgele, her endless_round bölümde bir büyük kutlama). Skor, süre, can yok.
 #
 # Bu sahne bölüm akışını yönetir: bölümü üretir (SizeLevelGenerator, ayarlar.tres), etkinliğin sahnesini
 # kurar (ACTIVITIES; ortak arayüz etkinlik.gd), bitince kutlar ve sonrakine geçer; boşta kalınca ipucu
@@ -67,7 +68,10 @@ var state: State = State.TRANSITION:
 		state = value
 		if drag_input:
 			drag_input.enabled = value == State.PLAYING
-var level_index: int = 0
+var level_index: int = 0            # şu anki bölüm (sonsuz modda örnek alınan tablo bölümü; kaydedilmez)
+var endless: bool = false            # sonsuz mod: bitmez, ilerleme kaydedilmez
+var endless_count: int = 0           # sonsuz modda bitirilen bölüm sayısı
+var endless_ascending: int = -1      # sonsuz modda son dizi bölümünün yönü (-1: henüz yok; yön değişince ipucu)
 var plan: SizeLevelGenerator.Plan
 var generator: SizeLevelGenerator
 var activity: Activity
@@ -111,14 +115,34 @@ func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "buyukten_kucuge", "karakter": load("res://ana_menu/kartlar/buyukten_kucuge.svg"),
 		"bolum_sayisi": settings.level_count(), "kisa": kisa, "bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0),
+		"sonsuz": _sonsuz_basla,
 	})
 
 
 func _bolumden_basla(index: int) -> void:
 	if activity:
 		await _clear_level()
+	endless = false
 	stars.setup(settings.level_count())
+	_layout_static()
 	_start_level(index)
+
+
+# Sonsuz mod: üstteki yıldızlar endless_round bölümlük turu gösterir
+func _sonsuz_basla() -> void:
+	if activity:
+		await _clear_level()
+	endless = true
+	endless_count = 0
+	endless_ascending = -1
+	stars.setup(settings.endless_round)
+	_layout_static()
+	_next_endless()
+
+
+func _next_endless() -> void:
+	stars.set_current(endless_count % settings.endless_round)
+	_show_level(settings.endless_level(generator.rng, level_index))
 
 
 # Başlangıç ipucu eli: etkinliğin sıradaki doğru hamlesi (nesneyi hedefine sürükle)
@@ -143,12 +167,20 @@ func _layout_static() -> void:
 func _on_resized() -> void:
 	_layout_static()
 	if state == State.PLAYING:
-		_start_level(level_index)
+		_show_level(level_index)
 
 
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save_progress()
+	stars.set_current(index)
+	_show_level(index)
+
+
+# Bölümü üretir ve etkinliğini kurar (sonsuz modda kayıt yazılmaz)
+func _show_level(index: int) -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
@@ -156,12 +188,14 @@ func _start_level(index: int) -> void:
 	hand.stop()
 	level_index = index
 	idle_time = 0.0
-	_save_progress()
-	stars.set_current(index)
 	if activity:
 		activity.queue_free()
 	generator.side = maxf(EkranYardimcisi.kenar_payi(SIDE_LEFT, SizeLevelGenerator.SIDE), EkranYardimcisi.kenar_payi(SIDE_RIGHT, SizeLevelGenerator.SIDE))
 	plan = generator.generate(index, get_viewport_rect().size)
+	if endless and plan.kind == "dizi":
+		# Sonsuz modda yön ipucu, tablodaki önceki bölüme göre değil, en son oynanan dizi bölümüne göre
+		plan.direction_changed = endless_ascending != int(plan.level.ascending)
+		endless_ascending = int(plan.level.ascending)
 	activity = ACTIVITIES[plan.kind].instantiate()
 	holder.add_child(activity)
 	activity.setup(plan, sounds, effects, hand, drag_input)
@@ -192,19 +226,34 @@ func _on_level_completed(index: int) -> void:
 	await activity.celebrate()
 	if my_run != run_id:
 		return
-	stars.complete(index)
-	if index >= settings.level_count() - 1:
+	stars.complete(endless_count % settings.endless_round if endless else index)
+	if not endless and index >= settings.level_count() - 1:
 		all_levels_completed.emit()
 		return
-	sounds.play("bolum_sonu")
-	effects.confetti(90)
-	await get_tree().create_timer(celebration_time).timeout
+	if endless:
+		endless_count += 1
+	if endless and endless_count % settings.endless_round == 0:
+		# Sonsuz modda tur bitti: büyük kutlama, bütün yıldızlar ve nesneler zıplar; sonraki bölümde yıldızlar baştan
+		sounds.play("final")
+		effects.finale(minf(plan.screen.x, plan.screen.y) * 0.3)
+		stars.celebrate_all()
+		for item in activity.items:
+			if is_instance_valid(item) and item.visible:
+				item.hop(randf() * 0.4, 4)
+		await get_tree().create_timer(finale_time * 0.7).timeout
+	else:
+		sounds.play("bolum_sonu")
+		effects.confetti(90)
+		await get_tree().create_timer(celebration_time).timeout
 	if my_run != run_id:
 		return
 	await _clear_level()
 	if my_run != run_id:
 		return
-	_start_level(index + 1)
+	if endless:
+		_next_endless()
+	else:
+		_start_level(index + 1)
 
 
 # Son bölüm bitti: büyük kutlama, sonra ortak final ekranı (bölüm seç / baştan oyna / ana menü)

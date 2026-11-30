@@ -8,6 +8,8 @@ extends SceneTree
 #   - ikinci parmak tutulan nesneyi bozmaz, başka nesne tutamaz;
 #   - boşta kalınca ipucu eli çıkar ve sıradaki doğru nesne gösterilir;
 #   - bütün nesneler doğru yerleşince bölüm ilerler; 15. bölümden sonra 1. bölüme dönülür;
+#   - sonsuz mod: final ekranındaki "sonsuz" son bölümlerden rastgele bölümler açar; endless_round + 1 bölüm
+#     oynanır, turun sonunda büyük kutlama (bütün yıldızlar dolar), sonra yıldızlar baştan; kayıt değişmez;
 #   - basılı geri düğmesiyle ana menüye dönülür.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları (oyun ve menü) yedeklenip geri yazılır.
 
@@ -42,6 +44,7 @@ func _initialize() -> void:
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _play_all()
+		await _play_endless()
 		await _back_to_menu()
 	_finish()
 
@@ -131,10 +134,56 @@ func _play_all() -> void:
 			await _frames(150)
 			await _shot("03_bebek_selam")
 		await _wait_level_end(level)
-	await _final_bastan()
+	await _final_button("bastan")
 	await _wait_playing()
 	_check(game.level_index == 0, "son bölümden sonra 1. bölüme dönülmedi (%d)" % (game.level_index + 1))
 	_check(game.stars.current == 0, "yeni turda yıldızlar sıfırlanmadı")
+
+
+# Sonsuz mod: final ekranını kısa açılışla yeniden açıp "sonsuz"a dokunur, endless_round + 1 bölüm oynar
+func _play_endless() -> void:
+	await _wait_playing()
+	var settings: SizeSettings = game.settings
+	var config := ConfigFile.new()
+	config.load("user://buyukten_kucuge.cfg")
+	var saved := int(config.get_value("ilerleme", "bolum", -1))
+	game._oyun_bitti(true)
+	await _final_button("sonsuz")
+	var round_size := settings.endless_round
+	var previous := -1
+	for k in round_size + 1:
+		for f in 1500:
+			if game.endless and game.endless_count == k and game.state == game.State.PLAYING and game.activity != null:
+				break
+			await process_frame
+		_check(game.endless and game.state == game.State.PLAYING, "sonsuz %d: bölüm gelmedi" % (k + 1))
+		if not game.endless or game.state != game.State.PLAYING:
+			return
+		var index: int = game.level_index
+		_check(index >= settings.endless_first_level - 1 and index != previous, "sonsuz %d: bölüm %d uygun değil" % [k + 1, index + 1])
+		previous = index
+		_check(game.activity.items.size() == settings.level(index).count, "sonsuz %d: nesne sayısı tutmuyor" % (k + 1))
+		_check(game.stars.count == round_size and game.stars.current == k % round_size,
+			"sonsuz %d: yıldızlar turu göstermiyor (%d / %d)" % [k + 1, game.stars.current, game.stars.count])
+		await _frames(20)
+		await _shot("s%02d_%s" % [k + 1, game.plan.kind])
+		await _solve(game.activity, 100 + k)
+		if k == round_size - 1:
+			for f in 1200:
+				if game.stars.current == round_size:
+					break
+				await process_frame
+			_check(game.stars.current == round_size, "sonsuz: tur sonunda büyük kutlama olmadı")
+			await _frames(40)
+			await _shot("s%02d_tur_sonu" % (k + 1))
+		else:
+			for f in 1500:
+				if game.endless_count == k + 1:
+					break
+				await process_frame
+	config = ConfigFile.new()
+	config.load("user://buyukten_kucuge.cfg")
+	_check(int(config.get_value("ilerleme", "bolum", -1)) == saved, "sonsuz mod ilerleme kaydını değiştirdi")
 
 
 # Sıradaki doğru hamleyi (etkinliğin ipucu hamlesi) parmakla yaparak bölümü bitirir
@@ -308,8 +357,8 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
 
 
-# Son bölümden sonra ortak final ekranı (OyunBitti) gelir; düğmeler belirince "Baştan oyna"ya dokunulur
-func _final_bastan() -> void:
+# Ortak final ekranı (OyunBitti) gelir; düğmeler belirince istenen düğmeye ("bastan", "sonsuz") dokunulur
+func _final_button(action: String) -> void:
 	for k in 3000:
 		if OyunBitti.acik:
 			break
@@ -325,10 +374,13 @@ func _final_bastan() -> void:
 		if ekran._hazir:
 			break
 		await process_frame
+	var found := false
 	for satir: Array in ekran._dugmeler:
-		if satir[1] == "bastan":
+		if satir[1] == action:
+			found = true
 			for basili in [true, false]:
 				var olay := InputEventScreenTouch.new()
 				olay.position = (satir[0] as Control).get_global_rect().get_center()
 				olay.pressed = basili
 				root.push_input(olay, true)
+	_check(found, "final ekranında '%s' düğmesi yok" % action)
