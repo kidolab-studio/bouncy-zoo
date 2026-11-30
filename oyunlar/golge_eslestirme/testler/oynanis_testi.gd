@@ -1,13 +1,17 @@
 extends SceneTree
 # Gölge Eşleştirme oynanış testi (ortak sürükle-bırak bileşeniyle). Proje kökünden:
-#   godot --path . --fixed-fps 60 --resolution 720x1280 -s res://oyunlar/golge_eslestirme/testler/oynanis_testi.gd
+#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/golge_eslestirme/testler/oynanis_testi.gd [-- <klasör>]
 # 10 bölümü sürükleyerek oynar. Denetler: boşluğa ve yanlış gölgeye bırakılan eşya yerine döner;
 # ikinci parmak tutulan eşyayı bozmaz ve başka eşya tutamaz; doğru gölgeye bırakılan eşya yerleşir;
-# bölümler sırayla ilerler, 10. bölümden sonra 1. bölüme dönülür. Kullanıcının kaydı yedeklenip geri yazılır.
+# bölümler sırayla ilerler, 10. bölümden sonra final ekranı, "baştan oyna" 1. bölümü açar. Sonsuz mod: 500 rastgele
+# bölüm (eşya sayısı, her eşya başka siluet grubundan, önceki bölümün eşyaları yok), sonra "sonsuz" ile
+# endless_round + 1 bölüm oynanır, tur sonunda büyük kutlama, kayıt değişmez. <klasör> verilirse sonsuz modun
+# ekran görüntüleri kaydedilir. Kullanıcının kaydı yedeklenip geri yazılır.
 
 const GAME_SCENE := "res://oyunlar/golge_eslestirme/golge_eslestirme.tscn"
 const SAVE_PATH := "user://golge_eslestirme.cfg"
 
+var out := ""
 var _bitmisti := false             # oyun bu testten önce tamamlanmış mıydı (OyunBitti)
 var game: Node
 var _fails := 0
@@ -29,10 +33,13 @@ func _initialize() -> void:
 	if _had_save:
 		_backup = FileAccess.get_file_as_bytes(SAVE_PATH)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	var args := OS.get_cmdline_user_args()
+	out = args[0] if args.size() > 0 else ""
 	root.get_node("SahneGecis").visible = false
 	game = load(GAME_SCENE).instantiate()
 	root.add_child(game)
 	await _play_all()
+	await _play_endless()
 	_finish()
 
 
@@ -68,10 +75,73 @@ func _play_all() -> void:
 			await _drop_on(item, item.slot.position)
 			await _frames(20)
 			_check(item.placed, "bölüm %d: eşya gölgesine yerleşmedi" % level)
-	await _final_bastan()
+	await _final_button("bastan")
 	await _wait_playing()
 	_check(game.level_index == 0, "son bölümden sonra 1. bölüme dönülmedi (%d)" % game.level_index)
 	_check(game.placed_count == 0, "yeni turda yerleşmiş eşya var")
+
+
+# Sonsuz mod: önce rastgele bölüm üreticisini denetler, sonra kısa final ekranından "sonsuz"a dokunup oynar
+func _play_endless() -> void:
+	await _wait_playing()
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	var saved := int(config.get_value("ilerleme", "bolum", -1))
+	var kept: Array[ShadowItemData] = game.level_items.duplicate()
+	for k in 500:
+		var level: ShadowLevelData = game.random_level()
+		_check(level.items.size() == game.endless_item_count, "sonsuz: %d eşya" % level.items.size())
+		var groups := {}
+		for item_data in level.items:
+			_check(not game.level_items.has(item_data), "sonsuz: önceki bölümün eşyası tekrar geldi (%s)" % item_data.item_name())
+			var group: StringName = game._group_of(item_data)
+			_check(not groups.has(group), "sonsuz: aynı siluet grubundan iki eşya (%s)" % group)
+			groups[group] = true
+		game.level_items = level.items
+	game.level_items = kept
+	game._oyun_bitti(true)
+	await _final_button("sonsuz")
+	var round_size: int = game.endless_round
+	var previous: Array = []
+	for k in round_size + 1:
+		for f in 1500:
+			if game.endless and game.endless_count == k and game.state == game.State.PLAYING:
+				break
+			await process_frame
+		_check(game.endless and game.state == game.State.PLAYING, "sonsuz %d: bölüm gelmedi" % (k + 1))
+		if not game.endless or game.state != game.State.PLAYING:
+			return
+		_check(game.items.size() == game.endless_item_count, "sonsuz %d: %d eşya" % [k + 1, game.items.size()])
+		for item_data in game.level_items:
+			_check(not previous.has(item_data), "sonsuz %d: önceki bölümün eşyası tekrar geldi (%s)" % [k + 1, item_data.item_name()])
+		previous = game.level_items.duplicate()
+		_check(game.progress.count == round_size and game.progress.current == k % round_size,
+			"sonsuz %d: noktalar turu göstermiyor (%d / %d)" % [k + 1, game.progress.current, game.progress.count])
+		await _frames(20)
+		await _shot("s%02d_basla" % (k + 1))
+		for item in game.items.duplicate():
+			await _drop_on(item, item.slot.position)
+			await _frames(20)
+			_check(item.placed, "sonsuz %d: eşya gölgesine yerleşmedi" % (k + 1))
+		if k == round_size - 1:
+			for f in 1200:
+				if game.progress.current == round_size:
+					break
+				await process_frame
+			_check(game.progress.current == round_size, "sonsuz: tur sonunda büyük kutlama olmadı")
+			await _frames(40)
+			await _shot("s%02d_tur_sonu" % (k + 1))
+	_check(not OyunBitti.acik, "sonsuz modda final ekranı açıldı")
+	config = ConfigFile.new()
+	config.load(SAVE_PATH)
+	_check(int(config.get_value("ilerleme", "bolum", -1)) == saved, "sonsuz mod ilerleme kaydını değiştirdi")
+
+
+func _shot(name: String) -> void:
+	if out == "":
+		return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
 
 
 func _empty_and_wrong_drop() -> void:
@@ -153,8 +223,8 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
-# Son bölümden sonra ortak final ekranı (OyunBitti) gelir; düğmeler belirince "Baştan oyna"ya dokunulur
-func _final_bastan() -> void:
+# Ortak final ekranı (OyunBitti) gelir; düğmeler belirince istenen düğmeye ("bastan", "sonsuz") dokunulur
+func _final_button(action: String) -> void:
 	for k in 3000:
 		if OyunBitti.acik:
 			break
@@ -170,10 +240,13 @@ func _final_bastan() -> void:
 		if ekran._hazir:
 			break
 		await process_frame
+	var found := false
 	for satir: Array in ekran._dugmeler:
-		if satir[1] == "bastan":
+		if satir[1] == action:
+			found = true
 			for basili in [true, false]:
 				var olay := InputEventScreenTouch.new()
 				olay.position = (satir[0] as Control).get_global_rect().get_center()
 				olay.pressed = basili
 				root.push_input(olay, true)
+	_check(found, "final ekranında '%s' düğmesi yok" % action)
