@@ -3,8 +3,8 @@ extends Control
 # labirentin öbür ucunda onun yemeği durur (tavşan → havuç, sincap → palamut...). Çocuk hayvanı parmağıyla tutup
 # koridorlarda sürükler; hayvan duvardan geçemez (duvara gelince durur, başını sallar), parmak kalkınca olduğu
 # yerde bekler. Geçtiği yolda iz kalır, yoldaki yıldızlar toplanır (isteğe bağlı). Yemeğe varınca hayvan yer,
-# sevinir, kendi sesini çıkarır, konfeti, sonraki bölüm. Son bölümden sonra ortak final ekranı (OyunBitti).
-# Skor, süre, can yok.
+# sevinir, kendi sesini çıkarır, konfeti, sonraki bölüm. Son bölümden sonra ortak final ekranı (OyunBitti); oradan
+# sonsuz mod: rastgele üretilen labirentler, her 5 labirentte bir büyük kutlama. Skor, süre, can yok.
 #
 # Bu sahne bölüm akışını yönetir: tahtayı (labirent_cizim.gd) kurar, dokunmayı (labirent_girdisi.gd) yorumlar,
 # hayvanı yol ağında (yol_agi.gd) yürütür; üstte metinsiz ilerleme yıldızları, ortak geri düğmesi, başlangıç
@@ -42,6 +42,10 @@ var state: State = State.TRANSITION:
 		if maze_input:
 			maze_input.enabled = value == State.PLAYING
 var level_index: int = 0
+var level: Dictionary = {}       # şu anki bölüm kaydı {"animal", "ground", "map"}
+var endless: bool = false        # sonsuz mod: rastgele labirentler, bitmez, ilerleme kaydedilmez
+var endless_count: int = 0       # sonsuz modda bitirilen labirent sayısı
+var rng := RandomNumberGenerator.new()
 var board: Board
 var walker := Walker.new()
 var dragging: bool = false       # hayvan parmakta
@@ -56,6 +60,7 @@ var run_id: int = 0              # bölüm değişince eski beklemeler devam etm
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Labirent: " + problem)
+	rng.randomize()
 	_load_progress()
 	back_button.completed.connect(SahneGecis.ana_menuye_don)
 	maze_input.back_button = back_button
@@ -79,15 +84,33 @@ func _ready() -> void:
 func _oyun_bitti(kisa: bool) -> void:
 	OyunBitti.goster(self, {
 		"ad": "labirent", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.level_count(), "kisa": kisa,
-		"bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0),
+		"bolum_baslat": _bolumden_basla, "bastan": _bolumden_basla.bind(0), "sonsuz": _sonsuz_basla,
 	})
 
 
 func _bolumden_basla(index: int) -> void:
 	if board:
 		await _clear_level()
+	endless = false
 	stars.setup(Settings.level_count())
+	_layout_static()
 	_start_level(index)
+
+
+# Sonsuz mod: üstteki yıldızlar ENDLESS_ROUND labirentlik turu gösterir
+func _sonsuz_basla() -> void:
+	if board:
+		await _clear_level()
+	endless = true
+	endless_count = 0
+	stars.setup(Settings.ENDLESS_ROUND)
+	_layout_static()
+	_next_endless()
+
+
+func _next_endless() -> void:
+	stars.set_current(endless_count % Settings.ENDLESS_ROUND)
+	_show_level(Settings.random_level(rng, level.get("animal", "")))
 
 
 # Başlangıç ipucu eli: hayvanı yemeğe giden yolda, düz koridor boyunca (en fazla 3 hücre) sürükle
@@ -112,32 +135,38 @@ func _layout_static() -> void:
 	stars.layout(Vector2(maxf(screen.x / 2.0, stars_left + stars_width / 2.0), back_button.position.y + back_button.size.y / 2.0), stars_width)
 
 
-# Ekran boyutu değişirse (masaüstünde pencere) bölüm yeni boyuta göre baştan kurulur
+# Ekran boyutu değişirse (masaüstünde pencere) aynı labirent yeni boyuta göre baştan kurulur
 func _on_resized() -> void:
 	_layout_static()
 	if state == State.PLAYING:
-		_start_level(level_index)
+		_show_level(level)
 
 
 # --- Bölüm akışı ---
 
 func _start_level(index: int) -> void:
+	level_index = index
+	_save_progress()
+	stars.set_current(index)
+	_show_level(Settings.level_of(index))
+
+
+# Labirenti kurar ve belirtir (tablodaki bölüm ya da sonsuz modun ürettiği)
+func _show_level(new_level: Dictionary) -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
 	dragging = false
 	maze_input.cancel()
-	level_index = index
-	_save_progress()
-	stars.set_current(index)
+	level = new_level
 	if board:
 		board.queue_free()
-	var map := Settings.map_of(index)
-	background.show_color(Settings.ground_of(index)["back"])
+	var map := PackedStringArray(level["map"])
+	background.show_color(Settings.GROUNDS[level["ground"]]["back"])
 	var rect := Settings.board_rect(map, get_viewport_rect().size, EkranYardimcisi.tasarim_alani())
 	board = Board.new()
 	holder.add_child(board)
-	board.setup(index, rect)
+	board.setup(level, rect)
 	var start := Settings.find_cell(map, "S")
 	walker.setup(map, rect, start)
 	food_cell = Settings.find_cell(map, "Y")
@@ -218,7 +247,7 @@ func _collect_stars() -> void:
 			sounds.play("yildiz")
 
 
-# Yemeğe varıldı (ya da F9): hayvan yer, sevinir; sonra sonraki bölüm ya da final
+# Yemeğe varıldı (ya da F9): hayvan yer, sevinir; sonra sonraki bölüm ya da final (sonsuz modda yeni labirent)
 func _on_food_reached() -> void:
 	if state != State.PLAYING:
 		return
@@ -234,22 +263,35 @@ func _on_food_reached() -> void:
 		return
 	sounds.play(board.animal_name)
 	effects.stars(board.animal.position, walker.cell * 1.2)
-	stars.complete(level_index)
+	stars.complete(endless_count % Settings.ENDLESS_ROUND if endless else level_index)
 	await get_tree().create_timer(Settings.EAT_TIME * 0.5).timeout
 	if my_run != run_id:
 		return
-	if level_index >= Settings.level_count() - 1:
+	if not endless and level_index >= Settings.level_count() - 1:
 		_finale()
 		return
-	sounds.play("bolum_sonu")
-	effects.confetti(90)
-	await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
+	if endless:
+		endless_count += 1
+	if endless and endless_count % Settings.ENDLESS_ROUND == 0:
+		# Sonsuz modda tur bitti: büyük kutlama, bütün yıldızlar zıplar; sonraki labirentte yıldızlar baştan
+		sounds.play("final")
+		var screen := get_viewport_rect().size
+		effects.finale(minf(screen.x, screen.y) * 0.3)
+		stars.celebrate_all()
+		await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	else:
+		sounds.play("bolum_sonu")
+		effects.confetti(90)
+		await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
 	if my_run != run_id:
 		return
 	await _clear_level()
 	if my_run != run_id:
 		return
-	_start_level(level_index + 1)
+	if endless:
+		_next_endless()
+	else:
+		_start_level(level_index + 1)
 
 
 # Son bölüm bitti: büyük kutlama, sonra ortak final ekranı (bölüm seç / baştan oyna / ana menü)

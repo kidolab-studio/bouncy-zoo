@@ -27,12 +27,13 @@ var _time := 0.0
 var _grab_tween: Tween
 
 
-func setup(index: int, board: Rect2) -> void:
-	map = Settings.map_of(index)
+# level: bölüm kaydı {"animal", "ground", "map"} (Settings.level_of ya da sonsuz modda Settings.random_level)
+func setup(level: Dictionary, board: Rect2) -> void:
+	map = PackedStringArray(level["map"])
 	rect = board
 	cell = rect.size.x / Settings.grid_size(map).x
-	ground = Settings.ground_of(index)
-	animal_name = Settings.animal_of(index)
+	ground = Settings.GROUNDS[level["ground"]]
+	animal_name = level["animal"]
 	_walls = Node2D.new()
 	_walls.draw.connect(_draw_walls)
 	add_child(_walls)
@@ -44,7 +45,7 @@ func setup(index: int, board: Rect2) -> void:
 		add_child(star)
 		stars[star_cell] = star
 	food = Sprite2D.new()
-	food.texture = load(Settings.food_path(Settings.food_of(index)))
+	food.texture = load(Settings.food_path(Settings.ANIMALS[animal_name]))
 	food.position = cell_center(Settings.find_cell(map, "Y"))
 	food.scale = Vector2.ONE * cell * Settings.FOOD_SIZE / food.texture.get_width()
 	add_child(food)
