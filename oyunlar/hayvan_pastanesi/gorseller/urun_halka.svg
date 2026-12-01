@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <circle cx="80" cy="86" r="56" fill="none" stroke="#3B2F6B" stroke-width="48"/>
+  <circle cx="80" cy="86" r="56" fill="none" stroke="#E6A656" stroke-width="38"/>
+  <circle cx="80" cy="82" r="56" fill="none" stroke="#FF8FC0" stroke-width="30"/>
+  <rect opacity="0.95" x="36.0" y="43.4" width="14" height="5" rx="2.5" fill="#FF5A6E" transform="rotate(143 43.0 45.9)"/>
+  <rect opacity="0.95" x="121.3" y="61.2" width="14" height="5" rx="2.5" fill="#FFD23F" transform="rotate(166 128.3 63.7)"/>
+  <rect opacity="0.95" x="113.3" y="86.9" width="14" height="5" rx="2.5" fill="#5CC95C" transform="rotate(170 120.3 89.4)"/>
+  <rect opacity="0.95" x="39.2" y="33.6" width="14" height="5" rx="2.5" fill="#4FA8FF" transform="rotate(20 46.2 36.1)"/>
+  <rect opacity="0.95" x="43.8" y="85.3" width="14" height="5" rx="2.5" fill="#A66BFF" transform="rotate(98 50.8 87.8)"/>
+  <rect opacity="0.95" x="66.9" y="76.4" width="14" height="5" rx="2.5" fill="#FF9F40" transform="rotate(39 73.9 78.9)"/>
+  <rect opacity="0.95" x="62.4" y="136.0" width="14" height="5" rx="2.5" fill="#FF5A6E" transform="rotate(138 69.4 138.5)"/>
+  <rect opacity="0.95" x="101.8" y="124.7" width="14" height="5" rx="2.5" fill="#FFD23F" transform="rotate(25 108.8 127.2)"/>
+  <rect opacity="0.95" x="57.2" y="65.1" width="14" height="5" rx="2.5" fill="#5CC95C" transform="rotate(0 64.2 67.6)"/>
+  <rect opacity="0.95" x="92.0" y="59.6" width="14" height="5" rx="2.5" fill="#4FA8FF" transform="rotate(39 99.0 62.1)"/>
+  <rect opacity="0.95" x="128.7" y="73.3" width="14" height="5" rx="2.5" fill="#A66BFF" transform="rotate(52 135.7 75.8)"/>
+  <rect opacity="0.95" x="115.8" y="68.9" width="14" height="5" rx="2.5" fill="#FF9F40" transform="rotate(122 122.8 71.4)"/>
+  <rect opacity="0.95" x="89.3" y="135.4" width="14" height="5" rx="2.5" fill="#FF5A6E" transform="rotate(124 96.3 137.9)"/>
+  <rect opacity="0.95" x="128.5" y="67.7" width="14" height="5" rx="2.5" fill="#FFD23F" transform="rotate(54 135.5 70.2)"/>
+  <circle cx="80" cy="82" r="32" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
