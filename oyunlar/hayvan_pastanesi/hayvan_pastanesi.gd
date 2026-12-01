@@ -12,7 +12,10 @@ extends Control
 # Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS; üstte gün yıldızları, bugünkü yıldızın altında müşteri
 # noktaları); üçü de doyunca gün biter (yıldız dolar, konfeti), yeni gün başlar. 12. günden sonra ortak final ekranı
 # (OyunBitti; sonsuz pastane: rastgele ürünler). Skor, süre, can, para yok.
-# Geri: ana menüye çıkar (ilerleme gün başında kaydedilir; yarıda kalan gün baştan açılır).
+# Servis edilen her ürünün bir kopyası duvardaki vitrine uçar (son 8 ürün süsleriyle durur, kaydedilir); müşteri
+# doyunca başından bir çıkartma çıkıp sağ üstteki albüm düğmesine uçar (hayvan x ürün; album.gd).
+# Geri: albüm açıksa kapatır; yoksa ana menüye çıkar (ilerleme gün başında kaydedilir; yarıda kalan gün baştan
+# açılır).
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak alet tutar (ikinci parmak yok sayılır),
 # geri düğmesine düşen dokunuş düğmeye gider. Aletin etkisi aletin ucunda (alet.gd tip_global) hesaplanır.
@@ -31,6 +34,9 @@ const Sounds := preload("res://oyunlar/hayvan_pastanesi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
 const Order := preload("res://oyunlar/hayvan_pastanesi/siparis.gd")
 const Stars := preload("res://oyunlar/hayvan_pastanesi/yildizlar.gd")
+const Album := preload("res://oyunlar/hayvan_pastanesi/album.gd")
+const Sticker := preload("res://oyunlar/hayvan_pastanesi/cikartma.gd")
+const Vitrin := preload("res://oyunlar/hayvan_pastanesi/vitrin.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_pastanesi/gorseller/kart_asci.svg")
 const SAVE_PATH := "user://hayvan_pastanesi.cfg"
@@ -50,6 +56,8 @@ enum State { TRANSITION, PLAYING, BAKING, CELEBRATING }
 @onready var tray: Shelf = $Tray
 @onready var tool: Tool = $Tool
 @onready var stars: Stars = $Stars
+@onready var album: Album = $Album
+@onready var vitrin: Vitrin = $Vitrin
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
 
@@ -91,6 +99,9 @@ func _ready() -> void:
 		push_error("Hayvan Pastanesi ayarları: " + problem)
 	_load_progress()
 	back_button.completed.connect(_on_back)
+	album.sticker_tapped.connect(_on_sticker_tapped)
+	album.page_turned.connect(func() -> void: sounds.play("sayfa", randf_range(0.95, 1.1)))
+	album.show_button = true
 	stars.setup(Settings.DAYS.size())
 	_layout()
 	EkranYardimcisi.degisince(_layout)
@@ -102,8 +113,45 @@ func _ready() -> void:
 		_oyun_bitti(true)
 
 
+func _exit_tree() -> void:
+	_set_back_capture(false)
+
+
 func _on_back() -> void:
-	SahneGecis.ana_menuye_don()
+	if album.shown:
+		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
+		_close_album()
+	else:
+		SahneGecis.ana_menuye_don()
+
+
+# Albüm açıkken Android geri tuşu / Escape albümü kapatır
+func _set_back_capture(on: bool) -> void:
+	if on:
+		SahneGecis.geri_yakalayici = _close_album
+	elif SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
+		SahneGecis.geri_yakalayici = Callable()
+
+
+func _open_album() -> void:
+	album.open()
+	sounds.play("sayfa")
+	_set_back_capture(true)
+
+
+func _close_album() -> void:
+	album.close()
+	_finger = -1
+	idle_time = 0.0
+	sounds.play("pop", 0.9)
+	_set_back_capture(false)
+
+
+func _on_sticker_tapped(animal: String) -> void:
+	sounds.set_voice(Settings.animal(animal))
+	sounds.play("ses", randf_range(0.98, 1.06))
+	if is_instance_valid(customer):
+		sounds.set_voice(customer.data)
 
 
 func _current() -> Dictionary:
@@ -123,7 +171,7 @@ func _oyun_bitti(kisa: bool) -> void:
 # Başlangıç ipucu eli: sırası gelen aleti raftan ürüne sürükle (aletin ucu parmağın üstünde durduğu için el hedefin
 # biraz altına iner); fırın adımında ürünü fırına; süslemede bir süsü ürüne, süs konduysa zile dokun.
 func _ipucu() -> Dictionary:
-	if state != State.PLAYING or _step_busy or _finger != -1 or product == null:
+	if album.shown or state != State.PLAYING or _step_busy or _finger != -1 or product == null:
 		return {}
 	var s := _current()
 	var below := Vector2(0.0, Tool.lift_for(product_size))
@@ -163,15 +211,20 @@ func _layout() -> void:
 	plan = Settings.layout(screen, area, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), top)
 	product_size = plan["product"]
 	customer_size = plan["customer"]
-	background.layout(screen, plan["counter_y"], area, plan["product_at"].x)
+	background.layout(screen, plan["counter_y"], area)
+	vitrin.layout(plan["vitrin"])
 	counter.layout(screen, plan["counter_y"], plan["product_at"], product_size)
 	oven.layout(plan["oven"])
 	bell.position = plan["bell"]
 	bell.radius = plan["bell_radius"]
 	tray.layout(plan["tray_center"], plan["tray_radius"], plan["tray_height"])
+	# Albüm düğmesi sağ üstte, gün yıldızları geri düğmesiyle onun arasında
+	var album_r := back_button.size.x * 0.56
+	var album_at := Vector2(screen.x - EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0) - album_r - 6.0, back_button.position.y + back_button.size.y / 2.0)
+	album.layout(screen, area, album_at, album_r)
 	var stars_left := back_button.position.x + back_button.size.x + 40.0
-	var stars_width := minf(screen.x - stars_left - 60.0, 560.0)
-	stars.layout(Vector2(maxf(screen.x / 2.0, stars_left + stars_width / 2.0), back_button.position.y + back_button.size.y / 2.0), stars_width)
+	var stars_width := minf(album_at.x - album_r - stars_left - 60.0, 560.0)
+	stars.layout(Vector2(clampf(screen.x / 2.0, stars_left + stars_width / 2.0, album_at.x - album_r - 30.0 - stars_width / 2.0), back_button.position.y + back_button.size.y / 2.0), stars_width)
 	if is_instance_valid(customer):
 		customer.position = plan["customer_at"]
 		customer.scale = Vector2.ONE * customer_size / customer.size
@@ -196,6 +249,15 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if back_button.handle_touch(touch):
 			return
+		if album.shown:
+			# Albüm açıkken dokunuşlar albüme gider (kaydırma, oklar, çıkartmalar)
+			if touch.pressed and _finger == -1:
+				_finger = touch.index
+				album.press(touch.position)
+			elif not touch.pressed and touch.index == _finger:
+				_finger = -1
+				album.release(touch.position)
+			return
 		if touch.pressed:
 			if _finger == -1:
 				_touch_down(touch.index, touch.position)
@@ -203,13 +265,16 @@ func _input(event: InputEvent) -> void:
 			_touch_up()
 		return
 	var drag := event as InputEventScreenDrag
-	if drag and drag.index == _finger:
+	if drag and drag.index == _finger and not album.shown:
 		_touch_move(drag.position)
 
 
-# Raftaki alet tutulur; fırın adımında ürün tutulur; süs konduysa zile dokunulunca servis
+# Albüm düğmesi albümü açar; raftaki alet tutulur; fırın adımında ürün tutulur; süs konduysa zile dokunulunca servis
 func _touch_down(index: int, point: Vector2) -> void:
 	idle_time = 0.0
+	if album.button_contains(point):
+		_open_album()
+		return
 	if state != State.PLAYING or _step_busy:
 		var busy_slot := tray.slot_at(point)
 		if busy_slot != -1:
@@ -686,6 +751,21 @@ func _load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+	if config.has_section("album"):
+		for key in config.get_section_keys("album"):
+			if config.get_value("album", key, false):
+				album.stickers[key] = true
+	vitrin.set_items(config.get_value("vitrin", "urunler", []))
+
+
+# Albüm ve vitrin sonsuz pastanede de kaydedilir
+func _save_collection() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for key: String in album.stickers:
+		config.set_value("album", key, true)
+	config.set_value("vitrin", "urunler", vitrin.items)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 func _save_progress() -> void:
@@ -753,6 +833,7 @@ func _serve() -> void:
 	sounds.play("zil")
 	tray.hide_tray()
 	bubble.hide_bubble()
+	_to_vitrin()
 	var front := customer.mouth_global() + Vector2(customer_size * 0.14, customer_size * 0.1)
 	var tween := create_tween()
 	tween.tween_interval(0.35)
@@ -776,6 +857,7 @@ func _serve() -> void:
 	sounds.play("afiyet")
 	effects.hearts(customer.head_top_global(), customer_size)
 	effects.stars(customer.center_global(), customer_size * 0.5)
+	_give_sticker(order["animal"], order["product"], customer.head_top_global())
 	await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
 	if my_run != run_id:
 		return
@@ -790,6 +872,49 @@ func _serve() -> void:
 		_finish_day()
 	else:
 		_next_customer()
+
+
+# Ürünün bir kopyası vitrine uçar (sol üst yere), varınca vitrinde durur ve kaydedilir
+func _to_vitrin() -> void:
+	var item := product.to_dict()
+	var copy := Pastry.new()
+	copy.z_index = 6
+	add_child(copy)
+	copy.setup(product.size)
+	copy.from_dict(item)
+	copy.position = product.position
+	copy.scale = product.scale
+	var target := vitrin.item_size() / product.size
+	var tween := copy.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(copy, "scale", product.scale * 1.12, 0.15)
+	tween.tween_property(copy, "position", vitrin.slot_position(0), 0.55).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(copy, "scale", Vector2.ONE * target, 0.55)
+	tween.tween_callback(func() -> void:
+		vitrin.add(item)
+		_save_collection()
+		effects.sparkle(vitrin.slot_position(0), product_size * 0.4)
+		sounds.play("sus", 1.2)
+		copy.queue_free())
+
+
+# Çıkartma kazanıldı: müşterinin başından büyüyerek çıkar, albüm düğmesine uçup küçülür; kaydedilir
+func _give_sticker(animal: String, name: String, from: Vector2) -> void:
+	album.add(animal, name)
+	_save_collection()
+	var sticker := Sticker.new()
+	sticker.z_index = 25
+	add_child(sticker)
+	sticker.setup(animal, name, customer_size * 0.4, true)
+	sticker.position = from + Vector2(0.0, -customer_size * 0.1)
+	sticker.scale = Vector2.ZERO
+	var tween := sticker.create_tween()
+	tween.tween_interval(0.5)
+	tween.tween_callback(sounds.play.bind("cikartma"))
+	tween.tween_property(sticker, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.5)
+	tween.tween_property(sticker, "position", album.button_center, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(sticker, "scale", Vector2.ONE * 0.3, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(sticker.queue_free)
 
 
 # Bir ısırık: müşteri çiğner, ürün küçülür, kırıntılar düşer; üçüncüde ürün biter
@@ -848,7 +973,7 @@ func _process(delta: float) -> void:
 	_working = false
 	sounds.set_loop(loop if level > 0.0 else "", level, delta)
 	# Uzun süre dokunulmazsa: sırası gelen alet kıpırdar, seçimde balon parlar, fırında ürün zıplar, zil çalar
-	if state == State.PLAYING and _finger == -1 and not _step_busy:
+	if state == State.PLAYING and _finger == -1 and not _step_busy and not album.shown:
 		idle_time += delta
 		if idle_time >= Settings.HINT_DELAY:
 			idle_time = 0.0

@@ -134,6 +134,14 @@ const MAX_STEP := 90.0
 const HINT_DELAY := 6.0
 ## Müşteri ürünü yiyip sevinir (sonra gider)
 const CELEBRATION_TIME := 2.4
+## Vitrinde duran son ürün sayısı (2 raf x 4)
+const VITRIN_SLOTS := 8
+## Albüm sayfasında ve çıkartmada ürünün resmi (urun.gd show_finished)
+const ICONS := {
+	"kurabiye": {"shape": "kalp", "color": "pembe"},
+	"cupcake": {"color": "pembe"},
+	"pasta": {"color": "mavi", "layers": 2, "candles": 3},
+}
 ## Gün sonu kutlaması (sonra yeni günün ilk müşterisi gelir)
 const DAY_END_TIME := 2.6
 ## Son günden sonraki büyük kutlama
@@ -142,7 +150,8 @@ const FINALE_TIME := 5.0
 
 ## Yerleşim (oyun ve tablo testi aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki
 ## 1280x720), right_pad: sağ kenar payı (güvenli alan), top: geri düğmesinin alt kenarı. Tezgah ekranın altında boydan
-## boya; müşteri solda tezgahın arkasında; ürün tezgahın ortasında; fırın ürünün sağında duvarda; raf sağ kenarda.
+## boya; müşteri solda tezgahın arkasında; ürün tezgahın ortasında; fırın ürünün sağında duvarda; vitrin fırının
+## solunda duvarda; raf sağ kenarda.
 static func layout(screen: Vector2, area: Rect2, right_pad: float, top: float) -> Dictionary:
 	var product := clampf(area.size.y * 0.4, 220.0, 300.0)
 	var counter_y := area.end.y - clampf(area.size.y * 0.27, 150.0, 200.0)
@@ -159,6 +168,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, top: float) -
 		"customer": customer,
 		"customer_at": Vector2(area.position.x + 60.0 + customer * 0.42, counter_y + customer * 0.06),
 		"oven": Rect2(Vector2(center_x + product * 0.62, counter_y - oven_size.y - product * 0.18), oven_size),
+		"vitrin": Rect2(Vector2(center_x + product * 0.56 - product * 0.98, area.position.y + area.size.y * 0.235), Vector2(product * 0.98, product * 0.76)),
 		"bell": Vector2(center_x + product * 0.95, counter_y + product * 0.1),
 		"bell_radius": clampf(product * 0.24, 60.0, 72.0),
 		"tray_center": Vector2(tray_x, (tray_top + area.end.y) / 2.0), "tray_radius": r,
@@ -180,6 +190,13 @@ static func day_info(index: int, endless: bool) -> Dictionary:
 ## Seçim adımında raftaki seçenek sayısı (günün sayısı, seçimin değer sayısını geçmez)
 static func choice_count(day: Dictionary, choice: String) -> int:
 	return mini(int(day["choices"]), CHOICES[choice].size())
+
+
+## Ürünün simgesi için sipariş (albüm, çıkartma)
+static func icon_order(product: String) -> Dictionary:
+	var order := {"animal": "", "product": product, "shape": "daire", "color": "pembe", "layers": 1, "candles": 1, "easy": false}
+	order.merge(ICONS.get(product, {}), true)
+	return order
 
 
 static func animal(id: String) -> BakeryAnimalData:

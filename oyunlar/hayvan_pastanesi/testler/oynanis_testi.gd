@@ -9,6 +9,9 @@ extends SceneTree
 #     noktası dolar, sıradaki müşteri gelir; F9 (geliştirici kısayolu) günü bitirir, 2. gün kaydedilir;
 #   - 4. gün baştan sona: tam kurabiye (un, karıştır, ...), pasta (önce yanlış kat sayısı ve renk; siparişteki kadar
 #     mum), cupcake (kepçe, fırın, önce yanlış krema rengi); üç müşteri bitince gün biter, 5. gün kaydedilir;
+#   - servis edilen her ürün vitrine konur, her müşteri albüme çıkartma verir (ikisi de kaydedilir); albüm düğmeyle
+#     açılır, kaydırma ve okla sayfa çevrilir, çıkartmaya dokunulur, albüm açıkken oyun dokunuş almaz, çift
+#     dokunuşlu geri albümü kapatır (oyunda kalınır);
 #   - boşluğa bırakılan alet rafa döner; ikinci parmak alet tutmaz;
 #   - son gün F9 ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" sonsuz pastaneyi
 #     başlatır (rastgele ürünler; kayıt değişmez), F9 ile yeni sonsuz gün gelir;
@@ -122,6 +125,7 @@ func _first_day() -> void:
 	_check(game.day == 0 and game.served == 1 and game.stars.served == 1, "1. müşteriden sonra müşteri noktası dolmadı")
 	_check_order()
 	await _shot("11_ikinci_musteri")
+	await _album()
 	# Geliştirici kısayolu: günün kalanı geçilir
 	game._dev_finish_day()
 	await _wait_day(1)
@@ -193,6 +197,7 @@ func _full_day() -> void:
 	_check(game.day == 4 and game.served == 0 and _saved_day() == 4, "4. gün bitince 5. gün gelmedi / kaydedilmedi")
 	_check(game.stars.is_done(3), "4. günün yıldızı dolmadı")
 	await _shot("40_yeni_gun")
+	_check_collection(4)
 
 
 # --- Cupcake ---
@@ -341,6 +346,64 @@ func _finale_and_endless() -> void:
 	_check(game.endless and game.day == endless_day + 1, "sonsuz pastanede yeni gün gelmedi")
 	_check_order()
 	_check(_saved_day() == saved, "sonsuz pastane kaydı değiştirdi")
+
+
+# Albüm ve vitrin kaydı: vitrinde servis edilen ürün sayısı kadar ürün, albümde kayıtla aynı çıkartmalar
+func _check_collection(served_count: int) -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE)
+	var saved: int = config.get_section_keys("album").size() if config.has_section("album") else 0
+	var items: Array = config.get_value("vitrin", "urunler", [])
+	var expected := mini(served_count, Settings.VITRIN_SLOTS)
+	_check(game.vitrin.items.size() == expected and items.size() == expected, "vitrinde %d ürün bekleniyordu (%d, kayıtta %d)" % [expected, game.vitrin.items.size(), items.size()])
+	_check(saved == game.album.stickers.size() and saved >= 1 and saved <= served_count, "albüm kaydı tutmuyor (%d / %d)" % [saved, game.album.stickers.size()])
+
+
+# Albüm: ilk müşterinin çıkartması kazanılmış, düğmede yeni noktası; açılır, sayfa çevrilir, çıkartmaya dokunulur;
+# açıkken alet tutulmaz; çift dokunuşlu geri albümü kapatır
+func _album() -> void:
+	_check_collection(1)
+	_check(game.album.has_new and game.album.show_button, "albüm düğmesi yeni çıkartmayı göstermiyor")
+	await _wait_playing()
+	await _shot("12_vitrin")
+	_tap(game.album.button_center)
+	await _frames(30)
+	_check(game.album.shown and not game.album.has_new, "albüm açılmadı")
+	await _shot("13_album")
+	var filled := 0
+	for i in game.album.slot_count():
+		filled += 1 if game.album._slots[i].filled else 0
+	_check(game.album.slot_count() == Settings.ANIMALS.size() and filled == 1, "albümün ilk sayfası yanlış (%d çıkartma, %d dolu)" % [game.album.slot_count(), filled])
+	# Kaydırma: sonraki sayfa; ok: geri
+	var middle: Vector2 = game.album._panel.get_center()
+	_touch(middle, true, 0)
+	for k in 8:
+		_drag_event(middle - Vector2(k * 30.0, 0), 0)
+		await _frames(1)
+	_touch(middle - Vector2(240, 0), false, 0)
+	await _frames(20)
+	_check(game.album.page == 1, "kaydırınca sayfa çevrilmedi")
+	await _shot("14_album_sayfa2")
+	_tap(game.album._arrow_rect(-1).get_center())
+	await _frames(20)
+	_check(game.album.page == 0, "okla sayfa çevrilmedi")
+	# Çıkartmaya dokunma; albüm açıkken raftaki alet tutulmaz
+	for i in game.album.slot_count():
+		if game.album._slots[i].filled:
+			_tap(game.album.slot_point(i))
+	await _frames(10)
+	_tap(game.tray.slot_position(0))
+	await _frames(5)
+	_check(not game.tool.active and game.album.shown, "albüm açıkken alet tutuldu")
+	# Çift dokunuşlu geri: albüm kapanır, oyunda kalınır
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	await _frames(30)
+	_check(not game.album.shown and current_scene == game, "geri albümü kapatmadı")
+	await _wait_playing()
 
 
 # Zile dokunulur: müşteri yer, sevinir, gider; sıradaki müşteri gelir
