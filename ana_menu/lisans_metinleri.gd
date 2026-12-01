@@ -25,7 +25,7 @@ Güncel gizlilik politikası / Current privacy policy:
 https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy
 
 Gizlilik soruları için / Privacy questions:
-emirsalihgumruk@gmail.com
+kidolab.support@gmail.com
 
 Bu ekran kısa bir özettir. Ayrıntılı ve güncel politika yukarıdaki adreste bulunur.
 This screen is a summary. The full and current policy is available at the address above."""
