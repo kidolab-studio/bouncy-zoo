@@ -85,7 +85,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 ### 7. Açık sorular
 
 - Paketin adı ve fiyatı ne olacak?
-- İlk premium oyunlar hangileri, sahipleri kim? (İlki karar verildi: Hayvan Doktoru, bkz. 8. bölüm.)
+- İlk premium oyunlar hangileri, sahipleri kim? (İlk ikisi karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm. Üçüncüsü açık.)
 - Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
@@ -138,3 +138,67 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 4. Çıkartma albümü.
 5. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless), `oynanis_testi.gd` (pencereli).
 6. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir) ve ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd`, `ipucu_eli_testi.gd`; bu testler oyunları menüden açtığı için kartla birlikte): `oyun_listesi.gd` kaydına `"premium": true` eklenir. Premium altyapısı gelene kadar menü bu kartı **yalnızca debug derlemede** gösterir (`OS.is_debug_build()`). Böylece oyun sürüm derlemesine yanlışlıkla ücretsiz girmez, ama menü ve ekran testleri çalışır. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 9. İkinci premium oyun: Hayvan Pastanesi (`oyunlar/hayvan_pastanesi/`)
+
+**Durum:** Plan aşamasında, kod yazılmadı. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Pastanesi" / "Animal Bakery". Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, Hayvan Doktoru'ndaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium:** Çekirdek **karma** bir yapıdır. Müşteri ürünü, şekli, rengi ve sayıyı ister (öğretici eşleştirme). Hazırlık adımları sıralıdır, en sondaki süsleme serbesttir. **6 ürün**, **12 etkileşim türü**, **12 gün × 3 müşteri**, **çıkartma albümü**, **vitrin** ve **sonsuz pastane** modu var. Dondurmacı'dan (top dizme ve eşleştirme) farkı şudur: asıl oyun ürünü yapma sürecidir. Skor, süre, can ve para yok. Yazı da yok. Bıçak ve kızgın yağ yok.
+
+**Akış (bir gün = 3 müşteri)**
+1. **Müşteri gelir:** kapı zili çalar, hayvan soldan tezgaha zıplar. Başının üstündeki balonda sipariş görünür: ürün + şekil / renk / adet (rakam yok; noktalar ya da nesneler). Müşteri hazırlık boyunca solda durur, balon da açık kalır, böylece çocuğun siparişi aklında tutması gerekmez. Müşteri tepki verir: doğru seçimde sevinir, fırın sırasında dudaklarını yalar. Pencereden sıradaki müşteriler küçük görünür.
+2. **Hazırlık:** iş ortadaki tezgahta yapılır. Sağdaki rafta yalnızca o adımın aletleri ya da malzemeleri durur (Hayvan Doktoru'nun raf düzeni). Sırası gelen parlar. **Seçim adımlarında** (şekil kalıbı, krema rengi, kat sayısı) rafta doğru seçenekle birlikte 1–3 çeldirici olur. Yanlış seçenek tezgaha gelince müşteri nazikçe başını sallar, balon parlar, seçenek rafa döner. Ceza yok.
+3. **Serbest süsleme** (her ürünün son adımı): rafta süsler durur (serpme şeker, çilek, yıldız şeker, çikolata, kalp). Çocuk istediği yere koyar ya da serper, müşteri her süse sevinir. En az bir süsten sonra yazısız büyük **servis tepsisi** düğmesi parlar. En fazla ~12 süs konabilir.
+4. **Teslim:** müşteri ürünü alır, ısırır, çiğner, mutlu dans eder, sesini çıkarır, kalpler uçar. Albüme bir çıkartma gider, ürün vitrine konur, müşteri el sallayıp çıkar.
+5. 3 müşteri bitince **gün sonu** olur (12 yıldızdan biri dolar). 12. günden sonra `OyunBitti` gelir (karakter: aşçı şapkalı ayı), "sonsuz" düğmesiyle rastgele siparişler başlar.
+
+**Etkileşim türleri** (`ayarlar.gd` `Kind`)
+
+| Tür | Nasıl | Nerede |
+|---|---|---|
+| POUR dök | kabı kasenin ya da kalıbın üstünde tut; kap eğilir, dolum görünür | un, süt, hamur, krema, bal |
+| STIR karıştır | kaşıkla kasede daire çiz; hamurun rengi karışır | hamur |
+| ROLL aç | oklavayı hamurun üstünde ileri geri sür; hamur yayılır | kurabiye, tart |
+| STAMP kalıp bas | istenen şekildeki kalıbı seç, hamura bas (seçim: şekil) | kurabiye, halka tatlı |
+| OVEN fırın | tepsiyi fırına sürükle; kapak kapanır, ürün camdan kabarır (~2 sn), "ding" sesi gelir, ürün geri çıkar | kurabiye, cupcake, halka tatlı |
+| SPREAD sür | krema ya da sırı ürünün üstünde gezdir; yüzey kaplanır (seçim: renk) | kurabiye, pasta, tart |
+| PIPE krema sık | torbayı cupcake'in üstünde gezdir; krema izi kalır (seçim: renk) | cupcake |
+| PLACE yerleştir | yuvaya bırak, yerine oturur (seçim: adet / desen) | pasta katları, mumlar, tart meyveleri |
+| DIP batır | ürünü sır kasesine indir ve çıkar (seçim: renk) | halka tatlı |
+| SPRINKLE serp | serpme kabını ürünün üstünde salla | halka tatlı, süsleme |
+| FLIP çevir | tavayı hızla yukarı kaydır; pankek döner | pankek |
+| DECORATE süsle | süsü ürünün herhangi bir yerine bırak | her ürünün sonu |
+
+**Ürünler** (günler ilerledikçe açılır; her biri 3–5 adım + serbest süsleme)
+1. **Kurabiye:** dök + karıştır → aç → kalıp bas [şekil: daire, kalp, yıldız, kare, çiçek, ayı başı] → fırın → sır sür [renk] → süsle
+2. **Cupcake:** karıştır → 3 kalıba dök → fırın → krema sık [renk] → süsle
+3. **Pasta:** kat koy [1–3 kat] → krema sür [renk] → mum dik [1–5 mum] → süsle (katlar pişmiş gelir, fırın adımı yok)
+4. **Meyveli tart:** krema dök → meyve diz [desen: halkadaki yuvalara çilek–muz–çilek–? sırası] → reçel sür → süsle
+5. **Halka tatlı:** halka kalıbı bas → fırın → sıra batır [renk] → serp → süsle
+6. **Pankek:** karıştır → tavaya dök → çevir; bu, istenen yığın kadar tekrarlanır [2–4 pankek] → bal dök → süsle
+- İleride, isteğe bağlı 7. ürün: simit / çörek.
+
+Oyun renk, şekil, 1–5 sayma, desen (Sıradaki Ne?'ye köprü) ve sıralı iş yapmayı öğretir.
+
+**Zorluk:** 1. gün yalnızca kurabiye gelir, seçimlerde iki seçenek olur, bazı adımlar hazır gelir (`easy`: ör. hamur karışık gelir). Yeni bir ürün ilk geldiği gün tek başına ya da kolay ürünlerle gelir. Gün ilerledikçe seçenekler 2'den 4'e, adetler 5'e çıkar, desen uzar. Son günlerde altı ürün karışık gelir. Bir günde aynı hayvan iki kez gelmez. Hayvanlar Hayvanları Besle'deki 10 hayvandır.
+
+**Koleksiyon**
+- **Çıkartma albümü:** her hayvan × ürün çifti için bir çıkartma olur (10 × 6 = 60). Albümde her ürün bir sayfadır.
+- **Vitrin:** dükkânın arka duvarındaki camlı dolapta çocuğun yaptığı son 8 ürün süsleriyle birlikte durur. Kaydedilir ve oyun her açıldığında görünür.
+
+**Teknik:** Hayvan Doktoru'ndan kopyalanıp uyarlanır, Doktor'a dokunulmaz. Uyarlanacaklar: alet ve raf (`alet.gd`, `alet_rafi.gd`), hayvan (`hasta.gd` → `musteri.gd`; yeni olarak `shake_head`, `lick`, `bite`), yüz ve hayvan verisi, `album.gd`, `cikartma.gd`, `dusunce_balonu.gd` (sipariş balonu), `yildizlar.gd`, `efektler.gd`, `sesler.gd`, oyunun durum makinesi ve `run_id` / geri / F9 / `_ipucu` örüntüsü. Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind`, `ANIMALS`, `TOOLS`, `SHAPES`, `COLORS`, `DECORATIONS`, `PRODUCTS` (adımlar, `choice`: shape / color / count / pattern, `easy`), `DAYS`, `ENDLESS`, eşikler, süreler, `layout()`, `problems()`.
+- `siparis.gd`: sahneden bağımsız sipariş üreticisi (`problems(order)`).
+- `urun.gd`: ürünü katmanlarla kodla çizer (hamur, şekil maskesi, pişme tonu, krema kaplaması, krema izleri, süsler; `to_dict` / `from_dict` vitrin ve çıkartma için).
+- `vitrin.gd`, `firin.gd`, `arka_plan.gd`.
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır), sesler `sesler/ses_uret.py` ile (ortak `sentez.py`). Kayıt dosyası `user://hayvan_pastanesi.cfg` (`[ilerleme] gun`; `[album] <hayvan>_<urun>`; `[vitrin] urunler`). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `emir/hayvan-pastanesi-*`)
+1. İskelet + kurabiye uçtan uca: pastane, tek müşteri, sipariş balonu, POUR / STIR / ROLL / STAMP / OVEN / SPREAD, serbest süsleme, teslim. F6 ile açılır, menüde yok. Kök `CLAUDE.md` sahiplik listesine eklenir, oyun klasörüne `CLAUDE.md` konur.
+2. Cupcake + pasta: PIPE, PLACE (kat, mum), adet seçimi, `siparis.gd`, yanlış seçenek geri bildirimi.
+3. Günler (önce 3 ürünlük geçici tablo), kayıt, `OyunBitti`, sonsuz pastane.
+4. Çıkartma albümü ve vitrin.
+5. Tart, halka tatlı, pankek: DIP, SPRINKLE, FLIP, desen seçimi. `DAYS` 12 güne tamamlanır.
+6. Cila ve testler: `IpucuEli`, sesler ve müzik, `tablo_testi.gd` (headless), `oynanis_testi.gd` (pencereli).
+7. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "yaratici"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR`, ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd`, `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
