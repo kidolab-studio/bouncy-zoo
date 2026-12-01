@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="cilek_y" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFB3BE"/><stop offset="0.6" stop-color="#FF3F5E"/><stop offset="1" stop-color="#C92442"/></radialGradient>
+  </defs>
+  <path d="M60 108 Q20 92 18 56 Q18 26 60 24 Q102 26 102 56 Q100 92 60 108 Z" fill="url(#cilek_y)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M60 40 Q42 60 60 92 Q78 60 60 40 Z" fill="#FFD6DC" opacity="0.9"/>
+  <ellipse cx="40" cy="50" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="80" cy="50" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="36" cy="72" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="84" cy="72" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="60" cy="100" rx="2.5" ry="4" fill="#FFE27A"/>
+  <path d="M42 24 Q52 8 60 22 Q68 8 78 24 Q68 32 60 26 Q52 32 42 24 Z" fill="#5CC95C" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

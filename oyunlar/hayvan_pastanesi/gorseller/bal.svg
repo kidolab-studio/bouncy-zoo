@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="tahta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7CF94"/><stop offset="1" stop-color="#C98B4E"/></linearGradient>
+    <radialGradient id="bal" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFE7A0"/><stop offset="0.6" stop-color="#FFB830"/><stop offset="1" stop-color="#E08A10"/></radialGradient>
+  </defs>
+  <g transform="rotate(-45 110 110)">
+    <path d="M96 104 L200 100 Q210 100 210 110 Q210 120 200 120 L96 116 Z" fill="url(#tahta)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="62" cy="110" rx="38" ry="30" fill="url(#bal)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M44 84 V136" stroke="#C97A10" stroke-width="5" opacity="0.6"/>
+    <path d="M62 84 V136" stroke="#C97A10" stroke-width="5" opacity="0.6"/>
+    <path d="M80 84 V136" stroke="#C97A10" stroke-width="5" opacity="0.6"/>
+    <path d="M30 128 Q26 150 34 156 Q42 150 38 128 Z" fill="url(#bal)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="50" cy="96" rx="10" ry="5" fill="#FFFFFF" opacity="0.6"/>
+  </g>
+</svg>

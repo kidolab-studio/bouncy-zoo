@@ -11,13 +11,20 @@ extends Node2D
 #         krema torbasıyla her birinin üstüne kat kat krema sıkılır (frost, renk icing_color)
 #   CAKE  pasta tabağı: katlar (layers; layer_drop ile yukarıdan düşer), krema yukarıdan aşağı kaplar (icing),
 #         mum yuvaları (candle_slots) ve dikilen mumlar (candles)
+#   TART  tart kabuğu: krema dolar (tart_fill), ortadaki sıranın TART_SLOTS yuvasına meyveler dizilir (fruits), reçel sürülünce
+#         parlar (icing)
+#   DONUT halka tatlı: açılmış hamurdan halka kalıbıyla kesilir, fırında pişer (bake), sır kasesine batırılır (dip:
+#         kaseye iner, çıkınca sırlı; icing, renk icing_color)
+#   PAN   pankek tavası ve yanında tabak: kepçeyle dökülen hamur (pan_fill) pişer (pan_cook), spatulayla çevrilince
+#         tabaktaki yığına uçar (pan_flip; stack)
+#   STACK tabakta pankek yığını (stack), üstüne bal dökülür (icing)
 # Süsler (decorations) ve serpme şekerler (sprinkles) her ürünün üstünde durur (inside_point ürünün içine çeker).
 # Sipariş balonu da bunu kullanır: show_finished(sipariş) bitmiş ürünü süssüz çizer.
 # Şekiller shape_points'te (gorseller/svg_uret.py'deki kalıp görselleriyle aynı formüller).
 
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
 
-enum Stage { BOWL, DOUGH, CUT, CUPS, CAKE }
+enum Stage { BOWL, DOUGH, CUT, CUPS, CAKE, TART, DONUT, PAN, STACK }
 
 const OUT := Color("3b2f6b")
 const FLOUR := Color("fffaf0")
@@ -53,8 +60,28 @@ const CUP_HALF_BOTTOM := 0.2
 const CAKE_HALF := 0.78
 const LAYER_H := 0.32
 const CAKE_BOTTOM := 0.42
+## Tart (u biriminde): ortası, kabuğun ve içinin yarıçapları; meyveler ortada soldan sağa tek sıra (desen okunsun)
+const TART_CENTER := Vector2(0.0, 0.12)
+const TART_OUTER := Vector2(1.1, 0.6)
+const TART_INNER := Vector2(0.92, 0.47)
+const FRUIT_ROW := 0.76
+const FRUIT_SIZE := 0.29
+const CRUST := Color("f2c37e")
+const CRUST_DARK := Color("d99a4e")
+const CUSTARD := Color("fff1b0")
+## Halka tatlı (u biriminde): halkanın orta yarıçapı ve kalınlığı
+const DONUT_MID := 0.52
+const DONUT_WIDTH := 0.42
+## Pankek tavası ve tabağı (u biriminde)
+const PAN_CENTER := Vector2(-0.42, 0.15)
+const PAN_RADIUS := Vector2(0.5, 0.32)
+const PLATE_CENTER := Vector2(0.62, 0.45)
+const PANCAKE := Color("f7c26b")
+const PANCAKE_DARK := Color("d9913a")
+const HONEY := Color("ffb830")
+const PAN_COLOR := Color("4a4566")
 ## Süslerin ürüne göre büyüklüğü (cupcake'ler küçük)
-const DECO_SCALE := {"kurabiye": 1.0, "cupcake": 0.6, "pasta": 0.75}
+const DECO_SCALE := {"kurabiye": 1.0, "cupcake": 0.6, "pasta": 0.75, "tart": 0.7, "halka": 0.8, "pankek": 0.8}
 
 var size: float = 260.0
 var product: String = "kurabiye"
@@ -75,6 +102,13 @@ var layers: int = 0
 var layer_drop: float = 1.0           # katlar yukarıdan düşerken (0 → 1)
 var candle_slots: int = 0
 var candles: Array[bool] = []
+var tart_fill: float = 0.0
+var fruits: Array[String] = []
+var dip: float = 0.0                  # halka tatlı sır kasesine batarken (0 → 1 → 0)
+var pan_fill: float = 0.0
+var pan_cook: float = 0.0
+var pan_flip: float = -1.0            # çevrilen pankek tavadan tabağa uçarken (0 → 1); -1: uçmuyor
+var stack: int = 0
 ## Süsler: {"id", "pos" (u biriminde), "rot", "scale"}
 var decorations: Array[Dictionary] = []
 ## Serpme şekerler: {"pos" (u biriminde), "rot", "color"}
@@ -113,6 +147,11 @@ func begin(order: Dictionary) -> void:
 			roll = 0.0
 		"cups":
 			stage = Stage.CUPS
+		"shell":
+			stage = Stage.TART
+		"sheet":
+			stage = Stage.DOUGH
+			roll = 1.0
 	candle_slots = order["candles"]
 	candles.clear()
 	candles.resize(candle_slots)
@@ -136,6 +175,14 @@ func show_finished(order: Dictionary) -> void:
 		"pasta":
 			layers = order["layers"]
 			candles.fill(true)
+		"tart":
+			tart_fill = 1.0
+			fruits.assign(order["pattern"])
+		"halka":
+			stage = Stage.DONUT
+		"pankek":
+			stage = Stage.STACK
+			stack = order["stack"]
 	queue_redraw()
 
 
@@ -241,6 +288,32 @@ func free_candle() -> int:
 	return candles.find(false)
 
 
+## Tartın ortası, meyve yuvası, tavanın ortası, yığının üstü (ekran)
+func tart_center_global() -> Vector2:
+	return to_global(TART_CENTER * size / 2.0)
+
+
+func fruit_slot(index: int) -> Vector2:
+	var t := index / float(Settings.TART_SLOTS - 1)
+	return TART_CENTER + Vector2(lerpf(-FRUIT_ROW, FRUIT_ROW, t), 0.0)
+
+
+func fruit_slot_global(index: int) -> Vector2:
+	return to_global(fruit_slot(index) * size / 2.0)
+
+
+func pan_center_global() -> Vector2:
+	return to_global(PAN_CENTER * size / 2.0)
+
+
+func stack_top() -> float:
+	return 0.58 - stack * 0.13
+
+
+func stack_top_global() -> Vector2:
+	return to_global(Vector2(0.0, stack_top()) * size / 2.0)
+
+
 ## Nokta ürünün üstünde mi (kurabiyede şeklin biraz dışı da sayılır)
 func contains(point: Vector2, margin: float = 1.15) -> bool:
 	var local := to_local(point) / (size / 2.0)
@@ -254,6 +327,12 @@ func contains(point: Vector2, margin: float = 1.15) -> bool:
 		Stage.CAKE:
 			var top := minf(cake_top(), CAKE_BOTTOM - LAYER_H)
 			return absf(local.x) < 0.95 * margin and local.y > top - 0.45 * margin and local.y < 0.8 * margin
+		Stage.TART:
+			return absf(local.x) < 1.1 * margin and local.y > -0.5 * margin and local.y < 0.8 * margin
+		Stage.PAN:
+			return absf(local.x) < 1.3 * margin and local.y > -0.6 * margin and local.y < 0.75 * margin
+		Stage.STACK:
+			return absf(local.x) < 0.95 * margin and local.y > stack_top() - 0.5 * margin and local.y < 0.8 * margin
 	return local.length() < COOKIE * margin
 
 
@@ -271,6 +350,16 @@ func inside_point(point: Vector2) -> Vector2:
 			return c + d.limit_length(1.0) * Vector2(0.2, 0.12)
 		Stage.CAKE:
 			return Vector2(clampf(local.x, -CAKE_HALF * 0.85, CAKE_HALF * 0.85), clampf(local.y, cake_top() + 0.08, CAKE_BOTTOM - 0.06))
+		Stage.TART:
+			var d := (local - TART_CENTER) / (TART_INNER * 0.85)
+			return TART_CENTER + d.limit_length(1.0) * TART_INNER * 0.85
+		Stage.DONUT:
+			var r := clampf(local.length(), DONUT_MID - DONUT_WIDTH * 0.38, DONUT_MID + DONUT_WIDTH * 0.38)
+			return (local.normalized() if local.length() > 0.01 else Vector2.RIGHT) * r
+		Stage.STACK:
+			var c := Vector2(0.0, stack_top() - 0.02)
+			var e := (local - c) / Vector2(0.55, 0.13)
+			return c + e.limit_length(1.0) * Vector2(0.55, 0.13)
 	var poly := _scaled(shape_points(shape), COOKIE * ICING * 0.86)
 	var p := local
 	for k in 12:
@@ -291,6 +380,7 @@ func to_dict() -> Dictionary:
 		"product": product, "stage": stage, "shape": shape, "icing_color": icing_color, "bake": bake, "icing": icing,
 		"cup_fill": cup_fill.duplicate(), "frost": frost.duplicate(), "layers": layers, "candle_slots": candle_slots,
 		"candles": candles.duplicate(), "decorations": decos, "sprinkles": sprinkles.duplicate(true),
+		"tart_fill": tart_fill, "fruits": fruits.duplicate(), "stack": stack,
 	}
 
 
@@ -306,6 +396,9 @@ func from_dict(data: Dictionary) -> void:
 	layers = data.get("layers", 1)
 	candle_slots = data.get("candle_slots", 0)
 	candles.assign(data.get("candles", []))
+	tart_fill = data.get("tart_fill", 1.0)
+	fruits.assign(data.get("fruits", []))
+	stack = data.get("stack", 0)
 	decorations.clear()
 	for d: Dictionary in data.get("decorations", []):
 		decorations.append({"id": d["id"], "pos": d["pos"], "rot": d["rot"], "scale": 1.0})
@@ -380,6 +473,16 @@ func _draw() -> void:
 			_draw_cups(u)
 		Stage.CAKE:
 			_draw_cake(u)
+		Stage.TART:
+			_draw_tart(u)
+		Stage.DONUT:
+			if leftover > 0.01:
+				_draw_dough(u, 1.0, leftover)
+			_draw_donut(u)
+		Stage.PAN:
+			_draw_pan(u)
+		Stage.STACK:
+			_draw_stack(u, Vector2(0.0, 0.55), 1.0, stack)
 	_draw_toppings(u)
 
 
@@ -635,6 +738,148 @@ func _draw_candle(p: Vector2, u: float, index: int) -> void:
 		flame.append(tip + Vector2(0, -0.07 * u) + q)
 	draw_colored_polygon(flame, FLAME)
 	_outline(flame, 2.5, Color("ff7a3d"))
+
+
+# Tart: kabuk (tırtıklı kenar, yan duvar), içinde krema, halkada meyveler, reçel parlaklığı
+func _draw_tart(u: float) -> void:
+	var c := TART_CENTER * u
+	_ellipse(c + Vector2(0.0, 0.3 * u), TART_OUTER * u * Vector2(0.95, 0.5), Color(OUT, 0.15))
+	# Yan duvar ve tırtıklı kenar
+	var wall := PackedVector2Array()
+	for k in 17:
+		var a := PI * k / 16.0
+		wall.append(c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u + Vector2(0.0, 0.16 * u))
+	for k in 17:
+		var a := PI - PI * k / 16.0
+		wall.append(c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u)
+	draw_colored_polygon(wall, CRUST_DARK)
+	_outline(wall, 4.5)
+	for k in 28:
+		var a := TAU * k / 28.0
+		draw_circle(c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u, 0.09 * u + 3.0, OUT)
+	_ellipse(c, TART_OUTER * u, CRUST)
+	for k in 28:
+		var a := TAU * k / 28.0
+		draw_circle(c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u, 0.09 * u, CRUST)
+	_ellipse(c, TART_INNER * u, CRUST_DARK)
+	_ellipse_outline(c, TART_INNER * u, 3.5)
+	# Krema ortadan dolar
+	if tart_fill > 0.01:
+		_ellipse(c, TART_INNER * u * sqrt(tart_fill) * 0.97, CUSTARD)
+		_ellipse(c + Vector2(-0.2, -0.08) * u, Vector2(0.22, 0.06) * u * sqrt(tart_fill), Color(1, 1, 1, 0.6))
+	# Meyve yuvaları ve meyveler
+	if tart_fill >= 1.0:
+		for i in Settings.TART_SLOTS:
+			var p := fruit_slot(i) * u
+			if i < fruits.size():
+				var tex := _texture("meyve_" + fruits[i])
+				var w := FRUIT_SIZE * u
+				draw_texture_rect(tex, Rect2(p - Vector2(w, w) / 2.0, Vector2(w, w)), false)
+			else:
+				draw_arc(p, FRUIT_SIZE * 0.4 * u, 0.0, TAU, 20, Color(OUT, 0.4), 3.5, true)
+	# Reçel: kırmızımsı parlak cila
+	if icing > 0.01:
+		_ellipse(c, TART_INNER * u * 0.97, Color(1.0, 0.3, 0.42, 0.22 * icing))
+		for k in 3:
+			var a := -2.4 + k * 0.35
+			draw_arc(c, TART_INNER.x * u * 0.8, a, a + 0.25, 8, Color(1, 1, 1, 0.7 * icing), 4.0, true)
+
+
+# Halka tatlı: hamur halkası, pişince altın rengi; sırlıysa üstte renkli sır ve damlalar; batırılırken kaseye iner
+func _draw_donut(u: float) -> void:
+	var down := Vector2(0.0, dip * 0.45 * u)
+	var color := DOUGH.lerp(BAKED, bake)
+	var dark := DOUGH_DARK.lerp(BAKED_DARK, bake)
+	var mid := DONUT_MID * u
+	var width := DONUT_WIDTH * u
+	draw_arc(down + Vector2(0.0, 0.07 * u), mid, 0.0, TAU, 64, dark, width, true)
+	draw_arc(down, mid, 0.0, TAU, 64, color, width, true)
+	draw_arc(down, mid + width / 2.0, 0.0, TAU, 64, OUT, 5.0, true)
+	draw_arc(down, mid - width / 2.0, 0.0, TAU, 64, OUT, 5.0, true)
+	if icing > 0.01:
+		var colors: Array = Settings.COLORS[icing_color]
+		draw_arc(down, mid, 0.0, TAU, 64, colors[1], width * 0.8, true)
+		# Dış kenarda damlalar
+		for k in 9:
+			var a := TAU * k / 9.0 + _phases[0]
+			var p := down + Vector2.from_angle(a) * (mid + width * 0.38)
+			draw_circle(p, width * 0.12, colors[1])
+		draw_arc(down, mid - width * 0.15, -2.5, -1.4, 12, Color(colors[0], 0.9), width * 0.14, true)
+	if bake < 0.02 and icing < 0.02:
+		for k in 6:
+			draw_circle(down + Vector2.from_angle(TAU * k / 6.0 + _phases[0]) * mid, maxf(2.0, u * 0.025), Color(dark, 0.6))
+	# Sır kasesinin önü (batırılırken)
+	if dip > 0.01 and icing_color != "":
+		var colors: Array = Settings.COLORS[icing_color]
+		var top := 0.38 * u
+		var a := clampf(dip * 3.0, 0.0, 1.0)
+		var bowl := PackedVector2Array()
+		for k in 17:
+			var t := PI * k / 16.0
+			bowl.append(Vector2(cos(t) * 0.95 * u, top + sin(t) * 0.5 * u))
+		_ellipse(Vector2(0.0, top), Vector2(0.95, 0.2) * u, Color(colors[1], a))
+		draw_colored_polygon(bowl, Color(1, 1, 1, a))
+		bowl.append(bowl[0])
+		draw_polyline(bowl, Color(OUT, a), 5.0, true)
+
+
+# Pankek tavası (solda) ve tabak (sağda): tavada hamur pişer, çevrilen pankek yay çizip yığına uçar
+func _draw_pan(u: float) -> void:
+	var c := PAN_CENTER * u
+	var r := PAN_RADIUS * u
+	# Sap, tava, kenar
+	draw_line(c + Vector2(-r.x * 0.9, r.y * 0.4), c + Vector2(-r.x * 1.7, r.y * 1.1), OUT, 0.17 * u)
+	draw_line(c + Vector2(-r.x * 0.9, r.y * 0.4), c + Vector2(-r.x * 1.7, r.y * 1.1), Color("ff7a7a"), 0.1 * u)
+	_ellipse(c + Vector2(0.0, 0.06 * u), r + Vector2(5, 5), OUT)
+	_ellipse(c + Vector2(0.0, 0.06 * u), r, PAN_COLOR.darkened(0.2))
+	_ellipse(c, r + Vector2(4, 4), OUT)
+	_ellipse(c, r, PAN_COLOR)
+	_ellipse(c, r * 0.86, PAN_COLOR.lightened(0.12))
+	# Tavadaki hamur / pankek
+	if pan_fill > 0.01 and pan_flip < 0.0:
+		var pr := r * 0.78 * sqrt(pan_fill)
+		_ellipse(c, pr + Vector2(3, 3), PANCAKE_DARK.lerp(OUT, 0.3))
+		_ellipse(c, pr, BATTER.lerp(PANCAKE, pan_cook * 0.6))
+		if pan_cook > 0.2:
+			for k in 6:
+				var a := TAU * k / 6.0 + _phases[1]
+				draw_arc(c + Vector2(cos(a) * pr.x * 0.55, sin(a) * pr.y * 0.55), 0.03 * u, 0.0, TAU, 10, Color(PANCAKE_DARK, pan_cook), 2.5, true)
+	# Tabak ve yığın
+	_draw_stack(u, PLATE_CENTER, 0.62, stack)
+	# Uçan pankek: tavadan tabağa yay, dönerek (dikey basılarak) çevrilir
+	if pan_flip >= 0.0:
+		var top := PLATE_CENTER + Vector2(0.0, (0.5 - stack * 0.13) * 0.62 - 0.55 * 0.62)
+		var p := (PAN_CENTER.lerp(top, pan_flip) + Vector2(0.0, -0.8 * sin(pan_flip * PI))) * u
+		var squash := absf(cos(pan_flip * TAU))
+		var pr := Vector2(r.x * 0.78, r.y * 0.78 * maxf(squash, 0.15))
+		_ellipse(p, pr + Vector2(3, 3), PANCAKE_DARK)
+		_ellipse(p, pr, PANCAKE)
+
+
+# Tabakta pankek yığını: at (u biriminde) tabağın ortası, s ölçek; balda bal üstte ve yanlardan damlar
+func _draw_stack(u: float, at: Vector2, s: float, count: int) -> void:
+	var c := at * u
+	_ellipse(c + Vector2(0.0, 0.05 * u * s), Vector2(0.9, 0.2) * u * s + Vector2(4, 4), OUT)
+	_ellipse(c + Vector2(0.0, 0.05 * u * s), Vector2(0.9, 0.2) * u * s, STAND)
+	_ellipse(c, Vector2(0.62, 0.12) * u * s, STAND_DARK.lerp(STAND, 0.5))
+	var rx := 0.7 * u * s
+	var ry := 0.17 * u * s
+	var h := 0.13 * u * s
+	for k in count:
+		var y := c.y - k * h - 0.04 * u * s
+		_ellipse(Vector2(c.x, y), Vector2(rx, ry) + Vector2(3, 3), OUT)
+		_ellipse(Vector2(c.x, y), Vector2(rx, ry), PANCAKE_DARK)
+		_ellipse(Vector2(c.x, y - h * 0.45), Vector2(rx, ry) + Vector2(3, 3), OUT)
+		_ellipse(Vector2(c.x, y - h * 0.45), Vector2(rx, ry), PANCAKE)
+	if count > 0 and icing > 0.01 and stage == Stage.STACK:
+		var top := c.y - (count - 1) * h - 0.04 * u * s - h * 0.45
+		_ellipse(Vector2(c.x, top), Vector2(rx, ry) * (0.4 + 0.5 * icing), Color(HONEY, 0.9))
+		for k in 5:
+			var x := c.x + (k - 2) * rx * 0.38
+			var length := (0.1 + 0.25 * fmod(k * 0.37 + _phases[0], 1.0)) * u * s * count * 0.5 * icing
+			draw_line(Vector2(x, top + ry * 0.6), Vector2(x, top + ry * 0.6 + length), Color(HONEY, 0.95), 0.07 * u * s)
+			draw_circle(Vector2(x, top + ry * 0.6 + length), 0.045 * u * s, HONEY)
+		_ellipse(Vector2(c.x - rx * 0.25, top - ry * 0.25), Vector2(rx * 0.2, ry * 0.25), Color(1, 1, 1, 0.6 * icing))
 
 
 # Süsler ve serpme şekerler (her ürünün üstünde)

@@ -7,6 +7,9 @@ extends Control
 #   fırına sürükle → doğru renkte sırı sür → süsle.
 #   Cupcake: karıştır → kepçeyle üç kalıbı doldur → fırın → doğru renkte kremayı her birine sık → süsle.
 #   Pasta: doğru sayıda katı koy → doğru renkte kremayı sür → mumları dik (balondaki kadar yuva açılır) → süsle.
+#   Meyveli tart: krema dök → meyve desenini sürdür (ilk birim hazır) → reçel sür → süsle.
+#   Halka tatlı: halka kalıbını bas → fırın → doğru renkteki sır kasesine batır → şeker serp → süsle.
+#   Pankek: karıştır → kepçeyle tavaya dök, pişince spatulayla çevir (balondaki kadar pankek) → bal dök → süsle.
 # Seçim adımlarında rafta çeldiriciler de olur; yanlışı getirince müşteri nazikçe başını sallar, balon parlar, alet
 # rafa döner. En az bir süsten sonra servis zili parlar; dokununca müşteri ürünü yer, sevinir ve gider.
 # Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS; üstte gün yıldızları, bugünkü yıldızın altında müşteri
@@ -89,6 +92,7 @@ var _last_angle: float = NAN           # karıştırma: kaşığın kasenin orta
 var _carrying: bool = false            # fırın adımı: ürün parmakta
 var _carry_offset: Vector2
 var _sprinkle_path: float = 0.0
+var _flip_start: float = NAN           # pankek: spatulanın tavada indiği en alçak yer
 var _wrong_given: bool = false         # bu tutuşta yanlış uyarısı verildi
 var _dust_wait: float = 0.0
 var _lick_wait: float = 0.0
@@ -182,7 +186,19 @@ func _ipucu() -> Dictionary:
 			if bell.active:
 				return IpucuEli.dokun(bell.global_position)
 			return IpucuEli.surukle(tray.slot_position(1), product.global_position + below * 0.6)
+		Settings.Kind.FLIP:
+			if tray.highlight == 0:
+				return IpucuEli.surukle(tray.slot_position(0), product.pan_center_global() + Vector2(0.0, -product.unit() * 0.4) + below)
+			if tray.highlight == 1:
+				return IpucuEli.surukle(tray.slot_position(1), product.pan_center_global() + below)
+			return {}
+		Settings.Kind.SPRINKLE:
+			return IpucuEli.surukle(tray.slot_position(0), product.global_position + below)
 		Settings.Kind.POUR:
+			if product.stage == Pastry.Stage.TART:
+				return IpucuEli.surukle(tray.slot_position(0), product.tart_center_global() + Vector2(0.0, -product.unit() * 0.5) + below)
+			if product.stage == Pastry.Stage.STACK:
+				return IpucuEli.surukle(tray.slot_position(0), product.stack_top_global() + Vector2(0.0, -product.unit() * 0.4) + below)
 			if product.stage == Pastry.Stage.CUPS:
 				var cup := maxi(product.cup_fill.find_custom(func(v: float) -> bool: return v < 1.0), 0)
 				return IpucuEli.surukle(tray.slot_position(0), product.cup_top_global(cup) + Vector2(0.0, -product.unit() * 0.3) + below)
@@ -194,6 +210,10 @@ func _ipucu() -> Dictionary:
 		Settings.Kind.STIR:
 			return IpucuEli.surukle(tray.slot_position(0), product.bowl_mouth_global() + below)
 	var slot := 0
+	if s.get("pattern", false):
+		var placed := product.fruits.size()
+		slot = maxi(tray.items.find(Order.choice_tool(s, order, placed)), 0)
+		return IpucuEli.surukle(tray.slot_position(slot), product.fruit_slot_global(mini(placed, Settings.TART_SLOTS - 1)) + below)
 	if s.has("choice"):
 		slot = maxi(tray.items.find(Order.choice_tool(s, order)), 0)
 	elif s.get("tool", "") == "mum" and product.free_candle() != -1:
@@ -295,6 +315,9 @@ func _touch_down(index: int, point: Vector2) -> void:
 	var slot := tray.slot_at(point)
 	if slot == -1:
 		return
+	if not tray.usable(slot):
+		tray.wiggle(slot)
+		return
 	var id: String = tray.items[slot]
 	if s["kind"] == Settings.Kind.DECORATE and id != "serpme" and product.decorations.size() >= Settings.MAX_DECORATIONS:
 		tray.wiggle(slot)
@@ -305,6 +328,7 @@ func _touch_down(index: int, point: Vector2) -> void:
 	_last_angle = NAN
 	_wrong_given = false
 	_sprinkle_path = 0.0
+	_flip_start = NAN
 	tool.set_tool(id, product_size)
 	tool.begin(point, tray.slot_position(slot), tray.icon_width())
 	tray.empty_slot = slot
@@ -333,6 +357,8 @@ func _touch_move(point: Vector2) -> void:
 			_sprinkle(distance)
 		Settings.Kind.PIPE:
 			_pipe(distance)
+		Settings.Kind.FLIP:
+			_flip_move()
 
 
 # Parmak kalktı: kalıp hamurun, kat / mum / süs ürünün üstündeyse yerine oturur; ürün fırının önündeyse pişer; yoksa alet rafa
@@ -350,6 +376,10 @@ func _touch_up() -> void:
 			Settings.Kind.PLACE:
 				if product.contains(tool.tip_global(), 1.0):
 					_place()
+					return
+			Settings.Kind.DIP:
+				if product.contains(tool.tip_global(), 1.1):
+					_dip()
 					return
 			Settings.Kind.DECORATE:
 				if product.contains(tool.tip_global(), 1.0):
@@ -396,9 +426,25 @@ func _wrong() -> void:
 
 # Un kabı kasenin üstünde durdukça eğilir, un dökülür, kase dolar; kepçe cupcake kalıbının üstünde durdukça kalıp dolar
 func _pour(delta: float) -> void:
-	if product.stage == Pastry.Stage.CUPS:
-		_pour_cups(delta)
-		return
+	match product.stage:
+		Pastry.Stage.CUPS:
+			_pour_cups(delta)
+			return
+		Pastry.Stage.TART:
+			if _pour_over(product.tart_center_global(), 0.8):
+				product.tart_fill = minf(1.0, product.tart_fill + delta / float(Settings.TOOLS[tool.id]["time"]))
+				if product.tart_fill >= 1.0:
+					_finish_step()
+			return
+		Pastry.Stage.STACK:
+			if _pour_over(product.stack_top_global(), 0.7):
+				product.icing = minf(1.0, product.icing + delta / float(Settings.TOOLS[tool.id]["time"]))
+				if product.icing >= 1.0:
+					_finish_step()
+			return
+		Pastry.Stage.PAN:
+			_pour_pan(delta)
+			return
 	var mouth := product.bowl_mouth_global()
 	var u := product.unit()
 	var tip := tool.tip_global()
@@ -414,6 +460,39 @@ func _pour(delta: float) -> void:
 		effects.dust(tip, product_size)
 	if product.fill >= 1.0:
 		_finish_step()
+
+
+# Alet ucu hedefin üstünde mi (yatayda reach x u, dikeyde hedefin biraz altından yukarısı); öyleyse alet eğilir
+func _pour_over(target: Vector2, reach: float) -> bool:
+	var u := product.unit()
+	var tip := tool.tip_global()
+	var over := absf(tip.x - target.x) < u * reach and tip.y < target.y + u * 0.25 and tip.y > target.y - u * 1.6
+	tool.tilt = 1.0 if over else 0.0
+	_working = _working or over
+	return over
+
+
+# Kepçe boş tavanın üstünde durdukça hamur dökülür; dolunca pankek pişer, spatula parlar
+func _pour_pan(delta: float) -> void:
+	if product.pan_fill >= 1.0 or not _pour_over(product.pan_center_global(), 0.55):
+		if product.pan_fill >= 1.0:
+			tool.tilt = 0.0
+		return
+	product.pan_fill = minf(1.0, product.pan_fill + delta / float(Settings.TOOLS[tool.id]["time"]))
+	if product.pan_fill < 1.0:
+		return
+	_release_tool()
+	tray.highlight = -2
+	sounds.play("sus", 0.8)
+	var my_run := run_id
+	var tween := create_tween()
+	tween.tween_property(product, "pan_cook", 1.0, Settings.COOK_TIME)
+	tween.tween_callback(func() -> void:
+		if my_run != run_id:
+			return
+		tray.highlight = 1
+		customer.lick()
+		sounds.play("temiz"))
 
 
 func _pour_cups(delta: float) -> void:
@@ -470,7 +549,7 @@ func _roll(distance: float) -> void:
 func _spread(distance: float) -> void:
 	if not product.contains(tool.tip_global(), 1.05):
 		return
-	if tool.id != Order.choice_tool(_current(), order):
+	if _current().has("choice") and tool.id != Order.choice_tool(_current(), order):
 		_wrong()
 		return
 	_working = true
@@ -479,13 +558,13 @@ func _spread(distance: float) -> void:
 		_finish_step()
 
 
-# Kalıp hamura basıldı: doğru şekilse kurabiye kesilir, kalan hamur kaybolur
+# Kalıp hamura basıldı: doğru şekilse kurabiye (halka kalıbında halka tatlı) kesilir, kalan hamur kaybolur
 func _stamp() -> void:
-	if tool.id != Order.choice_tool(_current(), order):
+	if _current().has("choice") and tool.id != Order.choice_tool(_current(), order):
 		_wrong()
 		return
 	_finger = -1
-	product.stage = Pastry.Stage.CUT
+	product.stage = Pastry.Stage.DONUT if order["product"] == "halka" else Pastry.Stage.CUT
 	product.shape = order["shape"]
 	product.leftover = 1.0
 	create_tween().tween_property(product, "leftover", 0.0, 0.5).set_delay(0.25)
@@ -515,10 +594,24 @@ func _pipe(distance: float) -> void:
 			_finish_step()
 
 
-# Pasta katı (doğru sayıdaysa katlar tabağa düşer) ya da mum (en yakın boş yuvaya dikilir; hepsi dolunca adım biter)
+# Pasta katı (doğru sayıdaysa katlar tabağa düşer), tart meyvesi (desenin sıradakiyse halkadaki boş yuvaya) ya da mum
+# (en yakın boş yuvaya dikilir; hepsi dolunca adım biter)
 func _place() -> void:
 	var s := _current()
 	var slot := tray.items.find(tool.id)
+	if s.get("pattern", false):
+		var placed := product.fruits.size()
+		if tool.id != Order.choice_tool(s, order, placed):
+			_wrong()
+			return
+		_finger = -1
+		product.fruits.append(order["pattern"][placed])
+		sounds.play("sus", randf_range(0.95, 1.15))
+		effects.sparkle(product.fruit_slot_global(placed), product_size * 0.3)
+		tool.stick_to(product.fruit_slot_global(placed), tray.show_slot.bind(slot))
+		if product.fruits.size() >= Settings.TART_SLOTS:
+			_finish_step()
+		return
 	if s.has("choice"):
 		if tool.id != Order.choice_tool(s, order):
 			_wrong()
@@ -542,6 +635,67 @@ func _place() -> void:
 		_finish_step()
 
 
+# Sır kasesi halka tatlıya getirildi: doğru renkse tatlı kaseye batar, sırlı çıkar
+func _dip() -> void:
+	if tool.id != Order.choice_tool(_current(), order):
+		_wrong()
+		return
+	_finger = -1
+	_step_busy = true
+	product.icing_color = order["color"]
+	var slot := tray.items.find(tool.id)
+	tool.stick_to(product.global_position + Vector2(0.0, product.unit() * 0.5), tray.show_slot.bind(slot))
+	var my_run := run_id
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(product, "dip", 1.0, 0.35)
+	tween.tween_callback(func() -> void:
+		product.icing = 1.0
+		sounds.play("nom", 1.2))
+	tween.tween_interval(0.15)
+	tween.tween_property(product, "dip", 0.0, 0.35)
+	tween.tween_callback(func() -> void:
+		if my_run == run_id:
+			_finish_step())
+
+
+# Spatula pişmiş pankeğin altına girip yukarı kalkınca pankek çevrilir
+func _flip_move() -> void:
+	if product.stage != Pastry.Stage.PAN or product.pan_cook < 1.0 or product.pan_flip >= 0.0:
+		return
+	var u := product.unit()
+	var d := tool.tip_global() - product.pan_center_global()
+	if absf(d.x) > u * 0.8:
+		_flip_start = NAN
+		return
+	if absf(d.y) < u * 0.4:
+		_flip_start = d.y if is_nan(_flip_start) else maxf(_flip_start, d.y)
+	if not is_nan(_flip_start) and d.y < _flip_start - Settings.FLIP_LIFT * product_size:
+		_flip()
+
+
+func _flip() -> void:
+	_release_tool()
+	tray.highlight = -2
+	sounds.play("pop", 1.2)
+	sounds.play("kikir", 1.1)
+	var my_run := run_id
+	product.pan_flip = 0.0
+	var tween := create_tween()
+	tween.tween_property(product, "pan_flip", 1.0, 0.55).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func() -> void:
+		if my_run != run_id:
+			return
+		product.pan_flip = -1.0
+		product.pan_fill = 0.0
+		product.pan_cook = 0.0
+		product.stack += 1
+		sounds.play("sus", 0.9)
+		if product.stack >= int(order["stack"]):
+			_finish_step()
+		else:
+			tray.highlight = 0)
+
+
 # Süs ürünün üstüne kondu
 func _decorate() -> void:
 	var tip := tool.tip_global()
@@ -556,7 +710,7 @@ func _decorate() -> void:
 	_decorated()
 
 
-# Serpme kabı ürünün üstünde sallandıkça renkli şekerler düşer
+# Serpme kabı ürünün üstünde sallandıkça renkli şekerler düşer (serpme adımında SPRINKLE_GOAL şekerde adım biter)
 func _sprinkle(distance: float) -> void:
 	var tip := tool.tip_global()
 	if not product.contains(tip, 1.1) or product.sprinkles.size() >= Settings.MAX_SPRINKLES:
@@ -564,10 +718,16 @@ func _sprinkle(distance: float) -> void:
 	_working = true
 	_sprinkle_path += distance
 	var length := Settings.SPRINKLE_STEP * product_size
+	var goal: bool = _current()["kind"] == Settings.Kind.SPRINKLE
 	while _sprinkle_path >= length and product.sprinkles.size() < Settings.MAX_SPRINKLES:
 		_sprinkle_path -= length
 		product.add_sprinkle(tip)
-		_decorated()
+		if goal:
+			if product.sprinkles.size() >= Settings.SPRINKLE_GOAL:
+				_finish_step()
+				return
+		else:
+			_decorated()
 
 
 # İlk süs konunca servis zili parlar
@@ -634,8 +794,18 @@ func _start_step() -> void:
 			tray.set_items(Settings.DECORATIONS, true)
 			bell.show_bell()
 		_:
-			if s.has("choice"):
+			if s.get("pattern", false):
+				# Tart deseni: ilk birim hazır gelir, rafta desenin meyveleri ve çeldiriciler
+				product.fruits.assign(order["pattern"].slice(0, order["prefill"]))
+				tray.set_items(Order.choice_tools(s, order, mini(int(day_info["choices"]), Settings.FRUITS.size())), false)
+			elif s.has("choice"):
 				tray.set_items(Order.choice_tools(s, order, Settings.choice_count(day_info, s["choice"])), false)
+			elif s.has("tools"):
+				# Pankek: kepçe ve spatula birlikte; sırası gelen parlar
+				var both: Array[String] = []
+				both.assign(s["tools"])
+				tray.set_items(both, true)
+				tray.highlight = 0
 			else:
 				var ids: Array[String] = [s["tool"]]
 				tray.set_items(ids, true)
@@ -656,9 +826,15 @@ func _finish_step() -> void:
 	customer.cheer()
 	effects.sparkle(product.global_position, product_size * 0.8)
 	tray.hide_tray()
+	if finished["kind"] == Settings.Kind.FLIP:
+		# Tava kalkar, pankek yığını tabağıyla ortaya gelir
+		var pop := create_tween()
+		pop.tween_property(product, "scale", Vector2.ONE * product_size / product.size * 0.7, 0.15)
+		pop.tween_callback(func() -> void: product.stage = Pastry.Stage.STACK)
+		pop.tween_property(product, "scale", Vector2.ONE * product_size / product.size, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if finished["kind"] == Settings.Kind.STIR:
 		# Karışan hamur kaseden tahtaya top olarak çıkar (cupcake'te kase yerine kalıplar gelir)
-		var next := Pastry.Stage.DOUGH if product.product == "kurabiye" else Pastry.Stage.CUPS
+		var next: Pastry.Stage = {"kurabiye": Pastry.Stage.DOUGH, "cupcake": Pastry.Stage.CUPS, "pankek": Pastry.Stage.PAN}[product.product]
 		var tween := create_tween()
 		tween.tween_property(product, "bowl_alpha", 0.0, 0.25)
 		tween.tween_callback(func() -> void:
@@ -795,7 +971,7 @@ func _next_customer() -> void:
 		customer.queue_free()
 	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return not a in today_animals).pick_random()
 	today_animals.append(animal)
-	order = Order.make(day_info["products"][served], animal, day_info["candles"], day_info.get("easy", false))
+	order = Order.make(day_info["products"][served], animal, day_info)
 	steps = Order.steps(order)
 	step = 0
 	customer = Customer.new()
@@ -923,7 +1099,8 @@ func _bite(index: int) -> void:
 		return
 	customer.chew()
 	sounds.play("nom", randf_range(0.95, 1.1))
-	effects.crumbs(product.global_position, customer_size * 0.5, Pastry.SPONGE if product.product == "pasta" else Pastry.BAKED)
+	var crumb: Color = {"pasta": Pastry.SPONGE, "tart": Pastry.CRUST, "pankek": Pastry.PANCAKE}.get(product.product, Pastry.BAKED)
+	effects.crumbs(product.global_position, customer_size * 0.5, crumb)
 	var target := Vector2.ZERO if index == 2 else product.scale * 0.72
 	create_tween().tween_property(product, "scale", target, 0.15).set_trans(Tween.TRANS_SINE)
 
@@ -935,15 +1112,18 @@ func _process(delta: float) -> void:
 		match tool.kind:
 			Settings.Kind.POUR:
 				_pour(delta)
-			Settings.Kind.STAMP, Settings.Kind.PLACE:
+			Settings.Kind.STAMP, Settings.Kind.PLACE, Settings.Kind.DIP:
 				var margin := 0.75 if tool.kind == Settings.Kind.STAMP else 1.0
 				if product.contains(tool.tip_global(), margin):
 					_hold_time += delta
 					if _hold_time >= Settings.PLACE_HOLD:
-						if tool.kind == Settings.Kind.STAMP:
-							_stamp()
-						else:
-							_place()
+						match tool.kind:
+							Settings.Kind.STAMP:
+								_stamp()
+							Settings.Kind.DIP:
+								_dip()
+							_:
+								_place()
 				else:
 					_hold_time = 0.0
 	if is_instance_valid(customer):
@@ -992,8 +1172,11 @@ func _idle_hint() -> void:
 				bell.ring()
 			else:
 				tray.wiggle(randi() % tray.items.size())
+		Settings.Kind.FLIP:
+			if tray.highlight >= 0:
+				tray.wiggle(tray.highlight)
 		_:
-			if s.has("choice"):
+			if s.has("choice") or s.get("pattern", false):
 				bubble.pulse()
 				customer.hop()
 			else:

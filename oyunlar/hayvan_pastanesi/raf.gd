@@ -2,7 +2,7 @@ extends Node2D
 # Sağdaki raf (Hayvan Doktoru alet_rafi.gd'nin uyarlaması): yalnızca şu anki adımın aletleri durur (1-5 yuva,
 # sığmazsa küçülür). Tek aletli adımda alet sarı halkayla parlar (glow). Seçim adımında (kalıplar, sır renkleri) bütün
 # seçenekler aynı görünür, hiçbiri parlamaz: doğrusunu çocuk siparişe bakarak bulur. Süslemede bütün süsler
-# kullanılabilir. Alet parmaktayken rafta yeri boş görünür, bırakınca uçarak geri gelir (alet.gd). Kullanılamayan
+# kullanılabilir. Pankekte iki alet birlikte durur, yalnızca sırası gelen parlar ve tutulur (highlight). Alet parmaktayken rafta yeri boş görünür, bırakınca uçarak geri gelir (alet.gd). Kullanılamayan
 # alete dokununca sadece kıpırdar (wiggle).
 
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
@@ -13,6 +13,8 @@ var radius: float = 66.0
 var spacing: float = 155.0
 var items: Array[String] = []
 var glow: bool = false
+## Yalnızca bu yuva parlar ve tutulur (-1: hepsi)
+var highlight: int = -1
 var shown: bool = false
 ## Yeri boş görünen yuva (alet parmakta ya da rafa dönüyor); -1: hiçbiri
 var empty_slot: int = -1
@@ -49,6 +51,7 @@ func _place() -> void:
 func set_items(ids: Array[String], glowing: bool) -> void:
 	items = ids.duplicate()
 	glow = glowing
+	highlight = -1
 	for icon in _icons:
 		icon.queue_free()
 	_icons.clear()
@@ -96,6 +99,15 @@ func slot_at(point: Vector2) -> int:
 	return -1
 
 
+## Yuvadaki alet tutulabilir mi
+func usable(index: int) -> bool:
+	return highlight == -1 or index == highlight
+
+
+func _glowing(index: int) -> bool:
+	return index == highlight or (glow and highlight == -1)
+
+
 func wiggle(index: int) -> void:
 	if index >= 0 and index < _wiggle.size():
 		_wiggle[index] = 1.0
@@ -125,21 +137,22 @@ func _process(delta: float) -> void:
 		var icon := _icons[i]
 		var size := icon.texture.get_size()
 		var base := icon_width() * _boost[i] / maxf(size.x, size.y)
-		var beat := 1.0 + 0.06 * sin(_time * 5.0) if glow else 1.0
+		var beat := 1.0 + 0.06 * sin(_time * 5.0) if _glowing(i) else 1.0
 		icon.visible = i != empty_slot
 		icon.scale = Vector2.ONE * base * beat * (1.0 + 0.25 * sin(_pop[i] * PI))
 		icon.rotation = sin(_wiggle[i] * 18.0) * 0.3 * _wiggle[i]
 		icon.position = slot_local(i) + Vector2(sin(_wiggle[i] * 22.0) * radius * 0.12 * _wiggle[i], 0.0)
+		icon.modulate = Color.WHITE if usable(i) else Color(1, 1, 1, 0.45)
 	queue_redraw()
 
 
 func _draw() -> void:
 	for i in items.size():
 		var p := slot_local(i)
-		if glow:
+		if _glowing(i):
 			# Kullanılacak alet: nabız gibi atan sarı halka
 			var halo := radius + 12.0 + 4.0 * sin(_time * 5.0)
 			draw_circle(p, halo, Color(GLOW, 0.35))
 		draw_circle(p + Vector2(0, 5), radius + 4.0, Color(OUT, 0.18))
-		draw_circle(p, radius + 5.0, GLOW.darkened(0.15) if glow else OUT)
+		draw_circle(p, radius + 5.0, GLOW.darkened(0.15) if _glowing(i) else OUT)
 		draw_circle(p, radius, Color.WHITE)
