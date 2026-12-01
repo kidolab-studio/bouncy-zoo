@@ -7,8 +7,11 @@ extends SceneTree
 #   - 1. gün (kolay): kurabiye hamuru hazır gelir; oklava, kalıp (önce yanlış şekil), fırın (boşluğa bırakılan ürün
 #     tahtaya döner), sır (önce yanlış renk), süsleme (şeker + serpme; zil süs konmadan çalışmaz), servis; müşteri
 #     noktası dolar, sıradaki müşteri gelir; F9 (geliştirici kısayolu) günü bitirir, 2. gün kaydedilir;
-#   - 4. gün baştan sona: tam kurabiye (un, karıştır, ...), pasta (önce yanlış kat sayısı ve renk; siparişteki kadar
-#     mum), cupcake (kepçe, fırın, önce yanlış krema rengi); üç müşteri bitince gün biter, 5. gün kaydedilir;
+#   - 3. gün baştan sona: cupcake (kepçe, fırın, önce yanlış krema rengi), pasta (önce yanlış kat sayısı ve renk;
+#     siparişteki kadar mum), tam kurabiye (un, karıştır, ...); üç müşteri bitince gün biter, 4. gün kaydedilir;
+#   - 5. gün: meyveli tart (krema dök, önce yanlış meyve, deseni tamamla, reçel), pasta, pankek (karıştır; pişmeden
+#     spatula tutulmaz; her pankek kepçeyle dökülüp spatulayla çevrilir, siparişteki kadar; bal); 6. gün: halka tatlı
+#     (halka kalıbı, fırın, önce yanlış sır kasesi, batırma, serpme adımı);
 #   - servis edilen her ürün vitrine konur, her müşteri albüme çıkartma verir (ikisi de kaydedilir); albüm düğmeyle
 #     açılır, kaydırma ve okla sayfa çevrilir, çıkartmaya dokunulur, albüm açıkken oyun dokunuş almaz, çift
 #     dokunuşlu geri albümü kapatır (oyunda kalınır);
@@ -53,6 +56,7 @@ func _initialize() -> void:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _first_day()
 		await _full_day()
+		await _new_products()
 		await _finale_and_endless()
 		await _back_to_menu()
 	_finish()
@@ -175,29 +179,193 @@ func _cookie_from_dough(first: int, shot: String) -> void:
 	await _shot(shot + "8_susleme")
 
 
-# --- 4. gün: tam kurabiye, pasta, cupcake ---
+# --- 3. gün: cupcake, pasta, tam kurabiye ---
 
 func _full_day() -> void:
-	game._start_day(3, false)
+	game._start_day(2, false)
 	await _wait_playing()
-	_check(game.day == 3 and _saved_day() == 3, "4. gün açılmadı / kaydedilmedi")
+	_check(game.day == 2 and _saved_day() == 2, "3. gün açılmadı / kaydedilmedi")
 	_check_order()
-	_check(not game.order["easy"] and game.product.stage == game.product.Stage.BOWL and game.product.fill == 0.0, "4. günde kurabiye boş kaseyle başlamadı")
+	await _cupcake(false)
+	_check_order()
+	await _cake(false)
+	_check_order()
+	_check(not game.order["easy"] and game.product.stage == game.product.Stage.BOWL and game.product.fill == 0.0, "3. günde kurabiye boş kaseyle başlamadı")
 	var u: float = game.product.unit()
 	await _do_step(0, func() -> void: await _hold_at(game.product.bowl_mouth_global() + Vector2(0, -u * 0.5), "1_un"), "un")
 	_check(game.product.fill >= 1.0, "kase dolmadı")
 	await _do_step(1, func() -> void: await _circles(game.product.bowl_mouth_global(), Vector2(u * 0.6, u * 0.25), "2_karistir"), "karıştır")
 	_check(game.product.stage == game.product.Stage.DOUGH, "hamur tahtaya çıkmadı")
 	await _cookie_from_dough(2, "1")
-	await _serve("", "")
-	_check_order()
-	await _cake()
-	_check_order()
-	await _cupcake(true)
-	_check(game.day == 4 and game.served == 0 and _saved_day() == 4, "4. gün bitince 5. gün gelmedi / kaydedilmedi")
-	_check(game.stars.is_done(3), "4. günün yıldızı dolmadı")
+	await _serve_or_end(true, "24_gun_sonu")
+	_check(game.day == 3 and game.served == 0 and _saved_day() == 3, "3. gün bitince 4. gün gelmedi / kaydedilmedi")
+	_check(game.stars.is_done(2), "3. günün yıldızı dolmadı")
 	await _shot("40_yeni_gun")
 	_check_collection(4)
+
+
+# --- 5. ve 6. gün: tart, pankek, halka tatlı ---
+
+func _new_products() -> void:
+	game._start_day(4, false)
+	await _wait_playing()
+	_check_order()
+	await _tart()
+	_check_order()
+	await _cake(false)
+	_check_order()
+	await _pancake(true)
+	_check(game.day == 5 and game.served == 0, "5. gün bitince 6. gün gelmedi")
+	_check_order()
+	await _donut()
+	_check_collection(7)
+	game._dev_finish_day()
+	await _wait_day(6)
+
+
+func _tart() -> void:
+	await _wait_playing()
+	_check(game.order["product"] == "tart" and game.product.stage == game.product.Stage.TART and game.product.tart_fill == 0.0, "boş tart kabuğu gelmedi")
+	var u: float = game.product.unit()
+	await _frames(20)
+	await _shot("50_tart")
+	await _do_step(0, func() -> void: await _hold_at(game.product.tart_center_global() + Vector2(0, -u * 0.5), "51_tart_krema"), "tart kreması")
+	_check(game.product.tart_fill >= 1.0, "tart dolmadı")
+	await _wait_playing()
+	var prefill: int = game.order["prefill"]
+	_check(game.product.fruits.size() == prefill, "tartta desenin ilk birimi hazır gelmedi")
+	await _shot("52_tart_desen")
+	# Önce yanlış meyve, sonra desenin kalanı
+	var step: Dictionary = game.steps[1]
+	await _wrong_choice(Order.choice_tool(step, game.order, prefill), "tart meyvesi")
+	_check(game.product.fruits.size() == prefill, "yanlış meyve kondu")
+	for k in range(prefill, Settings.TART_SLOTS):
+		var fruit: String = Order.choice_tool(step, game.order, k)
+		await _place(fruit, game.product.fruit_slot_global(k), "")
+	await _frames(10)
+	_check(game.step == 2 and game.product.fruits == game.order["pattern"], "tart deseni tamamlanmadı")
+	await _do_step(2, func() -> void: await _zigzag(game.product.tart_center_global(), u * 0.5, "53_recel"), "reçel")
+	await _wait_playing()
+	await _place("seker_kalp", game.product.tart_center_global(), "")
+	await _frames(20)
+	await _shot("54_tart_susleme")
+	await _serve_or_end(false, "55_tart_mutlu")
+
+
+func _pancake(last_of_day: bool) -> void:
+	await _wait_playing()
+	_check(game.order["product"] == "pankek" and game.product.stage == game.product.Stage.BOWL, "pankek kasesi gelmedi")
+	var u: float = game.product.unit()
+	await _do_step(0, func() -> void: await _circles(game.product.bowl_mouth_global(), Vector2(u * 0.6, u * 0.25), ""), "karıştır")
+	await _wait_playing()
+	_check(game.product.stage == game.product.Stage.PAN and game.tray.highlight == 0, "pankek tavası gelmedi")
+	await _shot("60_tava")
+	# Pişmeden spatula tutulmaz
+	_tap(game.tray.slot_position(1))
+	await _frames(5)
+	_check(not game.tool.active, "pişmeden spatula tutuldu")
+	for k in game.order["stack"]:
+		await _fill_pan(k == 0)
+		for f in 300:
+			await process_frame
+			if game.tray.highlight == 1:
+				break
+		_check(game.tray.highlight == 1 and game.product.pan_cook >= 1.0, "pankek pişmedi")
+		await _flip_pan(k == 0)
+		for f in 120:
+			await process_frame
+			if game.product.pan_flip < 0.0 and game.product.stack == k + 1:
+				break
+		_check(game.product.stack == k + 1, "pankek çevrilmedi (%d)" % game.product.stack)
+	await _frames(10)
+	_check(game.step == 2, "pankekler bitince adım geçmedi")
+	await _wait_playing()
+	_check(game.product.stage == game.product.Stage.STACK, "pankek yığını gelmedi")
+	await _do_step(2, func() -> void: await _hold_at(game.product.stack_top_global() + Vector2(0, -u * 0.4), "63_bal"), "bal")
+	await _wait_playing()
+	await _place("cilek", game.product.stack_top_global(), "")
+	await _frames(20)
+	await _shot("64_pankek_susleme")
+	await _serve_or_end(last_of_day, "65_pankek_gun_sonu")
+
+
+func _fill_pan(shot: bool) -> void:
+	var target: Vector2 = game.product.pan_center_global() + Vector2(0, -game.product.unit() * 0.4)
+	await _grab_to("kepce", target)
+	var finger := target + Vector2(0, game.tool.lift)
+	for k in 200:
+		_drag_event(finger + Vector2(sin(k * 0.3) * 2.0, 0), 0)
+		await _frames(1)
+		if shot and k == 20:
+			await _shot("61_tavaya_dok")
+		if game.product.pan_fill >= 1.0:
+			break
+	_touch(finger, false, 0)
+	await _frames(5)
+	_check(game.product.pan_fill >= 1.0 and not game.tool.active, "tava dolmadı ya da kepçe bırakılmadı")
+
+
+func _flip_pan(shot: bool) -> void:
+	var u: float = game.product.unit()
+	var pan: Vector2 = game.product.pan_center_global()
+	await _grab_to("spatula", pan + Vector2(0, u * 0.1))
+	var lift := Vector2(0, game.tool.lift)
+	for k in 30:
+		_drag_event(pan + Vector2(0, u * 0.1 - k * u * 0.04) + lift, 0)
+		await _frames(1)
+		if shot and k == 12:
+			await _shot("62_cevir")
+	_touch(pan + lift, false, 0)
+	await _frames(5)
+
+
+func _donut() -> void:
+	await _wait_playing()
+	_check(game.order["product"] == "halka" and game.product.stage == game.product.Stage.DOUGH and game.product.roll >= 1.0, "halka tatlı için açılmış hamur gelmedi")
+	await _do_step(0, func() -> void: await _place("kalip_halka", game.product.global_position, "70_halka_kalip"), "halka kalıbı")
+	_check(game.product.stage == game.product.Stage.DONUT, "halka tatlı kesilmedi")
+	await _wait_playing()
+	await _drag(game.product.global_position, game.oven.window_center())
+	await _wait_playing()
+	_check(game.step == 2 and game.product.bake >= 1.0, "halka tatlı pişmedi")
+	var bowl: String = Order.choice_tool(game.steps[2], game.order)
+	await _wrong_choice(bowl, "sır kasesi")
+	await _place(bowl, game.product.global_position, "")
+	await _frames(20)
+	await _shot("71_batir")
+	await _wait_playing()
+	_check(game.step == 3 and game.product.icing >= 1.0 and game.product.icing_color == game.order["color"], "halka tatlı sıra batmadı")
+	# Serpme adımı: yeterince şeker düşünce biter
+	var center: Vector2 = game.product.global_position
+	var u: float = game.product.unit()
+	await _grab_to("serpme", center)
+	var last := center
+	for k in 400:
+		last = center + Vector2(sin(k * 0.5) * u * 0.5, cos(k * 0.23) * u * 0.4) + Vector2(0, game.tool.lift)
+		_drag_event(last, 0)
+		await _frames(1)
+		if game.step != 3:
+			break
+	_touch(last, false, 0)
+	await _frames(20)
+	_check(game.step == 4 and game.product.sprinkles.size() >= Settings.SPRINKLE_GOAL, "serpme adımı bitmedi")
+	await _wait_playing()
+	await _place("seker_yildiz", center + Vector2(u * 0.5, 0), "")
+	await _frames(20)
+	await _shot("72_halka_susleme")
+
+
+# Zile dokunulur: günün son müşterisiyse gün sonu ve yeni günün ilk müşterisi, değilse sıradaki müşteri beklenir
+func _serve_or_end(last_of_day: bool, shot: String) -> void:
+	if not last_of_day:
+		await _serve("", shot)
+		return
+	var today: int = game.day
+	_tap(game.bell.global_position)
+	await _frames(260)
+	if shot != "":
+		await _shot(shot)
+	await _wait_day(today + 1)
 
 
 # --- Cupcake ---
@@ -228,15 +396,7 @@ func _cupcake(last_of_day: bool) -> void:
 	_check(game.product.decorations.size() == 2 and game.bell.active, "cupcake süslenmedi")
 	await _frames(20)
 	await _shot("23_cupcake_susleme")
-	if last_of_day:
-		# Günün son müşterisi: gün sonu kutlaması, sonra yeni günün ilk müşterisi
-		var today: int = game.day
-		_tap(game.bell.global_position)
-		await _frames(260)
-		await _shot("24_gun_sonu")
-		await _wait_day(today + 1)
-	else:
-		await _serve("", "24_cupcake_mutlu")
+	await _serve_or_end(last_of_day, "24_cupcake_mutlu")
 
 
 func _fill_cups() -> void:
@@ -276,7 +436,7 @@ func _pipe_cups(bag: String) -> void:
 
 # --- Pasta ---
 
-func _cake() -> void:
+func _cake(last_of_day: bool) -> void:
 	await _wait_playing()
 	_check(game.order["product"] == "pasta", "pasta siparişi bekleniyordu")
 	_check(game.product.stage == game.product.Stage.CAKE and game.product.layers == 0, "boş pasta tabağı gelmedi")
@@ -308,7 +468,7 @@ func _cake() -> void:
 	await _shake_sprinkles()
 	await _frames(20)
 	await _shot("33_pasta_susleme")
-	await _serve("", "34_pasta_mutlu")
+	await _serve_or_end(last_of_day, "34_pasta_mutlu")
 
 
 # --- Final ve sonsuz pastane ---
@@ -537,8 +697,12 @@ func _wrong_choice(correct: String, name: String) -> void:
 		if id != correct:
 			wrong = id
 			break
-	var count := Settings.choice_count(game.day_info, game._current()["choice"])
-	_check(wrong != "" and game.tray.items.size() == count, "%s: rafta %d seçenek bekleniyordu" % [name, count])
+	var current: Dictionary = game._current()
+	if current.has("choice"):
+		var count := Settings.choice_count(game.day_info, current["choice"])
+		_check(wrong != "" and game.tray.items.size() == count, "%s: rafta %d seçenek bekleniyordu" % [name, count])
+	else:
+		_check(wrong != "" and game.tray.items.size() >= 2, "%s: rafta çeldirici yok" % name)
 	await _grab_to(wrong, game.product.global_position)
 	var finger: Vector2 = game.product.global_position + Vector2(0, game.tool.lift)
 	for k in 30:

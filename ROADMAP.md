@@ -141,7 +141,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 
 ### 9. İkinci premium oyun: Hayvan Pastanesi (`oyunlar/hayvan_pastanesi/`)
 
-**Durum:** 4. adım bitti (kurabiye, cupcake, pasta; 12 gün, kayıt, final, sonsuz pastane, çıkartma albümü, vitrin); sahne F6 ile açılır, menüde yok. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Pastanesi" / "Animal Bakery". Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, Hayvan Doktoru'ndaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+**Durum:** 5. adım bitti (altı ürün: kurabiye, cupcake, pasta, meyveli tart, halka tatlı, pankek; 12 gün, kayıt, final, sonsuz pastane, çıkartma albümü, vitrin); sahne F6 ile açılır, menüde yok. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Pastanesi" / "Animal Bakery". Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, Hayvan Doktoru'ndaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
 
 **Neden premium:** Çekirdek **karma** bir yapıdır. Müşteri ürünü, şekli, rengi ve sayıyı ister (öğretici eşleştirme). Hazırlık adımları sıralıdır, en sondaki süsleme serbesttir. **6 ürün**, **12 etkileşim türü**, **12 gün × 3 müşteri**, **çıkartma albümü**, **vitrin** ve **sonsuz pastane** modu var. Dondurmacı'dan (top dizme ve eşleştirme) farkı şudur: asıl oyun ürünü yapma sürecidir. Skor, süre, can ve para yok. Yazı da yok. Bıçak ve kızgın yağ yok.
 

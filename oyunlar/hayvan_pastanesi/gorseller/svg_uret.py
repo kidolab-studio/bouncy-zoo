@@ -11,7 +11,9 @@
 #   Çapraz duran aletler yatay çizilip -45° döndürülür (ucu sol altta). Her aletin etki ettiği uç noktası
 #   (görselin genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca TIPS yazdırılır.
 #   Cupcake ve pasta: kepce (kek hamuru dolu kepçe), krema_<renk> (krema torbası), kat_<adet> (1-3 kat pasta;
-#   kat seçiminde), mum.
+#   kat seçiminde), mum. Tart, halka tatlı, pankek: surahi (krema sürahisi), meyve_<cilek/muz/yaban/kivi> (tart
+#   deseni), recel (reçel fırçası), kalip_halka, sir_kase_<renk> (halka tatlının batırıldığı sır kasesi), spatula
+#   (pankek çevirme), bal (bal kaşığı).
 # - Süsler (rafta ve ürünün üstünde aynı görsel): seker_yildiz, seker_kalp, cikolata, cilek.
 # - kart_asci.svg: final ekranı karakteri ve ileride menü kapağının ortası (aşçı şapkalı, cupcake tutan mutlu ayı).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg (albüm düğmesi) Hayvan Doktoru'ndan kopya.
@@ -319,6 +321,113 @@ def candle() -> None:
     write("mum.svg", 100, 220, body, defs)
 
 
+# --- Tart, halka tatlı ve pankek aletleri ---
+
+def ring_cutter() -> None:
+    # Halka kalıbı (200x200): iç içe iki gümüş daire; uç ortada
+    defs = linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = ""
+    for r, fill in ((74, "#FFF0F6"), (26, "#FFFFFF")):
+        body += f'  <circle cx="100" cy="100" r="{r}" fill="{fill}" fill-opacity="0.75" stroke="{OUT}" stroke-width="26"/>\n'
+        body += f'  <circle cx="100" cy="100" r="{r}" fill="none" stroke="url(#gumus)" stroke-width="13"/>\n'
+    TIPS["kalip_halka"] = (0.5, 0.5)
+    write("kalip_halka.svg", 200, 200, body, defs)
+
+
+def glaze_bowl(name: str, colors: tuple) -> None:
+    # Sır kasesi (200x170): beyaz kase, içi renkli sır dolu, kenarından damla; halka tatlı batırılır
+    light, base, darker = colors
+    defs = radial("sir", [(0, light), (0.6, base), (1, darker)])
+    body = f'  <ellipse cx="100" cy="66" rx="86" ry="26" fill="{OUT}"/>\n'
+    body += f'  <ellipse cx="100" cy="66" rx="80" ry="21" fill="url(#sir)"/>\n'
+    body += f'  <path d="M14 66 Q16 150 100 154 Q184 150 186 66 Q184 92 100 94 Q16 92 14 66 Z" fill="#FFFFFF" {st()}/>\n'
+    body += f'  <path d="M40 90 Q44 110 52 112 Q60 110 58 92" fill="url(#sir)" {st(4)}/>\n'
+    body += f'  <path d="M30 112 Q100 132 170 112" fill="none" stroke="{base}" stroke-width="8" stroke-linecap="round" opacity="0.6"/>\n'
+    body += '  <ellipse cx="74" cy="60" rx="18" ry="5" fill="#FFFFFF" opacity="0.6"/>\n'
+    TIPS[f"sir_kase_{name}"] = (0.5, 0.45)
+    write(f"sir_kase_{name}.svg", 200, 170, body, defs)
+
+
+def custard_jug() -> None:
+    # Krema sürahisi (200x190): pembe sürahi, ağzından sarı krema taşar; ucu (ağız) sol üstte
+    defs = linear("surahi", [(0, "#FFD3E6"), (1, "#FF8FC0")]) + radial("krema_s", [(0, "#FFF8D8"), (1, "#FFE08A")])
+    body = f'  <path d="M150 70 Q194 72 192 108 Q190 142 150 140" fill="none" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    body += '  <path d="M150 70 Q194 72 192 108 Q190 142 150 140" fill="none" stroke="#FF8FC0" stroke-width="10" stroke-linecap="round"/>\n'
+    body += f'  <path d="M24 52 L56 60 L160 56 L150 170 Q100 184 54 170 L44 74 Z" fill="url(#surahi)" {st()}/>\n'
+    body += f'  <path d="M26 54 Q60 40 158 54 Q150 66 60 66 Q34 64 26 54 Z" fill="url(#krema_s)" {st(5)}/>\n'
+    body += '  <path d="M60 100 H140 M64 130 H136" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>\n'
+    TIPS["surahi"] = (28 / 200, 54 / 190)
+    write("surahi.svg", 200, 190, body, defs)
+
+
+def fruits() -> None:
+    # Tart meyveleri (120x120): çilek yarısı, muz dilimi, yaban mersini, kivi dilimi
+    defs = radial("cilek_y", [(0, "#FFB3BE"), (0.6, "#FF3F5E"), (1, "#C92442")])
+    body = f'  <path d="M60 108 Q20 92 18 56 Q18 26 60 24 Q102 26 102 56 Q100 92 60 108 Z" fill="url(#cilek_y)" {st(6)}/>\n'
+    body += '  <path d="M60 40 Q42 60 60 92 Q78 60 60 40 Z" fill="#FFD6DC" opacity="0.9"/>\n'
+    for x, y in ((40, 50), (80, 50), (36, 72), (84, 72), (60, 100)):
+        body += f'  <ellipse cx="{x}" cy="{y}" rx="2.5" ry="4" fill="#FFE27A"/>\n'
+    body += f'  <path d="M42 24 Q52 8 60 22 Q68 8 78 24 Q68 32 60 26 Q52 32 42 24 Z" fill="#5CC95C" {st(4)}/>\n'
+    write("meyve_cilek.svg", 120, 120, body, defs)
+    defs = radial("muz", [(0, "#FFFBE0"), (0.7, "#FFF0A8"), (1, "#F3D46A")])
+    body = f'  <circle cx="60" cy="60" r="46" fill="url(#muz)" {st(6)}/>\n'
+    body += '  <circle cx="60" cy="60" r="36" fill="none" stroke="#F3D46A" stroke-width="3"/>\n'
+    for k in range(6):
+        import math
+        a = math.tau * k / 6
+        body += f'  <ellipse cx="{60 + 12 * math.cos(a):.1f}" cy="{60 + 12 * math.sin(a):.1f}" rx="3" ry="5" transform="rotate({k * 60 + 90} {60 + 12 * math.cos(a):.1f} {60 + 12 * math.sin(a):.1f})" fill="#B88A3A" opacity="0.7"/>\n'
+    write("meyve_muz.svg", 120, 120, body, defs)
+    defs = radial("mersin", [(0, "#9BB4FF"), (0.6, "#4D5FD6"), (1, "#2E3A9C")])
+    body = ""
+    for x, y, r in ((42, 70, 24), (78, 70, 24), (60, 40, 24)):
+        body += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="url(#mersin)" {st(5)}/>\n'
+        body += f'  <path d="M{x - 6} {y - r + 6} L{x} {y - r + 12} L{x + 6} {y - r + 6}" fill="none" stroke="{OUT}" stroke-width="3"/>\n'
+        body += f'  <circle cx="{x - 8}" cy="{y + 4}" r="5" fill="#FFFFFF" opacity="0.5"/>\n'
+    write("meyve_yaban.svg", 120, 120, body, defs)
+    defs = radial("kivi", [(0, "#F4FFD8"), (0.35, "#C9F07A"), (1, "#7CC23C")])
+    body = f'  <circle cx="60" cy="60" r="48" fill="#8A5A34" {st(6)}/>\n'
+    body += '  <circle cx="60" cy="60" r="41" fill="url(#kivi)"/>\n'
+    body += '  <circle cx="60" cy="60" r="12" fill="#FBFFE8"/>\n'
+    import math
+    for k in range(12):
+        a = math.tau * k / 12
+        body += f'  <ellipse cx="{60 + 22 * math.cos(a):.1f}" cy="{60 + 22 * math.sin(a):.1f}" rx="2.2" ry="4" transform="rotate({k * 30 + 90} {60 + 22 * math.cos(a):.1f} {60 + 22 * math.sin(a):.1f})" fill="#2D2447"/>\n'
+    write("meyve_kivi.svg", 120, 120, body, defs)
+
+
+def jam_brush() -> None:
+    # Reçel fırçası (çapraz): tahta sap, ucunda kırmızı reçelli fırça
+    defs = linear("tahta", [(0, "#F7CF94"), (1, "#C98B4E")]) + radial("recel", [(0, "#FF9AA8"), (0.6, "#E8304E"), (1, "#B01E3A")])
+    g = f'    <path d="M96 104 L200 100 Q210 100 210 110 Q210 120 200 120 L96 116 Z" fill="url(#tahta)" {st(6)}/>\n'
+    g += f'    <rect x="80" y="96" width="22" height="28" rx="4" fill="#D3E2F2" {st(5)}/>\n'
+    g += f'    <path d="M82 94 Q30 88 20 110 Q30 132 82 126 Z" fill="url(#recel)" {st(6)}/>\n'
+    g += '    <path d="M70 102 Q46 102 36 110" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>\n'
+    diagonal("recel", g, 26, defs)
+
+
+def turner() -> None:
+    # Pankek spatulası (çapraz): kırmızı sap, geniş yassı gümüş ağız (yarıklı)
+    defs = linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    g = f'    <path d="M110 104 L200 100 Q210 100 210 110 Q210 120 200 120 L110 116 Z" fill="#FF7A7A" {st(6)}/>\n'
+    g += f'    <rect x="84" y="104" width="30" height="12" rx="4" fill="url(#gumus)" {st(5)}/>\n'
+    g += f'    <path d="M18 76 L84 84 L84 136 L18 144 Q10 110 18 76 Z" fill="url(#gumus)" {st(6)}/>\n'
+    for y in (98, 110, 122):
+        g += f'    <path d="M34 {y} H70" stroke="{OUT}" stroke-width="4" stroke-linecap="round" opacity="0.5"/>\n'
+    diagonal("spatula", g, 30, defs)
+
+
+def honey() -> None:
+    # Bal kaşığı (çapraz): tahta sap, ucunda oluklu bal kaşığı ve damlayan bal
+    defs = linear("tahta", [(0, "#F7CF94"), (1, "#C98B4E")]) + radial("bal", [(0, "#FFE7A0"), (0.6, "#FFB830"), (1, "#E08A10")])
+    g = f'    <path d="M96 104 L200 100 Q210 100 210 110 Q210 120 200 120 L96 116 Z" fill="url(#tahta)" {st(6)}/>\n'
+    g += f'    <ellipse cx="62" cy="110" rx="38" ry="30" fill="url(#bal)" {st()}/>\n'
+    for x in (44, 62, 80):
+        g += f'    <path d="M{x} 84 V136" stroke="#C97A10" stroke-width="5" opacity="0.6"/>\n'
+    g += f'    <path d="M30 128 Q26 150 34 156 Q42 150 38 128 Z" fill="url(#bal)" {st(4)}/>\n'
+    g += '    <ellipse cx="50" cy="96" rx="10" ry="5" fill="#FFFFFF" opacity="0.6"/>\n'
+    diagonal("bal", g, 34, defs)
+
+
 # --- Final ekranı karakteri ---
 
 def happy_face(name: str) -> str:
@@ -365,6 +474,14 @@ if __name__ == "__main__":
     for n in (1, 2, 3):
         layers(n)
     candle()
+    ring_cutter()
+    for color, value in COLORS.items():
+        glaze_bowl(color, value)
+    custard_jug()
+    fruits()
+    jam_brush()
+    turner()
+    honey()
     rolling_pin()
     for shape in SHAPES:
         cutter(shape)
