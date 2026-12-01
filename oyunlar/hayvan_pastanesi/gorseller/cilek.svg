@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="cilek" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FF9AA8"/><stop offset="0.6" stop-color="#FF3F5E"/><stop offset="1" stop-color="#C92442"/></radialGradient>
+  </defs>
+  <path d="M60 110 Q26 90 22 58 Q22 34 44 32 Q60 30 60 38 Q60 30 76 32 Q98 34 98 58 Q94 90 60 110 Z" fill="url(#cilek)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="44" cy="54" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="60" cy="50" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="76" cy="54" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="50" cy="72" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="70" cy="72" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="60" cy="90" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="36" cy="66" rx="2.5" ry="4" fill="#FFE27A"/>
+  <ellipse cx="84" cy="66" rx="2.5" ry="4" fill="#FFE27A"/>
+  <path d="M36 32 Q46 16 60 30 Q74 16 84 32 Q72 44 60 36 Q48 44 36 32 Z" fill="#5CC95C" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M60 30 Q60 18 66 10" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="40" cy="52" rx="6" ry="10" transform="rotate(20 40 52)" fill="#FFFFFF" opacity="0.6"/>
+</svg>
