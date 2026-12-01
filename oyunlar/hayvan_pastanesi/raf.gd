@@ -8,6 +8,8 @@ extends Node2D
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
 const OUT := Color("3b2f6b")
 const GLOW := Color("ffd23f")
+## Yuvaların arası (yarıçapın katı); 5 yuva da 720 yüksekliğe büyük dokunma alanıyla sığsın
+const SPACING := 2.15
 
 var radius: float = 66.0
 var spacing: float = 155.0
@@ -40,8 +42,8 @@ func layout(center: Vector2, r: float, max_height: float) -> void:
 # Yuva sayısına göre aralık; sığmazsa yuvalar küçülür
 func _place() -> void:
 	var count := maxi(items.size(), 1)
-	radius = minf(_max_radius, _max_height / (count * 2.3))
-	spacing = radius * 2.3
+	radius = minf(_max_radius, _max_height / (count * SPACING))
+	spacing = radius * SPACING
 	for i in _icons.size():
 		_icons[i].position = slot_local(i)
 	queue_redraw()

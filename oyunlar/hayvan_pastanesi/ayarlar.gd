@@ -197,18 +197,26 @@ const FINALE_TIME := 5.0
 
 
 ## Yerleşim (oyun ve tablo testi aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki
-## 1280x720), right_pad: sağ kenar payı (güvenli alan), top: geri düğmesinin alt kenarı. Tezgah ekranın altında boydan
+## 1280x720), right_pad: sağ kenar payı (güvenli alan), back: geri düğmesinin yeri. Tezgah ekranın altında boydan
 ## boya; müşteri solda tezgahın arkasında; ürün tezgahın ortasında; fırın ürünün sağında duvarda; vitrin fırının
-## solunda duvarda; raf sağ kenarda.
-static func layout(screen: Vector2, area: Rect2, right_pad: float, top: float) -> Dictionary:
+## solunda duvarda; raf sağ kenarda; albüm düğmesi sağ üstte, gün yıldızları geri düğmesiyle onun arasında.
+static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
+	var top := back.end.y
 	var product := clampf(area.size.y * 0.4, 220.0, 300.0)
 	var counter_y := area.end.y - clampf(area.size.y * 0.27, 150.0, 200.0)
 	var customer := clampf(area.size.y * 0.52, 280.0, 400.0)
 	var r := clampf(product * 0.24, 56.0, 70.0)
 	var tray_top := top + 20.0
 	var tray_x := screen.x - right_pad - r - 14.0
-	var center_x := area.get_center().x - 60.0
+	# Ürün, fırın ve zil ortadan biraz solda; dar ekranda (geniş güvenli alanla) raf yaklaşırsa birlikte sola kayar
+	var tray_left := tray_x - r - 26.0
+	var center_x := minf(area.get_center().x - 60.0, tray_left - product * 1.54)
 	var oven_size := Vector2(product * 0.92, product * 0.8)
+	var album_r := back.size.x * 0.56
+	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)
+	var stars_left := back.end.x + 40.0
+	var stars_width := minf(album_at.x - album_r - stars_left - 60.0, 560.0)
+	var stars_x := clampf(screen.x / 2.0, stars_left + stars_width / 2.0, album_at.x - album_r - 30.0 - stars_width / 2.0)
 	return {
 		"product": product,
 		"counter_y": counter_y,
@@ -216,11 +224,13 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, top: float) -
 		"customer": customer,
 		"customer_at": Vector2(area.position.x + 60.0 + customer * 0.42, counter_y + customer * 0.06),
 		"oven": Rect2(Vector2(center_x + product * 0.62, counter_y - oven_size.y - product * 0.18), oven_size),
-		"vitrin": Rect2(Vector2(center_x + product * 0.56 - product * 0.98, area.position.y + area.size.y * 0.235), Vector2(product * 0.98, product * 0.76)),
+		"vitrin": Rect2(Vector2(center_x - product * 0.42, area.position.y + area.size.y * 0.235), Vector2(product * 0.98, product * 0.76)),
 		"bell": Vector2(center_x + product * 0.95, counter_y + product * 0.1),
 		"bell_radius": clampf(product * 0.24, 60.0, 72.0),
 		"tray_center": Vector2(tray_x, (tray_top + area.end.y) / 2.0), "tray_radius": r,
 		"tray_height": area.end.y - tray_top - 20.0,
+		"album_at": album_at, "album_radius": album_r,
+		"stars_center": Vector2(stars_x, back.get_center().y), "stars_width": stars_width,
 	}
 
 

@@ -15,6 +15,8 @@ extends SceneTree
 #   - servis edilen her ürün vitrine konur, her müşteri albüme çıkartma verir (ikisi de kaydedilir); albüm düğmeyle
 #     açılır, kaydırma ve okla sayfa çevrilir, çıkartmaya dokunulur, albüm açıkken oyun dokunuş almaz, çift
 #     dokunuşlu geri albümü kapatır (oyunda kalınır);
+#   - ipucu eli: ilk açılışta görünür; her adımın başında (fırın, süsleme, pankeğin iki aşaması dahil) bir hareket
+#     gösterir;
 #   - boşluğa bırakılan alet rafa döner; ikinci parmak alet tutmaz;
 #   - son gün F9 ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" sonsuz pastaneyi
 #     başlatır (rastgele ürünler; kayıt değişmez), F9 ile yeni sonsuz gün gelir;
@@ -122,6 +124,7 @@ func _first_day() -> void:
 	_check(game.order["easy"] and game.product.stage == game.product.Stage.DOUGH and game.steps.size() == 5, "1. günde kurabiye hamuru hazır gelmedi")
 	await _frames(40)
 	await _shot("00_musteri")
+	await _wait_hint("01_ipucu")
 	await _empty_drop()
 	await _second_finger()
 	await _cookie_from_dough(0, "0")
@@ -147,6 +150,7 @@ func _cookie_from_dough(first: int, shot: String) -> void:
 	_check(game.product.stage == game.product.Stage.CUT and game.product.shape == game.order["shape"], "kurabiye kesilmedi")
 	# Fırın: önce boşluğa bırakılır (tahtaya döner), sonra fırına
 	await _wait_playing()
+	_check_hint("kurabiye fırını")
 	await _shot(shot + "5_firin_adimi")
 	var home: Vector2 = game.product.position
 	await _drag(game.product.global_position, game.product.global_position + Vector2(-u * 1.6, -u * 0.4))
@@ -164,6 +168,7 @@ func _cookie_from_dough(first: int, shot: String) -> void:
 	await _do_step(first + 3, func() -> void: await _zigzag(game.product.global_position, u * 0.5, shot + "7_sir", color_tool), "sır")
 	# Süsleme: zil süs konmadan çalışmaz; şeker ve serpme
 	await _wait_playing()
+	_check_hint("süsleme")
 	_check(game.bell.shown and not game.bell.active, "zil süslemede görünmedi ya da erken parladı")
 	_tap(game.bell.global_position)
 	await _frames(20)
@@ -265,12 +270,14 @@ func _pancake(last_of_day: bool) -> void:
 	await _frames(5)
 	_check(not game.tool.active, "pişmeden spatula tutuldu")
 	for k in game.order["stack"]:
+		_check_hint("pankek dökme")
 		await _fill_pan(k == 0)
 		for f in 300:
 			await process_frame
 			if game.tray.highlight == 1:
 				break
 		_check(game.tray.highlight == 1 and game.product.pan_cook >= 1.0, "pankek pişmedi")
+		_check_hint("pankek çevirme")
 		await _flip_pan(k == 0)
 		for f in 120:
 			await process_frame
@@ -595,10 +602,34 @@ func _wait_day(wanted: int) -> void:
 	_check(false, "%d. gün başlamadı (gün %d)" % [wanted + 1, game.day + 1])
 
 
+# İlk açılışta ipucu eli görünür (oyun başına bir kez; kaydı test başında silindi)
+func _wait_hint(shot: String) -> void:
+	var hand: IpucuEli = null
+	for child in game.get_children():
+		if child is IpucuEli:
+			hand = child
+	_check(hand != null, "ipucu eli eklenmemiş")
+	if hand == null:
+		return
+	for k in 600:
+		await process_frame
+		if hand._gosteriyor:
+			break
+	_check(hand._gosteriyor, "ilk açılışta ipucu eli görünmedi")
+	await _frames(70)
+	await _shot(shot)
+
+
+# Şu anki adımda ipucu eli bir hareket gösterebilir
+func _check_hint(name: String) -> void:
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % name)
+
+
 # Adımı yapan fonksiyonu çalıştırır, adımın bittiğini denetler
 func _do_step(index: int, action: Callable, name: String) -> void:
 	await _wait_playing()
 	_check(game.step == index, "%s adımı bekleniyordu (adım %d)" % [name, game.step])
+	_check_hint(name)
 	await action.call()
 	await _frames(10)
 	_check(game.step == index + 1, "%s adımı bitmedi" % name)
