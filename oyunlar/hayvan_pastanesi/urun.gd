@@ -280,6 +280,39 @@ func inside_point(point: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 
+# --- Kayıt (vitrin) ---
+
+## Bitmiş ürünün çizim bilgisi (vitrin kaydı; süsler ve şekerler dahil)
+func to_dict() -> Dictionary:
+	var decos: Array = []
+	for d in decorations:
+		decos.append({"id": d["id"], "pos": d["pos"], "rot": d["rot"]})
+	return {
+		"product": product, "stage": stage, "shape": shape, "icing_color": icing_color, "bake": bake, "icing": icing,
+		"cup_fill": cup_fill.duplicate(), "frost": frost.duplicate(), "layers": layers, "candle_slots": candle_slots,
+		"candles": candles.duplicate(), "decorations": decos, "sprinkles": sprinkles.duplicate(true),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	product = data.get("product", "kurabiye")
+	stage = data.get("stage", Stage.CUT)
+	shape = data.get("shape", "daire")
+	icing_color = data.get("icing_color", "pembe")
+	bake = data.get("bake", 1.0)
+	icing = data.get("icing", 1.0)
+	cup_fill.assign(data.get("cup_fill", [1.0, 1.0, 1.0]))
+	frost.assign(data.get("frost", [1.0, 1.0, 1.0]))
+	layers = data.get("layers", 1)
+	candle_slots = data.get("candle_slots", 0)
+	candles.assign(data.get("candles", []))
+	decorations.clear()
+	for d: Dictionary in data.get("decorations", []):
+		decorations.append({"id": d["id"], "pos": d["pos"], "rot": d["rot"], "scale": 1.0})
+	sprinkles.assign(data.get("sprinkles", []))
+	queue_redraw()
+
+
 # --- Değişiklikler ---
 
 func add_decoration(id: String, point: Vector2) -> void:

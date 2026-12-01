@@ -9,7 +9,8 @@
 #   serp (serpme kabındaki şekerlerin tıkırtısı).
 # - Kısa sesler: kapi (müşteri gelince kapı zili), kalip (kalıp basılınca "tık-puf"), firin (fırın kapağı), ding
 #   (pişti), sus (süs konunca), zil (servis zili), hayir (yanlış seçim: yumuşak "ıh-ıh"), nom (ısırık), afiyet
-#   (müşteri yiyip sevinince), gun_sonu (üç müşteri bitince), final (son gün), temiz (adım bitince ışıltı), adim,
+#   (müşteri yiyip sevinince), gun_sonu (üç müşteri bitince), final (son gün), sayfa (albüm sayfası), cikartma
+#   (çıkartma kazanılınca), temiz (adım bitince ışıltı), adim,
 #   pop, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -140,6 +141,21 @@ def happy() -> list:
     return out
 
 
+def page_turn() -> list:
+    # Albüm sayfası çevrildi: kısa kağıt hışırtısı (Hayvan Doktoru'ndaki gibi)
+    out = envelope(bandpass(noise(0.25, 71), 1200, 6000), 0.03, 12.0)
+    out = [v * (1.0 - i / len(out)) for i, v in enumerate(out)]
+    return lowpass(out, 7000)
+
+
+def sticker() -> list:
+    # Çıkartma kazanıldı: yukarı süzülen "fıııt" ve iki parlak çan (Hayvan Doktoru'ndaki gibi)
+    out = sweep(600, 1800, 0.18, 0.004, 10.0, 0.6)
+    mix(out, bell(note("G6"), 0.4, 8.0), 0.12, 0.4)
+    mix(out, bell(note("C7"), 0.4, 8.0), 0.2, 0.35)
+    return out
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -164,6 +180,8 @@ if __name__ == "__main__":
     save("afiyet.wav", happy())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())
+    save("sayfa.wav", page_turn())
+    save("cikartma.wav", sticker())
     save("temiz.wav", banyo.clean())
     save("adim.wav", banyo.step_done())
     save("pop.wav", besle.pop())

@@ -14,7 +14,7 @@
 #   kat seçiminde), mum.
 # - Süsler (rafta ve ürünün üstünde aynı görsel): seker_yildiz, seker_kalp, cikolata, cilek.
 # - kart_asci.svg: final ekranı karakteri ve ileride menü kapağının ortası (aşçı şapkalı, cupcake tutan mutlu ayı).
-# yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
+# yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg (albüm düğmesi) Hayvan Doktoru'ndan kopya.
 
 import importlib.util
 import math
@@ -380,3 +380,4 @@ if __name__ == "__main__":
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")
     copy("hayvan_besle/gorseller/isilti.svg", "isilti.svg")
     copy("hayvan_besle/gorseller/kalp.svg", "kalp.svg")
+    copy("hayvan_doktoru/gorseller/album.svg", "album.svg")

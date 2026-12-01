@@ -16,13 +16,15 @@ const STREAMS := {
 	"afiyet": preload(S + "afiyet.wav"),
 	"gun_sonu": preload(S + "gun_sonu.wav"),
 	"final": preload(S + "final.wav"),
+	"sayfa": preload(S + "sayfa.wav"),
+	"cikartma": preload(S + "cikartma.wav"),
 	"temiz": preload(S + "temiz.wav"),
 	"adim": preload(S + "adim.wav"),
 	"pop": preload(S + "pop.wav"),
 	"kikir": preload(S + "kikir.wav"),
 }
 const VOLUMES := {"kapi": -8.0, "kalip": -7.0, "firin": -8.0, "ding": -7.0, "sus": -8.0, "zil": -6.0, "hayir": -8.0,
-	"nom": -7.0, "afiyet": -6.0, "gun_sonu": -6.0, "final": -5.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0}
+	"nom": -7.0, "afiyet": -6.0, "gun_sonu": -6.0, "final": -5.0, "sayfa": -9.0, "cikartma": -7.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0}
 const LOOPS := {"dok": preload(S + "dok.wav"), "karistir": preload(S + "karistir.wav"), "oklava": preload(S + "oklava.wav"),
 	"sir": preload(S + "sir.wav"), "serp": preload(S + "serp.wav")}
 const LOOP_VOLUME := {"dok": -16.0, "karistir": -14.0, "oklava": -14.0, "sir": -15.0, "serp": -16.0}
