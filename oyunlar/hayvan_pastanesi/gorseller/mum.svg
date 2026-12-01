@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="220" viewBox="0 0 100 220">
+  <defs>
+    <radialGradient id="alev" cx="0.5" cy="0.6" r="0.6"><stop offset="0" stop-color="#FFF6B0"/><stop offset="0.5" stop-color="#FFC93D"/><stop offset="1" stop-color="#FF7A3D"/></radialGradient>
+  </defs>
+  <rect x="38" y="70" width="24" height="140" rx="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M40 94 L60 82" stroke="#FF8FC0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M40 120 L60 108" stroke="#FF8FC0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M40 146 L60 134" stroke="#FF8FC0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M40 172 L60 160" stroke="#FF8FC0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M40 198 L60 186" stroke="#FF8FC0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M50 70 V58" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M50 10 Q70 34 66 48 Q62 62 50 62 Q38 62 34 48 Q30 34 50 10 Z" fill="url(#alev)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

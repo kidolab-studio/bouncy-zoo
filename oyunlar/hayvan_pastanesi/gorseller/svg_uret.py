@@ -10,6 +10,8 @@
 #   (ucunda renkli sır olan spatula; renkler COLORS, ayarlar.gd COLORS ile aynı), serpme (renkli şeker serpme kabı).
 #   Çapraz duran aletler yatay çizilip -45° döndürülür (ucu sol altta). Her aletin etki ettiği uç noktası
 #   (görselin genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca TIPS yazdırılır.
+#   Cupcake ve pasta: kepce (kek hamuru dolu kepçe), krema_<renk> (krema torbası), kat_<adet> (1-3 kat pasta;
+#   kat seçiminde), mum.
 # - Süsler (rafta ve ürünün üstünde aynı görsel): seker_yildiz, seker_kalp, cikolata, cilek.
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
@@ -258,10 +260,74 @@ def strawberry() -> None:
     write("cilek.svg", 120, 120, body, defs)
 
 
+# --- Cupcake ve pasta aletleri ---
+
+def ladle() -> None:
+    # Kepçe (çapraz): tahta sap, ucunda içi kek hamuru dolu yuvarlak kepçe
+    defs = linear("tahta", [(0, "#F7CF94"), (1, "#C98B4E")]) + linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    defs += radial("hamur", [(0, "#FFF4D6"), (0.7, "#F8DFA6"), (1, "#E8C27A")])
+    g = f'    <path d="M96 104 L200 100 Q210 100 210 110 Q210 120 200 120 L96 116 Z" fill="url(#tahta)" {st(6)}/>\n'
+    g += f'    <path d="M14 104 Q14 146 56 146 Q98 146 98 104 Z" fill="url(#gumus)" {st()}/>\n'
+    g += f'    <ellipse cx="56" cy="104" rx="42" ry="14" fill="url(#hamur)" {st(5)}/>\n'
+    g += '    <ellipse cx="44" cy="100" rx="12" ry="4" fill="#FFFFFF" opacity="0.8"/>\n'
+    diagonal("kepce", g, 30, defs)
+
+
+def piping_bag(name: str, colors: tuple) -> None:
+    # Krema torbası (çapraz): beyaz bez torba, içi renkli krema görünür, ucunda gümüş yıldız uç ve çıkan krema
+    light, base, darker = colors
+    defs = radial("krema", [(0, light), (0.6, base), (1, darker)]) + linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    g = f'    <path d="M58 104 L176 70 Q206 74 206 110 Q206 146 176 150 L58 116 Z" fill="#FFFFFF" {st()}/>\n'
+    g += f'    <path d="M70 106 L172 80 Q194 86 194 110 Q194 134 172 140 L70 114 Z" fill="url(#krema)" opacity="0.92"/>\n'
+    g += f'    <path d="M196 92 Q214 110 196 128" fill="none" {st(6)}/>\n'
+    g += f'    <path d="M30 104 L60 98 L60 122 L30 116 Z" fill="url(#gumus)" {st(5)}/>\n'
+    g += f'    <path d="M36 102 V118 M44 101 V119 M52 99 V121" stroke="{OUT}" stroke-width="2.5" opacity="0.4"/>\n'
+    g += f'    <path d="M12 110 Q14 98 24 100 Q32 104 30 110 Q32 118 24 120 Q14 122 12 110 Z" fill="url(#krema)" {st(4)}/>\n'
+    g += '    <path d="M120 90 Q150 84 176 86" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>\n'
+    diagonal(f"krema_{name}", g, 16, defs)
+
+
+def layers(count: int) -> None:
+    # Pasta katı simgesi (200x200): üst üste count kat pandispanya (kremalı ara katlar); seçimde adet
+    defs = linear("kek", [(0, "#FBE3B4"), (1, "#E6B56E")], 1, 0)
+    body = ""
+    h = 40
+    w = 160
+    bottom = 112 + count * h / 2
+    for k in range(count):
+        y = bottom - (k + 1) * h
+        body += f'  <rect x="{100 - w / 2:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="10" fill="url(#kek)" {st(6)}/>\n'
+        body += f'  <path d="M{100 - w / 2 + 8:g} {y + h / 2:g} H{100 + w / 2 - 8:g}" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.9"/>\n'
+    top = bottom - count * h
+    body += f'  <ellipse cx="100" cy="{top:g}" rx="{w / 2:g}" ry="14" fill="#FFF0D0" {st(6)}/>\n'
+    body += f'  <ellipse cx="100" cy="{bottom + 6:g}" rx="{w / 2 + 14:g}" ry="12" fill="#FFFFFF" {st(6)}/>\n'
+    TIPS[f"kat_{count}"] = (0.5, 0.5)
+    write(f"kat_{count}.svg", 200, 200, body, defs)
+
+
+def candle() -> None:
+    # Mum (100x220): pembe-beyaz çizgili ince mum, üstünde turuncu alev; uç (pastaya giren dip) altta
+    defs = radial("alev", [(0, "#FFF6B0"), (0.5, "#FFC93D"), (1, "#FF7A3D")], 0.5, 0.6, 0.6)
+    body = f'  <rect x="38" y="70" width="24" height="140" rx="8" fill="#FFFFFF" {st(6)}/>\n'
+    for k in range(5):
+        y = 82 + k * 26
+        body += f'  <path d="M40 {y + 12} L60 {y}" stroke="#FF8FC0" stroke-width="8" stroke-linecap="round"/>\n'
+    body += f'  <path d="M50 70 V58" {st(4)}/>\n'
+    body += f'  <path d="M50 10 Q70 34 66 48 Q62 62 50 62 Q38 62 34 48 Q30 34 50 10 Z" fill="url(#alev)" {st(5)}/>\n'
+    TIPS["mum"] = (0.5, 205 / 220)
+    write("mum.svg", 100, 220, body, defs)
+
+
 if __name__ == "__main__":
     animals()
     flour()
     spoon()
+    ladle()
+    for color, value in COLORS.items():
+        piping_bag(color, value)
+    for n in (1, 2, 3):
+        layers(n)
+    candle()
     rolling_pin()
     for shape in SHAPES:
         cutter(shape)

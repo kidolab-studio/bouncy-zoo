@@ -3,8 +3,9 @@ extends RefCounted
 
 ## Adımın etki türü: POUR kabı kasenin üstünde tut (dökülür), STIR kaşıkla kasede daire çiz, ROLL oklavayı hamurda
 ## gezdir, STAMP kalıbı hamura bas (seçim: şekil), OVEN ürünü fırına sürükle, SPREAD sırı ürünün üstünde gezdir
-## (seçim: renk), SPRINKLE serpme kabını ürünün üstünde salla, DECORATE süsü ürünün üstüne bırak (serbest).
-## PIPE, PLACE, DIP, FLIP sonraki ürünlerde kullanılacak (ROADMAP.md 9. bölüm).
+## (seçim: renk), PIPE krema torbasını her cupcake'in üstünde gezdir (seçim: renk), PLACE yuvaya bırak (pasta katı:
+## seçim adet; mum: siparişteki kadar), SPRINKLE serpme kabını ürünün üstünde salla, DECORATE süsü ürünün üstüne bırak
+## (serbest). DIP, FLIP sonraki ürünlerde kullanılacak (ROADMAP.md 9. bölüm).
 enum Kind { POUR, STIR, ROLL, STAMP, OVEN, SPREAD, PIPE, PLACE, DIP, SPRINKLE, FLIP, DECORATE }
 
 ## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
@@ -28,8 +29,8 @@ const DECORATIONS: Array[String] = ["serpme", "seker_yildiz", "seker_kalp", "cik
 ## Aletler. kind: etki türü; tip: görselin uç noktası (genişlik / yüksekliğe oran; gorseller/svg_uret.py
 ## çalıştırınca yazdırır); width: parmaktaki aletin genişliği (ürün boyuna oran); loop: hareket ettikçe çalan döngü
 ## sesi (sesler.gd LOOPS); time: POUR aletinin kasenin üstünde durması gereken süre (sn); icon: raftaki simgenin
-## büyütmesi (çapraz duran ince aletler rafta küçük görünmesin). Kalıplar (kalip_<şekil>) ve
-## sır spatulaları (sir_<renk>) tool_info() ile üretilir.
+## büyütmesi (çapraz duran ince aletler rafta küçük görünmesin). Seçim aletleri adlarından tool_info() ile gelir:
+## kalıplar (kalip_<şekil>), sır spatulaları (sir_<renk>), krema torbaları (krema_<renk>), pasta katları (kat_<adet>).
 const TOOLS := {
 	"un": {"kind": Kind.POUR, "tip": Vector2(0.16, 0.3778), "width": 0.62, "time": 1.6},
 	"kasik": {"kind": Kind.STIR, "tip": Vector2(0.3264, 0.6736), "width": 0.62, "loop": "karistir", "icon": 1.25},
@@ -39,24 +40,49 @@ const TOOLS := {
 	"seker_kalp": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.24},
 	"cikolata": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.2},
 	"cilek": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.26},
+	"kepce": {"kind": Kind.POUR, "tip": Vector2(0.2429, 0.7571), "width": 0.6, "time": 0.8, "icon": 1.25},
+	"mum": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.9318), "width": 0.13},
 }
 const STAMP_TOOL := {"kind": Kind.STAMP, "tip": Vector2(0.5, 0.5), "width": 0.82}
 const SPREAD_TOOL := {"kind": Kind.SPREAD, "tip": Vector2(0.275, 0.725), "width": 0.6, "loop": "sir", "icon": 1.3}
+const PIPE_TOOL := {"kind": Kind.PIPE, "tip": Vector2(0.1979, 0.8021), "width": 0.62, "loop": "sir", "icon": 1.3}
+const LAYER_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.8}
 
-## Ürünler. steps: adımlar sırayla. Her adım: kind (etki türü), tool (o adımın tek aleti) ya da choice (rafta
-## seçenekler: "shape" kalıplar, "color" sır renkleri; doğrusu siparişte). Son adım her zaman DECORATE (serbest süs).
+## Seçimlerin değerleri (siparişte "shape", "color", "layers"; raftaki alet: adımın prefix'i + değer)
+const CHOICES := {"shape": SHAPES, "color": COLOR_ORDER, "layers": [1, 2, 3]}
+## Pastadaki mum sayısı (siparişte "candles"; balonda mumlar görünür, pastada o kadar yuva açılır)
+const CANDLES := Vector2i(1, 5)
+
+## Ürünler. start: ürünün ilk hali (urun.gd begin: "bowl" boş kase, "batter" malzemeli kase, "stand" boş pasta
+## tabağı); steps: adımlar sırayla. Her adım: kind (etki türü), tool (o adımın tek aleti) ya da choice (rafta
+## seçenekler, doğrusu siparişte; prefix + değer aletin adı). Son adım her zaman DECORATE (serbest süs).
 const PRODUCTS := {
-	"kurabiye": {"steps": [
+	"kurabiye": {"start": "bowl", "steps": [
 		{"kind": Kind.POUR, "tool": "un"},
 		{"kind": Kind.STIR, "tool": "kasik"},
 		{"kind": Kind.ROLL, "tool": "oklava"},
-		{"kind": Kind.STAMP, "choice": "shape"},
+		{"kind": Kind.STAMP, "choice": "shape", "prefix": "kalip_"},
 		{"kind": Kind.OVEN},
-		{"kind": Kind.SPREAD, "choice": "color"},
+		{"kind": Kind.SPREAD, "choice": "color", "prefix": "sir_"},
+		{"kind": Kind.DECORATE},
+	]},
+	"cupcake": {"start": "batter", "steps": [
+		{"kind": Kind.STIR, "tool": "kasik"},
+		{"kind": Kind.POUR, "tool": "kepce"},
+		{"kind": Kind.OVEN},
+		{"kind": Kind.PIPE, "choice": "color", "prefix": "krema_"},
+		{"kind": Kind.DECORATE},
+	]},
+	"pasta": {"start": "stand", "steps": [
+		{"kind": Kind.PLACE, "choice": "layers", "prefix": "kat_"},
+		{"kind": Kind.SPREAD, "choice": "color", "prefix": "sir_"},
+		{"kind": Kind.PLACE, "tool": "mum"},
 		{"kind": Kind.DECORATE},
 	]},
 }
-const PRODUCT_ORDER: Array[String] = ["kurabiye"]
+const PRODUCT_ORDER: Array[String] = ["kurabiye", "cupcake", "pasta"]
+## Cupcake sayısı (kalıpta yan yana)
+const CUPS := 3
 
 ## Seçim adımında raftaki seçenek sayısı (doğrusu + çeldiriciler; günlere göre değişecek)
 const CHOICE_COUNT := 3
@@ -69,7 +95,9 @@ const STIR_TURNS := 3.0
 const ROLL_PATH := 4.0
 ## SPREAD: sırın ürünü kaplaması için spatulanın ürünün üstünde alması gereken yol (ürün boyunun katı)
 const SPREAD_PATH := 3.0
-## STAMP / DECORATE: alet ürünün üstünde bu kadar durursa parmak kalkmadan da yerine oturur (sn)
+## PIPE: bir cupcake'in kreması için torbanın onun üstünde alması gereken yol (ürün boyunun katı)
+const PIPE_PATH := 1.2
+## STAMP / PLACE / DECORATE: alet ürünün üstünde bu kadar durursa parmak kalkmadan da yerine oturur (sn)
 const PLACE_HOLD := 0.45
 ## OVEN: fırında pişme süresi (sn)
 const BAKE_TIME := 2.2
@@ -127,31 +155,11 @@ static func tool_info(id: String) -> Dictionary:
 		return STAMP_TOOL
 	if id.begins_with("sir_"):
 		return SPREAD_TOOL
+	if id.begins_with("krema_"):
+		return PIPE_TOOL
+	if id.begins_with("kat_"):
+		return LAYER_TOOL
 	return TOOLS[id]
-
-
-## Seçim adımının doğru aleti (siparişteki şekil ya da renk)
-static func choice_tool(choice: String, order: Dictionary) -> String:
-	return ("kalip_" if choice == "shape" else "sir_") + String(order[choice])
-
-
-## Seçim adımının bütün aletleri (doğrusu + rastgele çeldiriciler, karışık)
-static func choice_tools(choice: String, order: Dictionary, count: int) -> Array[String]:
-	var all: Array[String] = SHAPES.duplicate() if choice == "shape" else COLOR_ORDER.duplicate()
-	all.erase(order[choice])
-	all.shuffle()
-	var picks: Array[String] = [order[choice]]
-	picks.append_array(all.slice(0, count - 1))
-	picks.shuffle()
-	var out: Array[String] = []
-	for p in picks:
-		out.append(("kalip_" if choice == "shape" else "sir_") + p)
-	return out
-
-
-## Rastgele sipariş: ürün ve seçimleri (şekil, renk)
-static func random_order(product: String, animal_id: String) -> Dictionary:
-	return {"animal": animal_id, "product": product, "shape": SHAPES.pick_random(), "color": COLOR_ORDER.pick_random()}
 
 
 ## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
@@ -164,8 +172,11 @@ static func problems() -> PackedStringArray:
 	images.append_array(TOOLS.keys())
 	for shape in SHAPES:
 		images.append("kalip_" + shape)
+	for count: int in CHOICES["layers"]:
+		images.append("kat_%d" % count)
 	for color in COLOR_ORDER:
 		images.append("sir_" + color)
+		images.append("krema_" + color)
 		if not COLORS.has(color):
 			out.append("renk COLORS'ta yok: %s" % color)
 	for id in images:
@@ -177,8 +188,9 @@ static func problems() -> PackedStringArray:
 	for id in DECORATIONS:
 		if not TOOLS.has(id):
 			out.append("süs TOOLS'ta yok: %s" % id)
-	if CHOICE_COUNT < 2 or CHOICE_COUNT > mini(SHAPES.size(), COLOR_ORDER.size()):
-		out.append("CHOICE_COUNT 2 ile seçenek sayısı arasında olmalı")
+	for choice: String in CHOICES:
+		if CHOICE_COUNT < 2 or CHOICE_COUNT > CHOICES[choice].size():
+			out.append("CHOICE_COUNT 2 ile %s seçeneklerinin sayısı arasında olmalı" % choice)
 	for name in PRODUCT_ORDER:
 		if not PRODUCTS.has(name):
 			out.append("PRODUCT_ORDER: tanımsız ürün: %s" % name)
@@ -189,6 +201,10 @@ static func problems() -> PackedStringArray:
 		for s: Dictionary in steps:
 			if s.has("tool") and not TOOLS.has(s["tool"]):
 				out.append("%s: alet TOOLS'ta yok: %s" % [name, s["tool"]])
-			if s.has("choice") and not s["choice"] in ["shape", "color"]:
-				out.append("%s: bilinmeyen seçim: %s" % [name, s["choice"]])
+			if s.has("choice") and (not CHOICES.has(s["choice"]) or not s.has("prefix")):
+				out.append("%s: bilinmeyen seçim ya da prefix yok: %s" % [name, s["choice"]])
+			if not s.has("tool") and not s.has("choice") and not s["kind"] in [Kind.OVEN, Kind.DECORATE]:
+				out.append("%s: adımın aleti yok" % name)
+		if not PRODUCTS[name].get("start", "") in ["bowl", "batter", "stand"]:
+			out.append("%s: bilinmeyen başlangıç: %s" % [name, PRODUCTS[name].get("start", "")])
 	return out

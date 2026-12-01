@@ -6,11 +6,15 @@ extends SceneTree
 #   - kurabiye baştan sona: un dök (kasenin üstünde tut), kaşıkla karıştır (daire), oklavayla aç, kalıp bas (önce
 #     yanlış şekil: müşteri başını sallar, adım değişmez), fırına sürükle (boşluğa bırakılan ürün tahtaya döner),
 #     sır sür (önce yanlış renk), süsle (şeker + serpme), servis zili; müşteri yer, gider, yeni müşteri gelir;
+#   - cupcake: karıştır, kepçeyle üç kalıbı doldur, fırın, krema sık (önce yanlış renk), süsle, servis;
+#   - pasta: kat koy (önce yanlış sayı), krema sür (önce yanlış renk), siparişteki kadar mum dik, süsle, servis;
+#   - siparişler siparis.gd kurallarına uygun;
 #   - boşluğa bırakılan alet rafa döner; ikinci parmak alet tutmaz; zil süs konmadan çalışmaz;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
+const Order := preload("res://oyunlar/hayvan_pastanesi/siparis.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_pastanesi/hayvan_pastanesi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
 const SAVES := ["user://ipucu_eli.cfg"]
@@ -38,7 +42,12 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		# İlk müşteri rastgele geldi: sıra kurabiye, cupcake, pasta olacak şekilde baştan başlatılır
+		game.queue.assign(["kurabiye", "cupcake", "pasta", "kurabiye"])
+		game._next_customer()
 		await _cookie()
+		await _cupcake()
+		await _cake()
 		await _back_to_menu()
 	_finish()
 
@@ -77,6 +86,7 @@ func _cookie() -> void:
 	await _wait_playing()
 	_check(game.customer != null and game.bubble.shown, "müşteri ya da sipariş balonu yok")
 	_check(game.order["product"] == "kurabiye", "kurabiye siparişi bekleniyordu")
+	_check(Order.problems(game.order).is_empty(), "sipariş: %s" % ", ".join(Order.problems(game.order)))
 	await _frames(40)
 	await _shot("00_musteri")
 	var u: float = game.product.unit()
@@ -91,7 +101,7 @@ func _cookie() -> void:
 	# Oklava: hamurun üstünde ileri geri
 	await _do_step(2, func() -> void: await _zigzag(game.product.global_position, u * 0.6, "03_oklava"), "oklava")
 	# Kalıp: önce yanlış şekil
-	var shape_tool: String = Settings.choice_tool("shape", game.order)
+	var shape_tool: String = Order.choice_tool(game.steps[3], game.order)
 	await _wrong_choice(shape_tool, "kalıp")
 	await _do_step(3, func() -> void: await _place(shape_tool, game.product.global_position, "04_kalip"), "kalıp")
 	_check(game.product.stage == game.product.Stage.CUT and game.product.shape == game.order["shape"], "kurabiye kesilmedi")
@@ -109,7 +119,7 @@ func _cookie() -> void:
 	await _wait_playing()
 	_check(game.step == 5 and game.product.bake >= 1.0, "kurabiye pişmedi")
 	# Sır: önce yanlış renk
-	var color_tool: String = Settings.choice_tool("color", game.order)
+	var color_tool: String = Order.choice_tool(game.steps[5], game.order)
 	await _wrong_choice(color_tool, "sır")
 	await _do_step(5, func() -> void: await _zigzag(game.product.global_position, u * 0.5, "07_sir", color_tool), "sır")
 	# Süsleme: zil süs konmadan çalışmaz; şeker ve serpme
@@ -128,21 +138,131 @@ func _cookie() -> void:
 	await _frames(20)
 	await _shot("08_susleme")
 	# Servis: müşteri yer, gider, yeni müşteri gelir
+	await _serve("09_yiyor", "10_mutlu")
+	_check(game.product.stage == game.product.Stage.BOWL and game.product.fill >= 1.0, "cupcake kasesi malzemeli gelmedi")
+	await _shot("11_yeni_musteri")
+
+
+# --- Cupcake ---
+
+func _cupcake() -> void:
+	await _wait_playing()
+	_check(game.order["product"] == "cupcake", "cupcake siparişi bekleniyordu")
+	var u: float = game.product.unit()
+	await _do_step(0, func() -> void: await _circles(game.product.bowl_mouth_global(), Vector2(u * 0.6, u * 0.25), "20_cupcake_karistir"), "karıştır")
+	_check(game.product.stage == game.product.Stage.CUPS, "cupcake kalıpları gelmedi")
+	# Kepçe: her kalıbın üstünde tutulur
+	await _do_step(1, func() -> void: await _fill_cups(), "kepçe")
+	_check(game.product.cup_fill.all(func(v: float) -> bool: return v >= 1.0), "kalıplar dolmadı")
+	await _wait_playing()
+	await _drag(game.product.global_position, game.oven.window_center())
+	_check(game.state == game.State.BAKING, "cupcake fırına girmedi")
+	await _wait_playing()
+	_check(game.step == 3 and game.product.bake >= 1.0, "cupcake pişmedi")
+	# Krema: önce yanlış renk, sonra her cupcake'in üstünde gezdirilir
+	var bag: String = Order.choice_tool(game.steps[3], game.order)
+	await _wrong_choice(bag, "krema torbası")
+	await _do_step(3, func() -> void: await _pipe_cups(bag), "krema")
+	_check(game.product.frost.all(func(v: float) -> bool: return v >= 1.0), "kremalar bitmedi")
+	await _wait_playing()
+	await _place("seker_kalp", game.product.cup_top_global(0), "")
+	await _place("cilek", game.product.cup_top_global(2), "")
+	_check(game.product.decorations.size() == 2 and game.bell.active, "cupcake süslenmedi")
+	await _frames(20)
+	await _shot("23_cupcake_susleme")
+	await _serve("", "24_cupcake_mutlu")
+
+
+func _fill_cups() -> void:
+	var lift_at := func(i: int) -> Vector2: return game.product.cup_top_global(i) + Vector2(0, -game.product.unit() * 0.3)
+	await _grab_to("kepce", lift_at.call(0))
+	for i in Settings.CUPS:
+		var finger: Vector2 = lift_at.call(i) + Vector2(0, game.tool.lift)
+		for k in 200:
+			_drag_event(finger + Vector2(sin(k * 0.3) * 2.0, 0), 0)
+			await _frames(1)
+			if i == 1 and k == 20:
+				await _shot("21_cupcake_kepce")
+			if game.product.cup_fill[i] >= 1.0:
+				break
+	_touch(game.product.cup_top_global(2), false, 0)
+	await _frames(10)
+
+
+func _pipe_cups(bag: String) -> void:
+	await _grab_to(bag, game.product.cup_top_global(0))
+	var lift := Vector2(0, game.tool.lift)
+	var last := Vector2.ZERO
+	for i in Settings.CUPS:
+		var top: Vector2 = game.product.cup_top_global(i)
+		var w: float = game.product.unit() * 0.18
+		for k in 300:
+			last = top + Vector2(sin(k * 0.4) * w, cos(k * 0.4) * w * 0.4) + lift
+			_drag_event(last, 0)
+			await _frames(1)
+			if i == 1 and k == 30:
+				await _shot("22_cupcake_krema")
+			if game.product.frost[i] >= 1.0:
+				break
+	_touch(last, false, 0)
+	await _frames(10)
+
+
+# --- Pasta ---
+
+func _cake() -> void:
+	await _wait_playing()
+	_check(game.order["product"] == "pasta", "pasta siparişi bekleniyordu")
+	_check(game.product.stage == game.product.Stage.CAKE and game.product.layers == 0, "boş pasta tabağı gelmedi")
+	await _frames(20)
+	await _shot("30_pasta")
+	var u: float = game.product.unit()
+	# Kat: önce yanlış sayı
+	var layer_tool: String = Order.choice_tool(game.steps[0], game.order)
+	await _wrong_choice(layer_tool, "pasta katı")
+	_check(game.product.layers == 0, "yanlış kat sayısı kondu")
+	await _do_step(0, func() -> void: await _place(layer_tool, game.product.global_position, ""), "kat")
+	_check(game.product.layers == game.order["layers"], "kat sayısı siparişle aynı değil")
+	# Krema: önce yanlış renk
+	var color_tool: String = Order.choice_tool(game.steps[1], game.order)
+	await _wrong_choice(color_tool, "pasta kreması")
+	var middle: Vector2 = game.product.to_global(Vector2(0, (game.product.cake_top() + game.product.CAKE_BOTTOM) / 2.0) * game.product.size / 2.0)
+	await _do_step(1, func() -> void: await _zigzag(middle, u * 0.55, "31_pasta_krema", color_tool), "pasta kreması")
+	# Mumlar: her biri bir boş yuvaya; hepsi dolunca adım biter
+	await _wait_playing()
+	_check(game.product.candle_slots == game.order["candles"], "mum yuvası sayısı siparişle aynı değil")
+	for k in game.order["candles"]:
+		var free: int = game.product.free_candle()
+		_check(free != -1 and game.step == 2, "boş mum yuvası yok ya da adım erken bitti")
+		await _place("mum", game.product.candle_global(maxi(free, 0)), "32_mum" if k == 0 else "")
+	await _frames(10)
+	_check(game.step == 3 and game.product.free_candle() == -1, "mumlar bitince adım geçmedi")
+	await _wait_playing()
+	await _place("seker_yildiz", game.product.global_position + Vector2(-u * 0.3, 0), "")
+	await _shake_sprinkles()
+	await _frames(20)
+	await _shot("33_pasta_susleme")
+	await _serve("", "34_pasta_mutlu")
+
+
+# Zile dokunulur: müşteri yer, sevinir, gider; yeni müşteri gelir
+func _serve(eat_shot: String, happy_shot: String) -> void:
 	var first: Node = game.customer
 	_tap(game.bell.global_position)
 	await _frames(5)
 	_check(game.state == game.State.CELEBRATING, "zil servis etmedi")
 	await _frames(70)
-	await _shot("09_yiyor")
+	if eat_shot != "":
+		await _shot(eat_shot)
 	await _frames(70)
-	await _shot("10_mutlu")
+	if happy_shot != "":
+		await _shot(happy_shot)
 	for k in 500:
 		await process_frame
 		if game.customer != first and game.customer != null and game.state == game.State.PLAYING and not game._step_busy:
 			break
-	_check(game.customer != first and game.step == 0 and game.product.stage == game.product.Stage.BOWL, "yeni müşteri gelmedi")
+	_check(game.customer != first and game.step == 0, "yeni müşteri gelmedi")
 	await _frames(30)
-	await _shot("11_yeni_musteri")
 
 
 # Adımı yapan fonksiyonu çalıştırır, adımın bittiğini denetler
