@@ -8,9 +8,11 @@ extends Control
 #   Cupcake: karıştır → kepçeyle üç kalıbı doldur → fırın → doğru renkte kremayı her birine sık → süsle.
 #   Pasta: doğru sayıda katı koy → doğru renkte kremayı sür → mumları dik (balondaki kadar yuva açılır) → süsle.
 # Seçim adımlarında rafta çeldiriciler de olur; yanlışı getirince müşteri nazikçe başını sallar, balon parlar, alet
-# rafa döner. En az bir süsten sonra servis zili parlar; dokununca müşteri
-# ürünü yer, sevinir ve gider, yeni müşteri gelir. Skor, süre, can, para yok.
-# Geri: ana menüye çıkar (günler ve kayıt sonraki adımda gelecek).
+# rafa döner. En az bir süsten sonra servis zili parlar; dokununca müşteri ürünü yer, sevinir ve gider.
+# Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS; üstte gün yıldızları, bugünkü yıldızın altında müşteri
+# noktaları); üçü de doyunca gün biter (yıldız dolar, konfeti), yeni gün başlar. 12. günden sonra ortak final ekranı
+# (OyunBitti; sonsuz pastane: rastgele ürünler). Skor, süre, can, para yok.
+# Geri: ana menüye çıkar (ilerleme gün başında kaydedilir; yarıda kalan gün baştan açılır).
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak alet tutar (ikinci parmak yok sayılır),
 # geri düğmesine düşen dokunuş düğmeye gider. Aletin etkisi aletin ucunda (alet.gd tip_global) hesaplanır.
@@ -28,7 +30,10 @@ const Effects := preload("res://oyunlar/hayvan_pastanesi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_pastanesi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
 const Order := preload("res://oyunlar/hayvan_pastanesi/siparis.gd")
+const Stars := preload("res://oyunlar/hayvan_pastanesi/yildizlar.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_pastanesi/gorseller/kart_asci.svg")
+const SAVE_PATH := "user://hayvan_pastanesi.cfg"
 
 enum State { TRANSITION, PLAYING, BAKING, CELEBRATING }
 
@@ -44,10 +49,16 @@ enum State { TRANSITION, PLAYING, BAKING, CELEBRATING }
 @onready var effects: Effects = $Effects
 @onready var tray: Shelf = $Tray
 @onready var tool: Tool = $Tool
+@onready var stars: Stars = $Stars
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
+var day: int = 0                       # gün (bölüm), 0'dan
+var endless: bool = false              # sonsuz pastane (oyun bittikten sonra)
+var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd day_info)
+var served: int = 0                    # bugün servis edilen müşteri
+var today_animals: Array[String] = []  # bugün gelen hayvanlar (aynısı iki kez gelmez)
 ## Şu anki sipariş (siparis.gd): {"animal", "product", "shape", "color", "layers", "candles"}
 var order: Dictionary = {}
 var steps: Array = []                  # ürünün adımları (ayarlar.gd PRODUCTS)
@@ -59,10 +70,6 @@ var product_size: float = 260.0
 var customer_size: float = 320.0
 var idle_time: float = 0.0
 var run_id: int = 0                    # müşteri değişince eski beklemeler devam etmesin
-var last_animal: String = ""
-var last_product: String = ""
-## Sıradaki müşterilerin ürünleri (testler doldurur); boşsa ürün rastgele, bir öncekinden farklı
-var queue: Array[String] = []
 
 var _finger: int = -1
 var _last_point: Vector2
@@ -82,12 +89,17 @@ var _lick_wait: float = 0.0
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan Pastanesi ayarları: " + problem)
+	_load_progress()
 	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_next_customer()
+	_start_day(day, false)
 	IpucuEli.ekle(self, "hayvan_pastanesi", _ipucu)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("hayvan_pastanesi"):
+		_oyun_bitti(true)
 
 
 func _on_back() -> void:
@@ -96,6 +108,16 @@ func _on_back() -> void:
 
 func _current() -> Dictionary:
 	return steps[step] if step < steps.size() else {}
+
+
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_pastanesi", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _start_day(i, false),
+		"bastan": func() -> void: _start_day(0, false),
+		"sonsuz": func() -> void: _start_day(0, true),
+	})
 
 
 # Başlangıç ipucu eli: sırası gelen aleti raftan ürüne sürükle (aletin ucu parmağın üstünde durduğu için el hedefin
@@ -147,6 +169,9 @@ func _layout() -> void:
 	bell.position = plan["bell"]
 	bell.radius = plan["bell_radius"]
 	tray.layout(plan["tray_center"], plan["tray_radius"], plan["tray_height"])
+	var stars_left := back_button.position.x + back_button.size.x + 40.0
+	var stars_width := minf(screen.x - stars_left - 60.0, 560.0)
+	stars.layout(Vector2(maxf(screen.x / 2.0, stars_left + stars_width / 2.0), back_button.position.y + back_button.size.y / 2.0), stars_width)
 	if is_instance_valid(customer):
 		customer.position = plan["customer_at"]
 		customer.scale = Vector2.ONE * customer_size / customer.size
@@ -545,7 +570,7 @@ func _start_step() -> void:
 			bell.show_bell()
 		_:
 			if s.has("choice"):
-				tray.set_items(Order.choice_tools(s, order, Settings.CHOICE_COUNT), false)
+				tray.set_items(Order.choice_tools(s, order, Settings.choice_count(day_info, s["choice"])), false)
 			else:
 				var ids: Array[String] = [s["tool"]]
 				tray.set_items(ids, true)
@@ -582,6 +607,96 @@ func _finish_step() -> void:
 	_start_step()
 
 
+# --- Gün akışı ---
+
+# Yeni gün: kaydedilir (sonsuzda değil), yıldızlar güncellenir, günün ilk müşterisi gelir
+func _start_day(index: int, endless_mode: bool) -> void:
+	endless = endless_mode
+	day = index
+	served = 0
+	today_animals.clear()
+	day_info = Settings.day_info(day, endless)
+	if endless:
+		stars.set_current(Settings.DAYS.size())
+	else:
+		stars.set_current(day)
+		_save_progress()
+	stars.set_served(0, Settings.DAY_CUSTOMERS)
+	_next_customer()
+
+
+# Üç müşteri de doydu: gün yıldızı dolar, konfeti; son günden sonra final, yoksa yeni gün
+func _finish_day() -> void:
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	if not endless:
+		stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
+	if my_run != run_id:
+		return
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	_start_day(day + 1, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı (gün seç / baştan oyna / sonsuz pastane / ana menü)
+func _finale() -> void:
+	var my_run := run_id
+	sounds.play("final")
+	effects.finale(customer_size * 0.6)
+	stars.celebrate_all()
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugünün kalan müşterileri doymuş sayılır, gün biter
+func _dev_finish_day() -> void:
+	if state == State.TRANSITION or state == State.CELEBRATING:
+		return
+	run_id += 1
+	if _finger != -1:
+		_release_tool()
+	_carrying = false
+	tray.hide_tray()
+	bell.hide_bell()
+	bubble.hide_bubble()
+	oven.glow = false
+	oven.baking = false
+	if product:
+		product.queue_free()
+		product = null
+	if is_instance_valid(customer):
+		customer.leave(0.0)
+	customer = null
+	served = Settings.DAY_CUSTOMERS
+	stars.set_served(served, Settings.DAY_CUSTOMERS)
+	_finish_day()
+
+
+# --- Kayıt ---
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)
+
+
+# --- Müşteri akışı ---
+
 # Yeni müşteri: kapı zili, hayvan soldan gelir, balonda siparişi belirir, tezgahta ürünün ilk hali belirir
 func _next_customer() -> void:
 	run_id += 1
@@ -598,16 +713,10 @@ func _next_customer() -> void:
 		product = null
 	if is_instance_valid(customer):
 		customer.queue_free()
-	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return a != last_animal).pick_random()
-	last_animal = animal
-	var kind: String
-	if not queue.is_empty():
-		kind = queue.pop_front()
-	else:
-		kind = Settings.PRODUCT_ORDER.filter(func(p: String) -> bool: return p != last_product).pick_random()
-	last_product = kind
-	order = Order.make(kind, animal)
-	steps = Settings.PRODUCTS[order["product"]]["steps"]
+	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return not a in today_animals).pick_random()
+	today_animals.append(animal)
+	order = Order.make(day_info["products"][served], animal, day_info["candles"], day_info.get("easy", false))
+	steps = Order.steps(order)
 	step = 0
 	customer = Customer.new()
 	customer_layer.add_child(customer)
@@ -672,10 +781,15 @@ func _serve() -> void:
 		return
 	customer.leave(0.0)
 	customer = null
+	served += 1
+	stars.set_served(served, Settings.DAY_CUSTOMERS)
 	await get_tree().create_timer(0.8).timeout
 	if my_run != run_id:
 		return
-	_next_customer()
+	if served >= Settings.DAY_CUSTOMERS:
+		_finish_day()
+	else:
+		_next_customer()
 
 
 # Bir ısırık: müşteri çiğner, ürün küçülür, kırıntılar düşer; üçüncüde ürün biter

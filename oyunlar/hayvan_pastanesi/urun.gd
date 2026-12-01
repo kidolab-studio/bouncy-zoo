@@ -92,10 +92,13 @@ func setup(product_size: float) -> void:
 	queue_redraw()
 
 
-## Siparişin ürünü ilk haliyle başlar (ayarlar.gd PRODUCTS "start")
+## Siparişin ürünü ilk haliyle başlar (ayarlar.gd PRODUCTS "start"; kolay siparişte "easy" "start")
 func begin(order: Dictionary) -> void:
 	product = order["product"]
-	match Settings.PRODUCTS[product]["start"]:
+	var start: String = Settings.PRODUCTS[product]["start"]
+	if order.get("easy", false):
+		start = Settings.PRODUCTS[product]["easy"]["start"]
+	match start:
 		"bowl":
 			stage = Stage.BOWL
 			fill = 0.0
@@ -105,6 +108,11 @@ func begin(order: Dictionary) -> void:
 		"stand":
 			stage = Stage.CAKE
 			layers = 0
+		"dough":
+			stage = Stage.DOUGH
+			roll = 0.0
+		"cups":
+			stage = Stage.CUPS
 	candle_slots = order["candles"]
 	candles.clear()
 	candles.resize(candle_slots)

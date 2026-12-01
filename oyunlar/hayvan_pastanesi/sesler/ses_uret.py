@@ -9,7 +9,8 @@
 #   serp (serpme kabındaki şekerlerin tıkırtısı).
 # - Kısa sesler: kapi (müşteri gelince kapı zili), kalip (kalıp basılınca "tık-puf"), firin (fırın kapağı), ding
 #   (pişti), sus (süs konunca), zil (servis zili), hayir (yanlış seçim: yumuşak "ıh-ıh"), nom (ısırık), afiyet
-#   (müşteri yiyip sevinince), temiz (adım bitince ışıltı), adim, pop, kikir.
+#   (müşteri yiyip sevinince), gun_sonu (üç müşteri bitince), final (son gün), temiz (adım bitince ışıltı), adim,
+#   pop, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -161,6 +162,8 @@ if __name__ == "__main__":
     save("hayir.wav", besle.refuse())
     save("nom.wav", besle.chew())
     save("afiyet.wav", happy())
+    save("gun_sonu.wav", besle.level_end())
+    save("final.wav", besle.finale())
     save("temiz.wav", banyo.clean())
     save("adim.wav", banyo.step_done())
     save("pop.wav", besle.pop())

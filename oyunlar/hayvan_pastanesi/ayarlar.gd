@@ -54,10 +54,11 @@ const CHOICES := {"shape": SHAPES, "color": COLOR_ORDER, "layers": [1, 2, 3]}
 const CANDLES := Vector2i(1, 5)
 
 ## Ürünler. start: ürünün ilk hali (urun.gd begin: "bowl" boş kase, "batter" malzemeli kase, "stand" boş pasta
-## tabağı); steps: adımlar sırayla. Her adım: kind (etki türü), tool (o adımın tek aleti) ya da choice (rafta
+## tabağı, "dough" hamur topu, "cups" boş cupcake kalıpları); easy: kolay günde ilk "skip" adım atlanır, ürün "start"
+## haliyle başlar (kurabiye hamuru hazır, cupcake hamuru karışık gelir); steps: adımlar sırayla. Her adım: kind (etki türü), tool (o adımın tek aleti) ya da choice (rafta
 ## seçenekler, doğrusu siparişte; prefix + değer aletin adı). Son adım her zaman DECORATE (serbest süs).
 const PRODUCTS := {
-	"kurabiye": {"start": "bowl", "steps": [
+	"kurabiye": {"start": "bowl", "easy": {"start": "dough", "skip": 2}, "steps": [
 		{"kind": Kind.POUR, "tool": "un"},
 		{"kind": Kind.STIR, "tool": "kasik"},
 		{"kind": Kind.ROLL, "tool": "oklava"},
@@ -66,7 +67,7 @@ const PRODUCTS := {
 		{"kind": Kind.SPREAD, "choice": "color", "prefix": "sir_"},
 		{"kind": Kind.DECORATE},
 	]},
-	"cupcake": {"start": "batter", "steps": [
+	"cupcake": {"start": "batter", "easy": {"start": "cups", "skip": 1}, "steps": [
 		{"kind": Kind.STIR, "tool": "kasik"},
 		{"kind": Kind.POUR, "tool": "kepce"},
 		{"kind": Kind.OVEN},
@@ -84,8 +85,28 @@ const PRODUCT_ORDER: Array[String] = ["kurabiye", "cupcake", "pasta"]
 ## Cupcake sayısı (kalıpta yan yana)
 const CUPS := 3
 
-## Seçim adımında raftaki seçenek sayısı (doğrusu + çeldiriciler; günlere göre değişecek)
-const CHOICE_COUNT := 3
+## Günler (bölümler): her gün DAY_CUSTOMERS müşteri sırayla gelir. products: müşterilerin ürünleri; choices: seçim
+## adımında raftaki seçenek sayısı (doğrusu + çeldiriciler; seçimin değer sayısını geçmez); candles: pastadaki en çok
+## mum; easy: ilk adımlar hazır gelir (PRODUCTS "easy"). Yeni ürün ilk geldiği gün kolay ürünlerle gelir; seçenekler ve
+## mumlar yavaş yavaş artar.
+const DAY_CUSTOMERS := 3
+const DAYS: Array[Dictionary] = [
+	{"products": ["kurabiye", "kurabiye", "kurabiye"], "choices": 2, "candles": 2, "easy": true},
+	{"products": ["kurabiye", "cupcake", "kurabiye"], "choices": 2, "candles": 2, "easy": true},
+	{"products": ["cupcake", "kurabiye", "cupcake"], "choices": 2, "candles": 2},
+	{"products": ["kurabiye", "pasta", "cupcake"], "choices": 2, "candles": 2},
+	{"products": ["pasta", "cupcake", "kurabiye"], "choices": 3, "candles": 3},
+	{"products": ["cupcake", "pasta", "kurabiye"], "choices": 3, "candles": 3},
+	{"products": ["kurabiye", "cupcake", "pasta"], "choices": 3, "candles": 4},
+	{"products": ["pasta", "kurabiye", "cupcake"], "choices": 3, "candles": 4},
+	{"products": ["cupcake", "kurabiye", "pasta"], "choices": 3, "candles": 5},
+	{"products": ["kurabiye", "pasta", "cupcake"], "choices": 4, "candles": 5},
+	{"products": ["pasta", "cupcake", "kurabiye"], "choices": 4, "candles": 5},
+	{"products": ["cupcake", "pasta", "kurabiye"], "choices": 4, "candles": 5},
+]
+## Sonsuz pastane (oyun bitince): her gün rastgele ürünler (art arda aynısı gelmez), seçenekler 3-4, en çok mum
+const ENDLESS_CHOICES := Vector2i(3, 4)
+const ENDLESS_CANDLES := 5
 
 ## POUR: alet ucunun kasenin ağzına bu kadar yakın olması yeterli (ürün boyuna oran; cömert)
 const POUR_REACH := 0.42
@@ -113,6 +134,10 @@ const MAX_STEP := 90.0
 const HINT_DELAY := 6.0
 ## Müşteri ürünü yiyip sevinir (sonra gider)
 const CELEBRATION_TIME := 2.4
+## Gün sonu kutlaması (sonra yeni günün ilk müşterisi gelir)
+const DAY_END_TIME := 2.6
+## Son günden sonraki büyük kutlama
+const FINALE_TIME := 5.0
 
 
 ## Yerleşim (oyun ve tablo testi aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki
@@ -139,6 +164,22 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, top: float) -
 		"tray_center": Vector2(tray_x, (tray_top + area.end.y) / 2.0), "tray_radius": r,
 		"tray_height": area.end.y - tray_top - 20.0,
 	}
+
+
+## Gün tanımı; sonsuz pastanede rastgele
+static func day_info(index: int, endless: bool) -> Dictionary:
+	if not endless:
+		return DAYS[clampi(index, 0, DAYS.size() - 1)]
+	var products: Array[String] = []
+	for k in DAY_CUSTOMERS:
+		var choices := PRODUCT_ORDER.filter(func(p: String) -> bool: return products.is_empty() or p != products[-1])
+		products.append(choices.pick_random())
+	return {"products": products, "choices": randi_range(ENDLESS_CHOICES.x, ENDLESS_CHOICES.y), "candles": ENDLESS_CANDLES}
+
+
+## Seçim adımında raftaki seçenek sayısı (günün sayısı, seçimin değer sayısını geçmez)
+static func choice_count(day: Dictionary, choice: String) -> int:
+	return mini(int(day["choices"]), CHOICES[choice].size())
 
 
 static func animal(id: String) -> BakeryAnimalData:
@@ -188,9 +229,25 @@ static func problems() -> PackedStringArray:
 	for id in DECORATIONS:
 		if not TOOLS.has(id):
 			out.append("süs TOOLS'ta yok: %s" % id)
-	for choice: String in CHOICES:
-		if CHOICE_COUNT < 2 or CHOICE_COUNT > CHOICES[choice].size():
-			out.append("CHOICE_COUNT 2 ile %s seçeneklerinin sayısı arasında olmalı" % choice)
+	var seen := {}
+	for i in DAYS.size():
+		var day: Dictionary = DAYS[i]
+		var products: Array = day["products"]
+		if products.size() != DAY_CUSTOMERS:
+			out.append("%d. gün: %d müşteri olmalı" % [i + 1, DAY_CUSTOMERS])
+		for name: String in products:
+			seen[name] = true
+			if not PRODUCTS.has(name):
+				out.append("%d. gün: tanımsız ürün: %s" % [i + 1, name])
+			elif day.get("easy", false) and not PRODUCTS[name].has("easy"):
+				out.append("%d. gün: %s kolay başlayamaz" % [i + 1, name])
+		if int(day["choices"]) < 2:
+			out.append("%d. gün: en az 2 seçenek olmalı" % (i + 1))
+		if int(day["candles"]) < CANDLES.x or int(day["candles"]) > CANDLES.y:
+			out.append("%d. gün: mum sayısı aralığın dışında" % (i + 1))
+	for name in PRODUCT_ORDER:
+		if not seen.has(name):
+			out.append("hiçbir günde yok: %s" % name)
 	for name in PRODUCT_ORDER:
 		if not PRODUCTS.has(name):
 			out.append("PRODUCT_ORDER: tanımsız ürün: %s" % name)
@@ -207,4 +264,7 @@ static func problems() -> PackedStringArray:
 				out.append("%s: adımın aleti yok" % name)
 		if not PRODUCTS[name].get("start", "") in ["bowl", "batter", "stand"]:
 			out.append("%s: bilinmeyen başlangıç: %s" % [name, PRODUCTS[name].get("start", "")])
+		var easy: Dictionary = PRODUCTS[name].get("easy", {})
+		if not easy.is_empty() and (not easy.get("start", "") in ["dough", "cups"] or int(easy.get("skip", 0)) >= steps.size()):
+			out.append("%s: kolay başlangıç hatalı" % name)
 	return out
