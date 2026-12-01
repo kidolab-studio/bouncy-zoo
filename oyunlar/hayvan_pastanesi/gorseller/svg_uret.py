@@ -13,6 +13,7 @@
 #   Cupcake ve pasta: kepce (kek hamuru dolu kepçe), krema_<renk> (krema torbası), kat_<adet> (1-3 kat pasta;
 #   kat seçiminde), mum.
 # - Süsler (rafta ve ürünün üstünde aynı görsel): seker_yildiz, seker_kalp, cikolata, cilek.
+# - kart_asci.svg: final ekranı karakteri ve ileride menü kapağının ortası (aşçı şapkalı, cupcake tutan mutlu ayı).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -318,8 +319,44 @@ def candle() -> None:
     write("mum.svg", 100, 220, body, defs)
 
 
+# --- Final ekranı karakteri ---
+
+def happy_face(name: str) -> str:
+    # Mutlu yüz (256 tuval): kapalı yay gözler, pembe yanaklar, açık gülen ağız; FACES'ten (Hayvan Doktoru'ndaki gibi)
+    f = besle.FACES[name]
+    y, dx, rx, ry = f["eye"]
+    face = ""
+    for x in (128 - dx, 128 + dx):
+        face += f'  <path d="M{x - rx} {y + 4} Q{x} {y - ry - 2} {x + rx} {y + 4}" fill="none" {st(6)}/>\n'
+    cy, cdx = f["cheek"]
+    face += "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
+    my, mw = f["mouth"]
+    k = mw / 13.0
+    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
+             f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
+    return face
+
+
+def card_chef() -> None:
+    # Final ekranı (ve ileride menü kartı) karakteri: aşçı şapkalı, mutlu ayı; elinde pembe kremalı cupcake
+    bd, b, hd, h = besle.bear()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS
+    hat = f'  <rect x="92" y="56" width="72" height="26" rx="6" fill="#FFFFFF" {st(6)}/>\n'
+    hat += f'  <path d="M94 60 Q70 50 78 26 Q86 6 108 16 Q118 -2 140 8 Q160 -2 170 20 Q190 30 166 60 Z" fill="#FFFFFF" {st(6)}/>\n'
+    hat += '  <path d="M112 30 Q118 44 114 56 M142 28 Q138 44 142 56" fill="none" stroke="#E3ECF8" stroke-width="5" stroke-linecap="round"/>\n'
+    cake = f'  <path d="M104 214 L152 214 L146 246 L110 246 Z" fill="#FF9FC0" {st(5)}/>\n'
+    cake += '  <path d="M116 216 L118 244 M128 216 V244 M140 216 L138 244" stroke="#E27AA3" stroke-width="3"/>\n'
+    cake += f'  <path d="M100 214 Q98 196 114 194 Q114 178 128 178 Q142 178 142 194 Q158 196 156 214 Z" fill="#FF8FC0" {st(5)}/>\n'
+    cake += f'  <circle cx="128" cy="176" r="8" fill="#FF3F5E" {st(4)}/>\n'
+    write("kart_asci.svg", 256, 256, b + h + happy_face("ayi") + hat + cake, defs)
+
+
 if __name__ == "__main__":
     animals()
+    card_chef()
     flour()
     spoon()
     ladle()
