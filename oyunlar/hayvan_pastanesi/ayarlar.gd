@@ -1,0 +1,194 @@
+extends RefCounted
+# Hayvan Pastanesi ayarları (tek yer). Oyunun kendisi ve testler bunu preload eder.
+
+## Adımın etki türü: POUR kabı kasenin üstünde tut (dökülür), STIR kaşıkla kasede daire çiz, ROLL oklavayı hamurda
+## gezdir, STAMP kalıbı hamura bas (seçim: şekil), OVEN ürünü fırına sürükle, SPREAD sırı ürünün üstünde gezdir
+## (seçim: renk), SPRINKLE serpme kabını ürünün üstünde salla, DECORATE süsü ürünün üstüne bırak (serbest).
+## PIPE, PLACE, DIP, FLIP sonraki ürünlerde kullanılacak (ROADMAP.md 9. bölüm).
+enum Kind { POUR, STIR, ROLL, STAMP, OVEN, SPREAD, PIPE, PLACE, DIP, SPRINKLE, FLIP, DECORATE }
+
+## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
+const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
+
+## Kurabiye kalıplarının şekilleri (urun.gd shape_points; görseller gorseller/kalip_<şekil>.svg)
+const SHAPES: Array[String] = ["daire", "kalp", "yildiz", "kare", "cicek", "ayi"]
+## Sır renkleri: açık, ana, koyu (gorseller/svg_uret.py COLORS ile aynı; spatula görselleri sir_<renk>.svg)
+const COLORS := {
+	"pembe": [Color("ffd3e6"), Color("ff8fc0"), Color("e2659f")],
+	"sari": [Color("fff3b8"), Color("ffd84d"), Color("e8b526")],
+	"mavi": [Color("d6eeff"), Color("7cc8ff"), Color("4c9fe0")],
+	"yesil": [Color("ddf7d2"), Color("8ee07a"), Color("5cb84c")],
+	"mor": [Color("e9dcff"), Color("b98cff"), Color("8a60e0")],
+	"cikolata": [Color("c99a78"), Color("8b5a3c"), Color("653d26")],
+}
+const COLOR_ORDER: Array[String] = ["pembe", "sari", "mavi", "yesil", "mor", "cikolata"]
+## Serbest süslemede raftaki süsler (serpme kabı + ürünün üstüne konan şekerler)
+const DECORATIONS: Array[String] = ["serpme", "seker_yildiz", "seker_kalp", "cikolata", "cilek"]
+
+## Aletler. kind: etki türü; tip: görselin uç noktası (genişlik / yüksekliğe oran; gorseller/svg_uret.py
+## çalıştırınca yazdırır); width: parmaktaki aletin genişliği (ürün boyuna oran); loop: hareket ettikçe çalan döngü
+## sesi (sesler.gd LOOPS); time: POUR aletinin kasenin üstünde durması gereken süre (sn); icon: raftaki simgenin
+## büyütmesi (çapraz duran ince aletler rafta küçük görünmesin). Kalıplar (kalip_<şekil>) ve
+## sır spatulaları (sir_<renk>) tool_info() ile üretilir.
+const TOOLS := {
+	"un": {"kind": Kind.POUR, "tip": Vector2(0.16, 0.3778), "width": 0.62, "time": 1.6},
+	"kasik": {"kind": Kind.STIR, "tip": Vector2(0.3264, 0.6736), "width": 0.62, "loop": "karistir", "icon": 1.25},
+	"oklava": {"kind": Kind.ROLL, "tip": Vector2(0.5, 0.5), "width": 0.95, "loop": "oklava"},
+	"serpme": {"kind": Kind.SPRINKLE, "tip": Vector2(0.5, 0.92), "width": 0.34, "loop": "serp"},
+	"seker_yildiz": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.24},
+	"seker_kalp": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.24},
+	"cikolata": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.2},
+	"cilek": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.26},
+}
+const STAMP_TOOL := {"kind": Kind.STAMP, "tip": Vector2(0.5, 0.5), "width": 0.82}
+const SPREAD_TOOL := {"kind": Kind.SPREAD, "tip": Vector2(0.275, 0.725), "width": 0.6, "loop": "sir", "icon": 1.3}
+
+## Ürünler. steps: adımlar sırayla. Her adım: kind (etki türü), tool (o adımın tek aleti) ya da choice (rafta
+## seçenekler: "shape" kalıplar, "color" sır renkleri; doğrusu siparişte). Son adım her zaman DECORATE (serbest süs).
+const PRODUCTS := {
+	"kurabiye": {"steps": [
+		{"kind": Kind.POUR, "tool": "un"},
+		{"kind": Kind.STIR, "tool": "kasik"},
+		{"kind": Kind.ROLL, "tool": "oklava"},
+		{"kind": Kind.STAMP, "choice": "shape"},
+		{"kind": Kind.OVEN},
+		{"kind": Kind.SPREAD, "choice": "color"},
+		{"kind": Kind.DECORATE},
+	]},
+}
+const PRODUCT_ORDER: Array[String] = ["kurabiye"]
+
+## Seçim adımında raftaki seçenek sayısı (doğrusu + çeldiriciler; günlere göre değişecek)
+const CHOICE_COUNT := 3
+
+## POUR: alet ucunun kasenin ağzına bu kadar yakın olması yeterli (ürün boyuna oran; cömert)
+const POUR_REACH := 0.42
+## STIR: hamurun karışması için kaşığın kasenin ortası çevresinde dönmesi gereken toplam tur
+const STIR_TURNS := 3.0
+## ROLL: hamurun açılması için oklavanın hamurun üstünde alması gereken yol (ürün boyunun katı)
+const ROLL_PATH := 4.0
+## SPREAD: sırın ürünü kaplaması için spatulanın ürünün üstünde alması gereken yol (ürün boyunun katı)
+const SPREAD_PATH := 3.0
+## STAMP / DECORATE: alet ürünün üstünde bu kadar durursa parmak kalkmadan da yerine oturur (sn)
+const PLACE_HOLD := 0.45
+## OVEN: fırında pişme süresi (sn)
+const BAKE_TIME := 2.2
+## SPRINKLE: serpme kabı bu kadar yol alınca bir şeker düşer (ürün boyuna oran)
+const SPRINKLE_STEP := 0.08
+const MAX_SPRINKLES := 70
+## Serbest süslemede ürüne en fazla bu kadar süs konur (şekerler; serpme ayrı sayılır)
+const MAX_DECORATIONS := 12
+## Bir harekette en fazla bu kadar yol sayılır (parmak sıçrarsa adım birden bitmesin)
+const MAX_STEP := 90.0
+
+## Hiç dokunulmazsa sırası gelen alet kıpırdar / balon parlar (sn)
+const HINT_DELAY := 6.0
+## Müşteri ürünü yiyip sevinir (sonra gider)
+const CELEBRATION_TIME := 2.4
+
+
+## Yerleşim (oyun ve tablo testi aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki
+## 1280x720), right_pad: sağ kenar payı (güvenli alan), top: geri düğmesinin alt kenarı. Tezgah ekranın altında boydan
+## boya; müşteri solda tezgahın arkasında; ürün tezgahın ortasında; fırın ürünün sağında duvarda; raf sağ kenarda.
+static func layout(screen: Vector2, area: Rect2, right_pad: float, top: float) -> Dictionary:
+	var product := clampf(area.size.y * 0.4, 220.0, 300.0)
+	var counter_y := area.end.y - clampf(area.size.y * 0.27, 150.0, 200.0)
+	var customer := clampf(area.size.y * 0.52, 280.0, 400.0)
+	var r := clampf(product * 0.24, 56.0, 70.0)
+	var tray_top := top + 20.0
+	var tray_x := screen.x - right_pad - r - 14.0
+	var center_x := area.get_center().x - 60.0
+	var oven_size := Vector2(product * 0.92, product * 0.8)
+	return {
+		"product": product,
+		"counter_y": counter_y,
+		"product_at": Vector2(center_x, counter_y + product * 0.12),
+		"customer": customer,
+		"customer_at": Vector2(area.position.x + 60.0 + customer * 0.42, counter_y + customer * 0.06),
+		"oven": Rect2(Vector2(center_x + product * 0.62, counter_y - oven_size.y - product * 0.18), oven_size),
+		"bell": Vector2(center_x + product * 0.95, counter_y + product * 0.1),
+		"bell_radius": clampf(product * 0.24, 60.0, 72.0),
+		"tray_center": Vector2(tray_x, (tray_top + area.end.y) / 2.0), "tray_radius": r,
+		"tray_height": area.end.y - tray_top - 20.0,
+	}
+
+
+static func animal(id: String) -> BakeryAnimalData:
+	return load("res://oyunlar/hayvan_pastanesi/hayvanlar/%s.tres" % id) as BakeryAnimalData
+
+
+static func texture(id: String) -> Texture2D:
+	return load("res://oyunlar/hayvan_pastanesi/gorseller/%s.svg" % id) as Texture2D
+
+
+## Aletin bilgisi (kalıp ve spatula adlarından da)
+static func tool_info(id: String) -> Dictionary:
+	if id.begins_with("kalip_"):
+		return STAMP_TOOL
+	if id.begins_with("sir_"):
+		return SPREAD_TOOL
+	return TOOLS[id]
+
+
+## Seçim adımının doğru aleti (siparişteki şekil ya da renk)
+static func choice_tool(choice: String, order: Dictionary) -> String:
+	return ("kalip_" if choice == "shape" else "sir_") + String(order[choice])
+
+
+## Seçim adımının bütün aletleri (doğrusu + rastgele çeldiriciler, karışık)
+static func choice_tools(choice: String, order: Dictionary, count: int) -> Array[String]:
+	var all: Array[String] = SHAPES.duplicate() if choice == "shape" else COLOR_ORDER.duplicate()
+	all.erase(order[choice])
+	all.shuffle()
+	var picks: Array[String] = [order[choice]]
+	picks.append_array(all.slice(0, count - 1))
+	picks.shuffle()
+	var out: Array[String] = []
+	for p in picks:
+		out.append(("kalip_" if choice == "shape" else "sir_") + p)
+	return out
+
+
+## Rastgele sipariş: ürün ve seçimleri (şekil, renk)
+static func random_order(product: String, animal_id: String) -> Dictionary:
+	return {"animal": animal_id, "product": product, "shape": SHAPES.pick_random(), "color": COLOR_ORDER.pick_random()}
+
+
+## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
+static func problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in ANIMALS:
+		if not ResourceLoader.exists("res://oyunlar/hayvan_pastanesi/hayvanlar/%s.tres" % id):
+			out.append("hayvan verisi yok: %s" % id)
+	var images: Array[String] = []
+	images.append_array(TOOLS.keys())
+	for shape in SHAPES:
+		images.append("kalip_" + shape)
+	for color in COLOR_ORDER:
+		images.append("sir_" + color)
+		if not COLORS.has(color):
+			out.append("renk COLORS'ta yok: %s" % color)
+	for id in images:
+		if not ResourceLoader.exists("res://oyunlar/hayvan_pastanesi/gorseller/%s.svg" % id):
+			out.append("görsel yok: %s" % id)
+	for id: String in TOOLS:
+		if TOOLS[id]["kind"] == Kind.POUR and not TOOLS[id].has("time"):
+			out.append("%s: dökme süresi (time) yok" % id)
+	for id in DECORATIONS:
+		if not TOOLS.has(id):
+			out.append("süs TOOLS'ta yok: %s" % id)
+	if CHOICE_COUNT < 2 or CHOICE_COUNT > mini(SHAPES.size(), COLOR_ORDER.size()):
+		out.append("CHOICE_COUNT 2 ile seçenek sayısı arasında olmalı")
+	for name in PRODUCT_ORDER:
+		if not PRODUCTS.has(name):
+			out.append("PRODUCT_ORDER: tanımsız ürün: %s" % name)
+			continue
+		var steps: Array = PRODUCTS[name]["steps"]
+		if steps.is_empty() or steps[-1]["kind"] != Kind.DECORATE:
+			out.append("%s: son adım DECORATE olmalı" % name)
+		for s: Dictionary in steps:
+			if s.has("tool") and not TOOLS.has(s["tool"]):
+				out.append("%s: alet TOOLS'ta yok: %s" % [name, s["tool"]])
+			if s.has("choice") and not s["choice"] in ["shape", "color"]:
+				out.append("%s: bilinmeyen seçim: %s" % [name, s["choice"]])
+	return out

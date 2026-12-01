@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="90" viewBox="0 0 280 90">
+  <defs>
+    <linearGradient id="oklava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE0B4"/><stop offset="0.5" stop-color="#E8B26E"/><stop offset="1" stop-color="#C98B4E"/></linearGradient>
+    <linearGradient id="tutamak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9AA8"/><stop offset="1" stop-color="#E0456A"/></linearGradient>
+  </defs>
+  <rect x="12" y="33" width="40" height="24" rx="12" fill="url(#tutamak)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="228" y="33" width="40" height="24" rx="12" fill="url(#tutamak)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="48" y="14" width="184" height="62" rx="28" fill="url(#oklava)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M66 28 H214" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  <path d="M80 62 H200" stroke="#B87A40" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+</svg>
