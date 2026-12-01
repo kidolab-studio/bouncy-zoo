@@ -106,19 +106,28 @@ func _process(delta: float) -> void:
 		star.scale = Vector2.ONE * star_size / TEX_STAR.get_width() * (1.12 + sin(_time * 4.0) * 0.08)
 
 
-func _draw() -> void:
+## Şeridin kapladığı alan (yerel)
+func banner_rect() -> Rect2:
 	if _stars.is_empty():
-		return
+		return Rect2()
 	var first := _stars[0].position.x - star_size * 0.75
 	var last := _stars[-1].position.x + star_size * 0.75 + _dots_width()
 	var h := star_size * 1.3
+	return Rect2(first, -h / 2.0, last - first, h)
+
+
+func _draw() -> void:
+	if _stars.is_empty():
+		return
+	var banner := banner_rect()
+	var h := banner.size.y
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(1, 1, 1, 0.75)
 	box.border_color = Color(OUT, 0.35)
 	box.set_border_width_all(3)
 	box.set_corner_radius_all(int(h / 2.0))
 	box.anti_aliasing = true
-	draw_style_box(box, Rect2(first, -h / 2.0, last - first, h))
+	draw_style_box(box, banner)
 	if customers <= 0:
 		return
 	var gap := star_size * 0.62

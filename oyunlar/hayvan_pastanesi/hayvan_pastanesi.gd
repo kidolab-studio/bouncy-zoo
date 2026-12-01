@@ -173,7 +173,8 @@ func _oyun_bitti(kisa: bool) -> void:
 
 
 # Başlangıç ipucu eli: sırası gelen aleti raftan ürüne sürükle (aletin ucu parmağın üstünde durduğu için el hedefin
-# biraz altına iner); fırın adımında ürünü fırına; süslemede bir süsü ürüne, süs konduysa zile dokun.
+# biraz altına iner; sürtülen aletlerde sonra ileri geri gezdir); fırın adımında ürünü fırına; süslemede bir süsü
+# ürüne, süs konduysa zile dokun.
 func _ipucu() -> Dictionary:
 	if album.shown or state != State.PLAYING or _step_busy or _finger != -1 or product == null:
 		return {}
@@ -193,7 +194,7 @@ func _ipucu() -> Dictionary:
 				return IpucuEli.surukle(tray.slot_position(1), product.pan_center_global() + below)
 			return {}
 		Settings.Kind.SPRINKLE:
-			return IpucuEli.surukle(tray.slot_position(0), product.global_position + below)
+			return _rub_hint(tray.slot_position(0), product.global_position + below)
 		Settings.Kind.POUR:
 			if product.stage == Pastry.Stage.TART:
 				return IpucuEli.surukle(tray.slot_position(0), product.tart_center_global() + Vector2(0.0, -product.unit() * 0.5) + below)
@@ -206,9 +207,9 @@ func _ipucu() -> Dictionary:
 		Settings.Kind.PIPE:
 			var cup := maxi(product.frost.find_custom(func(v: float) -> bool: return v < 1.0), 0)
 			var slot := maxi(tray.items.find(Order.choice_tool(s, order)), 0)
-			return IpucuEli.surukle(tray.slot_position(slot), product.cup_top_global(cup) + below)
+			return _rub_hint(tray.slot_position(slot), product.cup_top_global(cup) + below)
 		Settings.Kind.STIR:
-			return IpucuEli.surukle(tray.slot_position(0), product.bowl_mouth_global() + below)
+			return _rub_hint(tray.slot_position(0), product.bowl_mouth_global() + below)
 	var slot := 0
 	if s.get("pattern", false):
 		var placed := product.fruits.size()
@@ -218,7 +219,17 @@ func _ipucu() -> Dictionary:
 		slot = maxi(tray.items.find(Order.choice_tool(s, order)), 0)
 	elif s.get("tool", "") == "mum" and product.free_candle() != -1:
 		return IpucuEli.surukle(tray.slot_position(0), product.candle_global(product.free_candle()) + below)
-	return IpucuEli.surukle(tray.slot_position(slot), product.global_position + below)
+	var target := product.global_position + below
+	if s["kind"] == Settings.Kind.SPREAD and product.stage == Pastry.Stage.CAKE:
+		target = product.to_global(Vector2(0.0, (product.cake_top() + Pastry.CAKE_BOTTOM) / 2.0) * product.size / 2.0) + below
+	if s["kind"] in [Settings.Kind.ROLL, Settings.Kind.SPREAD]:
+		return _rub_hint(tray.slot_position(slot), target)
+	return IpucuEli.surukle(tray.slot_position(slot), target)
+
+
+# Sürtülen aletler için: aleti ürüne götür, sonra ileri geri gezdir
+func _rub_hint(from: Vector2, target: Vector2) -> Dictionary:
+	return IpucuEli.sira([IpucuEli.surukle(from, target), IpucuEli.kaydir_yatay(target, product_size * 0.6)])
 
 
 # --- Yerleşim ---
@@ -227,8 +238,7 @@ func _ipucu() -> Dictionary:
 func _layout() -> void:
 	var screen := get_viewport_rect().size
 	var area := EkranYardimcisi.tasarim_alani()
-	var top := back_button.position.y + back_button.size.y
-	plan = Settings.layout(screen, area, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), top)
+	plan = Settings.layout(screen, area, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), Rect2(back_button.position, back_button.size))
 	product_size = plan["product"]
 	customer_size = plan["customer"]
 	background.layout(screen, plan["counter_y"], area)
@@ -238,13 +248,8 @@ func _layout() -> void:
 	bell.position = plan["bell"]
 	bell.radius = plan["bell_radius"]
 	tray.layout(plan["tray_center"], plan["tray_radius"], plan["tray_height"])
-	# Albüm düğmesi sağ üstte, gün yıldızları geri düğmesiyle onun arasında
-	var album_r := back_button.size.x * 0.56
-	var album_at := Vector2(screen.x - EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0) - album_r - 6.0, back_button.position.y + back_button.size.y / 2.0)
-	album.layout(screen, area, album_at, album_r)
-	var stars_left := back_button.position.x + back_button.size.x + 40.0
-	var stars_width := minf(album_at.x - album_r - stars_left - 60.0, 560.0)
-	stars.layout(Vector2(clampf(screen.x / 2.0, stars_left + stars_width / 2.0, album_at.x - album_r - 30.0 - stars_width / 2.0), back_button.position.y + back_button.size.y / 2.0), stars_width)
+	album.layout(screen, area, plan["album_at"], plan["album_radius"])
+	stars.layout(plan["stars_center"], plan["stars_width"])
 	if is_instance_valid(customer):
 		customer.position = plan["customer_at"]
 		customer.scale = Vector2.ONE * customer_size / customer.size
