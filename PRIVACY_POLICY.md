@@ -8,7 +8,7 @@ Bu dosya o sayfanın repodaki kopyasıdır; sayfa değişirse burayı da güncel
 **Son güncelleme:** 4 Ekim 2026  
 **Uygulama:** Bouncy Zoo  
 **Yayıncı:** Emir Salih Gümrük (KidoLab)  
-**İletişim:** emirsalihgumruk@gmail.com
+**İletişim:** kidolab.support@gmail.com
 
 Bouncy Zoo, 4–8 yaş çocuklara yönelik, tamamen çevrimdışı çalışan eğitici bir mini oyunlar uygulamasıdır.
 
@@ -30,7 +30,7 @@ Mevcut sürümde hiçbir üçüncü taraf sunucusuna veya harici web sitesine y�
 
 ### Haklar ve iletişim
 
-Gizlilik süreçleriyle ilgili sorularınız için emirsalihgumruk@gmail.com adresi üzerinden iletişime geçebilirsiniz. Uygulama kişisel veri işlemediği için uzaktan silme veya düzeltme gerektirecek bir sunucu hesabı bulunmamaktadır; yerel verilerinizi cihaz ayarları üzerinden uygulamayı temizleyerek kaldırabilirsiniz.
+Gizlilik süreçleriyle ilgili sorularınız için kidolab.support@gmail.com adresi üzerinden iletişime geçebilirsiniz. Uygulama kişisel veri işlemediği için uzaktan silme veya düzeltme gerektirecek bir sunucu hesabı bulunmamaktadır; yerel verilerinizi cihaz ayarları üzerinden uygulamayı temizleyerek kaldırabilirsiniz.
 
 Bu metin Türkiye KVKK, AB GDPR, ABD COPPA, Google Play Families ve Apple Kids gereklilikleri kapsamında bilgilendirme amaçlıdır; hukuki tavsiye niteliği taşımaz.
 
@@ -39,7 +39,7 @@ Bu metin Türkiye KVKK, AB GDPR, ABD COPPA, Google Play Families ve Apple Kids g
 **Last updated:** October 4, 2026  
 **App:** Bouncy Zoo  
 **Publisher:** Emir Salih Gümrük (KidoLab)  
-**Contact:** emirsalihgumruk@gmail.com
+**Contact:** kidolab.support@gmail.com
 
 Bouncy Zoo is an offline educational mini-game application designed for children ages 4–8.
 
@@ -61,6 +61,6 @@ The current version establishes no connections to third-party servers or externa
 
 ### Your rights and contact
 
-If you have any questions regarding this Privacy Policy, please contact Emir Salih Gümrük at emirsalihgumruk@gmail.com. Because the app does not process personal data online, there is no server-side account to access, rectify, or delete; local records can be cleared directly through your device settings.
+If you have any questions regarding this Privacy Policy, please contact Emir Salih Gümrük at kidolab.support@gmail.com. Because the app does not process personal data online, there is no server-side account to access, rectify, or delete; local records can be cleared directly through your device settings.
 
 This document serves as an informational policy compliant with Google Play Families, COPPA, and GDPR requirements.
