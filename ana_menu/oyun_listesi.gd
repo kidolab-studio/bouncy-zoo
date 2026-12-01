@@ -115,6 +115,9 @@ const OYUNLAR := [
 	{"ad": "Hayvan Doktoru", "klasor": "hayvan_doktoru", "sahne": "res://oyunlar/hayvan_doktoru/hayvan_doktoru.tscn", "kart": "hayvan_doktoru.svg",
 		"renk": "turkuaz", "kategori": "yaratici", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 10}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Hayvan Pastanesi", "klasor": "hayvan_pastanesi", "sahne": "res://oyunlar/hayvan_pastanesi/hayvan_pastanesi.tscn", "kart": "hayvan_pastanesi.svg",
+		"renk": "pembe", "kategori": "yaratici", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 

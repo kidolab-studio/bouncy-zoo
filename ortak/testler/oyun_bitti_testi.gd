@@ -36,6 +36,8 @@ const OYUNLAR := {
 	"labirent": {"giris": [], "bolum": "level_index"},
 	# Hayvan Doktoru: bölüm = gün; F9 bekleme odasında o günü bitirir
 	"hayvan_doktoru": {"giris": [], "bolum": "day"},
+	# Hayvan Pastanesi: bölüm = gün; F9 o günün kalan müşterilerini doymuş sayar
+	"hayvan_pastanesi": {"giris": [], "bolum": "day"},
 }
 
 var gecis: Node

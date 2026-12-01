@@ -15,7 +15,9 @@
 #   deseni), recel (reçel fırçası), kalip_halka, sir_kase_<renk> (halka tatlının batırıldığı sır kasesi), spatula
 #   (pankek çevirme), bal (bal kaşığı).
 # - Süsler (rafta ve ürünün üstünde aynı görsel): seker_yildiz, seker_kalp, cikolata, cilek.
-# - kart_asci.svg: final ekranı karakteri ve ileride menü kapağının ortası (aşçı şapkalı, cupcake tutan mutlu ayı).
+# - kart_asci.svg: final ekranı karakteri ve menü kapağının ortası (aşçı şapkalı, cupcake tutan mutlu ayı);
+#   kart_kedi, kart_tavsan, kart_kopek, kart_panda (mutlu müşteriler) ve urun_<ürün> (bitmiş ürünler): yalnızca menü
+#   kapağı için (ana_menu/svg_uret.py hayvan_pastanesi).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg (albüm düğmesi) Hayvan Doktoru'ndan kopya.
 
 import importlib.util
@@ -463,9 +465,91 @@ def card_chef() -> None:
     write("kart_asci.svg", 256, 256, b + h + happy_face("ayi") + hat + cake, defs)
 
 
+def card_customer(name: str) -> None:
+    # Menü kapağındaki mutlu müşteri (256 tuval): Besle çizimi + mutlu yüz
+    bd, b, hd, h = besle.ANIMALS[name]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    write(f"kart_{name}.svg", 256, 256, b + h + happy_face(name), bd + head_defs + besle.EYE_DEFS)
+
+
+def _sprinkles(cx: float, cy: float, rx: float, ry: float, count: int, seed: int) -> str:
+    import random
+    rnd = random.Random(seed)
+    colors = ["#FF5A6E", "#FFD23F", "#5CC95C", "#4FA8FF", "#A66BFF", "#FF9F40"]
+    out = ""
+    for k in range(count):
+        a = rnd.uniform(0, math.tau)
+        d = math.sqrt(rnd.random())
+        x, y = cx + math.cos(a) * rx * d, cy + math.sin(a) * ry * d
+        out += f'  <rect x="{x - 7:.1f}" y="{y - 2.5:.1f}" width="14" height="5" rx="2.5" fill="{colors[k % 6]}" transform="rotate({rnd.uniform(0, 180):.0f} {x:.1f} {y:.1f})"/>\n'
+    return out
+
+
+def card_products() -> None:
+    # Menü kapağındaki ürünler (160x160): oyunda kodla çizilen ürünlerin bitmiş halleri
+    heart = [(80 + 62 * x, 84 + 62 * y) for x, y in shape_points("kalp")]
+    body = f'  <path d="{path([(x, y + 10) for x, y in heart])}" fill="#B8742F" {st()}/>\n'
+    body += f'  <path d="{path(heart)}" fill="#E6A656" {st()}/>\n'
+    glaze = [(80 + 52 * x, 84 + 52 * y) for x, y in shape_points("kalp")]
+    body += f'  <path d="{path(glaze)}" fill="#FF8FC0" stroke="#E2659F" stroke-width="4"/>\n'
+    body += _sprinkles(80, 80, 36, 26, 10, 3) + shine(62, 64, 12, 6, -30, 0.7)
+    write("urun_kurabiye.svg", 160, 160, body)
+
+    body = f'  <path d="M38 88 L122 88 L110 150 L50 150 Z" fill="#FF9FC0" {st()}/>\n'
+    for x in (58, 72, 88, 102):
+        body += f'  <path d="M{x} 92 L{x - 2 + (x - 80) * 0.15:.0f} 146" stroke="#E27AA3" stroke-width="4"/>\n'
+    for k, (y, rx) in enumerate(((84, 48), (64, 38), (46, 28))):
+        body += f'  <ellipse cx="80" cy="{y}" rx="{rx}" ry="16" fill="#B98CFF" {st(5)}/>\n'
+        body += f'  <ellipse cx="{80 - rx * 0.3:.0f}" cy="{y - 5}" rx="{rx * 0.45:.0f}" ry="6" fill="#E9DCFF" opacity="0.8"/>\n'
+    body += f'  <circle cx="80" cy="24" r="12" fill="#FF3F5E" {st(5)}/>\n'
+    write("urun_cupcake.svg", 160, 160, body)
+
+    body = f'  <ellipse cx="80" cy="140" rx="74" ry="12" fill="#FFFFFF" {st(5)}/>\n'
+    body += f'  <path d="M22 72 L22 132 Q80 150 138 132 L138 72 Z" fill="#7CC8FF" {st()}/>\n'
+    body += f'  <ellipse cx="80" cy="72" rx="58" ry="14" fill="#7CC8FF" stroke="#4C9FE0" stroke-width="5"/>\n'
+    for x in range(30, 136, 13):
+        body += f'  <circle cx="{x}" cy="104" r="6" fill="#D6EEFF" stroke="#4C9FE0" stroke-width="2.5"/>\n'
+    for x in (56, 80, 104):
+        body += f'  <rect x="{x - 5}" y="34" width="10" height="38" rx="3" fill="#FFFFFF" {st(3.5)}/>\n'
+        body += f'  <path d="M{x} 14 Q{x + 9} 26 {x} 32 Q{x - 9} 26 {x} 14 Z" fill="#FFC93D" stroke="#FF7A3D" stroke-width="3"/>\n'
+    write("urun_pasta.svg", 160, 160, body)
+
+    body = f'  <circle cx="80" cy="86" r="56" fill="none" stroke="{OUT}" stroke-width="48"/>\n'
+    body += '  <circle cx="80" cy="86" r="56" fill="none" stroke="#E6A656" stroke-width="38"/>\n'
+    body += '  <circle cx="80" cy="82" r="56" fill="none" stroke="#FF8FC0" stroke-width="30"/>\n'
+    body += _sprinkles(80, 82, 60, 60, 14, 5).replace("<rect", "<rect opacity=\"0.95\"")
+    body += f'  <circle cx="80" cy="82" r="32" fill="none" {st(5)}/>\n'
+    write("urun_halka.svg", 160, 160, body)
+
+    body = f'  <ellipse cx="80" cy="140" rx="74" ry="14" fill="#FFFFFF" {st(5)}/>\n'
+    for k in range(3):
+        y = 124 - k * 22
+        body += f'  <ellipse cx="80" cy="{y}" rx="62" ry="16" fill="#D9913A" {st(5)}/>\n'
+        body += f'  <ellipse cx="80" cy="{y - 8}" rx="62" ry="16" fill="#F7C26B" {st(5)}/>\n'
+    body += '  <ellipse cx="80" cy="72" rx="44" ry="11" fill="#FFB830" opacity="0.95"/>\n'
+    for x, length in ((44, 26), (66, 40), (96, 32), (116, 22)):
+        body += f'  <path d="M{x} 76 V{76 + length}" stroke="#FFB830" stroke-width="8" stroke-linecap="round"/>\n'
+    body += f'  <path d="M80 70 Q60 60 60 44 Q60 32 72 32 Q80 32 80 38 Q80 32 88 32 Q100 32 100 44 Q100 60 80 70 Z" fill="#FF3F5E" {st(4)}/>\n'
+    write("urun_pankek.svg", 160, 160, body)
+
+    body = f'  <ellipse cx="80" cy="100" rx="74" ry="44" fill="#D99A4E" {st()}/>\n'
+    for k in range(20):
+        a = math.tau * k / 20
+        body += f'  <circle cx="{80 + 72 * math.cos(a):.1f}" cy="{92 + 40 * math.sin(a):.1f}" r="9" fill="#F2C37E" {st(4)}/>\n'
+    body += '  <ellipse cx="80" cy="92" rx="72" ry="40" fill="#F2C37E"/>\n'
+    body += f'  <ellipse cx="80" cy="92" rx="58" ry="30" fill="#FFF1B0" stroke="#D99A4E" stroke-width="4"/>\n'
+    for k, color in enumerate(("#FF3F5E", "#7CC23C", "#FF3F5E", "#7CC23C", "#FF3F5E")):
+        x = 36 + k * 22
+        body += f'  <circle cx="{x}" cy="92" r="10" fill="{color}" {st(3.5)}/>\n'
+    write("urun_tart.svg", 160, 160, body)
+
+
 if __name__ == "__main__":
     animals()
     card_chef()
+    for animal in ("kedi", "tavsan", "kopek", "panda"):
+        card_customer(animal)
+    card_products()
     flour()
     spoon()
     ladle()

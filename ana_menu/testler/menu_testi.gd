@@ -59,7 +59,10 @@ func _kaydirma_denetle() -> void:
 	await _frames(40)
 	_expect(current_scene == menu and not gecis.gecis_suruyor, "kaydırma oyun açmadı")
 	_expect(menu._konum > 150.0, "liste parmakla kaydı (%.0f)" % menu._konum)
-	# Hızlı fiske: parmak kalktıktan sonra da akar
+	# Hızlı fiske: parmak kalktıktan sonra da akar (önce liste başa alınır: ilk kaydırma momentumla en alta varabilir)
+	menu._konum = 0.0
+	menu._hiz = 0.0
+	await _frames(10)
 	var once: float = menu._konum
 	await _drag_hizli(Vector2(640, 650), Vector2(0, -300))
 	var birakinca: float = menu._konum
