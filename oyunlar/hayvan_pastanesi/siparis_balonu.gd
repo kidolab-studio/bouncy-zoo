@@ -1,6 +1,6 @@
 extends Node2D
-# Müşterinin başının yanındaki sipariş balonu: istenen ürünün bitmiş hali (urun.gd show_finished: kalıbın şekli,
-# sırın rengi) yuvarlak beyaz balonun içinde durur; balon hazırlık boyunca açık kalır, böylece çocuk siparişi aklında
+# Müşterinin başının yanındaki sipariş balonu: istenen ürünün bitmiş hali (urun.gd show_finished: kurabiyenin şekli
+# ve sırı, cupcake kreması, pastanın kat sayısı, kreması ve mumları) yuvarlak beyaz balonun içinde durur; balon hazırlık boyunca açık kalır, böylece çocuk siparişi aklında
 # tutmak zorunda kalmaz. Yanlış seçimde ve boşta kalınca nabız gibi büyüyüp küçülür (pulse). Kodla çizilir.
 # Düğümün konumu kafanın üstü; balon sağ üste doğru açılır.
 
@@ -30,7 +30,7 @@ func show_order(order: Dictionary, head_top: Vector2, bubble_size: float) -> voi
 	_pastry = Pastry.new()
 	add_child(_pastry)
 	_pastry.setup(size * 0.62)
-	_pastry.show_finished(order["shape"], order["color"])
+	_pastry.show_finished(order)
 	_pastry.position = center()
 	shown = true
 	visible = true

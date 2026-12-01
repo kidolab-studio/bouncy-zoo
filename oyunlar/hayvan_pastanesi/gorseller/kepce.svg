@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="tahta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7CF94"/><stop offset="1" stop-color="#C98B4E"/></linearGradient>
+    <linearGradient id="gumus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+    <radialGradient id="hamur" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFF4D6"/><stop offset="0.7" stop-color="#F8DFA6"/><stop offset="1" stop-color="#E8C27A"/></radialGradient>
+  </defs>
+  <g transform="rotate(-45 110 110)">
+    <path d="M96 104 L200 100 Q210 100 210 110 Q210 120 200 120 L96 116 Z" fill="url(#tahta)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M14 104 Q14 146 56 146 Q98 146 98 104 Z" fill="url(#gumus)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="56" cy="104" rx="42" ry="14" fill="url(#hamur)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="44" cy="100" rx="12" ry="4" fill="#FFFFFF" opacity="0.8"/>
+  </g>
+</svg>
