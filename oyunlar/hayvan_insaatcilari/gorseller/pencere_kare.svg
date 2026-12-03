@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="cam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8F6FF"/><stop offset="1" stop-color="#9ED6FF"/></linearGradient>
+  </defs>
+  <g fill="#FFFFFF" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="8" width="104" height="104" rx="14"/></g>
+  <g fill="url(#cam)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="22" y="22" width="76" height="76" rx="6"/></g>
+  <path d="M60 22 V98 M22 60 H98" stroke="#FFFFFF" stroke-width="8"/>
+  <path d="M60 22 V98 M22 60 H98" fill="none" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="40" cy="42" rx="9" ry="5" transform="rotate(-40 40 42)" fill="#FFFFFF" opacity="0.85"/>
+</svg>
