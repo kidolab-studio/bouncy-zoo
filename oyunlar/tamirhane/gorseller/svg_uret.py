@@ -1,0 +1,277 @@
+# Tamirhane SVG üreticisi (sadece Python standart kütüphanesi).
+# Çalıştırma: python svg_uret.py   (bu klasöre ve alt klasörlerine yazar)
+# Stil ve yardımcılar Hayvanları Besle'nin svg_uret.py'sinden (oradan içe aktarılır, o dosyaya dokunulmaz):
+# koyu mor kalın hat, radyal gradyanlı parlak dolgular, beyaz parıltılar.
+#
+# - hayvanlar/<ad>_govde.svg, <ad>_kafa.svg: Hayvanları Besle'deki çizimler (256 tuval; göz ve ağız yok, onları
+#   musteri_yuzu.gd çizer). Yüz yerleri FACES (Besle) ile aynı.
+# - surucu_<ad>.svg: aracın camından görünen sürücü (kafa + mutlu yüz; 256 tuval, arac.gd camın içine kırpar).
+# - Aletler (raf simgesi ve parmaktaki alet aynı görsel): sunger (köpüklü sünger), hortum (su tabancası), bez
+#   (kurulama bezi), pompa (el pompası; hortumunun ucu sol altta). Her aletin etki ettiği uç noktası (görselin
+#   genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca yazdırılır.
+# - Çıkartmalar (rafta ve aracın üstünde aynı görsel; beyaz kesim kenarlı): cikartma_<yildiz/kalp/simsek/cicek/
+#   gokkusagi>.
+# - Arıza simgeleri (müşterinin balonunda): ariza_<camur/inik>.
+# yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
+
+import importlib.util
+import math
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAMES = os.path.join(HERE, "..", "..")
+
+_spec = importlib.util.spec_from_file_location("besle_svg", os.path.join(GAMES, "hayvan_besle", "gorseller", "svg_uret.py"))
+besle = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(besle)
+
+OUT = besle.OUT
+st, shine, radial, linear = besle.st, besle.shine, besle.radial, besle.linear
+
+# Aletlerin uç noktası (genişliğe / yüksekliğe oran); ayarlar.gd TOOLS "tip" ile aynı
+TIPS = {}
+
+
+def write(name: str, w: float, h: float, body: str, defs: str = "") -> None:
+    besle.HERE = HERE
+    besle.write(name, w, h, body, defs)
+
+
+def copy(src: str, name: str) -> None:
+    with open(os.path.join(GAMES, src), encoding="utf-8") as f:
+        text = f.read()
+    with open(os.path.join(HERE, name), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print(name)
+
+
+def diagonal(name: str, g: str, tip_x: float, defs: str = "", size: float = 220) -> None:
+    # Yatay çizilmiş aleti (ucu solda, tip_x'te, y = size / 2) -45° döndürüp yazar; ucu sol alta gelir
+    c = size / 2
+    dx = tip_x - c
+    tx, ty = c + dx * math.cos(math.radians(45)), c - dx * math.sin(math.radians(45))
+    TIPS[name] = (tx / size, ty / size)
+    write(f"{name}.svg", size, size, f'  <g transform="rotate(-45 {c:g} {c:g})">\n{g}  </g>\n', defs)
+
+
+def path(points: list) -> str:
+    return "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in points) + " Z"
+
+
+def star_points(cx: float, cy: float, r1: float, r2: float, n: int = 5) -> list:
+    return [(cx + (r1 if k % 2 == 0 else r2) * math.cos(-math.pi / 2 + math.pi * k / n),
+             cy + (r1 if k % 2 == 0 else r2) * math.sin(-math.pi / 2 + math.pi * k / n)) for k in range(2 * n)]
+
+
+def heart_points(cx: float, cy: float, s: float) -> list:
+    pts = []
+    for k in range(72):
+        t = math.tau * k / 72
+        x = 16 * math.sin(t) ** 3
+        y = -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+        pts.append((cx + s * x / 16, cy + s * (y - 2.5) / 16))
+    return pts
+
+
+# --- Hayvanlar (Besle'deki çizimler) ---
+
+def animals() -> None:
+    for name, draw in besle.ANIMALS.items():
+        bd, b, hd, h = draw()
+        write(f"hayvanlar/{name}_govde.svg", 256, 256, b, bd)
+        write(f"hayvanlar/{name}_kafa.svg", 256, 256, h, hd)
+
+
+def happy_face(name: str) -> str:
+    # Mutlu yüz (256 tuval): kapalı yay gözler, pembe yanaklar, açık gülen ağız (kuşta gaga); FACES'ten
+    f = besle.FACES[name]
+    y, dx, rx, ry = f["eye"]
+    eye_color = "#FFFFFF" if f.get("eye_white") else OUT
+    face = ""
+    for x in (128 - dx, 128 + dx):
+        face += f'  <path d="M{x - rx} {y + 4} Q{x} {y - ry - 2} {x + rx} {y + 4}" fill="none" stroke="{eye_color}" stroke-width="6" stroke-linecap="round"/>\n'
+    cy, cdx = f["cheek"]
+    face += "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
+    my, mw = f["mouth"]
+    if f.get("beak"):
+        face += f'  <path d="M{128 - mw} {my + 2} L128 {my - 9} L{128 + mw} {my + 2} L128 {my + 10} Z" fill="#FF9A3D" {st(4.5)}/>\n'
+        face += f'  <path d="M{128 - mw * 0.8} {my + 6} L{128 + mw * 0.8} {my + 6} L128 {my + 20} Z" fill="#E0782A" {st(4.5)}/>\n'
+        return face
+    k = mw / 13.0
+    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
+             f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
+    return face
+
+
+def drivers() -> None:
+    # Camdan görünen sürücü: yalnızca kafa + mutlu yüz (gövde camın altında kalır)
+    for name, draw in besle.ANIMALS.items():
+        bd, b, hd, h = draw()
+        write(f"surucu_{name}.svg", 256, 256, h + happy_face(name), hd + besle.EYE_DEFS)
+
+
+# --- Aletler ---
+
+def sponge() -> None:
+    # Sünger (200x150): sarı, yumuşak köşeli, delikli; üstünde köpük baloncukları; uç ortada
+    defs = radial("sunger", [(0, "#FFF6B0"), (0.6, "#FFD84D"), (1, "#E8B526")])
+    defs += radial("kopuk", [(0, "#FFFFFF"), (0.7, "#F4FAFF"), (1, "#D4E8FA")])
+    body = f'  <rect x="24" y="44" width="152" height="92" rx="30" fill="url(#sunger)" {st()}/>\n'
+    for x, y, r in ((56, 84, 7), (86, 104, 5), (112, 80, 6), (140, 104, 8), (70, 120, 4), (150, 74, 4), (100, 124, 5)):
+        body += f'  <ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.8:g}" fill="#E8B526" opacity="0.7"/>\n'
+    for x, y, r in ((46, 44, 20), (76, 32, 24), (110, 38, 22), (142, 36, 20), (164, 50, 14), (92, 52, 14)):
+        body += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="url(#kopuk)" {st(5)}/>\n'
+    for x, y in ((70, 24), (104, 30), (138, 28)):
+        body += f'  <ellipse cx="{x}" cy="{y}" rx="6" ry="3.5" fill="#FFFFFF" opacity="0.9"/>\n'
+    TIPS["sunger"] = (0.5, 0.5)
+    write("sunger.svg", 200, 150, body, defs)
+
+
+def spray_gun() -> None:
+    # Su tabancası (230x190): ağzı sola bakan tombul mavi gövde, aşağı inen tutamak, sarı tetik; arkasından kıvrılan
+    # yeşil hortum; ağızdan çıkan su damlaları; uç ağızda
+    defs = linear("govde", [(0, "#BFE4FF"), (0.5, "#6FB6F0"), (1, "#3C8EE0")]) + linear("agiz", [(0, "#FFE27A"), (1, "#FF9F40")])
+    body = f'  <path d="M200 120 Q226 146 208 164 Q194 176 172 170" fill="none" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    body += '  <path d="M200 120 Q226 146 208 164 Q194 176 172 170" fill="none" stroke="#5CC95C" stroke-width="11" stroke-linecap="round"/>\n'
+    body += f'  <path d="M150 92 L196 92 Q206 132 200 170 Q194 182 180 180 L166 178 Q158 140 150 104 Z" fill="url(#govde)" {st()}/>\n'
+    body += f'  <path d="M136 104 Q122 122 132 148 L148 146 Q142 128 152 112 Z" fill="#FFD23F" {st(6)}/>\n'
+    body += f'  <path d="M52 66 Q60 50 90 50 L186 50 Q210 50 210 74 L210 86 Q210 108 186 108 L90 108 Q60 108 52 92 Z" fill="url(#govde)" {st()}/>\n'
+    body += f'  <path d="M22 64 L56 58 L56 100 L22 94 Z" fill="url(#agiz)" {st(6)}/>\n'
+    body += f'  <path d="M34 62 V96 M44 60 V98" stroke="{OUT}" stroke-width="3" opacity="0.35"/>\n'
+    body += '  <path d="M78 64 H192" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.6"/>\n'
+    for x, y, r in ((12, 70, 5), (6, 84, 4), (14, 96, 4.5)):
+        body += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="#7CC8FF" {st(2.5)}/>\n'
+    TIPS["hortum"] = (22 / 230, 79 / 190)
+    write("hortum.svg", 230, 190, body, defs)
+
+
+def cloth() -> None:
+    # Kurulama bezi (190x160): katlanmış yumuşak bez (açık mavi, köşesi kıvrık), kenarında püsküller ve beyaz şerit
+    defs = radial("bez", [(0, "#E4F3FF"), (0.6, "#9DD3FF"), (1, "#5BA6E8")])
+    body = ""
+    for k in range(8):
+        x = 40 + k * 16
+        body += f'  <path d="M{x} 128 L{x - 3} 148" stroke="{OUT}" stroke-width="9" stroke-linecap="round"/>\n'
+        body += f'  <path d="M{x} 128 L{x - 3} 148" stroke="#9DD3FF" stroke-width="4" stroke-linecap="round"/>\n'
+    body += f'  <path d="M28 40 Q90 26 166 36 Q178 80 168 128 Q100 138 28 130 Q18 84 28 40 Z" fill="url(#bez)" {st()}/>\n'
+    body += f'  <path d="M30 110 Q100 120 168 110" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.9"/>\n'
+    body += f'  <path d="M30 96 Q100 106 168 96" fill="none" stroke="#FF8FC0" stroke-width="6" stroke-linecap="round" opacity="0.9"/>\n'
+    body += f'  <path d="M166 36 Q138 44 130 76 Q156 66 172 70 Z" fill="#D6EEFF" {st(6)}/>\n'
+    body += shine(66, 56, 18, 6, -8, 0.7)
+    TIPS["bez"] = (0.5, 0.5)
+    write("bez.svg", 190, 160, body, defs)
+
+
+def pump() -> None:
+    # El pompası (170x240): kırmızı silindir, üstte T sap, altta ayak; sol alttan kıvrılan siyah hortumun ucunda
+    # gümüş ağız (uç)
+    defs = linear("silindir", [(0, "#FF9AA8"), (0.5, "#FF4D6A"), (1, "#C92442")], 1, 0)
+    defs += linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = f'  <path d="M100 196 Q60 214 40 196 Q22 180 26 208" fill="none" stroke="{OUT}" stroke-width="18" stroke-linecap="round"/>\n'
+    body += '  <path d="M100 196 Q60 214 40 196 Q22 180 26 208" fill="none" stroke="#4A4A5E" stroke-width="8" stroke-linecap="round"/>\n'
+    body += f'  <rect x="14" y="204" width="24" height="26" rx="6" fill="url(#gumus)" {st(5)}/>\n'
+    body += f'  <rect x="114" y="20" width="12" height="40" fill="url(#gumus)" {st(5)}/>\n'
+    body += f'  <rect x="74" y="10" width="92" height="20" rx="10" fill="#4A4A5E" {st(6)}/>\n'
+    body += f'  <rect x="96" y="56" width="48" height="150" rx="14" fill="url(#silindir)" {st()}/>\n'
+    body += f'  <rect x="78" y="200" width="84" height="22" rx="8" fill="#4A4A5E" {st(6)}/>\n'
+    body += '  <path d="M108 70 V190" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>\n'
+    body += f'  <circle cx="120" cy="130" r="13" fill="#FFFFFF" {st(4)}/>\n'
+    body += f'  <path d="M120 130 L127 122" stroke="#FF4D6A" stroke-width="4" stroke-linecap="round"/>\n'
+    TIPS["pompa"] = (26 / 170, 228 / 240)
+    write("pompa.svg", 170, 240, body, defs)
+
+
+# --- Çıkartmalar (beyaz kesim kenarı + gölge) ---
+
+def sticker(name: str, shape: str, defs: str, extra: str = "") -> None:
+    # shape: renkli çıkartmanın SVG gövdesi; beyaz kenar aynı şeklin kalın beyaz hattıyla çizilir. extra: en üste
+    # çizilen ayrıntı (çiçeğin göbeği gibi)
+    body = f'  <g transform="translate(3 5)" opacity="0.18">{shape.replace("FILL", OUT)}</g>\n'
+    body += f'  <g stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round">{shape.replace("FILL", "#FFFFFF")}</g>\n'
+    body += f'  <g stroke="{OUT}" stroke-width="5" stroke-linejoin="round">{shape.replace("FILL", "none")}</g>\n'
+    write(f"cikartma_{name}.svg", 140, 140, body + shape.replace("FILL", f"url(#{name})") + extra, defs)
+
+
+def stickers() -> None:
+    sticker("yildiz", f'<path d="{path(star_points(70, 74, 52, 24))}" fill="FILL"/>',
+            radial("yildiz", [(0, "#FFF6B0"), (0.6, "#FFD23F"), (1, "#E8A21E")]))
+    sticker("kalp", f'<path d="{path(heart_points(70, 72, 50))}" fill="FILL"/>',
+            radial("kalp", [(0, "#FFB3C9"), (0.6, "#FF4D7A"), (1, "#D92E5C")]))
+    bolt = [(82, 14), (34, 78), (64, 78), (52, 126), (106, 58), (74, 58), (92, 14)]
+    sticker("simsek", f'<path d="{path(bolt)}" fill="FILL"/>',
+            linear("simsek", [(0, "#FFE27A"), (1, "#FF9F40")]))
+    petals = "".join(f'<circle cx="{70 + 30 * math.cos(math.tau * k / 6):.1f}" cy="{70 + 30 * math.sin(math.tau * k / 6):.1f}" r="22" fill="FILL"/>' for k in range(6))
+    # Çiçek: pembe yapraklar, ayrı çizgili sarı göbek (tek renk olunca üzüm salkımına benziyordu)
+    center = (f'<circle cx="70" cy="70" r="19" fill="#FFD23F" {st(5)}/>'
+              '<circle cx="64" cy="64" r="6" fill="#FFF6B0"/>')
+    sticker("cicek", petals, radial("cicek", [(0, "#FFE0EC"), (0.55, "#FF8FB8"), (1, "#E85A8F")]), center)
+    arcs = ""
+    for k, color in enumerate(("#FF5A6E", "#FFD23F", "#5CC95C", "#4FA8FF")):
+        r = 54.5 - k * 7
+        arcs += f'<path d="M{70 - r} 98 A{r} {r} 0 0 1 {70 + r} 98" fill="none" stroke="{color}" stroke-width="7.5"/>'
+    rainbow_shape = '<path d="M12 98 A58 58 0 0 1 128 98 L100 98 A30 30 0 0 0 40 98 Z" fill="FILL"/>'
+    # Gökkuşağı: beyaz kenar ve hat tek parça yaydan, renkler ayrı yaylardan; iki ucunda bulut
+    body = f'  <g transform="translate(3 5)" opacity="0.18">{rainbow_shape.replace("FILL", OUT)}</g>\n'
+    body += f'  <g stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round">{rainbow_shape.replace("FILL", "#FFFFFF")}</g>\n'
+    body += f'  {arcs}\n'
+    body += f'  <path d="M12 98 A58 58 0 0 1 128 98 L100 98 A30 30 0 0 0 40 98 Z" fill="none" {st(5)}/>\n'
+    for cx in (26, 114):
+        body += f'  <circle cx="{cx - 8}" cy="102" r="11" fill="#FFFFFF" {st(5)}/><circle cx="{cx + 7}" cy="100" r="13" fill="#FFFFFF" {st(5)}/>\n'
+        body += f'  <ellipse cx="{cx}" cy="106" rx="16" ry="8" fill="#FFFFFF"/>\n'
+    write("cikartma_gokkusagi.svg", 140, 140, body)
+
+
+# --- Arıza simgeleri (balonda; 200x200) ---
+
+def fault_mud() -> None:
+    # Çamurlu: kahverengi çamur lekesi ve sıçrayan damlalar
+    defs = radial("camur", [(0, "#C99A78"), (0.6, "#8B5A3C"), (1, "#653D26")])
+    blob = [(100 + (62 + 14 * math.sin(k * 2.7) + 10 * math.cos(k * 1.3)) * math.cos(math.tau * k / 18),
+             110 + (52 + 12 * math.sin(k * 2.1)) * math.sin(math.tau * k / 18)) for k in range(18)]
+    body = f'  <path d="{path(blob)}" fill="url(#camur)" {st()}/>\n'
+    for x, y, r in ((40, 46, 12), (160, 40, 10), (170, 160, 9), (30, 158, 8), (100, 30, 7)):
+        body += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="url(#camur)" {st(5)}/>\n'
+    body += shine(80, 92, 14, 6, -25, 0.5)
+    write("ariza_camur.svg", 200, 200, body, defs)
+
+
+def tire(cx: float, cy: float, r: float, flat: float = 0.0) -> str:
+    # Yandan lastik: siyah dış, gümüş jant, bijonlar; flat: alt kısmı basık
+    ry = r * (1 - 0.28 * flat)
+    oy = cy + r - ry
+    out = f'  <ellipse cx="{cx}" cy="{oy}" rx="{r * (1 + 0.12 * flat):g}" ry="{ry:g}" fill="#3A3A4E" {st()}/>\n'
+    out += f'  <ellipse cx="{cx}" cy="{oy - ry * 0.06:g}" rx="{r * 0.55:g}" ry="{ry * 0.55:g}" fill="url(#jant)" {st(5)}/>\n'
+    for k in range(4):
+        a = math.tau * k / 4 + 0.4
+        out += f'  <circle cx="{cx + r * 0.3 * math.cos(a):.1f}" cy="{oy - ry * 0.06 + ry * 0.3 * math.sin(a):.1f}" r="{r * 0.07:g}" fill="{OUT}"/>\n'
+    return out
+
+
+def fault_flat() -> None:
+    # İnik lastik: basık lastik, yanında aşağı inen hava çizgileri
+    defs = linear("jant", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = tire(100, 104, 70, 1.0)
+    for k, x in enumerate((28, 172)):
+        s = -1 if k == 0 else 1
+        body += f'  <path d="M{x} 50 Q{x + s * 12} 62 {x} 74 Q{x - s * 12} 86 {x} 98" fill="none" stroke="#7CC8FF" stroke-width="8" stroke-linecap="round"/>\n'
+    body += f'  <path d="M100 18 V52 M86 40 L100 54 L114 40" fill="none" stroke="#FF5A6E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    write("ariza_inik.svg", 200, 200, body, defs)
+
+
+if __name__ == "__main__":
+    animals()
+    drivers()
+    sponge()
+    spray_gun()
+    cloth()
+    pump()
+    stickers()
+    fault_mud()
+    fault_flat()
+    for name, (x, y) in TIPS.items():
+        print(f"  tip {name}: Vector2({x:.4f}, {y:.4f})")
+    copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")
+    copy("hayvan_besle/gorseller/isilti.svg", "isilti.svg")
+    copy("hayvan_besle/gorseller/kalp.svg", "kalp.svg")
