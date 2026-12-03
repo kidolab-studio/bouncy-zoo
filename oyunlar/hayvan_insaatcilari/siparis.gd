@@ -1,26 +1,34 @@
 extends RefCounted
 # Sipariş üreticisi (sahneden bağımsız; oyun ve testler kullanır). Hayvanın istediği evin bitmiş hali balonda görünür;
-# seçim adımlarında doğru alet siparişten gelir.
+# seçim adımlarında doğru alet siparişten gelir, raftaki çeldiriciler buradan seçilir.
 
 const Settings := preload("res://oyunlar/hayvan_insaatcilari/ayarlar.gd")
 
 
-## Yeni sipariş: {"animal", "building", "pattern" (tuğla sıralarının renkleri, alttan üste), "window", "windows",
-## "door" (hayvanın boyuna göre), "roof", "color" (çatının boyası)}
-static func make(building: String, animal: String) -> Dictionary:
-	var brick: String = Settings.BRICK_ORDER.pick_random()
+## Yeni sipariş. level: zorluk ({"choices", "pattern": "AB" / "mixed", "windows": en çok pencere}; ayarlar.gd
+## PRACTICE). Dönen: {"animal", "building", "pattern" (tuğla sıralarının renkleri, alttan üste), "prefill" (hazır gelen
+## sıra sayısı: desenin ilk birimi), "window", "windows", "door" (hayvanın boyuna göre), "roof", "color" (çatının ya da
+## ahır duvarının boyası), "logs" (kütük ev kat sayısı), "choices"}. Yapının kullanmadığı alanlar da doludur.
+static func make(animal: String, level: Dictionary) -> Dictionary:
+	var keys: Array = ["AB"] if level.get("pattern", "AB") == "AB" else Settings.PATTERNS.keys()
+	var unit: Array = Settings.PATTERNS[keys.pick_random()]
+	var colors := Settings.BRICK_ORDER.duplicate()
+	colors.shuffle()
 	var pattern: Array[String] = []
 	for k in Settings.WALL_ROWS:
-		pattern.append(brick)
+		pattern.append(colors[unit[k % unit.size()]])
 	return {
 		"animal": animal,
-		"building": building,
+		"building": Settings.building_of(animal),
 		"pattern": pattern,
+		"prefill": unit.size(),
 		"window": Settings.WINDOWS.pick_random(),
-		"windows": Settings.WINDOW_COUNT,
+		"windows": randi_range(Settings.WINDOW_RANGE.x, mini(int(level.get("windows", 2)), Settings.WINDOW_RANGE.y)),
 		"door": Settings.DOOR_SIZES[animal],
 		"roof": Settings.ROOFS.pick_random(),
 		"color": Settings.PAINT_ORDER.pick_random(),
+		"logs": randi_range(Settings.LOG_RANGE.x, Settings.LOG_RANGE.y),
+		"choices": int(level.get("choices", 2)),
 	}
 
 
@@ -28,7 +36,7 @@ static func steps(order: Dictionary) -> Array:
 	return Settings.BUILDINGS[order["building"]]["steps"]
 
 
-## Adımın doğru aleti (tuğlada placed: konmuş sıra sayısı)
+## Adımın doğru aleti (tuğlada placed: duvardaki sıra sayısı; sıradaki sıranın rengi)
 static func choice_tool(s: Dictionary, order: Dictionary, placed: int = 0) -> String:
 	if s.has("tool"):
 		return s["tool"]
@@ -38,17 +46,23 @@ static func choice_tool(s: Dictionary, order: Dictionary, placed: int = 0) -> St
 	return s["prefix"] + str(order[s["choice"]])
 
 
-## Raftaki seçenekler: doğrusu ve count - 1 çeldirici, karışık sırada
+## Raftaki seçenekler: doğrusu ve çeldiriciler (toplam count; tuğla deseninde desenin bütün renkleri ve çeldiriciler),
+## karışık sırada
 static func choice_tools(s: Dictionary, order: Dictionary, count: int, placed: int = 0) -> Array[String]:
-	var right := choice_tool(s, order, placed)
+	var out: Array[String] = []
+	if s["choice"] == "pattern":
+		for color: String in order["pattern"]:
+			if not s["prefix"] + color in out:
+				out.append(s["prefix"] + color)
+	else:
+		out.append(choice_tool(s, order, placed))
 	var others: Array[String] = []
-	for value: String in Settings.CHOICES[s["choice"]]:
-		var id: String = s["prefix"] + value
-		if id != right:
+	for value in Settings.CHOICES[s["choice"]]:
+		var id: String = s["prefix"] + str(value)
+		if not id in out:
 			others.append(id)
 	others.shuffle()
-	var out: Array[String] = [right]
-	out.append_array(others.slice(0, maxi(count - 1, 0)))
+	out.append_array(others.slice(0, maxi(count - out.size(), 0)))
 	out.shuffle()
 	return out
 
@@ -56,15 +70,30 @@ static func choice_tools(s: Dictionary, order: Dictionary, count: int, placed: i
 ## Siparişteki hatalar (testler)
 static func problems(order: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	if not order["animal"] in Settings.BUILDING_ANIMALS[order["building"]]:
+	if not order["animal"] in Settings.BUILDING_ANIMALS.get(order["building"], []):
 		out.append("%s %s yapısında oturmaz" % [order["animal"], order["building"]])
 	if order["door"] != Settings.DOOR_SIZES[order["animal"]]:
 		out.append("kapı boyu hayvana uymuyor")
-	if (order["pattern"] as Array).size() != Settings.WALL_ROWS:
+	var pattern: Array = order["pattern"]
+	if pattern.size() != Settings.WALL_ROWS:
 		out.append("tuğla sırası sayısı yanlış")
-	for color: String in order["pattern"]:
+	for color: String in pattern:
 		if not color in Settings.BRICK_ORDER:
 			out.append("bilinmeyen tuğla rengi: %s" % color)
+	var prefill := int(order["prefill"])
+	if prefill < 2 or prefill >= Settings.WALL_ROWS:
+		out.append("hazır sıra sayısı yanlış: %d" % prefill)
+	else:
+		for k in range(prefill, pattern.size()):
+			if pattern[k] != pattern[k - prefill]:
+				out.append("desen tekrar etmiyor")
+				break
+		if pattern.slice(0, prefill).count(pattern[0]) == prefill:
+			out.append("desende tek renk var")
+	if int(order["windows"]) < Settings.WINDOW_RANGE.x or int(order["windows"]) > Settings.WINDOW_RANGE.y:
+		out.append("pencere sayısı aralığın dışında")
+	if int(order["logs"]) < Settings.LOG_RANGE.x or int(order["logs"]) > Settings.LOG_RANGE.y:
+		out.append("kütük sayısı aralığın dışında")
 	if not order["window"] in Settings.WINDOWS or not order["roof"] in Settings.ROOFS or not order["color"] in Settings.PAINT_ORDER:
 		out.append("bilinmeyen pencere / çatı / boya")
 	return out

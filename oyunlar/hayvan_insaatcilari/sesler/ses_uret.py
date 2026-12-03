@@ -7,7 +7,7 @@
 # - Döngüler (parmak hareket ettikçe açılır, durunca susar; sesler.gd döngü yapar): kazi (kepçe toprağı kazıyor),
 #   beton (mikserden akan koyu beton), rulo (rulo çatıyı boyuyor), vinc (vincin motoru).
 # - Kısa sesler: tugla (tuğla sırası oturunca "tok tok"), pencere (cam "tın"), kapi (tahta kapı "tok" ve menteşe),
-#   cati (çatı oturunca "güm" ve toz), sus (parça oturunca parıltı), ev (ev bitince sevinçli ezgi), hayir (yanlış
+#   cati (çatı ya da kütükler oturunca "güm" ve toz), cekic (çekiç çiviye "tink"), tahta (ahır paneli "tok"), sus (parça oturunca parıltı), ev (ev bitince sevinçli ezgi), hayir (yanlış
 #   seçim), temiz (adım bitince ışıltı), adim, pop, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -122,6 +122,23 @@ def roof() -> list:
     return lowpass(out, 3000)
 
 
+def hammer() -> list:
+    # Çekiç çiviye vurdu: kısa metal "tink" ve tahtanın tok sesi
+    out = bell(note("A6"), 0.25, 18.0)
+    mix(out, bell(note("E7"), 0.18, 24.0), 0.0, 0.4)
+    mix(out, envelope(bandpass(noise(0.08, 101), 400, 2500), 0.001, 50.0), 0.0, 0.8)
+    mix(out, sweep(320, 200, 0.06, 0.001, 50.0, 0.6), 0.0, 0.5)
+    return lowpass(out, 7000)
+
+
+def plank() -> list:
+    # Ahır paneli oturdu: boş tahtanın tok "donk"u
+    out = sweep(240, 150, 0.22, 0.002, 18.0, 0.6)
+    mix(out, envelope(bandpass(noise(0.15, 102), 200, 1400), 0.002, 28.0), 0.0, 0.7)
+    mix(out, sweep(480, 300, 0.1, 0.001, 30.0, 0.6), 0.0, 0.25)
+    return lowpass(out, 3000)
+
+
 def deco() -> list:
     # Parça oturdu: minik "pıt" ve parıltı (Hayvan Pastanesi'ndeki gibi)
     out = sweep(800, 1600, 0.05, 0.001, 50.0, 0.5)
@@ -152,6 +169,8 @@ if __name__ == "__main__":
     save("pencere.wav", window())
     save("kapi.wav", door())
     save("cati.wav", roof())
+    save("cekic.wav", hammer())
+    save("tahta.wav", plank())
     save("sus.wav", deco())
     save("ev.wav", house_done())
     save("hayir.wav", besle.refuse())

@@ -1,12 +1,15 @@
 extends SceneTree
 # Hayvan İnşaatçıları oynanış testi (pencereli). Proje kökünden:
 #   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_insaatcilari/testler/oynanis_testi.gd -- <klasör>
-# Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler (iskelet):
+# Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
 #   - ayarlar.gd problems() boş; ekran yatay; hayvan gelir, sipariş balonu açılır, sipariş siparis.gd kurallarına uygun;
-#   - tuğla ev baştan sona: boşluğa bırakılan alet rafa döner; kepçeyle kaz, mikseri çukurun üstünde tut, tuğla
-#     sıraları (siparişteki renkler), pencereler, kapı (hayvanın boyunda), çatı vinçle (siparişteki şekil), boya
-#     (siparişteki renk); ikinci parmak alet tutmaz;
-#   - ev bitince hayvan içeri girer, pencereler yanar, sonra yeni (başka) hayvan gelir;
+#   - tuğla ev (kedi) baştan sona: boşluğa bırakılan alet rafa döner; kaz, temel; tuğla deseninin ilk birimi hazır,
+#     rafta desenin renkleri ve çeldiriciler, önce yanlış renk (sıra eklenmez), sonra deseni tamamla; pencereler (önce
+#     yanlış şekil; balondaki kadar yuva); kapı (önce yanlış boy); çatı (önce yanlış şekil, sonra vinçle); boya (önce
+#     yanlış renk); alet parmaktayken ikinci parmak bir şey yapmaz; ev bitince pencereler yanar, sonra yeni hayvan gelir;
+#   - kütük ev (ayı): kaz, temel, kütük yığını (önce yanlış kat sayısı), çivileri çekiçle çak (çekici çiviye indir,
+#     kaldır, yeniden indir; bir çiviye dokunarak da), kapı, çatı;
+#   - ahır (inek): çukur hazır başlar; temel, üç panel, çiviler (dokunarak), kapı, duvarı boya (önce yanlış renk), çatı;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder.
 
@@ -33,7 +36,9 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
-		await _build_house()
+		await _brick_house()
+		await _log_house()
+		await _barn()
 		await _back_to_menu()
 	print("hayvan_insaatcilari oynanis_testi: " + ("TAMAM" if _fails == 0 else "%d hata" % _fails))
 	quit(1 if _fails > 0 else 0)
@@ -56,13 +61,22 @@ func _open() -> void:
 		_check(false, "oyun script'i yüklenemedi")
 
 
-# --- Tuğla ev baştan sona ---
-
-func _build_house() -> void:
+# Belirli bir hayvanın evi başlar
+func _start(who: String) -> Dictionary:
+	await _frames(5)
+	game._next_house(who)
 	await _wait_playing()
 	var order: Dictionary = game.order
+	_check(order["animal"] == who and order["building"] == Settings.building_of(who), "%s evi başlamadı" % who)
 	_check(Order.problems(order).is_empty(), "sipariş: %s" % ", ".join(Order.problems(order)))
 	_check(game.bubble.shown, "sipariş balonu açılmadı")
+	return order
+
+
+# --- Tuğla ev ---
+
+func _brick_house() -> void:
+	var order := await _start("kedi")
 	await _shot("01_baslangic")
 	var b: Node2D = game.building
 	# Boşluğa bırakılan alet rafa döner
@@ -70,25 +84,28 @@ func _build_house() -> void:
 	_touch(_finger_for(Vector2(b.global_position.x, 200.0)), false, 0)
 	await _frames(30)
 	_check(not game.tool.active and game.step == 0 and is_equal_approx(b.dig, 0.0), "boşluğa bırakılan kepçe bir şey yaptı")
-	# Kaz
 	await _rub("kepce", b.pit_global(), "02_kazi")
 	_check(b.dig >= 1.0 and game.step == 1, "çukur kazılmadı")
 	await _wait_playing()
-	# Temel
 	await _hold_at("mikser", b.pit_global() + Vector2(0, -b.unit() * 0.6), "03_beton")
 	_check(b.found >= 1.0 and game.step == 2, "temel dökülmedi")
 	await _wait_playing()
-	# Tuğla sıraları
-	for k in Settings.WALL_ROWS:
-		var id: String = game.tray.items[0]
-		_check(id == "tugla_" + order["pattern"][k], "%d. sırada yanlış tuğla rafta: %s" % [k + 1, id])
-		await _drop(id, b.next_row_global())
-		if k == 1:
-			await _shot("04_tugla")
+	# Tuğla deseni: ilk birim hazır, rafta desenin bütün renkleri
+	var prefill := int(order["prefill"])
+	_check(b.rows == order["pattern"].slice(0, prefill), "desenin ilk birimi hazır gelmedi: %s" % [b.rows])
+	for color: String in order["pattern"]:
+		_check(game.tray.items.has("tugla_" + color), "rafta desenin rengi yok: %s" % color)
+	_check(game.tray.items.size() >= Settings.choice_count(order, "pattern"), "rafta seçenek az")
+	await _frames(30)
+	await _shot("04_desen")
+	await _wrong_drop(b.next_row_global(), func() -> int: return b.rows.size())
+	for k in range(prefill, Settings.WALL_ROWS):
+		await _drop(game._right_tool(), b.next_row_global())
 		await _frames(10)
 	_check(b.rows == order["pattern"], "tuğla sıraları siparişe uymuyor: %s" % [b.rows])
 	await _wait_playing()
 	# Pencereler (alet parmaktayken ikinci parmak bir şey yapmaz)
+	_check(game.tray.items.size() == Settings.choice_count(order, "window"), "pencere seçenekleri eksik: %s" % [game.tray.items])
 	await _grab_to(game.tray.items[0], Vector2(b.global_position.x, 200.0))
 	_touch(_slot_of(game.tray.items[0]), true, 1)
 	await _frames(5)
@@ -96,45 +113,140 @@ func _build_house() -> void:
 	_touch(_slot_of(game.tray.items[0]), false, 1)
 	_touch(_finger_for(Vector2(b.global_position.x, 200.0)), false, 0)
 	await _frames(30)
+	await _wrong_drop(b.window_global(b.free_window()), func() -> int: return b.window_slots.size())
 	for k in int(order["windows"]):
-		var id: String = game.tray.items[0]
-		_check(id == "pencere_" + order["window"], "yanlış pencere rafta: %s" % id)
-		await _drop(id, b.window_global(b.free_window()))
+		await _drop(game._right_tool(), b.window_global(b.free_window()))
 		await _frames(10)
 	_check(b.window_slots.size() == int(order["windows"]), "pencereler takılmadı")
 	await _wait_playing()
-	# Kapı
-	_check(game.tray.items.size() == 1 and game.tray.items[0] == "kapi_" + Settings.DOOR_SIZES[order["animal"]], "kapı hayvanın boyunda değil")
-	await _drop(game.tray.items[0], b.door_base_global())
+	await _door(b, order)
+	await _roof(b, order, true)
+	# Boya (önce yanlış renk)
+	var wrong := _wrong_id()
+	await _rub(wrong, b.roof_center_global(), "", 80)
+	_check(is_zero_approx(b.paint) and game.step < game.steps.size(), "yanlış renk boyadı")
+	await _rub(game._right_tool(), b.roof_center_global(), "07_boya")
+	_check(b.paint >= 1.0, "çatı boyanmadı")
+	await _house_done(b, "08_tugla_bitti")
+
+
+func _door(b: Node2D, order: Dictionary) -> void:
+	_check(game.tray.items.has("kapi_" + Settings.DOOR_SIZES[order["animal"]]), "hayvanın kapısı rafta yok")
+	await _wrong_drop(b.door_base_global(), func() -> int: return 0 if b.door == "" else 1)
+	await _drop(game._right_tool(), b.door_base_global())
 	_check(b.door == order["door"], "kapı takılmadı")
 	await _wait_playing()
-	# Çatı (vinç)
-	_check(game.tray.items[0] == "cati_" + order["roof"], "yanlış çatı rafta")
-	await _grab_to(game.tray.items[0], b.roof_global() + Vector2(-80, -120))
-	await _shot("05_vinc")
-	await _drop(game.tray.items[0], b.roof_global(), false)
+
+
+func _roof(b: Node2D, order: Dictionary, shot: bool) -> void:
+	await _wrong_drop(b.roof_global(), func() -> int: return 0 if b.roof == "" else 1)
+	var id: String = game._right_tool()
+	await _grab_to(id, b.roof_global() + Vector2(-80, -120))
+	if shot:
+		await _shot("06_vinc")
+	await _drop(id, b.roof_global(), false)
 	for k in 90:
 		await process_frame
 		if b.roof != "":
 			break
 	_check(b.roof == order["roof"], "çatı oturmadı")
-	await _wait_playing()
-	# Boya
-	_check(game.tray.items[0] == "rulo_" + order["color"], "yanlış rulo rafta")
-	await _rub(game.tray.items[0], b.roof_center_global(), "06_boya")
-	_check(b.paint >= 1.0, "çatı boyanmadı")
-	# Ev biter: hayvan içeri girer, pencereler yanar, yeni hayvan gelir
-	var first: String = order["animal"]
+	if game.step < game.steps.size():
+		await _wait_playing()
+
+
+# Ev bitince hayvan içeri girer, pencereler yanar, sonra yeni hayvan gelir
+func _house_done(b: Node2D, shot: String) -> void:
+	var first: String = game.order["animal"]
 	for k in 300:
 		await process_frame
 		if b.lit >= 1.0:
 			break
-	_check(b.lit >= 1.0, "pencereler yanmadı")
-	await _shot("07_ev_bitti")
+	_check(b.lit >= 1.0, "ev bitince ışıklar yanmadı")
+	await _shot(shot)
 	await _wait_playing()
 	_check(game.order["animal"] != first, "aynı hayvan art arda geldi")
-	_check(game.step == 0 and game.building.dig == 0.0, "yeni ev boş başlamadı")
-	await _shot("08_yeni_hayvan")
+
+
+# --- Kütük ev ---
+
+func _log_house() -> void:
+	var order := await _start("ayi")
+	var b: Node2D = game.building
+	await _rub("kepce", b.pit_global(), "")
+	await _wait_playing()
+	await _hold_at("mikser", b.pit_global() + Vector2(0, -b.unit() * 0.6), "")
+	await _wait_playing()
+	# Kütük yığını: önce yanlış kat sayısı
+	_check(game.tray.items.has("kutuk_%d" % order["logs"]), "doğru kütük yığını rafta yok")
+	await _wrong_drop(b.base_global(), func() -> int: return b.logs)
+	var id: String = game._right_tool()
+	await _grab_to(id, b.base_global() + Vector2(60, -150))
+	await _shot("09_kutuk_vinc")
+	await _drop(id, b.base_global(), false)
+	for k in 90:
+		await process_frame
+		if b.logs > 0:
+			break
+	_check(b.logs == int(order["logs"]), "kütükler oturmadı")
+	await _wait_playing()
+	# Çiviler: çekici çiviye indir, kaldır, yeniden indir; sonuncuya dokunarak
+	_check(b.show_nails and b.free_nail() == 0, "çiviler belirmedi")
+	await _frames(30)
+	await _shot("10_civiler")
+	var nails: int = b.nail_hits.size()
+	await _grab_to("cekic", b.nail_global(0) + Vector2(0, -90))
+	for i in nails - 1:
+		for k in Settings.HAMMER_HITS:
+			_drag_event(_finger_for(b.nail_global(i)), 0)
+			await _frames(7)
+			_drag_event(_finger_for(b.nail_global(i) + Vector2(0, -90)), 0)
+			await _frames(7)
+	_touch(_finger_for(b.nail_global(0) + Vector2(0, -90)), false, 0)
+	await _frames(10)
+	for i in nails - 1:
+		_check(b.nail_hits[i] >= Settings.HAMMER_HITS, "çekiçle %d. çivi girmedi (%d vuruş)" % [i + 1, b.nail_hits[i]])
+	await _tap_nails(b)
+	_check(b.free_nail() == -1, "çiviler bitmedi")
+	await _wait_playing()
+	await _door(b, order)
+	await _roof(b, order, false)
+	await _house_done(b, "11_kutuk_bitti")
+
+
+func _tap_nails(b: Node2D) -> void:
+	for k in 40:
+		var nail: int = b.free_nail()
+		if nail == -1:
+			break
+		_tap(b.nail_global(nail))
+		await _frames(10)
+
+
+# --- Ahır ---
+
+func _barn() -> void:
+	var order := await _start("inek")
+	var b: Node2D = game.building
+	_check(b.dig >= 1.0 and game.tray.items.size() == 1 and game.tray.items[0] == "mikser", "ahır çukuru hazır başlamadı")
+	await _hold_at("mikser", b.pit_global() + Vector2(0, -b.unit() * 0.6), "")
+	await _wait_playing()
+	for k in Settings.PANELS:
+		await _drop("panel", b.panel_global(b.free_panel()))
+		await _frames(10)
+	_check(b.panels.size() == Settings.PANELS, "paneller konmadı")
+	await _wait_playing()
+	await _tap_nails(b)
+	_check(b.free_nail() == -1, "ahırın çivileri bitmedi")
+	await _wait_playing()
+	await _door(b, order)
+	var wrong := _wrong_id()
+	await _rub(wrong, b.wall_center_global(), "", 80)
+	_check(is_zero_approx(b.wall_paint), "yanlış renk duvarı boyadı")
+	await _rub(game._right_tool(), b.wall_center_global(), "12_ahir_boya")
+	_check(b.wall_paint >= 1.0, "ahır boyanmadı")
+	await _wait_playing()
+	await _roof(b, order, false)
+	await _house_done(b, "13_ahir_bitti")
 
 
 func _back_to_menu() -> void:
@@ -151,6 +263,26 @@ func _back_to_menu() -> void:
 
 
 # --- Yardımcılar ---
+
+# Raftaki yanlış seçeneklerden biri
+func _wrong_id() -> String:
+	var right: String = game._right_tool()
+	for id: String in game.tray.items:
+		if id != right:
+			return id
+	_check(false, "rafta çeldirici yok: %s" % [game.tray.items])
+	return right
+
+
+# Yanlış seçeneği hedefe bırakır: parça eklenmez (count değişmez), hayvan başını sallar, alet rafa döner
+func _wrong_drop(target: Vector2, count: Callable) -> void:
+	var before: int = count.call()
+	var step: int = game.step
+	await _drop(_wrong_id(), target)
+	await _frames(20)
+	_check(count.call() == before and game.step == step, "yanlış seçenek yerine oturdu (adım %d)" % step)
+	_check(not game.tool.active, "yanlış seçenek rafa dönmedi")
+
 
 func _slot_of(id: String) -> Vector2:
 	var slot: int = game.tray.items.find(id)
@@ -191,6 +323,8 @@ func _hold_at(id: String, target: Vector2, shot: String) -> void:
 	await _grab_to(id, target)
 	var finger := _finger_for(target)
 	for k in 400:
+		if not game.tool.active:
+			await _regrab(id, target)
 		_drag_event(finger + Vector2(sin(k * 0.3) * 2.0, 0), 0)
 		await _frames(1)
 		if k == 50 and shot != "":
@@ -201,21 +335,34 @@ func _hold_at(id: String, target: Vector2, shot: String) -> void:
 	await _frames(10)
 
 
-# Aleti hedefin üstünde ileri geri gezdirir (kazma, boyama), adım bitince bırakır
-func _rub(id: String, target: Vector2, shot: String) -> void:
+# Aleti hedefin üstünde ileri geri gezdirir (kazma, boyama), adım bitince (ya da limit karede) bırakır. Yanlış seçenek
+# denenirken (limit küçük) alet bırakılınca durur; yoksa yeniden tutar.
+func _rub(id: String, target: Vector2, shot: String, limit: int = 600) -> void:
 	var start: int = game.step
 	await _grab_to(id, target)
 	var finger := _finger_for(target)
 	var reach: float = game.building.unit() * 0.6
-	for k in 600:
+	for k in limit:
+		if not game.tool.active:
+			if limit < 600:
+				break
+			await _regrab(id, target)
 		_drag_event(finger + Vector2(sin(k * 0.25) * reach, cos(k * 0.5) * 6.0), 0)
 		await _frames(1)
-		if k == 60 and shot != "":
+		if k == 40 and shot != "":
 			await _shot(shot)
 		if game.step != start:
 			break
 	_touch(finger, false, 0)
-	await _frames(10)
+	await _frames(20)
+
+
+# Alet beklenmedik şekilde bırakıldı (ör. test penceresi odağı kaybetti): yazar ve yeniden tutar
+func _regrab(id: String, target: Vector2) -> void:
+	print("not: alet bırakılmış (%s), yeniden tutuluyor" % id)
+	_touch(_finger_for(target), false, 0)
+	await _frames(25)
+	await _grab_to(id, target)
 
 
 func _wait_playing() -> void:

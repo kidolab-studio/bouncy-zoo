@@ -9,6 +9,8 @@ const STREAMS := {
 	"pencere": preload(S + "pencere.wav"),
 	"kapi": preload(S + "kapi.wav"),
 	"cati": preload(S + "cati.wav"),
+	"cekic": preload(S + "cekic.wav"),
+	"tahta": preload(S + "tahta.wav"),
 	"sus": preload(S + "sus.wav"),
 	"ev": preload(S + "ev.wav"),
 	"hayir": preload(S + "hayir.wav"),
@@ -17,7 +19,7 @@ const STREAMS := {
 	"pop": preload(S + "pop.wav"),
 	"kikir": preload(S + "kikir.wav"),
 }
-const VOLUMES := {"tugla": -7.0, "pencere": -8.0, "kapi": -7.0, "cati": -6.0, "sus": -8.0, "ev": -6.0, "hayir": -8.0,
+const VOLUMES := {"tugla": -7.0, "pencere": -8.0, "kapi": -7.0, "cati": -6.0, "cekic": -7.0, "tahta": -7.0, "sus": -8.0, "ev": -6.0, "hayir": -8.0,
 	"temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0}
 const LOOPS := {"kazi": preload(S + "kazi.wav"), "beton": preload(S + "beton.wav"), "rulo": preload(S + "rulo.wav"),
 	"vinc": preload(S + "vinc.wav")}

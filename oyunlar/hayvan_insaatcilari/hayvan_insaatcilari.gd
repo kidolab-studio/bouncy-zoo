@@ -1,13 +1,16 @@
 extends Control
 # Hayvan İnşaatçıları (BuilderGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 11. bölüm).
-# İskelet (1. adım): şantiye ve tuğla ev uçtan uca. Baretli hayvan soldan gelir; başının yanındaki balonda istediği evin
-# bitmiş hali görünür. Çocuk evi ortadaki arsada adım adım yapar: sağdaki rafta yalnızca o adımın aleti durur (parlar),
-# çocuk onu tutup arsaya sürükler.
-#   Tuğla ev: kepçeyle çukur kaz (toprağın üstünde gezdir) → beton mikserini çukurun üstünde tut (temel dolar) → tuğla
-#   sıralarını duvara bırak → pencereleri yuvalara bırak → kapıyı yerine bırak (boyu hayvana uyar) → çatıyı vinçle
-#   indir → çatıyı ruloyla boya.
-# Sırası gelen parçanın yeri yarı saydam beyaz görünür. Yanlış seçenekte (günler gelince rafta çeldiriciler olur) hayvan
-# nazikçe başını sallar, balon parlar, alet rafa döner. Ev bitince hayvan bareti çıkarır, kapıya zıplar, içeri girer;
+# Şantiye (harita ve günler 3. adımda): baretli hayvan soldan gelir; başının yanındaki balonda istediği evin bitmiş hali
+# görünür. Çocuk evi ortadaki arsada adım adım yapar: sağdaki rafta o adımın aleti (parlar) ya da seçenekleri durur,
+# çocuk onu tutup arsaya sürükler. Yapı hayvana göre:
+#   Tuğla ev (kedi, köpek, tavşan, panda, fare): kepçeyle çukur kaz → mikserle temel dök → tuğla desenini sürdür (ilk
+#   birim hazır; sıradaki rengi seç) → pencereler (şekli seç; balondaki kadar yuva) → kapı (boyu hayvana uyar) → çatı
+#   (şekli seç, vinçle indir) → çatıyı boya (rengi seç).
+#   Kütük ev (ayı): kaz → temel → balondaki kadar katlı kütük yığınını seç, vinçle indir → çekiçle çivileri çak → kapı →
+#   çatı.
+#   Ahır (inek): çukur hazır; temel → üç tahta paneli koy → çivileri çak → kapı → duvarı boya → çatı.
+# Sırası gelen parçanın yeri yarı saydam beyaz görünür. Seçim adımlarında rafta çeldiriciler de olur; yanlışı getirince
+# hayvan nazikçe başını sallar, balon parlar, alet rafa döner. Ev bitince hayvan bareti çıkarır, kapıya zıplar, içeri girer;
 # pencereler yanar, kalpler uçar, sonra yeni hayvan gelir. Skor, süre, can, para yok.
 # Geri: ana menüye çıkar.
 #
@@ -64,7 +67,9 @@ var _step_busy: bool = false           # adım değişiyor: kısa süre etki say
 var _hold_time: float = 0.0            # parça yerinin üstünde bekliyor
 var _wrong_given: bool = false         # bu tutuşta yanlış uyarısı verildi
 var _bits_wait: float = 0.0
-var _lowering: bool = false            # vinç çatıyı yerine indiriyor
+var _lowering: bool = false            # vinç çatıyı / kütükleri yerine indiriyor
+var _nail_inside: int = -1             # çekiç şu an bu çivinin üstünde (yeniden vurmak için çıkıp girmeli)
+var _hit_wait: float = 0.0
 
 
 func _ready() -> void:
@@ -141,6 +146,12 @@ func _touch_down(index: int, point: Vector2) -> void:
 			tray.wiggle(slot)
 		return
 	if slot == -1:
+		# Çivi adımında çiviye dokunmak da vurur (çekiç kendiliğinden iner)
+		if _current()["kind"] == Settings.Kind.HAMMER:
+			var nail := building.nail_at(point, 0.3)
+			if nail != -1:
+				_swing_at(building.nail_global(nail))
+				_hit_nail(nail)
 		return
 	if not tray.usable(slot):
 		tray.wiggle(slot)
@@ -149,6 +160,7 @@ func _touch_down(index: int, point: Vector2) -> void:
 	_last_point = point
 	_hold_time = 0.0
 	_wrong_given = false
+	_nail_inside = -1
 	tool.set_tool(tray.items[slot], building_size)
 	tool.begin(point, tray.slot_position(slot), tray.icon_width())
 	tray.empty_slot = slot
@@ -251,17 +263,67 @@ func _pour(delta: float) -> void:
 		_finish_step()
 
 
-# Rulo çatının üstünde gezdikçe çatı soldan sağa boyanır (yanlış renk değince geri döner)
+# Rulo çatının (ahırda duvarın) üstünde gezdikçe soldan sağa boyanır (yanlış renk değince geri döner)
 func _paint(distance: float) -> void:
-	if not building.over_roof(tool.tip_global()):
+	var walls: bool = _current()["part"] == "wall_paint"
+	var tip := tool.tip_global()
+	if not (building.over_wall(tip) if walls else building.over_roof(tip)):
 		return
 	if tool.id != _right_tool():
 		_wrong()
 		return
 	_working = true
-	building.paint = minf(1.0, building.paint + distance / (Settings.PAINT_PATH * building_size))
-	if building.paint >= 1.0:
+	var amount := distance / (Settings.PAINT_PATH * building_size)
+	if walls:
+		building.wall_paint = minf(1.0, building.wall_paint + amount)
+	else:
+		building.paint = minf(1.0, building.paint + amount)
+	if (building.wall_paint if walls else building.paint) >= 1.0:
 		_finish_step()
+
+
+# Çekiç (her karede) bir çivinin üstüne gelince vurur (aynı çiviye yeniden vurmak için çekiç çıkıp yeniden girmeli)
+func _hammer() -> void:
+	var nail := building.nail_at(tool.tip_global(), 0.24)
+	if nail == -1 or nail == _nail_inside or _hit_wait > 0.0:
+		_nail_inside = nail if nail == _nail_inside else -1
+		return
+	_nail_inside = nail
+	tool.knock()
+	_hit_nail(nail)
+
+
+# Çiviye bir vuruş: biraz girer; HAMMER_HITS vuruşta tamamen girer; hepsi girince adım biter
+func _hit_nail(index: int) -> void:
+	_hit_wait = 0.12
+	building.nail_hits[index] += 1
+	var at := building.nail_global(index)
+	sounds.play("cekic", randf_range(0.92, 1.1))
+	effects.puff(at, building_size * 0.25, 3)
+	if building.nail_hits[index] >= Settings.HAMMER_HITS:
+		effects.sparkle(at, building_size * 0.3)
+		sounds.play("sus", randf_range(0.95, 1.1))
+		if building.free_nail() == -1:
+			_finish_step()
+
+
+# Çiviye dokunulunca o noktada kısa bir çekiç sallanır
+func _swing_at(point: Vector2) -> void:
+	var info := Settings.tool_info("cekic")
+	var texture := Settings.texture("cekic")
+	var hammer := Sprite2D.new()
+	hammer.texture = texture
+	hammer.scale = Vector2.ONE * building_size * float(info["width"]) / texture.get_width()
+	var tip: Vector2 = info["tip"]
+	hammer.offset = texture.get_size() * (Vector2(0.5, 0.5) - tip)
+	hammer.position = point
+	hammer.rotation = 0.7
+	effects.add_child(hammer)
+	var tween := hammer.create_tween()
+	tween.tween_property(hammer, "rotation", -0.1, 0.09).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_property(hammer, "rotation", 0.3, 0.12)
+	tween.tween_property(hammer, "modulate:a", 0.0, 0.15)
+	tween.tween_callback(hammer.queue_free)
 
 
 # Parmaktaki parça yerinin üstünde mi (tuğla duvarda, pencere boş yuvaya yakın, kapı kapı yerinde, çatı duvarın tepesinde)
@@ -276,6 +338,10 @@ func _on_target() -> bool:
 			return building.near_door(tip, 0.75)
 		"roof":
 			return tip.distance_to(building.roof_global()) <= building.unit() * 0.7
+		"logs":
+			return tip.distance_to(building.base_global()) <= building.unit() * 0.7
+		"panels":
+			return building.nearest_free_panel(tip, 0.4) != -1
 	return false
 
 
@@ -307,25 +373,38 @@ func _place() -> void:
 			effects.sparkle(building.window_global(index), building_size * 0.3)
 			if building.free_window() == -1:
 				_finish_step()
+		"panels":
+			var index := building.nearest_free_panel(tool.tip_global(), 0.4)
+			building.panels.append(index)
+			tool.stick_to(building.panel_global(index), done)
+			sounds.play("tahta", randf_range(0.95, 1.1))
+			effects.puff(building.base_global(), building_size * 0.4, 6)
+			if building.free_panel() == -1:
+				_finish_step()
 		"door":
 			building.door = order["door"]
 			tool.stick_to(building.door_base_global(), done)
 			sounds.play("kapi")
 			effects.sparkle(building.door_global(), building_size * 0.4)
 			_finish_step()
-		"roof":
-			# Vinç çatıyı yavaşça indirir; oturunca toz kalkar
+		"roof", "logs":
+			# Vinç çatıyı / kütük yığınını yavaşça indirir; oturunca toz kalkar
+			var roof: bool = s["part"] == "roof"
+			var target := building.roof_global() if roof else building.base_global()
 			_step_busy = true
 			_lowering = true
 			var my_run := run_id
-			tool.stick_to(building.roof_global(), func() -> void:
+			tool.stick_to(target, func() -> void:
 				done.call()
 				_lowering = false
 				if my_run != run_id:
 					return
-				building.roof = order["roof"]
+				if roof:
+					building.roof = order["roof"]
+				else:
+					building.logs = building.log_count
 				sounds.play("cati")
-				effects.puff(building.roof_global(), building_size, 14)
+				effects.puff(target, building_size, 14)
 				crane.release()
 				_finish_step(), 0.35)
 	sounds.play("sus", randf_range(0.95, 1.1))
@@ -345,7 +424,8 @@ func _set_tray() -> void:
 		var ids: Array[String] = [s["tool"]]
 		tray.set_items(ids, true)
 	else:
-		tray.set_items(Order.choice_tools(s, order, Settings.CHOICE_COUNT, building.rows.size()), Settings.CHOICE_COUNT == 1)
+		var count := Settings.choice_count(order, s["choice"])
+		tray.set_items(Order.choice_tools(s, order, count, building.rows.size()), count == 1)
 
 
 # Adımın aletleri rafa gelir; parçanın yeri yapıda belirir
@@ -354,8 +434,16 @@ func _start_step() -> void:
 	_step_busy = false
 	var s := _current()
 	building.ghost = {Settings.Kind.DIG: "pit"}.get(s["kind"], s.get("part", ""))
-	if building.ghost == "paint":
+	if building.ghost in ["paint", "wall_paint"]:
 		building.ghost = ""
+	if s["kind"] == Settings.Kind.HAMMER:
+		# Çiviler belirir (biraz dışarıda)
+		building.show_nails = true
+		sounds.play("pop", 1.2)
+	if s.get("part", "") == "wall" and building.rows.is_empty():
+		# Tuğla deseninin ilk birimi hazır gelir
+		building.rows.assign(order["pattern"].slice(0, int(order["prefill"])))
+		effects.puff(building.base_global(), building_size, 8)
 	_set_tray()
 	state = State.PLAYING
 
@@ -382,8 +470,9 @@ func _finish_step() -> void:
 		_start_step()
 
 
-# Yeni hayvan: soldan gelir, balonda istediği ev belirir, arsa boş başlar
-func _next_house() -> void:
+# Yeni hayvan (who: belirli bir hayvan; boşsa rastgele, art arda aynısı gelmez): soldan gelir, balonda istediği ev
+# belirir, arsa boş başlar
+func _next_house(who: String = "") -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
@@ -398,11 +487,11 @@ func _next_house() -> void:
 		building = null
 	if is_instance_valid(animal):
 		animal.queue_free()
-	var kind := "tugla"
-	var choices: Array = Settings.BUILDING_ANIMALS[kind].filter(func(a: String) -> bool: return a != last_animal)
-	var who: String = choices.pick_random()
+	if who == "":
+		var choices: Array = Settings.ANIMALS.filter(func(a: String) -> bool: return a != last_animal and Settings.building_of(a) != "")
+		who = choices.pick_random()
 	last_animal = who
-	order = Order.make(kind, who)
+	order = Order.make(who, Settings.PRACTICE)
 	steps = Order.steps(order)
 	step = 0
 	animal = Animal.new()
@@ -480,6 +569,8 @@ func _process(delta: float) -> void:
 		match tool.kind:
 			Settings.Kind.POUR:
 				_pour(delta)
+			Settings.Kind.HAMMER:
+				_hammer()
 			Settings.Kind.PLACE, Settings.Kind.CRANE:
 				if _on_target():
 					_hold_time += delta
@@ -487,6 +578,7 @@ func _process(delta: float) -> void:
 						_place()
 				else:
 					_hold_time = 0.0
+	_hit_wait = maxf(_hit_wait - delta, 0.0)
 	if tool.kind == Settings.Kind.CRANE and (tool.active or _lowering):
 		crane.carry(tool.top_global())
 	if is_instance_valid(animal) and state != State.CELEBRATING:
@@ -521,7 +613,7 @@ func _process(delta: float) -> void:
 
 
 func _idle_hint() -> void:
-	if Settings.CHOICE_COUNT > 1 and _current().has("choice"):
+	if _current().has("choice") and Settings.choice_count(order, _current()["choice"]) > 1:
 		bubble.pulse()
 		animal.hop()
 	else:

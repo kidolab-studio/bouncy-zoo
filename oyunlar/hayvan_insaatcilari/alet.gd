@@ -23,6 +23,7 @@ var _velocity: Vector2 = Vector2.ZERO
 var _time: float = 0.0
 var _tween: Tween
 var _on_returned: Callable          # rafa dönüş bitince (yarıda kesilirse hemen) çağrılır
+var _knock: float = 0.0             # çekiç vurdu: 1'den 0'a iner (çekiç önce kalkar, sonra iner)
 
 
 func _ready() -> void:
@@ -127,6 +128,11 @@ func _finish_return() -> void:
 		done.call()
 
 
+## Çekiç vurdu: kısa bir sallanma
+func knock() -> void:
+	_knock = 1.0
+
+
 # Görselin ortası (düğüm biriminde)
 func visual_center() -> Vector2:
 	return _sprite.position + _sprite.offset * _sprite.scale.x
@@ -146,6 +152,9 @@ func _process(delta: float) -> void:
 			_sprite.rotation = lerpf(_sprite.rotation, -0.45 * tilt + sin(_time * 3.0) * 0.03, k)
 		Settings.Kind.DIG, Settings.Kind.PAINT:
 			_sprite.rotation = clampf(_velocity.x / 3000.0, -0.35, 0.35)
+		Settings.Kind.HAMMER:
+			_knock = move_toward(_knock, 0.0, delta * 6.0)
+			_sprite.rotation = 0.6 * sin(_knock * PI) + clampf(_velocity.y / 5000.0, -0.2, 0.2)
 		Settings.Kind.CRANE:
 			# İpte asılı parça hareketin tersine sallanır, durunca yavaşça durulur
 			var swing := clampf(-_velocity.x / 6000.0, -0.12, 0.12) + sin(_time * 2.6) * 0.025

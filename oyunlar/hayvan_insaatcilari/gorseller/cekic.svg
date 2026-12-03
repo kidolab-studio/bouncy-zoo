@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="tahta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7CF94"/><stop offset="1" stop-color="#C98B4E"/></linearGradient>
+    <linearGradient id="demir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E3E8F2"/><stop offset="1" stop-color="#8E98B0"/></linearGradient>
+  </defs>
+  <g transform="rotate(-45 110 110)">
+    <path d="M66 102 L202 98 Q212 98 212 110 Q212 122 202 122 L66 118 Z" fill="url(#tahta)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="176" y="98" width="14" height="24" rx="3" fill="#FF7A7A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24.0" y="70.0" width="50.0" height="80.0" rx="12.0" fill="url(#demir)" fill-opacity="1" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M34 80 V140" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>
