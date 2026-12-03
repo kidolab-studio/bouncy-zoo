@@ -85,7 +85,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 ### 7. Açık sorular
 
 - Paketin adı ve fiyatı ne olacak?
-- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm.)
+- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık.)
 - Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
@@ -277,3 +277,67 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; a
 5. Çıkartma albümü ve fotoğraf panosu.
 6. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: tablolar, iş emirleri, 7 ekran oranında yerleşim), `oynanis_testi.gd` (pencereli: her arıza, her yanlış seçim, gün sonu, final, sonsuz mod, geri).
 7. **Menü kartı** (ortak dosya, ayrı küçük PR, emirsalihgmrk'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "yaratici"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada usta maymun, iki yanında araçlarıyla mutlu müşteriler), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd`, `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 11. Dördüncü premium oyun: Hayvan İnşaatçıları (`oyunlar/hayvan_insaatcilari/`)
+
+**Durum:** Plan; kod yazılmadı. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan İnşaatçıları" / "Animal Builders" (öneri; tescilli sözcük ya da tanınan bir inşaatçı karakter çağrışımı yok, `lisans_denetle.py` ile denetlenir). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Paketle mi yoksa sonraki bir güncellemede mi çıkacağı açık (7. bölüm). Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium:** Doktor, Pastane ve Tamirhane'den farklı olarak çekirdek müşteri döngüsü değil, **büyüyen bir kasabadır**. 3 sahne (kasaba haritası, şantiye, iç mekân), **9 etkileşim türü**, hayvana göre **6 yapı tipi**, **12 gün × 2 iş** (bir büyük yapı + bir kasaba işi), her an dönülebilen kasaba, **serbest iç döşeme** ve **sonsuz kasaba** modu var. Koleksiyon kasabanın kendisidir (albüm yok). Skor, süre, can, para ve yazı yok.
+
+**Öğrettikleri:** şekil, renk, 1–5 sayma, desen (Sıradaki Ne?'ye köprü), **büyüklük eşleştirme** (kapı boyu hayvana uymalı: fareye küçük, ineğe geniş kapı) ve sıralı iş yapma.
+
+**Akış (bir gün = bir yapı + bir kasaba işi)**
+1. **Kasaba haritası (merkez):** sabit, kaydırmasız harita (tasarım alanı 1280x720; arka plan ekranı kaplar). 12 arsa (10 hayvan evi + okul + saat kulesi) ve aralarda kasaba işi yerleri (yol, nehir, park alanı). Boş arsada yazısız tabela (hayvanın silueti) durur. Günün iki işi parlar: arsada evsiz hayvan (balonunda istediği evin bitmiş hali) ve yanında kasaba işi. Sıra serbesttir. Biten eve dokununca iç mekân açılır.
+2. **Şantiye:** solda baretli hayvan ve sipariş balonu (iş boyunca açık kalır), ortada yapı alanı, sağda raf (Pastane'nin raf düzeni: yalnızca o adımın aletleri, sırası gelen parlar). **Seçim adımlarında** (desen, şekil, adet, boy, renk) rafta doğru seçenekle 1–3 çeldirici olur; yanlış seçenek yapıya değince hayvan nazikçe başını sallar, balon parlar, seçenek rafa döner. Ceza yok.
+3. **Bitiş:** hayvan baretini çıkarır, evine koşar, pencereden el sallar; ön duvar açılır ve **iç döşeme** başlar.
+4. **Kasaba işi:** aynı şantiye düzeninde, farklı zeminle (yol, nehir, çimen); 2–3 kısa adım. Bitince haritada yerinde belirir.
+5. İki iş bitince **gün sonu** olur (12 yıldızdan biri dolar). 12. gün saat kulesi bitince büyük kutlama ve `OyunBitti` gelir (karakter: baretli kunduz usta `kart_usta.svg`), "sonsuz" düğmesiyle sonsuz kasaba başlar.
+
+**Etkileşim türleri** (`ayarlar.gd` `Kind`; çoğu Pastane'den uyarlanır)
+
+| Tür | Nasıl | Nerede |
+|---|---|---|
+| DIG kaz | kepçe kovasını toprağın üstünde gezdir; çukur derinleşir, toprak yığılır | temel çukuru, direk, ağaç |
+| POUR dök | mikser oluğunu ya da kovayı kalıbın üstünde tut; dolum görünür | temel betonu, direk dibi, çeşme suyu, sulama |
+| SMOOTH düzle | mala ya da silindiri ileri geri sür | temel, yol |
+| PLACE yerleştir | parçayı yuvaya bırak, yerine oturur (seçim: desen / şekil / adet / boy) | tuğla, pencere, kapı, kütük, basamak, panel, ampul |
+| CRANE vinç | kancadaki parçayı sürükle; ip sallanır, hedefe yakınsa oturur | çatı, kat, platform, köprü parçası |
+| HAMMER çak | çiviye 3 kez dokun, her dokunuşta biraz girer | kütük ev, ahır, ağaç ev, çit, köprü |
+| PAINT boya | ruloyu yüzeyde gezdir, yüzey kaplanır (seçim: renk) | duvar, kapı, çit, yol çizgisi |
+| PLANT dik | fidanı ya da çiçeği çukura bırak | ağaç, çiçek bahçesi |
+| DECORATE süsle | bahçe süsünü ya da mobilyayı istediği yere bırak; sürükleyip taşı, rafa geri at | iç döşeme, park, çiçek bahçesi |
+
+**Yapı tipleri** (her biri 4–6 adım; hayvana göre)
+1. **Tuğla ev** (kedi, köpek, tavşan, panda, fare): kaz → temel dök → tuğla diz [renk deseni] → pencere tak [şekil + adet] → kapı [boy] → çatıyı vinçle [şekil: üçgen / kubbe / düz] → boya [renk].
+2. **Kütük ev** (ayı): kaz → kütükleri vinçle üst üste diz [kat adedi] → çivi çak → büyük kapı [boy] → çatı.
+3. **Ahır** (inek): temel dök → tahta panelleri yerleştir → çak → geniş kapı [boy] → boya [renk] → çatı.
+4. **Ağaç ev** (maymun, sincap): platformu vinçle ağaca → çak → duvar paneli → çatı [şekil] → merdiven basamakları [adet].
+5. **Kuş evi** (kuş): direk için kaz → direği dik ve dök → kutuyu vinçle → delik [şekil] → çatı → boya [renk].
+6. **Okul** (11. gün; iki katlı tuğla, zil kulesi) ve **saat kulesi** (12. gün; kat kat yükselir, en sonda saat yerleşir — final yapısı).
+
+**Kasaba işleri** (`TOWN_JOBS`; 2–3 adım): yol (düzle → çizgi boya), çit (direk dik → çak → boya), köprü (parçaları vinçle → çak), ağaç (kaz → fidan dik → sula), sokak lambası (dik → ampul tak), oyun parkı (kaydırak / salıncak / kum havuzu yerleştir, serbest), çeşme (taş diz [desen] → su dök), çiçek bahçesi (ek → sula, serbest). 12 güne dağıtılır; bazıları haritanın farklı yerinde tekrar eder.
+
+**Zorluk:** 1. gün kolay tuğla ev (temel hazır, seçimlerde 2 seçenek) ve yol. Yeni yapı tipi ilk geldiği gün kolay bir kasaba işiyle gelir. Gün ilerledikçe seçenekler 2'den 4'e, adetler 5'e çıkar, desenler AB'den ABC / AAB'ye uzar. Hayvanlar Hayvanları Besle'deki 10 hayvandır, her biri bir kez ev sahibi olur (10 ev + okul + saat kulesi = 12 gün).
+
+**İç döşeme:** ön duvarı açık oda; rafta ~16 mobilya (yatak, masa, sandalye, lamba, halı, resim, bitki, kitaplık, oyuncak, perde, akvaryum...), sayfa sayfa. Serbest yerleştirilir, taşınır, rafa geri atılır; en fazla ~15 eşya. Hayvan her eşyaya sevinir ve odada gezinir. Haritadan her an dönülür; eşyalar kaydedilir.
+
+**Sonsuz kasaba:** her gün rastgele bir hayvan evini yeniletir (yeni ev eskisinin yerine geçer, mobilyalar kalır) ve rastgele bir kasaba işi yeniden yapılır (çit yeniden boyanır, yeni çiçekler); 3–4 seçenek, bütün desenler.
+
+**Teknik:** Hayvan Pastanesi'nden kopyalanıp uyarlanır, Pastane'ye dokunulmaz. Uyarlanacaklar: alet ve raf (`alet.gd`, `raf.gd`), hayvan ve yüz (`musteri.gd` → `hayvan.gd`; yeni olarak baret, `run_to`, `wave`; `musteri_yuzu.gd`, `musteri_verisi.gd` + `hayvanlar/*.tres`), `siparis_balonu.gd`, `yildizlar.gd`, `efektler.gd` (+ toz bulutu), `sesler.gd`, oyunun durum makinesi ve `run_id` / geri / F9 / `_ipucu` örüntüsü. Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind`, `ANIMALS`, `BUILDINGS` (adımlar, `choice`: pattern / shape / count / size / color, `easy`), `TOWN_JOBS`, `SHAPES`, `COLORS`, `FURNITURE`, `GARDEN`, `DAYS`, `ENDLESS`, eşikler, süreler, `layout()` (şantiye), `map_layout()` (arsalar ve iş yerleri), `room_layout()` (oda), `problems()`.
+- `siparis.gd`: sahneden bağımsız sipariş üreticisi (`make(yapı, hayvan, gün)`, `steps`, `choice_tool`, `choice_tools`, `problems`).
+- `yapi.gd`: yapıyı kodla katmanlarla çizer (çukur, temel, tuğla / kütük / panel, pencere, kapı, çatı, boya, bahçe; `to_dict` / `from_dict` harita için; `show_finished` balon için; yüksek yapılar tasarım alanına sığacak biçimde ölçeklenir).
+- `kasaba.gd` (harita: arsalar, iş yerleri, dokunma), `ic_mekan.gd` (oda ve mobilya rafı), `vinc.gd` (ip ve kanca), `arka_plan.gd` (şantiye zeminleri).
+- `hayvan_insaatcilari.gd/.tscn` (kök; durumlar MAP / BUILD / ROOM / TRANSITION / CELEBRATING; arayüz `ortak/arayuz_koku.tscn` altında). Geri: oda ya da şantiye → harita → ana menü.
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; aletler: kepçe, mikser, mala, silindir, rulo_<renk>, çekiç, tuğla_<renk>, pencere_<şekil>, kapı_<boy>, çatı_<şekil>, kütük, panel, basamak, fidan, kova, ampul, mobilyalar; `kart_usta.svg`), sesler `sesler/ses_uret.py` ile (ortak `sentez.py`: kepçe, beton, vinç, çekiç "tık", rulo, toz, kapı). Kayıt dosyası `user://hayvan_insaatcilari.cfg` (`[ilerleme] gun`; `[evler] <yapı>` = `to_dict`; `[ic] <yapı>` = eşya listesi; `[kasaba] isler`; ev ve iç döşeme sonsuz kasabada da yazılır). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `emir/hayvan-insaatcilari-*`; her adımda oyun F6 ile açılıp denenir, ekran görüntüsüne bakılır)
+1. İskelet + tuğla ev uçtan uca: şantiye, tek hayvan, sipariş balonu, raf; DIG / POUR / PLACE / CRANE / PAINT; bitişte hayvan eve girer. F6 ile açılır, menüde yok. Kök `CLAUDE.md` sahiplik listesine eklenir, oyun klasörüne `CLAUDE.md` konur.
+2. Seçimler ve siparişler: `siparis.gd`, desen / şekil / adet / boy seçimleri, yanlış seçenek geri bildirimi; HAMMER; kütük ev ve ahır.
+3. Kasaba haritası ve günler (önce 4 günlük geçici tablo), kayıt, gün sonu, `OyunBitti`, sonsuz kasaba.
+4. Kasaba işleri: SMOOTH, PLANT; yol, çit, ağaç, köprü, lamba, park, çeşme, çiçek bahçesi.
+5. İç döşeme: `ic_mekan.gd`, mobilya rafı, kayıt; haritadan eve dokununca açılır.
+6. Ağaç ev, kuş evi, okul, saat kulesi; `DAYS` 12 güne tamamlanır.
+7. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: tablolar, siparişler, 7 ekran oranında şantiye / harita / oda yerleşimi), `oynanis_testi.gd` (pencereli: her yapı ve iş, yanlış seçimler, iç döşeme, gün sonu, final, sonsuz kasaba, geri).
+8. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "bulmaca"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada kunduz usta, iki yanında evlerinin önünde mutlu hayvanlar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`: harita, şantiye, oda; `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
