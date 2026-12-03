@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="camur" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#C99A78"/><stop offset="0.6" stop-color="#8B5A3C"/><stop offset="1" stop-color="#653D26"/></radialGradient>
+  </defs>
+  <path d="M172.0 110.0 L166.4 131.3 L132.6 136.7 L134.2 155.2 L109.2 171.3 L85.6 150.8 L72.0 155.4 L59.2 149.9 L42.0 124.1 L41.9 110.0 L20.6 88.8 L64.4 83.5 L68.1 64.3 L91.1 49.0 L112.4 69.5 L137.3 64.1 L137.1 70.3 L161.3 95.9 Z" fill="url(#camur)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="40" cy="46" r="12" fill="url(#camur)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="160" cy="40" r="10" fill="url(#camur)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="170" cy="160" r="9" fill="url(#camur)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="30" cy="158" r="8" fill="url(#camur)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="100" cy="30" r="7" fill="url(#camur)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="80" cy="92" rx="14" ry="6" transform="rotate(-25 80 92)" fill="#FFFFFF" opacity="0.5"/>
+</svg>

@@ -205,7 +205,7 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır), 
 
 ### 10. Üçüncü premium oyun: Tamirhane (`oyunlar/tamirhane/`)
 
-**Durum:** Plan; kod yazılmadı. Sahibi: **mem1nce**. Menü adı "Tamirhane" / "Animal Garage" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, Doktor ve Pastane'deki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+**Durum:** 1. adım bitti (iskelet: araba, çamurlu ve inik lastik, süsleme, korna, test sürüşü); sıradaki 2. adım. Sahibi: **mem1nce**. Menü adı "Tamirhane" / "Animal Garage" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, Doktor ve Pastane'deki gibi `"premium": true` ile yalnızca debug derlemede görünür.
 
 **Neden premium:** Paketin üçüncü oyunu, Doktor ve Pastane'den farklı bir tema (araçlar) ve farklı etkileşimler getirir: kriko pompalama, anahtar çevirme, vantuzla çekme, çekiçle vurma, sprey boya, test sürüşü. **5 araç**, **9 arıza**, **11 etkileşim türü**, **12 gün × 3 müşteri**, **çıkartma albümü**, **fotoğraf panosu** ve **sonsuz tamirhane** modu var. Skor, süre, can ve para yok. Yazı da yok. Kaza, ateş, kıvılcım ve elektrik tehlikesi yok.
 

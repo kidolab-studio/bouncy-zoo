@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="190" viewBox="0 0 230 190">
+  <defs>
+    <linearGradient id="govde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE4FF"/><stop offset="0.5" stop-color="#6FB6F0"/><stop offset="1" stop-color="#3C8EE0"/></linearGradient>
+    <linearGradient id="agiz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FF9F40"/></linearGradient>
+  </defs>
+  <path d="M200 120 Q226 146 208 164 Q194 176 172 170" fill="none" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
+  <path d="M200 120 Q226 146 208 164 Q194 176 172 170" fill="none" stroke="#5CC95C" stroke-width="11" stroke-linecap="round"/>
+  <path d="M150 92 L196 92 Q206 132 200 170 Q194 182 180 180 L166 178 Q158 140 150 104 Z" fill="url(#govde)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M136 104 Q122 122 132 148 L148 146 Q142 128 152 112 Z" fill="#FFD23F" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M52 66 Q60 50 90 50 L186 50 Q210 50 210 74 L210 86 Q210 108 186 108 L90 108 Q60 108 52 92 Z" fill="url(#govde)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M22 64 L56 58 L56 100 L22 94 Z" fill="url(#agiz)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M34 62 V96 M44 60 V98" stroke="#3B2F6B" stroke-width="3" opacity="0.35"/>
+  <path d="M78 64 H192" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="12" cy="70" r="5" fill="#7CC8FF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="6" cy="84" r="4" fill="#7CC8FF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="14" cy="96" r="4.5" fill="#7CC8FF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

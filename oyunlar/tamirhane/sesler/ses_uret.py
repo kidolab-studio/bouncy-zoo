@@ -1,0 +1,155 @@
+# Tamirhane sesleri: sadece Python standart kütüphanesiyle üretilir.
+# Çalıştırma: python ses_uret.py   (bu klasöre .wav yazar, sonunda hepsini denetler)
+# Ortak yardımcılar ortak/ses/sentez.py içinde; pop, hayır, kıkırdama, gün sonu ve final Hayvanları Besle'nin,
+# sünger / duş / havlu döngüleri, temiz, adim ve seamless Hayvan Banyosu'nun ses_uret.py'sinden (oradan içe aktarılır,
+# o dosyalara dokunulmaz). Hepsi save_loudness() ile eşitlenir.
+#
+# - Döngüler (parmak hareket ettikçe açılır, durunca susar; sesler.gd döngü yapar): sunger (köpürtme), su (hortum),
+#   bez (kurulama ve parlatma).
+# - Kısa sesler: garaj (kapıdan araç girerken kepenk ve kısa korna), motor (araç çalışıp giderken "brrm"), pompa
+#   (bir pompa vuruşu: "pış"), sisti (lastik doldu: kısa tıslama ve çan), korna (test sürüşü: iki neşeli "dıt dıt"),
+#   yapis (çıkartma yapıştı), tamam (araç tamir oldu, müşteri sevindi), hayir (yanlış seçim), temiz (adım bitince
+#   ışıltı), adim, pop, kikir.
+# - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
+#   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
+
+import importlib.util
+import math
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAMES = os.path.join(HERE, "..", "..")
+BESLE = os.path.join(GAMES, "hayvan_besle", "sesler")
+sys.path.insert(0, os.path.join(GAMES, "..", "ortak", "ses"))
+from sentez import RATE, bandpass, bell, envelope, lowpass, melody, mix, note, noise, check_all, save_loudness, sweep  # noqa: E402
+
+
+def _load(name: str, path: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+besle = _load("besle_ses", os.path.join(BESLE, "ses_uret.py"))
+banyo = _load("banyo_ses", os.path.join(GAMES, "hayvan_banyosu", "sesler", "ses_uret.py"))
+
+TARGET = 0.1
+VOICES = ["kedi", "kopek", "inek", "tavsan", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
+
+
+def save(name: str, samples: list, target: float = TARGET) -> None:
+    save_loudness(HERE, name, samples, target)
+
+
+def tone(freq: float, seconds: float, harmonics: tuple = (1.0, 0.5, 0.25), attack: float = 0.01, release: float = 0.05) -> list:
+    # Kare dalgaya yakın yumuşak ton (korna, motor): birkaç tek harmonik, yumuşak atak ve bitiş
+    out = []
+    n = int(RATE * seconds)
+    for i in range(n):
+        t = i / RATE
+        env = min(1.0, t / attack) * min(1.0, (seconds - t) / release)
+        v = sum(a * math.sin(2 * math.pi * freq * (2 * k + 1) * t) / (2 * k + 1) for k, a in enumerate(harmonics))
+        out.append(v * env)
+    return out
+
+
+# --- Kısa sesler ---
+
+def horn() -> list:
+    # Test sürüşü: iki neşeli "dıt dıt" (iki notalı çizgi film kornası)
+    out = []
+    for k, start in enumerate((0.0, 0.2)):
+        beep = tone(note("A4"), 0.15, (1.0, 0.45, 0.2))
+        mix(beep, tone(note("C#5"), 0.15, (1.0, 0.45, 0.2)), 0.0, 0.8)
+        mix(out, beep, start, 0.9 if k == 0 else 1.0)
+    return lowpass(out, 3500)
+
+
+def garage() -> list:
+    # Araç geldi: kepencin kısa tıkırtısı ve uzaktan kısa korna
+    out = [v * 0.5 for v in envelope(bandpass(noise(0.5, 91), 300, 2500), 0.02, 6.0)]
+    for k in range(6):
+        mix(out, envelope(bandpass(noise(0.03, 92 + k), 800, 3000), 0.002, 80.0), 0.05 + k * 0.06, 0.6)
+    beep = tone(note("E5"), 0.12, (1.0, 0.4))
+    mix(beep, tone(note("G#5"), 0.12, (1.0, 0.4)), 0.0, 0.7)
+    mix(out, beep, 0.45, 0.5)
+    return lowpass(out, 4000)
+
+
+def engine() -> list:
+    # Araç çalışıp gider: yükselen yumuşak "brrrm" (titreşimli alçak ton + hafif hışırtı)
+    seconds = 1.3
+    out = []
+    phase = 0.0
+    for i in range(int(RATE * seconds)):
+        t = i / RATE
+        f = 70 + 60 * min(1.0, t / 0.9)
+        phase += 2 * math.pi * f / RATE
+        wobble = 0.6 + 0.4 * math.sin(2 * math.pi * 22 * t)
+        env = min(1.0, t / 0.08) * min(1.0, (seconds - t) / 0.35)
+        out.append((math.sin(phase) + 0.5 * math.sin(2 * phase) + 0.3 * math.sin(3 * phase)) * wobble * env)
+    mix(out, [v * 0.2 for v in envelope(bandpass(noise(seconds, 93), 200, 1200), 0.05, 1.5)], 0.0)
+    return lowpass(out, 1800)
+
+
+def pump_stroke() -> list:
+    # Bir pompa vuruşu: kısa hava "pış"
+    out = envelope(bandpass(noise(0.22, 94), 1500, 7000), 0.015, 14.0)
+    mix(out, sweep(500, 300, 0.06, 0.002, 40.0, 0.7), 0.0, 0.25)
+    return lowpass(out, 8000)
+
+
+def full_tire() -> list:
+    # Lastik doldu: kısa tıslama, "pop" ve parlak çan
+    out = [v * 0.5 for v in envelope(bandpass(noise(0.25, 95), 2000, 8000), 0.005, 18.0)]
+    mix(out, besle.pop(), 0.1, 0.7)
+    mix(out, bell(note("E6"), 0.5, 6.0), 0.15, 0.5)
+    return out
+
+
+def stick() -> list:
+    # Çıkartma yapıştı: yumuşak "çıt" ve parıltı
+    out = sweep(1200, 700, 0.05, 0.001, 50.0, 0.6)
+    mix(out, envelope(bandpass(noise(0.06, 96), 2000, 6000), 0.002, 60.0), 0.0, 0.4)
+    mix(out, bell(note("G6"), 0.25, 12.0), 0.03, 0.25)
+    return out
+
+
+def happy() -> list:
+    # Araç tamir oldu: zıplayan dört nota ve çan
+    out = melody(["C5", "E5", "G5", "C6"], 0.09, 0.5)
+    mix(out, bell(note("G7"), 0.5, 7.0), 0.28, 0.25)
+    return out
+
+
+def copy_voices() -> None:
+    for name in VOICES:
+        shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
+        print(name + ".wav (Hayvanları Besle'den kopya)")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    save("sunger.wav", banyo.sponge_loop())
+    save("su.wav", banyo.shower_loop())
+    save("bez.wav", banyo.towel_loop())
+    save("garaj.wav", garage())
+    save("motor.wav", engine())
+    save("pompa.wav", pump_stroke())
+    save("sisti.wav", full_tire())
+    save("korna.wav", horn())
+    save("yapis.wav", stick())
+    save("tamam.wav", happy())
+    save("hayir.wav", besle.refuse())
+    save("temiz.wav", banyo.clean())
+    save("adim.wav", banyo.step_done())
+    save("pop.wav", besle.pop())
+    save("kikir.wav", besle.giggle())
+    copy_voices()
+    if not check_all(HERE):
+        print("\nDenetim: SORUN VAR")
+        sys.exit(1)
+    print("\nDenetim: hepsi tamam")

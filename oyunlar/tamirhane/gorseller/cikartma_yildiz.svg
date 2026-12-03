@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140">
+  <defs>
+    <radialGradient id="yildiz" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFF6B0"/><stop offset="0.6" stop-color="#FFD23F"/><stop offset="1" stop-color="#E8A21E"/></radialGradient>
+  </defs>
+  <g transform="translate(3 5)" opacity="0.18"><path d="M70.0 22.0 L84.1 54.6 L119.5 57.9 L92.8 81.4 L100.6 116.1 L70.0 98.0 L39.4 116.1 L47.2 81.4 L20.5 57.9 L55.9 54.6 Z" fill="#3B2F6B"/></g>
+  <g stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"><path d="M70.0 22.0 L84.1 54.6 L119.5 57.9 L92.8 81.4 L100.6 116.1 L70.0 98.0 L39.4 116.1 L47.2 81.4 L20.5 57.9 L55.9 54.6 Z" fill="#FFFFFF"/></g>
+  <g stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round"><path d="M70.0 22.0 L84.1 54.6 L119.5 57.9 L92.8 81.4 L100.6 116.1 L70.0 98.0 L39.4 116.1 L47.2 81.4 L20.5 57.9 L55.9 54.6 Z" fill="none"/></g>
+<path d="M70.0 22.0 L84.1 54.6 L119.5 57.9 L92.8 81.4 L100.6 116.1 L70.0 98.0 L39.4 116.1 L47.2 81.4 L20.5 57.9 L55.9 54.6 Z" fill="url(#yildiz)"/></svg>
