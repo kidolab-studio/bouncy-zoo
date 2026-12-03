@@ -85,7 +85,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 ### 7. Açık sorular
 
 - Paketin adı ve fiyatı ne olacak?
-- İlk premium oyunlar hangileri, sahipleri kim? (İlk ikisi karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm. Üçüncüsü açık.)
+- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm.)
 - Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
@@ -202,3 +202,78 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır), 
 5. Tart, halka tatlı, pankek: DIP, SPRINKLE, FLIP, desen seçimi. `DAYS` 12 güne tamamlanır.
 6. Cila ve testler: `IpucuEli`, sesler ve müzik, `tablo_testi.gd` (headless), `oynanis_testi.gd` (pencereli).
 7. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "yaratici"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR`, ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd`, `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 10. Üçüncü premium oyun: Tamirhane (`oyunlar/tamirhane/`)
+
+**Durum:** Plan; kod yazılmadı. Sahibi: **mem1nce**. Menü adı "Tamirhane" / "Animal Garage" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, Doktor ve Pastane'deki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium:** Paketin üçüncü oyunu, Doktor ve Pastane'den farklı bir tema (araçlar) ve farklı etkileşimler getirir: kriko pompalama, anahtar çevirme, vantuzla çekme, çekiçle vurma, sprey boya, test sürüşü. **5 araç**, **9 arıza**, **11 etkileşim türü**, **12 gün × 3 müşteri**, **çıkartma albümü**, **fotoğraf panosu** ve **sonsuz tamirhane** modu var. Skor, süre, can ve para yok. Yazı da yok. Kaza, ateş, kıvılcım ve elektrik tehlikesi yok.
+
+**Öğrettikleri:** boyut eşleştirme (lastik), şekil eşleştirme (far), renk eşleştirme (boya), 1–5 sayma (bijon, cıvata), sıralı iş yapma. **Seçimin ipucu aracın kendisinde görünür**, çocuk yalnızca balona bakmak zorunda kalmaz:
+- doğru lastik, aracın sağlam tekeriyle aynı boydadır;
+- doğru far, boş far yuvasının şeklindedir (gölge eşleştirme);
+- doğru boya, aracın geri kalanının rengidir.
+
+**Akış (bir gün = 3 müşteri)**
+1. **Araç gelir:** garaj kapısı açılır, hayvan aracını soldan sürüp ortadaki kaldırma platformuna park eder, iner ve aracın solunda durur. Başının üstündeki balonda arızanın simgesi görünür (patlak lastik, duman, çamur...). Balon tamir boyunca açık kalır. Belirti araçta da görünür: inik lastik basık, motordan duman çıkar, far kırık, gövdede göçük.
+2. **Tamir:** sağdaki rafta yalnızca o adımın aletleri ya da parçaları durur (Pastane'nin raf düzeni). Sırası gelen parlar. **Seçim adımlarında** (lastik boyu, far şekli, boya rengi) rafta doğru seçenekle birlikte 1–3 çeldirici olur. Yanlış seçenek araca gelince müşteri nazikçe başını sallar, aracın ipucu yeri (sağlam teker, far yuvası, boyalı gövde) parlar, seçenek rafa döner. Ceza yok. İlk günlerde bir ziyarette 1 arıza olur, sonraki günlerde 2 arıza art arda gelir.
+3. **Serbest süsleme:** rafta çıkartmalar durur (yıldız, şimşek, kalp, şerit, puantiye, numara rozeti). Çocuk istediği yere yapıştırır. En az bir çıkartmadan sonra yazısız büyük **korna** düğmesi parlar. En fazla ~10 çıkartma konabilir.
+4. **Test sürüşü ve teslim:** korna öter, müşteri aracına biner, araç platformdan iner. Sağa doğru garaj kapısından çıkarken kısa bir zıplama yapar ve egzozundan kalp biçiminde duman çıkar. Albüme bir çıkartma gider, aracın fotoğrafı panoya asılır.
+5. 3 müşteri bitince **gün sonu** olur (12 yıldızdan biri dolar). 12. günden sonra `OyunBitti` gelir (karakter: tulumlu, anahtarlı usta maymun `kart_usta.svg`), "sonsuz" düğmesiyle rastgele araçlar ve arızalar başlar.
+
+**Araçlar** (yandan görünür, kodla katmanlı çizilir: gövde, camlar, iki görünen teker, far, kaput, egzoz; renk müşteriye göre)
+1. **Küçük araba:** iki küçük teker.
+2. **Kamyonet:** iki orta teker, arkada kasa.
+3. **Otobüs:** uzun, iki orta teker, çok pencere (pencerelerden yolcular görünür).
+4. **Traktör:** önde küçük, arkada büyük teker. Lastik adımında hangi teker patlaksa onun boyu istenir, boyut eşleştirmesi burada en çok işe yarar.
+5. **Kurtarma aracı:** iki büyük teker, arkada vinç kancası.
+
+**Etkileşim türleri** (`ayarlar.gd` `Kind`)
+
+| Tür | Nasıl | Nerede |
+|---|---|---|
+| SCRUB sürt | aleti bölgenin üstünde gezdir; leke, pas ya da çizik silinir | sünger, bez, zımpara, cila, egzoz fırçası |
+| SPRAY püskürt | aleti bölgenin üstünde gezdir; su ya da boya izi kalır (seçim: renk) | su hortumu, boya spreyi |
+| PUMP pompala | kolu yukarı aşağı sür; her inişte araç biraz kalkar ya da lastik biraz şişer | kriko, lastik pompası |
+| TURN çevir | anahtarı bijonun ya da cıvatanın üstünde daire çizerek döndür; bijon fırlar ya da yerine oturur | bijon sök / tak, motor cıvataları |
+| PULL çek | noktaya dokun, dışarı doğru çek | eski lastik, kırık far camı, göçük (vantuz) |
+| TAP vur | aleti noktaya birkaç kez dokundur (her vuruşta göçük düzelir) | lastik çekiç |
+| PLACE yerleştir | parçayı yuvaya bırak, yerine oturur (seçim: boyut / şekil) | lastik, far, egzoz |
+| POUR dök | kabı ağzın üstünde tut, gösterge dolar | motor yağı, yakıt |
+| OPEN aç / kapa | kapağı yukarı kaydır, kapat | kaput |
+| STICK yapıştır | çıkartmayı aracın herhangi bir yerine bırak | süsleme |
+| HONK korna | büyük düğmeye dokun, test sürüşü başlar | her ziyaretin sonu |
+
+**Arızalar** (günler ilerledikçe açılır; her biri 2–5 adım)
+1. **Çamurlu:** sünger (köpük) → hortum (durula) → bez (parlat). Hayvan Banyosu'nun yıkama akışına benzer, ama yalnızca tek bir arızadır.
+2. **İnik lastik:** pompa hortumunu sübaba tak → pompala (lastik şişer, ezik yuvarlağa döner).
+3. **Patlak lastik:** kriko (pompala, araç kalkar) → bijonları sök (TURN; tekerdeki bijon sayısı kadar, 3–5) → eski lastiği çek → doğru boyda lastik [boyut] → bijonları tak → kriko kendiliğinden iner.
+4. **Göçük:** vantuzla çek → çekiçle düzle (3 vuruş) → boya [renk].
+5. **Kırık far:** kırık camı çek → doğru şekilde far [şekil: daire, kare, kalp, yıldız, damla, altıgen] → bezle sil (far yanar).
+6. **Çizik:** zımpara → boya [renk] → cila (parıltı).
+7. **Boş depo:** depo kapağına dokun → yakıt tabancasını tut (POUR; gösterge yeşile dolar).
+8. **Dumanlı motor:** kaputu aç → cıvataları sık (TURN; 2–4 cıvata, gevşekleri motorda sallanır ve parlar) → yağ dök → kaputu kapa (duman kesilir).
+9. **Kopuk egzoz:** eski egzozu çek → yeni egzozu yerleştir → fırçayla parlat.
+
+**Zorluk:** 1. gün yalnızca küçük araba gelir, arızalar 1, 2 ve 7 olur (tek adımlı ya da kısa). Seçimlerde iki seçenek olur. Yeni bir arıza ilk geldiği gün tek başına gelir. Araçlar sırayla açılır (kamyonet 2., otobüs 4., traktör 5., kurtarma aracı 7. gün). Gün ilerledikçe seçenekler 2'den 4'e, bijonlar 3'ten 5'e çıkar. 8. günden sonra bir ziyarette 2 arıza gelir. Son günlerde her şey karışık gelir. Bir günde aynı hayvan iki kez gelmez. Hayvanlar Hayvanları Besle'deki 10 hayvandır (çizimler Pastane'deki gibi Besle'nin `svg_uret.py`'sinden).
+
+**Koleksiyon**
+- **Çıkartma albümü:** her hayvan × araç çifti için bir çıkartma olur (10 × 5 = 50; rozette hayvan aracının içinde). Albümde her araç bir sayfadır. Dolu çıkartmaya dokununca hayvan zıplar, korna öter.
+- **Fotoğraf panosu:** garajın arka duvarındaki mantar panoda, çocuğun tamir ettiği son 8 aracın fotoğrafı renkleri ve çıkartmalarıyla durur (polaroid gibi, raptiyeli). Kaydedilir ve oyun her açıldığında görünür.
+
+**Teknik:** Hayvan Pastanesi'nden kopyalanıp uyarlanır, Pastane'ye ve Doktor'a dokunulmaz. Uyarlanacaklar: alet ve raf (`alet.gd`, `raf.gd`), müşteri ve yüz (`musteri.gd`, `musteri_yuzu.gd`, `musteri_verisi.gd` + `hayvanlar/*.tres`), `album.gd`, `cikartma.gd`, `siparis_balonu.gd` (arıza balonu), `yildizlar.gd`, `efektler.gd` (+ köpük, su damlası, duman, kalp dumanı), `sesler.gd`, `zil.gd` → `korna.gd`, `vitrin.gd` → `pano.gd`, oyunun durum makinesi ve `run_id` / geri / F9 / `_ipucu` örüntüsü. Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind`, `ANIMALS`, `VEHICLES` (gövde, teker boyları, kaput ve depo yeri), `TOOLS`, `SIZES`, `SHAPES`, `COLORS`, `STICKERS`, `FAULTS` (adımlar, `choice`: size / shape / color / count, `easy`), `DAYS`, `ENDLESS`, eşikler, süreler, `layout()`, `problems()`.
+- `is_emri.gd`: sahneden bağımsız iş emri üreticisi (`make(araç, hayvan, gün)`, `steps(iş)`, `choice_tool`, `choice_tools`, `problems(iş)`).
+- `arac.gd`: aracı kodla katmanlarla çizer (gövde, renk, tekerler ve basıklık, bijonlar, far ve yuvası, kaput ve motor, egzoz, depo göstergesi, kir / göçük / çizik / pas maskeleri, astarlı bölge, çıkartmalar, kriko yüksekliği; `to_dict` / `from_dict` pano ve çıkartma için).
+- `platform.gd` (kaldırma platformu ve kriko), `arka_plan.gd` (garaj duvarı, alet panosu, garaj kapıları, yağ lekesi olmayan temiz zemin).
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; aletler: sünger, hortum, bez, zımpara, cila, pompa, kriko kolu, anahtar, vantuz, çekiç, lastik_<boy>, far_<şekil>, sprey_<renk>, yağ kabı, yakıt tabancası, egzoz, çıkartmalar; `kart_usta.svg`), sesler `sesler/ses_uret.py` ile (ortak `sentez.py`: korna, motor çalışması, pompa, cırcır anahtar, çekiç "tık", vantuz "plop", sprey fısı, su, köpük). Hiçbir araçta gerçek marka, logo ya da tanınan bir karakter araba yüzü olmaz (`LISANSLAR.md` incelemesi). Kayıt dosyası `user://tamirhane.cfg` (`[ilerleme] gun`; `[album] <hayvan>_<arac>`; `[pano] araclar`). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `mehmet/tamirhane-*`; her adımda oyun F6 ile açılıp denenir, ekran görüntüsüne bakılır)
+1. İskelet + tek ziyaret uçtan uca: garaj, platform, küçük araba, tek müşteri, arıza balonu, **İnik lastik** ve **Çamurlu** (PUMP, SCRUB, SPRAY), serbest süsleme, korna ve test sürüşü. F6 ile açılır, menüde yok. Kök `CLAUDE.md` sahiplik listesine eklenir, oyun klasörüne `CLAUDE.md` konur.
+2. Seçimli arızalar: **Patlak lastik** (TURN, PULL, PLACE [boyut]), **Kırık far** (PLACE [şekil]), **Göçük** ve **Çizik** (TAP, boya [renk]), `is_emri.gd`, yanlış seçenek geri bildirimi; araçların hepsi.
+3. **Boş depo**, **Dumanlı motor**, **Kopuk egzoz** (POUR, OPEN); bir ziyarette 2 arıza.
+4. Günler (12), kayıt, `OyunBitti`, sonsuz tamirhane.
+5. Çıkartma albümü ve fotoğraf panosu.
+6. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: tablolar, iş emirleri, 7 ekran oranında yerleşim), `oynanis_testi.gd` (pencereli: her arıza, her yanlış seçim, gün sonu, final, sonsuz mod, geri).
+7. **Menü kartı** (ortak dosya, ayrı küçük PR, emirsalihgmrk'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "yaratici"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada usta maymun, iki yanında araçlarıyla mutlu müşteriler), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd`, `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
