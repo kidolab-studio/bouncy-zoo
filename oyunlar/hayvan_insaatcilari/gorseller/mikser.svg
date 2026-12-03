@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170" viewBox="0 0 260 170">
+  <defs>
+    <linearGradient id="kabin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CD3FF"/><stop offset="1" stop-color="#4F9DF0"/></linearGradient>
+    <linearGradient id="tambur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC27A"/><stop offset="1" stop-color="#FF8A2A"/></linearGradient>
+  </defs>
+  <path d="M6 130 L44 104 L58 112 L22 146 Z" fill="#C3C7D3" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M12 136 L46 110" stroke="#9298AB" stroke-width="4" stroke-linecap="round"/>
+  <rect x="40.0" y="104.0" width="196.0" height="30.0" rx="8.0" fill="#7A84A0" fill-opacity="1" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M172 54 L222 54 Q246 56 248 84 L250 120 L172 120 Z" fill="url(#kabin)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M186 66 L220 66 Q234 68 236 88 L186 88 Z" fill="#E8F6FF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="rotate(-14 104 84)"><ellipse cx="104" cy="84" rx="70" ry="46" fill="url(#tambur)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M66 44 Q82 84 66 124" fill="none" stroke="#FFFFFF" stroke-width="9" opacity="0.85"/>
+    <path d="M92 44 Q108 84 92 124" fill="none" stroke="#FFFFFF" stroke-width="9" opacity="0.85"/>
+    <path d="M118 44 Q134 84 118 124" fill="none" stroke="#FFFFFF" stroke-width="9" opacity="0.85"/>
+    <path d="M144 44 Q160 84 144 124" fill="none" stroke="#FFFFFF" stroke-width="9" opacity="0.85"/>
+    <ellipse cx="104" cy="84" rx="70" ry="46" fill="none" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></g>
+  <circle cx="72" cy="140" r="20" fill="#4A4566" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="72" cy="140" r="8" fill="#D3DAE8"/>
+  <circle cx="136" cy="140" r="20" fill="#4A4566" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="136" cy="140" r="8" fill="#D3DAE8"/>
+  <circle cx="212" cy="140" r="20" fill="#4A4566" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="212" cy="140" r="8" fill="#D3DAE8"/>
+  <ellipse cx="80" cy="58" rx="14" ry="6" transform="rotate(-20 80 58)" fill="#FFFFFF" opacity="0.7"/>
+</svg>
