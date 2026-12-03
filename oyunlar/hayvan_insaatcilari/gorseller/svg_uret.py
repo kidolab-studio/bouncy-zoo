@@ -9,9 +9,10 @@
 #   kamyonu; oluğu solda), tugla_<renk> (üç tuğlalık sıra; renkler BRICKS, ayarlar.gd BRICKS ile aynı), pencere_<şekil>
 #   (kare, daire, kemer), kapi_<boy> (küçük, orta, büyük; hepsi en büyük kapının tuvalinde, böylece rafta boyları
 #   karşılaştırılır), cati_<şekil> (üçgen, kubbe, düz; boyanmamış), rulo_<renk> (boya rulosu; renkler PAINTS,
-#   ayarlar.gd PAINTS ile aynı).
-#   Tuğla sırası, kapı tuvali ve çatı yapi.gd'deki ölçülerle aynı oranda çizilir (WALL_HALF, ROW_H, DOOR_CANVAS,
-#   DOOR_SIZES, ROOF_HALF, roof_points). Çapraz duran aletler yatay çizilip -45° döndürülür (ucu sol altta). Her aletin
+#   ayarlar.gd PAINTS ile aynı), cekic (çekiç), panel (ahırın dikey tahtalı paneli), kutuk_<adet> (3-5 katlı kütük
+#   yığını; vinçle iner).
+#   Tuğla sırası, kapı tuvali, çatı, panel ve kütükler yapi.gd'deki ölçülerle aynı oranda çizilir (WALL_HALF, ROW_H,
+#   DOOR_CANVAS, DOOR_SIZES, ROOF_HALF, roof_points, PANEL_W, BARN_H, LOG_HALF, LOG_H). Çapraz duran aletler yatay çizilip -45° döndürülür (ucu sol altta). Her aletin
 #   etki ettiği uç noktası (görselin genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca TIPS
 #   yazdırılır.
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
@@ -46,7 +47,14 @@ PAINTS = {
 }
 # yapi.gd ile aynı ölçüler (u biriminde)
 WALL_HALF = 0.75
-ROW_H = 0.275
+ROW_H = 0.22
+LOG_HALF = 0.82
+LOG_H = 0.24
+LOG_TIP = 0.97
+PANEL_W = 0.5
+BARN_H = 1.1
+LOG = ("#E8B273", "#C98B4E", "#F2CF98")
+BOARD = ("#E8B679", "#B98245")
 DOOR_CANVAS = (0.6, 0.94)
 DOOR_BOTTOM = 0.97
 DOOR_SIZES = {"kucuk": (0.3, 0.46), "orta": (0.42, 0.68), "buyuk": (0.56, 0.88)}
@@ -158,7 +166,7 @@ def mixer() -> None:
 
 
 def brick_row(name: str, colors: tuple) -> None:
-    # Tuğla sırası (300x55 = duvarın genişliği x bir sıranın yüksekliği, u = 200): harç zemin, üç yuvarlak köşeli tuğla
+    # Tuğla sırası (300x44 = duvarın genişliği x bir sıranın yüksekliği, u = 200): harç zemin, üç yuvarlak köşeli tuğla
     light, base, darker = colors
     u = 200.0
     w, h = WALL_HALF * 2 * u, ROW_H * u
@@ -168,7 +176,7 @@ def brick_row(name: str, colors: tuple) -> None:
     for k in range(3):
         x = k * bw + inset
         body += rrect(x, inset, bw - inset * 2, h - inset * 2, 0.03 * u, base, 4.5)
-        body += f'  <path d="M{x + 0.05 * u:.1f} {inset + 0.045 * u:.1f} H{x + bw - inset * 2 - 0.12 * u:.1f}" stroke="{light}" stroke-width="5" stroke-linecap="round"/>\n'
+        body += f'  <path d="M{x + 0.05 * u:.1f} {inset + 0.04 * u:.1f} H{x + bw - inset * 2 - 0.12 * u:.1f}" stroke="{light}" stroke-width="5" stroke-linecap="round"/>\n'
         body += f'  <path d="M{x + 0.06 * u:.1f} {h - inset - 0.04 * u:.1f} H{x + bw - inset * 2 - 0.06 * u:.1f}" stroke="{darker}" stroke-width="3" stroke-linecap="round" opacity="0.5"/>\n'
     body += f'  <rect x="1.5" y="1.5" width="{w - 3:g}" height="{h - 3:g}" fill="none" {st(3)}/>\n'
     TIPS[f"tugla_{name}"] = (0.5, 0.5)
@@ -253,12 +261,71 @@ def roller(name: str, colors: tuple) -> None:
     diagonal(f"rulo_{name}", g, 56, defs)
 
 
+def brick_icon(name: str, colors: tuple) -> None:
+    # Raftaki tuğla simgesi (120x100): üç tuğlalık küçük yığın (ince uzun tuğla sırası rafta seçilemeyecek kadar küçük
+    # kalıyordu); parmaktaki alet yine tugla_<renk>.svg
+    light, base, darker = colors
+    body = ""
+    for x, y in ((6, 52), (62, 52), (34, 8)):
+        body += rrect(x, y, 52, 40, 8, base, 5)
+        body += f'  <path d="M{x + 9} {y + 10} H{x + 34}" stroke="{light}" stroke-width="5" stroke-linecap="round"/>\n'
+    write(f"tugla_{name}_ikon.svg", 120, 100, body)
+
+
+def hammer() -> None:
+    # Çekiç (çapraz): tahta sap, ucunda gri dikey baş; uç (vuran yüz) başın sol kenarı
+    defs = linear("tahta", [(0, "#F7CF94"), (1, "#C98B4E")]) + linear("demir", [(0, "#E3E8F2"), (1, "#8E98B0")], 1, 0)
+    g = f'    <path d="M66 102 L202 98 Q212 98 212 110 Q212 122 202 122 L66 118 Z" fill="url(#tahta)" {st(6)}/>\n'
+    g += f'    <rect x="176" y="98" width="14" height="24" rx="3" fill="#FF7A7A" {st(4)}/>\n'
+    g += rrect(24, 70, 50, 80, 12, "url(#demir)")
+    g += f'    <path d="M34 80 V140" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>\n'
+    diagonal("cekic", g, 24, defs)
+
+
+def barn_panel() -> None:
+    # Ahır paneli (100x220 = PANEL_W x BARN_H, u = 200): dikey tahtalar, üstte ve altta enine kuşak (yapi.gd _draw_panel)
+    u = 200.0
+    w, h = PANEL_W * u, BARN_H * u
+    body = f'  <rect x="0" y="0" width="{w:g}" height="{h:g}" fill="{BOARD[0]}"/>\n'
+    for k in range(1, 4):
+        body += f'  <path d="M{w * k / 4:g} 0 V{h:g}" stroke="{BOARD[1]}" stroke-width="3.5"/>\n'
+    for y in (0.1 * u, h - 0.1 * u):
+        body += f'  <rect x="0" y="{y - 0.05 * u:g}" width="{w:g}" height="{0.1 * u:g}" fill="{BOARD[1]}"/>\n'
+    body += f'  <rect x="2.5" y="2.5" width="{w - 5:g}" height="{h - 5:g}" fill="none" {st(5)}/>\n'
+    TIPS["panel"] = (0.5, 0.5)
+    write("panel.svg", w, h, body)
+
+
+def log_stack(count: int) -> None:
+    # Kütük yığını (LOG_HALF x count kat, u = 150): yuvarlak uçlu kütükler, uçlarında yıllık halkalar (yapi.gd _draw_log);
+    # yığının altı tuvalin LOG_TIP oranında
+    u = 150.0
+    w = LOG_HALF * 2 * u
+    h = count * LOG_H * u / LOG_TIP
+    body = ""
+    for i in range(count):
+        y = h * LOG_TIP - (i + 1) * LOG_H * u
+        rx, ry, rw, rh = 1.5, y + 1.5, w - 3, LOG_H * u - 3
+        body += rrect(rx, ry, rw, rh, rh / 2, LOG[1], 4.5)
+        body += f'  <path d="M{rx + rh * 0.8:.1f} {ry + rh * 0.3:.1f} H{rx + rw - rh * 1.2:.1f}" stroke="{LOG[0]}" stroke-width="5" stroke-linecap="round"/>\n'
+        for side in (-1, 1):
+            cx = w / 2 + side * (LOG_HALF - LOG_H * 0.5) * u
+            cy = y + LOG_H * u * 0.5
+            r = LOG_H * 0.42 * u
+            body += f'  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{LOG[2]}" {st(4)}/>\n'
+            body += f'  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * 0.6:.1f}" fill="none" stroke="{LOG[1]}" stroke-width="2.5"/>\n'
+            body += f'  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * 0.22:.1f}" fill="{LOG[1]}"/>\n'
+    TIPS[f"kutuk_{count}"] = (0.5, LOG_TIP)
+    write(f"kutuk_{count}.svg", w, h, body)
+
+
 if __name__ == "__main__":
     animals()
     bucket()
     mixer()
     for color, value in BRICKS.items():
         brick_row(color, value)
+        brick_icon(color, value)
     for shape in ("kare", "daire", "kemer"):
         window(shape)
     for size in DOOR_SIZES:
@@ -267,6 +334,10 @@ if __name__ == "__main__":
         roof(shape)
     for color, value in PAINTS.items():
         roller(color, value)
+    hammer()
+    barn_panel()
+    for n in (3, 4, 5):
+        log_stack(n)
     for name, (x, y) in TIPS.items():
         print(f"  tip {name}: Vector2({x:.4f}, {y:.4f})")
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")

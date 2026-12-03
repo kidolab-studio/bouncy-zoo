@@ -62,7 +62,7 @@ func set_items(ids: Array[String], glowing: bool) -> void:
 	_pop.clear()
 	for id in items:
 		var icon := Sprite2D.new()
-		icon.texture = Settings.texture(id)
+		icon.texture = Settings.icon(id)
 		add_child(icon)
 		_icons.append(icon)
 		_boost.append(float(Settings.tool_info(id).get("icon", 1.0)))

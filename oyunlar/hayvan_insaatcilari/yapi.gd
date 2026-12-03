@@ -1,14 +1,15 @@
 extends Node2D
 # Şantiyede yapılan yapı (Building): kodla, katmanlarla çizilir. Düğümün merkezi yapının ortasında zemin çizgisi;
-# u = size / 2, y yukarı doğru eksi. Tuğla ev adım adım:
-#   çukur (dig: toprak kazıldıkça derinleşir, solda toprak yığını büyür) → temel (found: beton çukuru doldurur, zeminin
-#   biraz üstünde düz bir taban olur) → duvar (rows: alttan üste tuğla sıraları, her sıranın rengi) → pencereler
-#   (window_slots: yuvalara oturan pencereler) → kapı (door: boyu) → çatı (roof: şekli; vinçle iner) → boya (paint:
-#   çatı soldan sağa boyanır, renk paint_color).
-# ghost: sırası gelen parçanın yeri yarı saydam beyaz görünür (çocuk nereye koyacağını görsün). Bitince pencereler yanar
-# (lit), hayvan girerken kapı açılır (door_open). Sipariş balonu da bunu kullanır: show_finished(sipariş).
-# Pencere ve kapı görselleri raftaki aletlerle aynı SVG'ler; tuğla sırası ve çatı kodla çizilir (svg_uret.py aynı
-# formüllerle çizer).
+# u = size / 2, y yukarı doğru eksi. Hepsi çukur (dig: toprak kazıldıkça derinleşir, solda toprak yığını büyür) ve temelle
+# (found: beton çukuru doldurur, zeminin biraz üstünde düz bir taban olur) başlar; sonra yapı tipine göre:
+#   tugla  tuğla ev: duvar (rows: alttan üste tuğla sıraları, her sıranın rengi) → pencereler (window_slots) → kapı →
+#          çatı (vinçle iner) → çatı boyası (paint: soldan sağa, renk paint_color)
+#   kutuk  kütük ev: kütük yığını (logs: log_count kat, vinçle iner) → çiviler (nail_hits) → kapı → çatı
+#   ahir   ahır: tahta paneller (panels: soldan sağa yuvalar) → çiviler → kapı → duvar boyası (wall_paint) → çatı
+# ghost: sırası gelen parçanın yeri yarı saydam beyaz görünür (çocuk nereye koyacağını görsün; seçimi belli etmez).
+# Bitince pencereler yanar (lit), hayvan girerken kapı açılır (door_open). Sipariş balonu da bunu kullanır:
+# show_finished(sipariş). Pencere ve kapı görselleri raftaki aletlerle aynı SVG'ler; tuğla sırası, kütük, panel ve çatı
+# kodla çizilir (svg_uret.py aynı ölçülerle çizer).
 
 const Settings := preload("res://oyunlar/hayvan_insaatcilari/ayarlar.gd")
 
@@ -20,6 +21,12 @@ const CONCRETE_DARK := Color("9298ab")
 const MORTAR := Color("f1eadf")
 const ROOF_BARE := Color("e6d6bb")
 const ROOF_BARE_DARK := Color("c4ae8c")
+const LOG := Color("c98b4e")
+const LOG_LIGHT := Color("e8b273")
+const LOG_RING := Color("f2cf98")
+const BOARD := Color("e8b679")
+const BOARD_DARK := Color("b98245")
+const NAIL := Color("aeb6c8")
 const GLOW := Color("ffe27a")
 const FLAG := Color("ff8a3d")
 ## Çukur (u biriminde): üstteki ve dipteki yarım genişlik, derinlik
@@ -31,18 +38,27 @@ const SLAB_HALF := 0.88
 const SLAB_TOP := -0.1
 ## Duvar: yarım genişlik ve bir tuğla sırasının yüksekliği (tuğla sırası görseli de bu oranda)
 const WALL_HALF := 0.75
-const ROW_H := 0.275
+const ROW_H := 0.22
+## Kütük: yarım genişlik (duvardan taşar) ve bir kütüğün yüksekliği
+const LOG_HALF := 0.82
+const LOG_H := 0.24
+## Ahır: duvar yüksekliği ve bir panelin genişliği (PANELS panel duvarı kaplar)
+const BARN_H := 1.1
+const PANEL_W := 0.5
 ## Pencere: yuvaların ortaları ve boyu
-const WINDOW_SLOTS: Array[Vector2] = [Vector2(-0.5, -0.86), Vector2(0.5, -0.86), Vector2(-0.5, -0.42), Vector2(0.5, -0.42)]
+const WINDOW_SLOTS: Array[Vector2] = [Vector2(-0.5, -0.88), Vector2(0.5, -0.88), Vector2(-0.5, -0.44), Vector2(0.5, -0.44)]
 const WINDOW_SIZE := 0.4
 ## Kapı görsellerinin tuvali (en büyük kapının boyunda; kapı tuvalin altında durur) ve kapıların görünen boyu
 const DOOR_CANVAS := Vector2(0.6, 0.94)
 const DOOR_BOTTOM := 0.97
 const DOOR_SIZES := {"kucuk": Vector2(0.3, 0.46), "orta": Vector2(0.42, 0.68), "buyuk": Vector2(0.56, 0.88)}
-## Çatı: yarım genişlik; görselinin tuvali (çatının tabanı tuvalin DOOR_BOTTOM'unda değil ROOF_BASE oranında)
+## Çatı: yarım genişlik; görselinin tuvali (çatının tabanı tuvalin ROOF_BASE oranında)
 const ROOF_HALF := 0.98
 const ROOF_CANVAS_H := 0.8
 const ROOF_BASE := 0.94
+## Çivi başının yarıçapı ve dışarıda kalan çivinin uzunluğu (vurulmamışken)
+const NAIL_R := 0.055
+const NAIL_LEN := 0.16
 
 var size: float = 340.0
 var building: String = "tugla"
@@ -52,15 +68,21 @@ var rows: Array[String] = []
 var window_shape: String = "kare"
 var window_count: int = 2
 var window_slots: Array[int] = []
+var log_count: int = 4
+var logs: int = 0
+var panels: Array[int] = []
+var show_nails: bool = false
+var nail_hits: Array[int] = []
 var door: String = ""
 var roof: String = ""
 var paint: float = 0.0
+var wall_paint: float = 0.0
 var paint_color: String = "kirmizi"
 var lit: float = 0.0
 var door_open: float = 0.0
 ## Mikserin oluğu (ekranda): beton buradan çukura akar; INF: akmıyor
 var stream_from: Vector2 = Vector2.INF
-## Sırası gelen parça: "", "pit", "wall", "windows", "door", "roof", "paint"
+## Sırası gelen parça: "", "pit", "wall", "windows", "door", "roof", "logs", "panels", "nails"
 var ghost: String = ""
 
 var _time: float = 0.0
@@ -72,18 +94,26 @@ func setup(building_size: float) -> void:
 	queue_redraw()
 
 
-## Siparişin yapısı boş arsadan başlar
+## Siparişin yapısı boş arsadan başlar (ahırda çukur kazılmış)
 func begin(order: Dictionary) -> void:
 	building = order["building"]
-	dig = 0.0
+	dig = 1.0 if Settings.BUILDINGS[building].get("dug", false) else 0.0
 	found = 0.0
 	rows.clear()
 	window_shape = order["window"]
-	window_count = int(order["windows"])
+	window_count = int(order["windows"]) if building == "tugla" else 0
 	window_slots.clear()
+	log_count = int(order["logs"])
+	logs = 0
+	panels.clear()
+	show_nails = false
+	nail_hits.clear()
+	for k in nail_points().size():
+		nail_hits.append(0)
 	door = ""
 	roof = ""
 	paint = 0.0
+	wall_paint = 0.0
 	paint_color = order["color"]
 	lit = 0.0
 	door_open = 0.0
@@ -96,18 +126,34 @@ func show_finished(order: Dictionary) -> void:
 	begin(order)
 	dig = 1.0
 	found = 1.0
-	rows.assign(order["pattern"])
-	for i in window_count:
-		window_slots.append(i)
 	door = order["door"]
 	roof = order["roof"]
-	paint = 1.0
+	match building:
+		"tugla":
+			rows.assign(order["pattern"])
+			for i in window_count:
+				window_slots.append(i)
+			paint = 1.0
+		"kutuk":
+			logs = log_count
+			_finish_nails()
+		"ahir":
+			for i in Settings.PANELS:
+				panels.append(i)
+			_finish_nails()
+			wall_paint = 1.0
+
+
+func _finish_nails() -> void:
+	show_nails = true
+	for k in nail_hits.size():
+		nail_hits[k] = Settings.HAMMER_HITS
 
 
 ## Haritada ve kayıtta yapının hali
 func to_dict() -> Dictionary:
 	return {"building": building, "rows": rows.duplicate(), "window": window_shape, "slots": window_slots.duplicate(),
-		"door": door, "roof": roof, "color": paint_color}
+		"logs": logs, "door": door, "roof": roof, "color": paint_color, "paint": paint, "wall_paint": wall_paint}
 
 
 func from_dict(item: Dictionary) -> void:
@@ -118,10 +164,22 @@ func from_dict(item: Dictionary) -> void:
 	window_shape = item.get("window", "kare")
 	window_slots.assign(item.get("slots", []))
 	window_count = window_slots.size()
+	logs = int(item.get("logs", 0))
+	log_count = maxi(logs, 1)
+	panels.clear()
+	if building == "ahir":
+		for i in Settings.PANELS:
+			panels.append(i)
+	nail_hits.clear()
+	for k in nail_points().size():
+		nail_hits.append(0)
+	if building != "tugla":
+		_finish_nails()
 	door = item.get("door", "")
 	roof = item.get("roof", "")
 	paint_color = item.get("color", "kirmizi")
-	paint = 1.0
+	paint = float(item.get("paint", 0.0))
+	wall_paint = float(item.get("wall_paint", 0.0))
 	queue_redraw()
 
 
@@ -135,13 +193,23 @@ func _u(p: Vector2) -> Vector2:
 	return to_global(p * size / 2.0)
 
 
+func _local(point: Vector2) -> Vector2:
+	return to_local(point) / (size / 2.0)
+
+
 ## Nokta yapının çevresinde mi (margin: cömertlik)
 func contains(point: Vector2, margin: float = 1.0) -> bool:
-	var p := to_local(point) / (size / 2.0)
+	var p := _local(point)
 	return absf(p.x) <= 1.0 * margin and p.y >= wall_top() - 0.9 * margin and p.y <= 0.45 * margin
 
 
+## Duvarın tepesi (çatı buraya oturur; yapı tipine göre)
 func wall_top() -> float:
+	match building:
+		"kutuk":
+			return SLAB_TOP - log_count * LOG_H
+		"ahir":
+			return SLAB_TOP - BARN_H
 	return SLAB_TOP - Settings.WALL_ROWS * ROW_H
 
 
@@ -151,7 +219,7 @@ func pit_global() -> Vector2:
 
 ## Nokta çukurun üstünde mi (yatayda çukurun genişliği, dikeyde zeminin biraz altından yukarısı; above: yukarı uzanım)
 func over_pit(point: Vector2, above: float) -> bool:
-	var p := to_local(point) / (size / 2.0)
+	var p := _local(point)
 	return absf(p.x) <= PIT_HALF + 0.1 and p.y <= PIT_DEPTH + 0.15 and p.y >= -above
 
 
@@ -161,6 +229,11 @@ func next_row_global() -> Vector2:
 
 func wall_center_global() -> Vector2:
 	return _u(Vector2(0.0, (SLAB_TOP + wall_top()) / 2.0))
+
+
+## Temelin üstünün ortası (kütük yığını buraya oturur)
+func base_global() -> Vector2:
+	return _u(Vector2(0.0, SLAB_TOP))
 
 
 func window_global(slot: int) -> Vector2:
@@ -187,6 +260,76 @@ func nearest_free_window(point: Vector2, reach: float) -> int:
 			best = i
 			best_d = d
 	return best
+
+
+func panel_global(slot: int) -> Vector2:
+	return _u(Vector2(-WALL_HALF + PANEL_W * (slot + 0.5), SLAB_TOP - BARN_H / 2.0))
+
+
+func free_panel() -> int:
+	for i in Settings.PANELS:
+		if not i in panels:
+			return i
+	return -1
+
+
+## Noktaya en yakın boş panel yuvası (yatayda yakınlık; reach x u uzaklıkta değilse -1)
+func nearest_free_panel(point: Vector2, reach: float) -> int:
+	var p := _local(point)
+	if p.y < SLAB_TOP - BARN_H - 0.3 or p.y > 0.3:
+		return -1
+	var best := -1
+	var best_d := reach
+	for i in Settings.PANELS:
+		if i in panels:
+			continue
+		var d := absf(p.x - (-WALL_HALF + PANEL_W * (i + 0.5)))
+		if d <= best_d:
+			best = i
+			best_d = d
+	return best
+
+
+## Çivilerin yerleri (u biriminde; yapı tipine göre: kütüklerin uçlarında, panellerin birleştiği yerlerde)
+func nail_points() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	match building:
+		"kutuk":
+			for y in [SLAB_TOP - LOG_H * 0.5, SLAB_TOP - LOG_H * (log_count - 0.5)]:
+				out.append(Vector2(-LOG_HALF + 0.17, y))
+				out.append(Vector2(LOG_HALF - 0.17, y))
+		"ahir":
+			# Yan panellerin üst ve alt kuşaklarında
+			for y in [SLAB_TOP - BARN_H + 0.1, SLAB_TOP - 0.1]:
+				out.append(Vector2(-WALL_HALF + PANEL_W * 0.5, y))
+				out.append(Vector2(WALL_HALF - PANEL_W * 0.5, y))
+	return out
+
+
+func nail_global(index: int) -> Vector2:
+	return _u(nail_points()[index])
+
+
+## Noktadaki (reach x u yakınındaki) henüz girmemiş çivi (yoksa -1)
+func nail_at(point: Vector2, reach: float) -> int:
+	var best := -1
+	var best_d := reach * unit()
+	for i in nail_hits.size():
+		if nail_hits[i] >= Settings.HAMMER_HITS:
+			continue
+		var d := point.distance_to(nail_global(i))
+		if d <= best_d:
+			best = i
+			best_d = d
+	return best
+
+
+## Sıradaki (ilk girmemiş) çivi (yoksa -1)
+func free_nail() -> int:
+	for i in nail_hits.size():
+		if nail_hits[i] < Settings.HAMMER_HITS:
+			return i
+	return -1
 
 
 func door_global(door_size: String = "") -> Vector2:
@@ -216,8 +359,14 @@ func roof_center_global() -> Vector2:
 
 ## Nokta çatının üstünde mi (cömert)
 func over_roof(point: Vector2, margin: float = 1.0) -> bool:
-	var p := to_local(point) / (size / 2.0)
+	var p := _local(point)
 	return absf(p.x) <= (ROOF_HALF + 0.05) * margin and p.y <= wall_top() + 0.12 * margin and p.y >= wall_top() - 0.8 * margin
+
+
+## Nokta duvarın (ahırda panellerin) üstünde mi (cömert)
+func over_wall(point: Vector2) -> bool:
+	var p := _local(point)
+	return absf(p.x) <= WALL_HALF + 0.12 and p.y >= wall_top() - 0.1 and p.y <= SLAB_TOP + 0.1
 
 
 # --- Çizim ---
@@ -251,6 +400,15 @@ func _draw() -> void:
 	_draw_stream(u)
 	for i in rows.size():
 		_draw_row(u, i, rows[i])
+	for i in logs:
+		_draw_log(u, i)
+	for i in panels:
+		_draw_panel(u, i)
+	if wall_paint > 0.0:
+		_draw_wall_paint(u)
+	if show_nails:
+		for i in nail_hits.size():
+			_draw_nail(u, i)
 	for slot in window_slots:
 		_draw_window(u, slot)
 	if door != "":
@@ -260,8 +418,10 @@ func _draw() -> void:
 	_draw_ghost(u)
 
 
-# Kazılan toprak solda yığılır; beton dökülürken kaybolur
+# Kazılan toprak solda yığılır; beton dökülürken kaybolur (ahırda çukur hazır geldiği için yığın yok)
 func _draw_pile(u: float) -> void:
+	if Settings.BUILDINGS[building].get("dug", false):
+		return
 	var amount := dig * (1.0 - found)
 	if amount <= 0.01:
 		return
@@ -277,7 +437,7 @@ func _draw_pile(u: float) -> void:
 		draw_circle(c + Vector2((-0.5 + k * 0.33) * r.x, -r.y * 0.35), u * 0.025, DIRT_DARK)
 
 
-# Çukur: kazıldıkça derinleşen koyu toprak; kazılmamışken köşelerde turuncu bayraklı işaret
+# Çukur: kazıldıkça derinleşen koyu toprak
 func _draw_pit(u: float) -> void:
 	if dig > 0.01:
 		var depth := PIT_DEPTH * dig
@@ -328,8 +488,81 @@ func _draw_row(u: float, index: int, color: String) -> void:
 	for k in 3:
 		var brick := Rect2(rect.position + Vector2(k * w, 0.0), Vector2(w, rect.size.y)).grow(-u * 0.018)
 		_box(brick, colors[1], OUT, 3.5, u * 0.03)
-		draw_line(brick.position + Vector2(u * 0.05, u * 0.045), Vector2(brick.end.x - u * 0.12, brick.position.y + u * 0.045), colors[0], 4.0, true)
+		draw_line(brick.position + Vector2(u * 0.05, u * 0.04), Vector2(brick.end.x - u * 0.12, brick.position.y + u * 0.04), colors[0], 4.0, true)
 	draw_rect(rect, OUT, false, 3.0, true)
+
+
+# Kütük: yatay yuvarlak uçlu tahta silindir, uçlarında yıllık halkalar (svg_uret.py log_stack ile aynı)
+func _draw_log(u: float, index: int) -> void:
+	var y := SLAB_TOP - (index + 1) * LOG_H
+	var rect := Rect2(Vector2(-LOG_HALF, y) * u, Vector2(LOG_HALF * 2.0, LOG_H) * u).grow(-u * 0.01)
+	_box(rect, LOG, OUT, 4.0, rect.size.y / 2.0)
+	draw_line(rect.position + Vector2(rect.size.y * 0.8, rect.size.y * 0.3), Vector2(rect.end.x - rect.size.y * 1.2, rect.position.y + rect.size.y * 0.3), LOG_LIGHT, 5.0, true)
+	for side in [-1.0, 1.0]:
+		var c := Vector2(side * (LOG_HALF - LOG_H * 0.5), y + LOG_H * 0.5) * u
+		var r := LOG_H * 0.42 * u
+		draw_circle(c, r + 2.5, OUT)
+		draw_circle(c, r, LOG_RING)
+		draw_arc(c, r * 0.6, 0.0, TAU, 16, LOG, 2.5, true)
+		draw_circle(c, r * 0.22, LOG)
+
+
+# Ahır paneli: dikey tahtalar, üstte ve altta enine kuşak
+func _draw_panel(u: float, index: int) -> void:
+	var rect := Rect2(Vector2(-WALL_HALF + PANEL_W * index, SLAB_TOP - BARN_H) * u, Vector2(PANEL_W, BARN_H) * u)
+	draw_rect(rect, BOARD)
+	for k in range(1, 4):
+		var x := rect.position.x + rect.size.x * k / 4.0
+		draw_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), BOARD_DARK, 3.0, true)
+	for y in [rect.position.y + u * 0.1, rect.end.y - u * 0.1]:
+		draw_rect(Rect2(rect.position.x, y - u * 0.05, rect.size.x, u * 0.1), BOARD_DARK)
+	draw_rect(rect, OUT, false, 4.0, true)
+
+
+# Ahırın duvar boyası: soldan sağa yayılır (tahta çizgileri boyanın altından görünür)
+func _draw_wall_paint(u: float) -> void:
+	var colors: Array = Settings.PAINTS[paint_color]
+	var top := (SLAB_TOP - BARN_H) * u
+	var x := (-WALL_HALF + WALL_HALF * 2.0 * wall_paint) * u
+	var rect := Rect2(Vector2(-WALL_HALF * u, top), Vector2(x + WALL_HALF * u, BARN_H * u))
+	draw_rect(rect, colors[1])
+	var k := 0
+	var bx := -WALL_HALF * u + PANEL_W * u / 4.0
+	while bx < x:
+		if k % 4 != 3:
+			draw_line(Vector2(bx, top), Vector2(bx, top + BARN_H * u), colors[2], 3.0, true)
+		bx += PANEL_W * u / 4.0
+		k += 1
+	for y in [top + u * 0.1, top + BARN_H * u - u * 0.1]:
+		draw_rect(Rect2(-WALL_HALF * u, y - u * 0.05, x + WALL_HALF * u, u * 0.1), colors[2])
+	# Yan panellerde kuşakların arasında beyaz çarpı (ahır gibi), boyanan yerde
+	for i in [0, Settings.PANELS - 1]:
+		var r := Rect2(Vector2(-WALL_HALF + PANEL_W * i + 0.06, SLAB_TOP - BARN_H + 0.17) * u, Vector2(PANEL_W - 0.12, BARN_H - 0.34) * u)
+		if x >= r.end.x:
+			for line in [[r.position, r.end], [Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]]:
+				draw_line(line[0], line[1], OUT, u * 0.07, true)
+				draw_line(line[0], line[1], Color.WHITE, u * 0.04, true)
+	for i in Settings.PANELS + 1:
+		var px := (-WALL_HALF + PANEL_W * i) * u
+		if px <= x:
+			draw_line(Vector2(px, top), Vector2(px, top + BARN_H * u), OUT, 4.0, true)
+	draw_rect(Rect2(Vector2(-WALL_HALF * u, top), Vector2(WALL_HALF * 2.0 * u, BARN_H * u)), OUT, false, 4.0, true)
+
+
+# Çivi: gri baş ve dışarıda kalan gövde (vuruldukça kısalır); girince yalnızca baş kalır
+func _draw_nail(u: float, index: int) -> void:
+	var c := nail_points()[index] * u
+	var left := 1.0 - float(nail_hits[index]) / Settings.HAMMER_HITS
+	if left > 0.0:
+		var tip := c + Vector2(0.6, -0.8).normalized() * NAIL_LEN * left * u
+		draw_line(c, tip, OUT, u * 0.05, true)
+		draw_line(c, tip, NAIL, u * 0.025, true)
+		draw_circle(tip, NAIL_R * u + 2.5, OUT)
+		draw_circle(tip, NAIL_R * u, NAIL)
+		draw_circle(tip + Vector2(-0.015, -0.015) * u, NAIL_R * 0.35 * u, Color(1, 1, 1, 0.8))
+	else:
+		draw_circle(c, NAIL_R * u + 2.5, OUT)
+		draw_circle(c, NAIL_R * u, NAIL)
 
 
 func _draw_window(u: float, slot: int) -> void:
@@ -347,6 +580,9 @@ func _draw_door(u: float) -> void:
 	var canvas := Rect2(Vector2(-DOOR_CANVAS.x / 2.0, SLAB_TOP - DOOR_CANVAS.y * DOOR_BOTTOM) * u, DOOR_CANVAS * u)
 	var s: Vector2 = DOOR_SIZES[door]
 	var left := -s.x / 2.0 * u
+	if lit > 0.0 and window_count == 0:
+		# Penceresiz yapıda kapının çevresi ışıldar
+		draw_circle(Vector2(0.0, (SLAB_TOP - s.y / 2.0) * u), s.y * 0.7 * u, Color(GLOW, 0.3 * lit))
 	if door_open > 0.0:
 		# İçerisi: sıcak ışık; kapı sol menteşesinde açılır (daralır)
 		var inside := Rect2(Vector2(-s.x / 2.0, SLAB_TOP - s.y) * u, s * u).grow(-u * 0.02)
@@ -389,7 +625,7 @@ func _shingles(poly: PackedVector2Array, base: Vector2, u: float, color: Color) 
 				draw_line(piece[0] + Vector2(6.0, 0.0), piece[piece.size() - 1] - Vector2(6.0, 0.0), color, 4.0, true)
 
 
-# Sırası gelen parçanın yeri: nabız gibi atan yarı saydam beyaz
+# Sırası gelen parçanın yeri: nabız gibi atan yarı saydam beyaz (seçimi belli etmez: kapı orta boy, çatı ve kütük şerit)
 func _draw_ghost(u: float) -> void:
 	if ghost == "":
 		return
@@ -410,27 +646,33 @@ func _draw_ghost(u: float) -> void:
 		"wall":
 			if rows.size() < Settings.WALL_ROWS:
 				var y := SLAB_TOP - (rows.size() + 1) * ROW_H
-				var rect := Rect2(Vector2(-WALL_HALF, y) * u, Vector2(WALL_HALF * 2.0, ROW_H) * u)
-				draw_rect(rect, fill)
-				draw_rect(rect, line, false, 3.0, true)
+				_ghost_rect(Rect2(Vector2(-WALL_HALF, y) * u, Vector2(WALL_HALF * 2.0, ROW_H) * u), fill, line)
 		"windows":
 			for i in window_count:
 				if not i in window_slots:
 					var c := WINDOW_SLOTS[i] * u
 					var s := WINDOW_SIZE * u
-					var rect := Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)).grow(-u * 0.03)
-					draw_rect(rect, fill)
-					draw_rect(rect, line, false, 3.0, true)
+					_ghost_rect(Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)).grow(-u * 0.03), fill, line)
+		"panels":
+			for i in Settings.PANELS:
+				if not i in panels:
+					_ghost_rect(Rect2(Vector2(-WALL_HALF + PANEL_W * i, SLAB_TOP - BARN_H) * u, Vector2(PANEL_W, BARN_H) * u).grow(-u * 0.03), fill, line)
+		"nails":
+			for i in nail_hits.size():
+				if nail_hits[i] < Settings.HAMMER_HITS:
+					draw_arc(nail_points()[i] * u, (0.14 + 0.02 * sin(_time * 5.0)) * u, 0.0, TAU, 24, Color(GLOW, 0.9), 5.0, true)
 		"door":
 			var s: Vector2 = DOOR_SIZES["orta"]
-			var rect := Rect2(Vector2(-s.x / 2.0, SLAB_TOP - s.y) * u, s * u)
-			draw_rect(rect, fill)
-			draw_rect(rect, line, false, 3.0, true)
+			_ghost_rect(Rect2(Vector2(-s.x / 2.0, SLAB_TOP - s.y) * u, s * u), fill, line)
+		"logs":
+			_ghost_rect(Rect2(Vector2(-LOG_HALF, SLAB_TOP - 0.16) * u, Vector2(LOG_HALF * 2.0, 0.16) * u), fill, line)
 		"roof":
-			# Şekli belli etmeden: çatının oturacağı şerit
-			var rect := Rect2(Vector2(-ROOF_HALF, wall_top() - 0.16) * u, Vector2(ROOF_HALF * 2.0, 0.16) * u)
-			draw_rect(rect, fill)
-			draw_rect(rect, line, false, 3.0, true)
+			_ghost_rect(Rect2(Vector2(-ROOF_HALF, wall_top() - 0.16) * u, Vector2(ROOF_HALF * 2.0, 0.16) * u), fill, line)
+
+
+func _ghost_rect(rect: Rect2, fill: Color, line: Color) -> void:
+	draw_rect(rect, fill)
+	draw_rect(rect, line, false, 3.0, true)
 
 
 func _texture(id: String) -> Texture2D:

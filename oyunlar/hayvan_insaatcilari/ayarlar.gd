@@ -2,9 +2,11 @@ extends RefCounted
 # Hayvan İnşaatçıları ayarları (tek yer). Oyunun kendisi ve testler bunu preload eder.
 
 ## Adımın etki türü: DIG kepçeyi toprağın üstünde gezdir (çukur derinleşir), POUR beton mikserini çukurun üstünde tut
-## (beton dolar), SMOOTH mala / silindiri ileri geri sür, PLACE parçayı yerine bırak (tuğla sırası, pencere, kapı),
-## CRANE vinçteki parçayı yerine indir (çatı), HAMMER çiviye dokun, PAINT ruloyu yüzeyde gezdir (çatı boyanır), PLANT
-## fidanı çukura bırak, DECORATE süsü istediği yere bırak (serbest). İskelette DIG, POUR, PLACE, CRANE ve PAINT var.
+## (beton dolar), SMOOTH mala / silindiri ileri geri sür, PLACE parçayı yerine bırak (tuğla sırası, pencere, kapı,
+## ahır paneli), CRANE vinçteki parçayı yerine indir (çatı, kütük yığını), HAMMER çekiçle çivilere vur (çekici çiviye
+## indir ya da çiviye dokun; her çivi HAMMER_HITS vuruşta girer), PAINT ruloyu yüzeyde gezdir (çatı ya da ahırın
+## duvarı boyanır), PLANT fidanı çukura bırak, DECORATE süsü istediği yere bırak (serbest). SMOOTH, PLANT ve DECORATE
+## kasaba işleri ve iç döşemeyle gelecek.
 enum Kind { DIG, POUR, SMOOTH, PLACE, CRANE, HAMMER, PAINT, PLANT, DECORATE }
 
 ## Hayvanlar (hayvan verisi hayvanlar/<ad>.tres)
@@ -39,10 +41,12 @@ const DOORS: Array[String] = ["kucuk", "orta", "buyuk"]
 ## yazdırır); width: parmaktaki aletin genişliği (yapı boyuna oran); loop: hareket ettikçe çalan döngü sesi (sesler.gd
 ## LOOPS); time: POUR aletinin çukurun üstünde durması gereken süre (sn); icon: raftaki simgenin büyütmesi. Seçim
 ## aletleri adlarından tool_info() ile gelir: tuğla sıraları (tugla_<renk>), pencereler (pencere_<şekil>), kapılar
-## (kapi_<boy>), çatılar (cati_<şekil>), rulolar (rulo_<renk>).
+## (kapi_<boy>), çatılar (cati_<şekil>), rulolar (rulo_<renk>), kütük yığınları (kutuk_<adet>).
 const TOOLS := {
 	"kepce": {"kind": Kind.DIG, "tip": Vector2(0.1914, 0.8086), "width": 0.5, "loop": "kazi", "icon": 1.2},
 	"mikser": {"kind": Kind.POUR, "tip": Vector2(0.06, 0.86), "width": 0.62, "time": 2.0},
+	"cekic": {"kind": Kind.HAMMER, "tip": Vector2(0.2236, 0.7764), "width": 0.34, "icon": 1.25},
+	"panel": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.25},
 }
 ## Tuğla sırası duvarın genişliğinde (yapi.gd WALL_HALF); uç ortada
 const BRICK_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.75}
@@ -52,9 +56,12 @@ const DOOR_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.3,
 ## Çatı çatının genişliğinde (yapi.gd ROOF_HALF); uç çatının alt kenarının ortası
 const ROOF_TOOL := {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.94), "width": 0.98}
 const PAINT_TOOL := {"kind": Kind.PAINT, "tip": Vector2(0.3264, 0.6736), "width": 0.42, "loop": "rulo", "icon": 1.25}
+## Kütük yığını kütüklerin genişliğinde (yapi.gd LOG_HALF); uç yığının altının ortası (temelin üstüne oturur)
+const LOG_TOOL := {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.97), "width": 0.82}
 
 ## Yapılar. Her adım: kind (etki türü) ve tool (o adımın tek aleti) ya da part + prefix + choice (raftaki alet: prefix +
-## siparişteki değer; tuğlada sıradaki sıranın rengi). part: yapının hangi parçası (yapi.gd).
+## siparişteki değer; tuğlada sıradaki sıranın rengi). part: yapının hangi parçası (yapi.gd: wall, windows, door, roof,
+## logs, panels, nails, paint çatı boyası, wall_paint ahır duvarı boyası). dug: çukur kazılmış başlar (ilk adım temel).
 const BUILDINGS := {
 	"tugla": {"steps": [
 		{"kind": Kind.DIG, "tool": "kepce"},
@@ -65,20 +72,44 @@ const BUILDINGS := {
 		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
 		{"kind": Kind.PAINT, "part": "paint", "prefix": "rulo_", "choice": "color"},
 	]},
+	"kutuk": {"steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.POUR, "tool": "mikser"},
+		{"kind": Kind.CRANE, "part": "logs", "prefix": "kutuk_", "choice": "logs"},
+		{"kind": Kind.HAMMER, "part": "nails", "tool": "cekic"},
+		{"kind": Kind.PLACE, "part": "door", "prefix": "kapi_", "choice": "door"},
+		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
+	]},
+	"ahir": {"dug": true, "steps": [
+		{"kind": Kind.POUR, "tool": "mikser"},
+		{"kind": Kind.PLACE, "part": "panels", "tool": "panel"},
+		{"kind": Kind.HAMMER, "part": "nails", "tool": "cekic"},
+		{"kind": Kind.PLACE, "part": "door", "prefix": "kapi_", "choice": "door"},
+		{"kind": Kind.PAINT, "part": "wall_paint", "prefix": "rulo_", "choice": "color"},
+		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
+	]},
 }
-## Tuğla evde oturan hayvanlar (öteki yapı tipleri sonraki adımlarda)
-const BUILDING_ANIMALS := {"tugla": ["kedi", "kopek", "tavsan", "panda", "fare"]}
+## Hangi hayvan hangi yapıda oturur (ağaç ev ve kuş evi 6. adımda)
+const BUILDING_ANIMALS := {"tugla": ["kedi", "kopek", "tavsan", "panda", "fare"], "kutuk": ["ayi"], "ahir": ["inek"]}
 ## Seçimlerin değerleri (siparişte; raftaki alet: adımın prefix'i + değer)
-const CHOICES := {"pattern": BRICK_ORDER, "window": WINDOWS, "door": DOORS, "roof": ROOFS, "color": PAINT_ORDER}
-## Seçim adımında raftaki seçenek sayısı (iskelette yalnızca doğrusu; günler gelince günün tanımından)
-const CHOICE_COUNT := 1
-## Duvardaki tuğla sırası ve pencere sayısı (iskelette sabit)
-const WALL_ROWS := 4
-const WINDOW_COUNT := 2
+const CHOICES := {"pattern": BRICK_ORDER, "window": WINDOWS, "door": DOORS, "roof": ROOFS, "color": PAINT_ORDER, "logs": [3, 4, 5]}
+## Tuğla duvarı: sıra sayısı ve desenler (alttan üste tekrar eder; desenin ilk birimi hazır gelir, çocuk sıradakileri
+## koyar). "AB" kolay günlerde, ötekiler de "mixed" günlerde.
+const WALL_ROWS := 5
+const PATTERNS := {"AB": [0, 1], "ABC": [0, 1, 2], "AAB": [0, 0, 1], "ABB": [0, 1, 1]}
+## Pencere sayısı aralığı (yapi.gd WINDOW_SLOTS), kütük ev kat sayısı aralığı (CHOICES logs içinden)
+const WINDOW_RANGE := Vector2i(1, 4)
+const LOG_RANGE := Vector2i(4, 5)
+## Ahırın panel sayısı (soldan sağa) ve her çivinin girmesi için vuruş sayısı
+const PANELS := 3
+const HAMMER_HITS := 3
+## Günler gelene kadar (3. adım) geçici zorluk: seçim adımında raftaki seçenek sayısı (doğrusu + çeldiriciler; seçimin
+## değer sayısını geçmez), tuğla deseni ("AB" ya da "mixed"), en çok pencere
+const PRACTICE := {"choices": 3, "pattern": "mixed", "windows": 4}
 
 ## DIG: çukur için kepçenin toprağın üstünde alması gereken yol (yapı boyunun katı)
 const DIG_PATH := 3.0
-## PAINT: çatının boyanması için rulonun çatının üstünde alması gereken yol (yapı boyunun katı)
+## PAINT: çatının ya da duvarın boyanması için rulonun çatının üstünde alması gereken yol (yapı boyunun katı)
 const PAINT_PATH := 3.0
 ## PLACE / CRANE: parça yerinin üstünde bu kadar durursa parmak kalkmadan da yerine oturur (sn)
 const PLACE_HOLD := 0.45
@@ -130,6 +161,12 @@ static func texture(id: String) -> Texture2D:
 	return load("res://oyunlar/hayvan_insaatcilari/gorseller/%s.svg" % id) as Texture2D
 
 
+## Raftaki simge: <ad>_ikon.svg varsa o (ince uzun tuğla sırası rafta küçük kalmasın), yoksa aletin kendi görseli
+static func icon(id: String) -> Texture2D:
+	var path := "res://oyunlar/hayvan_insaatcilari/gorseller/%s_ikon.svg" % id
+	return load(path) as Texture2D if ResourceLoader.exists(path) else texture(id)
+
+
 ## Aletin bilgisi (seçim aletlerinin adlarından da)
 static func tool_info(id: String) -> Dictionary:
 	if id.begins_with("tugla_"):
@@ -142,7 +179,22 @@ static func tool_info(id: String) -> Dictionary:
 		return ROOF_TOOL
 	if id.begins_with("rulo_"):
 		return PAINT_TOOL
+	if id.begins_with("kutuk_"):
+		return LOG_TOOL
 	return TOOLS[id]
+
+
+## Seçim adımında raftaki seçenek sayısı (zorluğun sayısı, seçimin değer sayısını geçmez)
+static func choice_count(level: Dictionary, choice: String) -> int:
+	return mini(int(level["choices"]), CHOICES[choice].size())
+
+
+## Hayvanın oturduğu yapı
+static func building_of(animal_id: String) -> String:
+	for b: String in BUILDING_ANIMALS:
+		if animal_id in BUILDING_ANIMALS[b]:
+			return b
+	return ""
 
 
 ## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
@@ -161,8 +213,8 @@ static func problems() -> PackedStringArray:
 			for s: Dictionary in b["steps"]:
 				if s.get("choice", "") == choice:
 					prefix = s["prefix"]
-		for value: String in CHOICES[choice]:
-			images.append(prefix + value)
+		for value in CHOICES[choice]:
+			images.append(prefix + str(value))
 	for id in images:
 		if not ResourceLoader.exists("res://oyunlar/hayvan_insaatcilari/gorseller/%s.svg" % id):
 			out.append("görsel yok: %s" % id)
@@ -175,6 +227,12 @@ static func problems() -> PackedStringArray:
 	for id: String in TOOLS:
 		if TOOLS[id]["kind"] == Kind.POUR and not TOOLS[id].has("time"):
 			out.append("%s: dökme süresi (time) yok" % id)
+	for key: String in PATTERNS:
+		if PATTERNS[key].max() >= BRICK_ORDER.size() or PATTERNS[key].size() >= WALL_ROWS:
+			out.append("desen duvara uymuyor: %s" % key)
+	for n in range(LOG_RANGE.x, LOG_RANGE.y + 1):
+		if not n in CHOICES["logs"]:
+			out.append("kütük sayısı seçeneklerde yok: %d" % n)
 	for name: String in BUILDINGS:
 		if not BUILDING_ANIMALS.has(name):
 			out.append("%s: hayvanları yok" % name)
@@ -184,6 +242,8 @@ static func problems() -> PackedStringArray:
 		for s: Dictionary in BUILDINGS[name]["steps"]:
 			if s.has("tool") and not TOOLS.has(s["tool"]):
 				out.append("%s: alet TOOLS'ta yok: %s" % [name, s["tool"]])
+			if s["kind"] in [Kind.PLACE, Kind.CRANE, Kind.PAINT, Kind.HAMMER] and not s.has("part"):
+				out.append("%s: parçası (part) yok" % name)
 			if s.has("choice") and (not CHOICES.has(s["choice"]) or not s.has("prefix") or not s.has("part")):
 				out.append("%s: bilinmeyen seçim ya da prefix / part yok: %s" % [name, s["choice"]])
 			if not s.has("tool") and not s.has("choice"):
