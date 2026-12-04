@@ -16,7 +16,7 @@
 #   lastik: kriko (kol), anahtar (bijon anahtarı), lastik_<kucuk/orta/buyuk>; 3. adım: tabanca (yakıt tabancası),
 #   yag (yağdanlık), egzoz (yeni egzoz borusu), firca (egzoz fırçası).
 # - kart_usta.svg: final ekranı karakteri (mavi tulumlu, anahtarlı mutlu usta maymun).
-# yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
+# yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg (albüm düğmesi) Hayvan Doktoru'ndan kopya.
 
 import importlib.util
 import math
@@ -651,3 +651,4 @@ if __name__ == "__main__":
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")
     copy("hayvan_besle/gorseller/isilti.svg", "isilti.svg")
     copy("hayvan_besle/gorseller/kalp.svg", "kalp.svg")
+    copy("hayvan_doktoru/gorseller/album.svg", "album.svg")

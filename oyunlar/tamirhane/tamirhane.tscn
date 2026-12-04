@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="8_geri"]
 [ext_resource type="Script" path="res://oyunlar/tamirhane/sesler.gd" id="9_sesler"]
 [ext_resource type="Script" path="res://oyunlar/tamirhane/yildizlar.gd" id="10_yildiz"]
+[ext_resource type="Script" path="res://oyunlar/tamirhane/pano.gd" id="11_pano"]
+[ext_resource type="Script" path="res://oyunlar/tamirhane/album.gd" id="12_album"]
 
 [node name="Tamirhane" type="Control"]
 texture_filter = 4
@@ -24,6 +26,9 @@ script = ExtResource("1_oyun")
 
 [node name="Background" type="Node2D" parent="."]
 script = ExtResource("2_arka")
+
+[node name="Photos" type="Node2D" parent="."]
+script = ExtResource("11_pano")
 
 [node name="Vehicle" type="Node2D" parent="."]
 z_index = 2
@@ -54,6 +59,10 @@ script = ExtResource("5_efekt")
 [node name="Tool" type="Node2D" parent="."]
 z_index = 30
 script = ExtResource("7_alet")
+
+[node name="Album" type="Node2D" parent="."]
+z_index = 35
+script = ExtResource("12_album")
 
 [node name="BackButton" type="Control" parent="."]
 z_index = 40

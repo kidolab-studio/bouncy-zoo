@@ -32,6 +32,9 @@ extends SceneTree
 #     egzoz, iki arızalı ziyaret: iki arıza da sırayla onarılır, her birinde balonda tik), günün kalanı F9 kısayoluyla;
 #   - son gün bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" rastgele araç ve arızalarla
 #     sonsuz tamirhaneyi başlatır (kayıt değişmez), bir sonsuz ziyaret oynanır;
+#   - test sürüşünde aracın fotoğrafı panoya asılır (son BOARD_SLOTS araç), müşterinin çıkartması albüme gider;
+#     ikisi de kaydedilir; albüm düğmesiyle açılır, kazanılan çıkartma dolu, sayfa kaydırmayla çevrilir, çıkartmaya
+#     dokunulunca sallanır, geri düğmesi albümü kapatır (oyunda kalır);
 #   - her aracın leke yerleri gövdenin üstünde, tekerlerin, camların ve
 #     farın dışında; kaput bölmesi ve depo kapağı gövdenin üstünde, camların, tekerlerin ve farın dışında;
 #   - çift dokunuşlu geri: ana menü.
@@ -216,7 +219,9 @@ func _mud_car() -> void:
 		_check(game.vehicle.spots.all(func(s: Dictionary) -> bool: return float(s["p"]) >= stage + 1.0), "%s: lekeler bir sonraki aşamaya geçmedi" % tool)
 	_check(game.bubble.done == 1, "çamur bitince balonda tik çıkmadı")
 	await _decorate("06_susleme")
+	var animal: String = game.order["animal"]
 	await _drive_away("07_sevinc", "08_test_surusu")
+	await _album_test(animal)
 
 
 # Bir ziyaret: iş emri denetlenir (expected boşsa iki arıza beklenir), arızalar sırayla onarılır, her birinde balonda
@@ -735,6 +740,55 @@ func _day_end(index: int) -> void:
 	_check(_saved_day() == index + 1, "kayıtta gün %d değil: %d" % [index + 2, _saved_day() + 1])
 	_check(game.served == 0 and game.today_animals.size() == 1, "yeni gün baştan başlamadı")
 	_check_order()
+	_check_collection(Settings.DAY_CUSTOMERS)
+
+
+# Albüm ve pano: panoda tamir edilen araç kadar fotoğraf (en çok BOARD_SLOTS), albümde kayıtla aynı çıkartmalar;
+# kayıttaki fotoğraflar oyundakilerle aynı
+func _check_collection(repaired: int) -> void:
+	var config := ConfigFile.new()
+	config.load("user://tamirhane.cfg")
+	var saved: int = config.get_section_keys("album").size() if config.has_section("album") else 0
+	_check(saved > 0 and saved == game.album.stickers.size(), "albüm kaydı tutmuyor (%d / %d)" % [saved, game.album.stickers.size()])
+	var items: Array = config.get_value("pano", "araclar", [])
+	var expected := mini(repaired, Settings.BOARD_SLOTS)
+	_check(game.photos.items.size() == expected and items.size() == expected, "panoda %d fotoğraf bekleniyordu (%d, kayıtta %d)" % [expected, game.photos.items.size(), items.size()])
+
+
+# Albüm: düğmeyle açılır, ilk aracın çıkartması dolu, kaydırınca sayfa çevrilir, çıkartmaya dokunulunca sallanır,
+# ipucu eli gösterilmez, geri düğmesi albümü kapatır
+func _album_test(animal: String) -> void:
+	await _wait_playing()
+	_check(game.album.show_button and game.album.has_new, "albüm düğmesinde yeni çıkartma işareti yok")
+	_check(game.photos.items.size() == 1, "fotoğraf panoya asılmadı")
+	await _shot("09_pano")
+	_tap(game.album.button_center)
+	await _frames(30)
+	_check(game.album.shown and not game.album.has_new, "albüm açılmadı")
+	_check(game._ipucu().is_empty(), "albüm açıkken ipucu eli gösteriliyor")
+	var index: int = Settings.ANIMALS.find(animal)
+	_check(game.album.page == 0 and index != -1 and game.album.slot(index).filled, "ilk aracın çıkartması albümde dolu değil")
+	await _shot("09_album")
+	# Kaydırma sayfayı çevirir; geri kaydırma geri getirir
+	var center := Vector2(640, 360)
+	await _drag_path(center, center + Vector2(-200, 0), 8, true)
+	await _frames(20)
+	_check(game.album.page == 1, "albüm sayfası kaydırmayla çevrilmedi")
+	await _shot("09_album_sayfa")
+	await _drag_path(center, center + Vector2(200, 0), 8, true)
+	await _frames(20)
+	_check(game.album.page == 0, "albüm sayfası geri çevrilmedi")
+	_tap(game.album.slot_point(index))
+	await _frames(5)
+	_check(game.album.slot(index)._wiggle > 0.0, "çıkartma dokununca sallanmadı")
+	await _frames(30)
+	var button: Control = game.back_button
+	var at := button.global_position + button.size / 2.0
+	_tap(at)
+	await _frames(25)
+	_tap(at)
+	await _frames(30)
+	_check(not game.album.shown and current_scene == game, "geri düğmesi albümü kapatmadı")
 
 
 # Günün kalanı F9 kısayoluyla biter; sonraki gün başlar

@@ -51,8 +51,9 @@ const CAP_R := 0.065
 ## Motordaki cıvata yuvası sayısı (gevşekler iş emrinin "bolts" sayısı kadar) ve motor bloğunun boyu (birim)
 const BOLT_SLOTS := 4
 const ENGINE_SIZE := Vector2(0.32, 0.2)
-## Dış hattın kalınlığı (piksel)
+## Dış hattın kalınlığı (piksel); küçük çizimde (albüm çıkartması, panodaki fotoğraf) birimin LINE_MIN katına iner
 const LINE := 6.0
+const LINE_MIN := 0.025
 ## Basık lastikte jantın inişi (yarıçapın oranı)
 const SAG := 0.34
 ## Çıkartmanın boyu (birim)
@@ -61,6 +62,8 @@ const STICKER_SIZE := 0.22
 var vehicle: String = "araba"
 var unit: float = 300.0
 var color: String = "kirmizi"
+## Sürücü hayvan ("" : sürücüsüz; panodaki fotoğraf ve albüm çıkartması için kaydedilir)
+var animal: String = ""
 ## Camdan görünen sürücü (yoksa cam boş)
 var driver: Texture2D
 ## Kriko yüksekliği (birim): patlak tekerin tarafı kalkar (patlak yoksa bütün araç)
@@ -124,7 +127,7 @@ func setup(type: String, size: float, order: Dictionary = {}) -> void:
 	unit = size
 	_parts = parts(vehicle)
 	color = order.get("color", "kirmizi")
-	var animal: String = order.get("animal", "")
+	animal = order.get("animal", "")
 	driver = Settings.texture("surucu_" + animal) if animal != "" else null
 	wheels.clear()
 	for w: Dictionary in Settings.VEHICLES[vehicle]["wheels"]:
@@ -691,14 +694,15 @@ func to_dict() -> Dictionary:
 	var list := []
 	for s in stickers:
 		list.append({"id": s["id"], "x": s["at"].x, "y": s["at"].y, "rot": s["rot"]})
-	return {"vehicle": vehicle, "color": color, "stickers": list}
+	return {"vehicle": vehicle, "color": color, "stickers": list, "animal": animal}
 
 
 func from_dict(data: Dictionary) -> void:
 	vehicle = data.get("vehicle", "araba")
 	if not Settings.VEHICLES.has(vehicle):
 		vehicle = "araba"
-	setup(vehicle, unit, {"color": data.get("color", "kirmizi")})
+	var who: String = data.get("animal", "")
+	setup(vehicle, unit, {"color": data.get("color", "kirmizi"), "animal": who if who in Settings.ANIMALS else ""})
 	for s: Dictionary in data.get("stickers", []):
 		if String(s.get("id", "")) in Settings.STICKERS:
 			stickers.append({"id": s["id"], "at": Vector2(s.get("x", 0.0), s.get("y", 0.0)), "rot": float(s.get("rot", 0.0))})
@@ -726,7 +730,7 @@ func _draw() -> void:
 	if _parts.is_empty():
 		return
 	var colors: Array = Settings.COLORS[color]
-	var line := LINE / unit
+	var line := minf(LINE, maxf(1.5, unit * LINE_MIN)) / unit
 	# Gölge
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * unit)
 	var half := float(Settings.VEHICLES[vehicle]["length"]) / 2.0
