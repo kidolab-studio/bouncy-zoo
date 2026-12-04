@@ -363,9 +363,9 @@ func _layout() -> void:
 
 
 # Arıza balonu müşterinin başının üstünde (kuyruğu başa iner); sağa doğru açılır ama uzun araçların arkasını
-# (otobüsün camları, vincin kancası) kapatmasın diye yukarıda durur
+# (otobüsün ve traktörün camları, vincin kancası) kapatmasın diye yukarıda durur (tablo_testi.gd denetler)
 func _bubble_anchor() -> Vector2:
-	return plan["customer_at"] + Vector2(-customer_size * 0.2, -customer_size * 0.95)
+	return plan["customer_at"] + Vector2(-customer_size * 0.2, -customer_size * 1.0)
 
 
 # --- Dokunma ---
