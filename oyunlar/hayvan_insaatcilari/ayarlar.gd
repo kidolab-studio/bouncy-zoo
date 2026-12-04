@@ -52,6 +52,7 @@ const TOOLS := {
 	"kopru_parca": {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.5), "width": 0.4},
 	"kova": {"kind": Kind.POUR, "tip": Vector2(0.1, 0.325), "width": 0.4, "time": 1.6},
 	"lamba_direk": {"kind": Kind.PLACE, "tip": Vector2(0.3, 0.98), "width": 0.3, "icon": 1.2},
+	"sayfa": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.1, "icon": 0.85},
 }
 ## Tuğla sırası duvarın genişliğinde (yapi.gd WALL_HALF); uç ortada
 const BRICK_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.75}
@@ -154,6 +155,20 @@ const FREE := {"park": ["kaydirak", "salincak", "kum", "bank"], "flowers": ["kir
 ## Haritada kasaba işlerinin yeri: yol iki arsa sırasının arasındaki yoldur; ötekiler öndeki sıranın altındaki şeritte
 ## soldan sağa
 const JOB_SPOTS: Array[String] = ["agac", "lamba", "cesme", "park", "kopru", "cit", "cicek"]
+
+## İç döşeme: mobilyalar (görseller mobilya_<eşya>.svg). width: odanın yüksekliğine oran; tip: görselin oturduğu nokta
+## (varsayılan altın ortası; resim ve saat ortadan asılır); rug: halı gibi her şeyin altında çizilir. Raf sayfa sayfa
+## (ROOM_PAGE eşya + sayfa oku); odaya en fazla MAX_FURNITURE eşya.
+const FURNITURE := {
+	"yatak": {"width": 0.46}, "kanepe": {"width": 0.44}, "masa": {"width": 0.3}, "sandalye": {"width": 0.14},
+	"abajur": {"width": 0.13}, "hali": {"width": 0.52, "tip": Vector2(0.5, 0.5), "rug": true},
+	"resim": {"width": 0.22, "tip": Vector2(0.5, 0.5)}, "bitki": {"width": 0.14}, "kitaplik": {"width": 0.22},
+	"akvaryum": {"width": 0.25}, "top": {"width": 0.11, "tip": Vector2(0.5, 0.9)}, "saat": {"width": 0.13, "tip": Vector2(0.5, 0.5)},
+}
+const FURNITURE_ORDER: Array[String] = ["yatak", "kanepe", "masa", "sandalye", "hali", "abajur", "bitki", "resim",
+	"kitaplik", "akvaryum", "top", "saat"]
+const ROOM_PAGE := 4
+const MAX_FURNITURE := 15
 
 ## Hangi hayvan hangi yapıda oturur (ağaç ev ve kuş evi 6. adımda)
 const BUILDING_ANIMALS := {"tugla": ["kedi", "kopek", "tavsan", "panda", "fare"], "kutuk": ["ayi"], "ahir": ["inek"]}
@@ -279,6 +294,22 @@ static func map_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rec
 	}
 
 
+## İç döşemenin yerleşimi: oda (sol ve orta), sağda raf (şantiyedekiyle aynı), sağ üstte tamam düğmesi, odada hayvan
+static func room_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
+	var site := layout(screen, area, right_pad, back)
+	var r: float = site["tray_radius"]
+	var tray_left: float = site["tray_center"].x - r - 30.0
+	var top := back.end.y + 10.0
+	var room := Rect2(Vector2(area.position.x + 50.0, top), Vector2(tray_left - 30.0 - (area.position.x + 50.0), area.end.y - 30.0 - top))
+	var button_r := back.size.x * 0.56
+	return {
+		"screen": screen, "room": room, "floor": room.position.y + room.size.y * 0.72,
+		"tray_center": site["tray_center"], "tray_radius": r, "tray_height": site["tray_height"],
+		"button": Vector2(screen.x - right_pad - button_r - 6.0, back.get_center().y), "button_radius": button_r,
+		"animal": room.size.y * 0.42,
+	}
+
+
 ## Gün tanımı; sonsuz kasabada rastgele (last / last_job: önceki günün hayvanı ve işi, art arda gelmesin)
 static func day_info(index: int, endless: bool, last: String = "", last_job: String = "") -> Dictionary:
 	if not endless:
@@ -317,6 +348,9 @@ static func tool_info(id: String) -> Dictionary:
 		return PAINT_TOOL
 	if id.begins_with("kutuk_"):
 		return LOG_TOOL
+	if id.begins_with("mobilya_"):
+		var f: Dictionary = FURNITURE[id.trim_prefix("mobilya_")]
+		return {"kind": Kind.DECORATE, "tip": f.get("tip", Vector2(0.5, 0.97)), "width": f["width"]}
 	for prefix: String in PREFIX_TOOLS:
 		if id.begins_with(prefix):
 			return PREFIX_TOOLS[prefix]
@@ -387,6 +421,10 @@ static func problems() -> PackedStringArray:
 		if not JOBS.has(job):
 			out.append("JOB_ORDER: tanımsız iş: %s" % job)
 	images.append("hayvanlar/kunduz_govde")
+	for f in FURNITURE_ORDER:
+		images.append("mobilya_" + f)
+		if not FURNITURE.has(f):
+			out.append("mobilya FURNITURE'da yok: %s" % f)
 	for id in images:
 		if not ResourceLoader.exists("res://oyunlar/hayvan_insaatcilari/gorseller/%s.svg" % id):
 			out.append("görsel yok: %s" % id)

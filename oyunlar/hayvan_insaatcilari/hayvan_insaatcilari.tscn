@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://oyunlar/hayvan_insaatcilari/sesler.gd" id="9_sesler"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_insaatcilari/kasaba.gd" id="10_kasaba"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_insaatcilari/yildizlar.gd" id="11_yildiz"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_insaatcilari/ic_mekan.gd" id="12_oda"]
 
 [node name="HayvanInsaatcilari" type="Control"]
 texture_filter = 4
@@ -54,6 +55,20 @@ z_index = 10
 script = ExtResource("6_raf")
 
 [node name="Tool" type="Node2D" parent="Site"]
+z_index = 30
+script = ExtResource("7_alet")
+
+[node name="Room" type="Node2D" parent="."]
+script = ExtResource("12_oda")
+
+[node name="Animal" type="Node2D" parent="Room"]
+z_index = 2
+
+[node name="Tray" type="Node2D" parent="Room"]
+z_index = 10
+script = ExtResource("6_raf")
+
+[node name="Tool" type="Node2D" parent="Room"]
 z_index = 30
 script = ExtResource("7_alet")
 

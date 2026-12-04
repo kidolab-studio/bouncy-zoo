@@ -8,11 +8,12 @@ extends SceneTree
 #   - 1. gün tuğla ev baştan sona: boşluğa bırakılan alet rafa döner; kaz, temel; tuğla deseninin ilk birimi hazır,
 #     rafta desenin renkleri ve çeldiriciler, önce yanlış renk (sıra eklenmez), sonra deseni tamamla; pencereler (önce
 #     yanlış şekil; balondaki kadar yuva); kapı (önce yanlış boy); çatı (önce yanlış şekil, sonra vinçle); boya (önce
-#     yanlış renk); alet parmaktayken ikinci parmak bir şey yapmaz; ev bitince ışıklar yanar, harita döner, ev
-#     arsasında; sonra yol (silindir, önce yanlış renk çizgi): gün yıldızı dolar, 2. gün kaydedilir, yol asfalt olur;
+#     yanlış renk); alet parmaktayken ikinci parmak bir şey yapmaz; ev bitince ışıklar yanar, evin içi açılır: raftan
+#     mobilya odaya konur, sayfa oku rafı çevirir, konan eşya taşınır, odanın dışına bırakılan kalkar, tamam düğmesi
+#     haritaya döner (eşyalar kaydedilir), ev arsasında; sonra yol (silindir, önce yanlış renk çizgi): gün yıldızı dolar, 2. gün kaydedilir, yol asfalt olur;
 #   - 2. gün önce ağaç (kaz, önce yanlış fidan, sula), sonra kütük ev (ayı): kaz, temel, kütük yığını (önce yanlış kat
 #     sayısı), çivileri çekiçle çak (çekici çiviye indir, kaldır, yeniden indir; bir çiviye dokunarak da), kapı, çatı;
-#     haritada yapılmış eve dokununca ev zıplar;
+#     haritada yapılmış eve dokununca odası kaydedilen eşyalarıyla açılır, geri haritaya döner;
 #   - 3. gün çit iki direkten sonra geri ile bırakılır; ahır (inek): çukur hazır başlar; temel dökülünce geri haritaya,
 #     arsaya yeniden dokununca kaldığı yerden sürer; üç panel, çiviler (dokunarak), kapı, duvarı boya (önce yanlış
 #     renk), çatı; sonra çit kaldığı yerden sürer (direkler, çiviler, boya);
@@ -205,7 +206,7 @@ func _brick_house() -> void:
 	_check(is_zero_approx(b.paint) and game.step < game.steps.size(), "yanlış renk boyadı")
 	await _rub(game._right_tool(), b.roof_center_global(), "07_boya")
 	_check(b.paint >= 1.0, "çatı boyanmadı")
-	await _work_done(b, "08_tugla_bitti", false)
+	await _work_done(b, "08_tugla_bitti", false, true)
 
 
 func _door(b: Node2D, order: Dictionary) -> void:
@@ -234,7 +235,7 @@ func _roof(b: Node2D, order: Dictionary, shot: bool) -> void:
 
 # İş bitince (ev: ışıklar yanar; kasaba işi: ışıldar) harita döner, iş yerinde; ends_day: günün son işi (gün biter,
 # yeni gün kaydedilir)
-func _work_done(b: Node2D, shot: String, ends_day: bool) -> void:
+func _work_done(b: Node2D, shot: String, ends_day: bool, interior: bool = false) -> void:
 	var kind: String = game.work
 	var key: String = game.order.get("job", game.order["animal"])
 	var start_day: int = game.day
@@ -245,6 +246,18 @@ func _work_done(b: Node2D, shot: String, ends_day: bool) -> void:
 	_check(b.lit >= 1.0, "%s bitince ışıklar yanmadı" % key)
 	if shot != "":
 		await _shot(shot)
+	if kind == "house":
+		# Evin içi açılır; tamam düğmesiyle kapanır
+		for k in 400:
+			await process_frame
+			if game.state == game.State.ROOM:
+				break
+		_check(game.state == game.State.ROOM and game.room.visible and game.room.lot == key, "ev bitince evin içi açılmadı")
+		if interior:
+			await _interior()
+		var button: Vector2 = game.room.button_center
+		await _frames(20)
+		_tap(button)
 	for k in 700:
 		await process_frame
 		if game.state == game.State.MAP and (game.day == start_day + 1 if ends_day else kind in game.done_works):
@@ -262,6 +275,49 @@ func _work_done(b: Node2D, shot: String, ends_day: bool) -> void:
 		_check(int(config.get_value("ilerleme", "gun", -1)) == start_day + 1, "yeni gün kaydedilmedi")
 	else:
 		_check(game.day == start_day and game.state == game.State.MAP and game.served == 1, "ilk iş bitince gün bitmemeliydi")
+
+
+# Evin içi: iki mobilya konur, sayfa çevrilip bir tane daha, ilk eşya taşınır, biri odanın dışına bırakılıp kalkar
+func _interior() -> void:
+	var room: Node2D = game.room
+	var tray: Node2D = game.room_tray
+	await _frames(30)
+	_check(tray.items.size() == Settings.ROOM_PAGE + 1 and tray.items[-1] == "sayfa", "rafta mobilyalar ve sayfa oku yok")
+	var r: Rect2 = room.rect
+	await _room_drag(tray.slot_position(0), r.position + r.size * Vector2(0.45, 0.95))
+	await _room_drag(tray.slot_position(1), r.position + r.size * Vector2(0.75, 0.95))
+	_check(room.items.size() == 2, "mobilyalar odaya konmadı (%d)" % room.items.size())
+	_tap(tray.slot_position(tray.items.size() - 1))
+	await _frames(30)
+	_check(tray.items[0] == "mobilya_" + Settings.FURNITURE_ORDER[Settings.ROOM_PAGE], "sayfa oku rafı çevirmedi")
+	await _room_drag(tray.slot_position(3), r.position + r.size * Vector2(0.3, 0.35))
+	_check(room.items.size() == 3, "ikinci sayfadan eşya konmadı")
+	await _shot("08a_ic_doseme")
+	# İlk eşya taşınır
+	var first: Rect2 = room.item_rect(0)
+	var moved_id: String = room.items[0]["id"]
+	await _room_drag(first.get_center(), first.get_center() + Vector2(-120, 0), false)
+	_check(room.items.size() == 3 and room.items[-1]["id"] == moved_id, "eşya taşınmadı")
+	# Bir eşya odanın dışına (rafa) bırakılır: kalkar
+	var second: Rect2 = room.item_rect(0)
+	await _room_drag(second.get_center(), tray.slot_position(1), false)
+	_check(room.items.size() == 2, "odanın dışına bırakılan eşya kalkmadı")
+	await _frames(20)
+	await _shot("08b_ic_doseme")
+
+
+# Odada sürükler (from: raf ya da eşya; to: aletin oturacağı nokta, from_tray ise parmak aletin altında)
+func _room_drag(from: Vector2, to: Vector2, from_tray: bool = true) -> void:
+	_touch(from, true, 0)
+	await _frames(3)
+	var lift: float = game.room_tool.lift
+	var finger := to + Vector2(0, lift)
+	for k in 14:
+		_drag_event(from.lerp(finger, (k + 1) / 14.0), 0)
+		await _frames(1)
+	await _frames(14)
+	_touch(finger, false, 0)
+	await _frames(20)
 
 
 # --- Kasaba işleri ---
@@ -410,12 +466,19 @@ func _log_house() -> void:
 	await _door(b, order)
 	await _roof(b, order, false)
 	await _work_done(b, "11_kutuk_bitti", true)
-	# Haritada yapılmış eve dokununca ev zıplar, oyun haritada kalır
+	# Haritada yapılmış eve dokununca odası kaydedilen eşyalarıyla açılır; geri haritaya döner
 	await _frames(20)
 	await _shot("12_harita_iki_ev")
+	_check(_saved().get_value("ic", "kedi", []).size() == 2, "evin içi kaydedilmedi")
 	_tap(game.town.lot_center("kedi"))
-	await _frames(10)
-	_check(game.state == game.State.MAP and game.town._nodes["kedi"].scale != Vector2.ONE, "eve dokununca ev zıplamadı")
+	for k in 200:
+		await process_frame
+		if game.state == game.State.ROOM:
+			break
+	_check(game.state == game.State.ROOM and game.room.lot == "kedi" and game.room.items.size() == 2, "eve dokununca odası açılmadı")
+	await _double_tap_back()
+	await _wait_map()
+	_check(game.town.visible and not game.room.visible, "odadan geri haritaya dönmedi")
 
 
 func _tap_nails(b: Node2D) -> void:
