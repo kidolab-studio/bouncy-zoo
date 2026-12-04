@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="120" viewBox="0 0 220 120">
+  <defs>
+    <linearGradient id="govde" x1="0" y1="-99" x2="0" y2="-18" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9AA8"/><stop offset="0.45" stop-color="#FF4D6A"/><stop offset="0.8" stop-color="#FF4D6A"/><stop offset="0.8" stop-color="#C92442"/><stop offset="1" stop-color="#C92442"/></linearGradient>
+  </defs>
+  <g transform="translate(110 112)">
+    <rect x="-98" y="-25" width="18" height="6" rx="2" fill="#AEB8C8" stroke="#3B2F6B" stroke-width="3"/>
+    <rect x="70" y="-31" width="18" height="10" rx="4" fill="#D3DCE8" stroke="#3B2F6B" stroke-width="3.5"/>
+    <rect x="-88" y="-31" width="18" height="10" rx="4" fill="#D3DCE8" stroke="#3B2F6B" stroke-width="3.5"/>
+    <g fill="#3B2F6B" stroke="#3B2F6B" stroke-width="9" stroke-linejoin="round"><rect x="-80" y="-60" width="160" height="42" rx="16"/><path d="M-56 -56 Q-52 -99 -18 -99 L10 -99 Q36 -99 52 -56 Z"/></g>
+    <g fill="url(#govde)"><rect x="-80" y="-60" width="160" height="42" rx="16"/><path d="M-56 -56 Q-52 -99 -18 -99 L10 -99 Q36 -99 52 -56 Z"/></g>
+    <path d="M-68 -55.5 L62 -55.5" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-45.0 -62.0 L-41.0 -86.0 L-30.0 -92.0 L-12.0 -92.0 L-12.0 -62.0 Z" fill="#D4F0FF" fill-opacity="0.45" stroke="#3B2F6B" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M-3.0 -62.0 L-3.0 -92.0 L14.0 -92.0 L28.0 -86.0 L41.0 -62.0 Z" fill="#D4F0FF" fill-opacity="0.45" stroke="#3B2F6B" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M-36 -68 L-28 -86 M30 -70 L23 -84" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-8 -60 L-8 -24" stroke="#3B2F6B" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round"/>
+    <rect x="-26" y="-52" width="10" height="3.5" rx="1.7" fill="#3B2F6B" opacity="0.6"/>
+    <rect x="-82" y="-52" width="7" height="10" rx="2" fill="#FF6B6B" stroke="#3B2F6B" stroke-width="2.5"/>
+    <circle cx="70" cy="-40" r="10" fill="#FFE46B" stroke="#3B2F6B" stroke-width="3.5"/>
+    <circle cx="67" cy="-43" r="3.5" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="-48" cy="-19" r="19" fill="#3A3450" stroke="#3B2F6B" stroke-width="4"/>
+    <circle cx="-48" cy="-19" r="10" fill="#DCE5F0" stroke="#3B2F6B" stroke-width="2.5"/>
+    <circle cx="-48" cy="-19" r="3" fill="#3B2F6B"/>
+    <circle cx="48" cy="-19" r="19" fill="#3A3450" stroke="#3B2F6B" stroke-width="4"/>
+    <circle cx="48" cy="-19" r="10" fill="#DCE5F0" stroke="#3B2F6B" stroke-width="2.5"/>
+    <circle cx="48" cy="-19" r="3" fill="#3B2F6B"/>
+  </g>
+</svg>
