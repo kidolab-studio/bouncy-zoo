@@ -80,6 +80,8 @@ var wall_paint: float = 0.0
 var paint_color: String = "kirmizi"
 var lit: float = 0.0
 var door_open: float = 0.0
+## Düzleme (SMOOTH; evlerde kullanılmaz, kasaba işleri is_yeri.gd)
+var smooth: float = 0.0
 ## Toprak altı (çukurdaki beton) çizilsin mi (haritada ve balonda çizilmez)
 var underground: bool = true
 ## Mikserin oluğu (ekranda): beton buradan çukura akar; INF: akmıyor
@@ -369,6 +371,53 @@ func over_roof(point: Vector2, margin: float = 1.0) -> bool:
 func over_wall(point: Vector2) -> bool:
 	var p := _local(point)
 	return absf(p.x) <= WALL_HALF + 0.12 and p.y >= wall_top() - 0.1 and p.y <= SLAB_TOP + 0.1
+
+
+# --- Genel uçlar (oyun bunları çağırır; kasaba işi is_yeri.gd kendi parçaları için ezer) ---
+
+## Nokta düzlenecek yüzeyin üstünde mi (evde düzleme yok)
+func over_smooth(_point: Vector2) -> bool:
+	return false
+
+
+## Nokta boyanacak parçanın üstünde mi (evde çatı ya da ahırın duvarı)
+func over_paint(part: String, point: Vector2) -> bool:
+	return over_wall(point) if part == "wall_paint" else over_roof(point)
+
+
+## Boyanın ilerlemesi (0..1)
+func paint_of(part: String) -> float:
+	return wall_paint if part == "wall_paint" else paint
+
+
+func add_paint(part: String, amount: float) -> void:
+	if part == "wall_paint":
+		wall_paint = minf(1.0, wall_paint + amount)
+	else:
+		paint = minf(1.0, paint + amount)
+
+
+## Genel yuvalar (kasaba işlerinin parçaları; evin parçaları oyunda ayrı ele alınır): noktaya en yakın boş yuva (-1:
+## yok), yuvanın yeri, yuvaya konan, ilk boş yuva
+func nearest_free_slot(_part: String, _point: Vector2, _reach: float) -> int:
+	return -1
+
+
+func slot_global(_part: String, _index: int) -> Vector2:
+	return global_position
+
+
+func fill_slot(_part: String, _index: int, _id: String) -> void:
+	pass
+
+
+func free_slot(_part: String) -> int:
+	return -1
+
+
+## Kutlamada ışıltıların çıktığı yer
+func center_global() -> Vector2:
+	return wall_center_global()
 
 
 # --- Çizim ---

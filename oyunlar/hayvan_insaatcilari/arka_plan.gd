@@ -1,7 +1,7 @@
 extends Node2D
 # Şantiyenin arka planı: açık mavi gökyüzü, güneş, bulutlar, uzakta yeşil tepeler; zeminde çimen şeridi ve kumlu
-# toprak, solda turuncu duba. Her şey ekranın tamamını kaplar (tepeler ve çimen ekranın ortasından hizalanır).
-# Görsel dosya yok, hepsi kodla çizilir. Yapı (yapi.gd), vinç (vinc.gd) ve hayvan bunun önündedir.
+# toprak (kasaba işlerinde çimenlik: ground), solda turuncu duba. Her şey ekranın tamamını kaplar (tepeler ve çimen
+# ekranın ortasından hizalanır). Görsel dosya yok, hepsi kodla çizilir. Yapı (yapi.gd), vinç (vinc.gd) ve hayvan bunun önündedir.
 
 const OUT := Color("3b2f6b")
 const SKY_TOP := Color("8fd0ff")
@@ -14,17 +14,26 @@ const GROUND_DARK := Color("d9b277")
 const CLOUD := Color("ffffff")
 const SUN := Color("ffd94d")
 const CONE := Color("ff8a3d")
+const MEADOW := Color("a8e08a")
+const MEADOW_DARK := Color("86c96a")
 
 var screen := Vector2(1280, 720)
 var ground_y: float = 560.0
 var area := Rect2(0, 0, 1280, 720)
+## Zemin: "kum" (evlerin şantiyesi) ya da "cimen" (kasaba işleri)
+var ground: String = "kum"
 var _time: float = 0.0
 
 
-func layout(screen_size: Vector2, ground: float, design_area: Rect2) -> void:
+func layout(screen_size: Vector2, ground_line: float, design_area: Rect2) -> void:
 	screen = screen_size
-	ground_y = ground
+	ground_y = ground_line
 	area = design_area
+	queue_redraw()
+
+
+func set_ground(kind: String) -> void:
+	ground = kind
 	queue_redraw()
 
 
@@ -44,7 +53,8 @@ func _draw() -> void:
 	_draw_hills(HILL_FAR, 90.0, 520.0, 0.3)
 	_draw_hills(HILL, 55.0, 380.0, 1.7)
 	# Zemin: çimen şeridi, kumlu toprak, taşlar
-	draw_rect(Rect2(0, ground_y, screen.x, screen.y - ground_y), GROUND)
+	var grass := ground != "kum"
+	draw_rect(Rect2(0, ground_y, screen.x, screen.y - ground_y), MEADOW if grass else GROUND)
 	draw_rect(Rect2(0, ground_y - 6.0, screen.x, 16.0), GRASS)
 	draw_line(Vector2(0, ground_y + 10.0), Vector2(screen.x, ground_y + 10.0), Color(OUT, 0.2), 3.0)
 	var step := 70.0
@@ -54,7 +64,7 @@ func _draw() -> void:
 		var px := x0 + i * step + (i * 37 % 23)
 		var py := ground_y + 34.0 + (i * 53 % 4) * 22.0
 		if py < screen.y - 6.0:
-			draw_circle(Vector2(px, py), 5.0 + (i % 3) * 2.0, GROUND_DARK)
+			draw_circle(Vector2(px, py), 5.0 + (i % 3) * 2.0, MEADOW_DARK if grass else GROUND_DARK)
 		i += 1
 	_draw_cone(Vector2(area.position.x + 30.0, ground_y + 8.0))
 

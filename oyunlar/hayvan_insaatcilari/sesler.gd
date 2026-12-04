@@ -24,8 +24,8 @@ const STREAMS := {
 const VOLUMES := {"tugla": -7.0, "pencere": -8.0, "kapi": -7.0, "cati": -6.0, "cekic": -7.0, "tahta": -7.0, "sus": -8.0, "ev": -6.0, "hayir": -8.0,
 	"temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0, "gun_sonu": -6.0, "final": -5.0}
 const LOOPS := {"kazi": preload(S + "kazi.wav"), "beton": preload(S + "beton.wav"), "rulo": preload(S + "rulo.wav"),
-	"vinc": preload(S + "vinc.wav")}
-const LOOP_VOLUME := {"kazi": -14.0, "beton": -14.0, "rulo": -15.0, "vinc": -18.0}
+	"vinc": preload(S + "vinc.wav"), "su": preload(S + "su.wav"), "silindir": preload(S + "silindir.wav")}
+const LOOP_VOLUME := {"kazi": -14.0, "beton": -14.0, "rulo": -15.0, "vinc": -18.0, "su": -15.0, "silindir": -15.0}
 const VOICE_VOLUME := -6.0
 
 var _loop: AudioStreamPlayer

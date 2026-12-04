@@ -17,6 +17,12 @@
 #   yazdırılır.
 # - kart_usta.svg: final ekranı karakteri ve menü kapağının ortası (baretli, mutlu kunduz usta; Besle'nin ayı çizimi
 #   kahverengiye boyanır, kulakları küçülür, arkasına yassı kuyruk, ağzına iki ön diş eklenir).
+# - hayvanlar/kunduz_govde.svg, kunduz_kafa.svg: kasaba işlerinde şantiyede bekleyen kunduz usta (kart_usta ile aynı
+#   çizim, yüzsüz; yüzü hayvan_yuzu.gd çizer, iki ön dişiyle).
+# - Kasaba işlerinin aletleri ve parçaları (is_yeri.gd ölçüleriyle): silindir (yol silindiri), direk (çit direği),
+#   kopru_parca (köprü tahtası), kova (sulama kovası), fidan_<ağaç> (yuvarlak, cam, elma), lamba_direk (sokak lambası
+#   direği), ampul_<renk> (sari, mavi, pembe), oyun_<eşya> (kaydirak, salincak, kum, bank), cesme_<havuz> (kase, kare,
+#   kat), cicek_<renk> (kirmizi, sari, mor, pembe).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -351,28 +357,218 @@ def helmet(cx: float, cy: float) -> str:
     return out
 
 
-def card_builder() -> None:
-    # Kunduz usta (256 tuval): Besle'nin ayısı kahverengiye boyanır, kulakları küçülür; arkada yassı pullu kuyruk, ağızda
-    # iki ön diş, başında baret
+def beaver_parts() -> tuple:
+    # Kunduz: Besle'nin ayısı kahverengiye boyanır, kulakları küçülür; arkada yassı pullu kuyruk (gövde defs, gövde,
+    # kafa defs, kafa)
     bd, b, hd, h = besle.bear()
     swap = {"#B07A4A": "#A0663A", "#E3B98A": "#D9A877", "#E8B88A": "#7E4E2A", "#F2D2A6": "#E8C49A"}
     for old, new in swap.items():
         bd, b, hd, h = (t.replace(old, new) for t in (bd, b, hd, h))
     h = h.replace('r="26"', 'r="17"').replace('r="13"', 'r="8"').replace('cy="84"', 'cy="94"').replace('cy="86"', 'cy="95"')
-    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
-    defs = bd + head_defs + besle.EYE_DEFS
     tail = f'  <ellipse cx="196" cy="214" rx="46" ry="24" transform="rotate(-25 196 214)" fill="#6E4426" {st()}/>\n'
     for k in range(3):
         tail += f'  <path d="M{172 + k * 16} {200 + k * 4} L{186 + k * 16} {226 + k * 2}" stroke="#4E2E18" stroke-width="3" stroke-linecap="round"/>\n'
+    return bd, tail + b, hd, h
+
+
+def beaver() -> None:
+    bd, b, hd, h = beaver_parts()
+    write("hayvanlar/kunduz_govde.svg", 256, 256, b, bd)
+    write("hayvanlar/kunduz_kafa.svg", 256, 256, h, hd)
+
+
+def card_builder() -> None:
+    # Kunduz usta (256 tuval): mutlu yüz, ağızda iki ön diş, başında baret
+    bd, b, hd, h = beaver_parts()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS
+    tail = ""
     my = besle.FACES["ayi"]["mouth"][0]
     teeth = f'  <rect x="118" y="{my - 1}" width="9" height="13" rx="2" fill="#FFFFFF" {st(3)}/>\n'
     teeth += f'  <rect x="129" y="{my - 1}" width="9" height="13" rx="2" fill="#FFFFFF" {st(3)}/>\n'
     write("kart_usta.svg", 256, 256, tail + b + h + happy_face("ayi") + teeth + helmet(128, 86), defs)
 
 
+# --- Kasaba işleri (ölçüler is_yeri.gd ile aynı; u = 200 px) ---
+
+def road_roller() -> None:
+    # Yol silindiri (260x170): solda büyük gri silindir (uç: silindirin yere değdiği yer), sarı gövde, kabin, arka teker
+    defs = linear("sari", [(0, "#FFE27A"), (1, "#F2B21E")]) + linear("silindir", [(0, "#E3E8F2"), (0.5, "#B8C0D2"), (1, "#8E98B0")])
+    body = rrect(70, 70, 150, 56, 12, "url(#sari)")
+    body += f'  <path d="M150 70 L150 22 L214 22 Q226 22 226 34 L226 70 Z" fill="url(#sari)" {st()}/>\n'
+    body += f'  <path d="M162 34 L214 34 L214 62 L162 62 Z" fill="#E8F6FF" {st(5)}/>\n'
+    body += f'  <path d="M64 92 L100 70" stroke="{OUT}" stroke-width="12" stroke-linecap="round"/>\n'
+    body += f'  <circle cx="58" cy="118" r="48" fill="url(#silindir)" {st()}/>\n'
+    body += f'  <circle cx="58" cy="118" r="14" fill="#8E98B0" {st(5)}/>\n'
+    body += f'  <circle cx="206" cy="138" r="26" fill="#4A4566" {st()}/>\n'
+    body += f'  <circle cx="206" cy="138" r="10" fill="#D3DAE8"/>\n'
+    body += shine(40, 92, 12, 6, -30, 0.7)
+    TIPS["silindir"] = (58 / 260, 166 / 170)
+    write("silindir.svg", 260, 170, body, defs)
+
+
+def fence_post() -> None:
+    # Çit direği (36x180 = 0.18u x 0.9u): sivri uçlu tahta; uç altta ortada
+    body = f'  <path d="M5 172 L5 26 L18 6 L31 26 L31 172 Z" fill="#F2CF98" {st(5)}/>\n'
+    body += '  <path d="M12 40 V160" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>\n'
+    body += '  <path d="M24 60 V150" stroke="#C98B4E" stroke-width="3" stroke-linecap="round" opacity="0.6"/>\n'
+    TIPS["direk"] = (0.5, 0.97)
+    write("direk.svg", 36, 180, body)
+
+
+def bridge_piece() -> None:
+    # Köprü tahtası (160x44 = 0.8u x 0.22u): yan yana tahtalar, altında koyu kiriş; uç ortada
+    body = rrect(3, 26, 154, 15, 5, "#8F5A2C", 4)
+    for k in range(5):
+        body += rrect(4 + k * 30.4, 4, 28, 24, 5, "#E8B679", 4)
+        body += f'  <path d="M{10 + k * 30.4:.1f} 11 H{26 + k * 30.4:.1f}" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.6"/>\n'
+    TIPS["kopru_parca"] = (0.5, 0.5)
+    write("kopru_parca.svg", 160, 44, body)
+
+
+def watering_can() -> None:
+    # Sulama kovası (200x160): yeşil kova, solda uzun ağız (uç: ağzın ucu), üstte kulp
+    defs = linear("kova", [(0, "#9EE88A"), (1, "#4EB83E")])
+    body = f'  <path d="M120 54 Q150 14 176 54" fill="none" stroke="{OUT}" stroke-width="16" stroke-linecap="round"/>\n'
+    body += '  <path d="M120 54 Q150 14 176 54" fill="none" stroke="#4EB83E" stroke-width="7" stroke-linecap="round"/>\n'
+    body += f'  <path d="M104 92 L30 52 L22 62 L98 112 Z" fill="url(#kova)" {st(6)}/>\n'
+    body += f'  <path d="M14 46 L34 40 L36 70 L16 72 Z" fill="#7FD06A" {st(5)}/>\n'
+    body += rrect(92, 54, 96, 96, 20, "url(#kova)")
+    body += '  <path d="M108 78 Q140 70 172 78" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6" fill="none"/>\n'
+    TIPS["kova"] = (20 / 200, 52 / 160)
+    write("kova.svg", 200, 160, body, defs)
+
+
+def sapling(kind: str) -> None:
+    # Fidan (80x120 = 0.4u x 0.6u): ince gövde, ağacın türüne göre yapraklar; uç altta ortada
+    body = f'  <path d="M40 116 Q38 80 40 52" fill="none" stroke="{OUT}" stroke-width="11" stroke-linecap="round"/>\n'
+    body += '  <path d="M40 116 Q38 80 40 52" fill="none" stroke="#B98245" stroke-width="5" stroke-linecap="round"/>\n'
+    if kind == "cam":
+        for y, w in ((62, 30), (44, 24), (28, 16)):
+            body += f'  <path d="M{40 - w} {y + 16} L40 {y - 14} L{40 + w} {y + 16} Z" fill="#3FAE5A" {st(5)}/>\n'
+    else:
+        body += f'  <ellipse cx="26" cy="50" rx="17" ry="12" fill="#6FCF5A" {st(5)}/>\n'
+        body += f'  <ellipse cx="54" cy="42" rx="17" ry="12" fill="#6FCF5A" {st(5)}/>\n'
+        body += f'  <ellipse cx="40" cy="26" rx="16" ry="14" fill="#7FD06A" {st(5)}/>\n'
+        if kind == "elma":
+            for x, y in ((28, 52), (54, 44), (40, 24)):
+                body += f'  <circle cx="{x}" cy="{y}" r="6" fill="#F05A5A" {st(3)}/>\n'
+    TIPS[f"fidan_{kind}"] = (0.5, 0.95)
+    write(f"fidan_{kind}.svg", 80, 120, body)
+
+
+def lamp_post() -> None:
+    # Sokak lambası direği (72x180 = 0.6u x 1.5u, u = 120): solda dikey direk, tepede sağa kıvrılan kol ve lamba başlığı
+    # (ampul ayrı); uç direğin dibi
+    x0 = 72 * 0.3
+    body = rrect(x0 - 12, 168, 24, 10, 4, "#5A5478", 4)
+    body += f'  <path d="M{x0} 170 L{x0} 30 Q{x0} 12 {x0 + 18} 12 L{72 * 0.75} 12" fill="none" stroke="{OUT}" stroke-width="13" stroke-linecap="round"/>\n'
+    body += f'  <path d="M{x0} 170 L{x0} 30 Q{x0} 12 {x0 + 18} 12 L{72 * 0.75} 12" fill="none" stroke="#7A84A0" stroke-width="6" stroke-linecap="round"/>\n'
+    cx = 72 * 0.75
+    body += f'  <path d="M{cx - 16} 30 Q{cx} 6 {cx + 16} 30 Z" fill="#4A4566" {st(4)}/>\n'
+    TIPS["lamba_direk"] = (0.3, 0.98)
+    write("lamba_direk.svg", 72, 180, body)
+
+
+def bulb(name: str, color: str) -> None:
+    # Ampul (60x60 = 0.3u, u = 200): renkli cam küre, üstte gri vida; uç ortada
+    body = rrect(22, 4, 16, 14, 3, "#B8C0D2", 4)
+    body += f'  <circle cx="30" cy="34" r="20" fill="{color}" {st(5)}/>\n'
+    body += shine(23, 27, 6, 4, -40, 0.85)
+    TIPS[f"ampul_{name}"] = (0.5, 0.5)
+    write(f"ampul_{name}.svg", 60, 60, body)
+
+
+def playground(item: str) -> None:
+    # Oyun parkı eşyası (160x160 = 0.8u x 0.8u): altı tuvalin 0.97'sinde
+    b = 155
+    body = ""
+    if item == "kaydirak":
+        body += f'  <path d="M30 {b} L30 40" stroke="{OUT}" stroke-width="10" stroke-linecap="round"/>\n'
+        body += f'  <path d="M58 {b} L58 40" stroke="{OUT}" stroke-width="10" stroke-linecap="round"/>\n'
+        for y in (70, 100, 130):
+            body += f'  <path d="M30 {y} H58" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+        body += rrect(22, 30, 44, 14, 6, "#FFCF3D", 5)
+        body += f'  <path d="M62 34 Q100 40 120 120 Q126 {b - 6} 150 {b - 6} L150 {b - 22} Q138 {b - 22} 134 112 Q114 30 66 24 Z" fill="#FF7A7A" {st(5)}/>\n'
+    elif item == "salincak":
+        body += f'  <path d="M20 {b} L46 18 L114 18 L140 {b}" fill="none" stroke="{OUT}" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>\n'
+        body += f'  <path d="M20 {b} L46 18 L114 18 L140 {b}" fill="none" stroke="#4F9DF0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>\n'
+        for x in (62, 98):
+            body += f'  <path d="M{x} 22 V112" stroke="#5A5478" stroke-width="4"/>\n'
+        body += rrect(54, 110, 52, 12, 5, "#FFCF3D", 5)
+    elif item == "kum":
+        body += f'  <path d="M14 {b} L22 112 L138 112 L146 {b} Z" fill="#E8B679" {st(6)}/>\n'
+        body += f'  <path d="M26 114 Q80 90 134 114 Z" fill="#FFE7A8" {st(5)}/>\n'
+        body += f'  <path d="M100 100 L112 70" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+        body += f'  <path d="M104 66 L120 70 L114 84 Z" fill="#FF7A7A" {st(4)}/>\n'
+        body += f'  <path d="M44 100 L52 88 L64 88 L68 100 Z" fill="#4F9DF0" {st(4)}/>\n'
+    else:
+        for x in (34, 126):
+            body += f'  <path d="M{x} {b} V112" stroke="{OUT}" stroke-width="10" stroke-linecap="round"/>\n'
+        body += rrect(16, 100, 128, 16, 6, "#E8B679", 5)
+        body += rrect(16, 66, 128, 14, 6, "#E8B679", 5)
+        body += rrect(16, 82, 128, 14, 6, "#E8B679", 5)
+    TIPS[f"oyun_{item}"] = (0.5, 0.97)
+    write(f"oyun_{item}.svg", 160, 160, body)
+
+
+def fountain(kind: str) -> None:
+    # Çeşme havuzu (210x135 = 1.4u x 0.9u, u = 150): taş havuz; altı tuvalin 0.97'sinde. Su kodla çizilir
+    # (is_yeri.gd BASIN_TOP: suyun yüksekliği)
+    b = 131
+    stone = "#C9D3EA"
+    body = ""
+    if kind == "kase":
+        body += f'  <path d="M14 {b - 66} Q20 {b} 105 {b} Q190 {b} 196 {b - 66} Z" fill="{stone}" {st()}/>\n'
+        body += rrect(8, b - 74, 194, 16, 8, "#E3E8F2", 5)
+    elif kind == "kare":
+        body += rrect(18, b - 60, 174, 60, 8, stone, 6)
+        body += rrect(10, b - 68, 190, 16, 6, "#E3E8F2", 5)
+        for x in (60, 105, 150):
+            body += f'  <path d="M{x} {b - 50} V{b - 6}" stroke="#9AA4BC" stroke-width="3"/>\n'
+    else:
+        body += f'  <path d="M20 {b - 44} Q26 {b} 105 {b} Q184 {b} 190 {b - 44} Z" fill="{stone}" {st()}/>\n'
+        body += rrect(14, b - 52, 182, 14, 7, "#E3E8F2", 5)
+        body += rrect(96, b - 110, 18, 60, 6, "#B8C0D2", 5)
+        body += f'  <path d="M58 {b - 112} Q62 {b - 84} 105 {b - 84} Q148 {b - 84} 152 {b - 112} Z" fill="{stone}" {st(5)}/>\n'
+        body += rrect(54, b - 118, 102, 12, 6, "#E3E8F2", 4)
+    TIPS[f"cesme_{kind}"] = (0.5, 0.97)
+    write(f"cesme_{kind}.svg", 210, 135, body)
+
+
+def flower(name: str, color: str) -> None:
+    # Çiçek (70x120 = 0.35u x 0.6u): sap, iki yaprak, beş taç yapraklı renkli çiçek; altı tuvalin 0.97'sinde
+    body = f'  <path d="M35 116 Q33 80 35 46" fill="none" stroke="{OUT}" stroke-width="9" stroke-linecap="round"/>\n'
+    body += '  <path d="M35 116 Q33 80 35 46" fill="none" stroke="#5CC24A" stroke-width="4" stroke-linecap="round"/>\n'
+    body += f'  <path d="M34 90 Q14 84 10 70 Q28 70 34 84 Z" fill="#6FCF5A" {st(4)}/>\n'
+    body += f'  <path d="M36 98 Q56 92 60 78 Q42 78 36 92 Z" fill="#6FCF5A" {st(4)}/>\n'
+    for k in range(5):
+        a = -math.pi / 2 + math.tau * k / 5
+        body += f'  <circle cx="{35 + 14 * math.cos(a):.1f}" cy="{32 + 14 * math.sin(a):.1f}" r="11" fill="{color}" {st(4)}/>\n'
+    body += f'  <circle cx="35" cy="32" r="8" fill="#FFE27A" {st(3)}/>\n'
+    TIPS[f"cicek_{name}"] = (0.5, 0.97)
+    write(f"cicek_{name}.svg", 70, 120, body)
+
+
 if __name__ == "__main__":
     animals()
+    beaver()
     card_builder()
+    road_roller()
+    fence_post()
+    bridge_piece()
+    watering_can()
+    for kind in ("yuvarlak", "cam", "elma"):
+        sapling(kind)
+    lamp_post()
+    for name, color in (("sari", "#FFE27A"), ("mavi", "#9ED6FF"), ("pembe", "#FFB0D0")):
+        bulb(name, color)
+    for item in ("kaydirak", "salincak", "kum", "bank"):
+        playground(item)
+    for kind in ("kase", "kare", "kat"):
+        fountain(kind)
+    for name, color in (("kirmizi", "#F05A5A"), ("sari", "#FFCC4D"), ("mor", "#A274F0"), ("pembe", "#FF8FC0")):
+        flower(name, color)
     bucket()
     mixer()
     for color, value in BRICKS.items():

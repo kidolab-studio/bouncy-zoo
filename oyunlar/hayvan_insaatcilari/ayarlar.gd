@@ -5,8 +5,8 @@ extends RefCounted
 ## (beton dolar), SMOOTH mala / silindiri ileri geri sür, PLACE parçayı yerine bırak (tuğla sırası, pencere, kapı,
 ## ahır paneli), CRANE vinçteki parçayı yerine indir (çatı, kütük yığını), HAMMER çekiçle çivilere vur (çekici çiviye
 ## indir ya da çiviye dokun; her çivi HAMMER_HITS vuruşta girer), PAINT ruloyu yüzeyde gezdir (çatı ya da ahırın
-## duvarı boyanır), PLANT fidanı çukura bırak, DECORATE süsü istediği yere bırak (serbest). SMOOTH, PLANT ve DECORATE
-## kasaba işleri ve iç döşemeyle gelecek.
+## duvarı, yolun çizgisi, çit ya da köprü korkuluğu boyanır), PLANT fidanı / çiçeği yerine bırak (PLACE gibi), DECORATE
+## süsü istediği yere bırak (serbest; iç döşemeyle gelecek). SMOOTH yol silindirini yolun ya da çimenin üstünde gezdir.
 enum Kind { DIG, POUR, SMOOTH, PLACE, CRANE, HAMMER, PAINT, PLANT, DECORATE }
 
 ## Hayvanlar (hayvan verisi hayvanlar/<ad>.tres)
@@ -47,6 +47,11 @@ const TOOLS := {
 	"mikser": {"kind": Kind.POUR, "tip": Vector2(0.06, 0.86), "width": 0.62, "time": 2.0},
 	"cekic": {"kind": Kind.HAMMER, "tip": Vector2(0.2236, 0.7764), "width": 0.34, "icon": 1.25},
 	"panel": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.25},
+	"silindir": {"kind": Kind.SMOOTH, "tip": Vector2(0.2231, 0.9765), "width": 0.62, "loop": "silindir"},
+	"direk": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.09, "icon": 1.3},
+	"kopru_parca": {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.5), "width": 0.4},
+	"kova": {"kind": Kind.POUR, "tip": Vector2(0.1, 0.325), "width": 0.4, "time": 1.6},
+	"lamba_direk": {"kind": Kind.PLACE, "tip": Vector2(0.3, 0.98), "width": 0.3, "icon": 1.2},
 }
 ## Tuğla sırası duvarın genişliğinde (yapi.gd WALL_HALF); uç ortada
 const BRICK_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.75}
@@ -58,6 +63,15 @@ const ROOF_TOOL := {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.94), "width": 0.98
 const PAINT_TOOL := {"kind": Kind.PAINT, "tip": Vector2(0.3264, 0.6736), "width": 0.42, "loop": "rulo", "icon": 1.25}
 ## Kütük yığını kütüklerin genişliğinde (yapi.gd LOG_HALF); uç yığının altının ortası (temelin üstüne oturur)
 const LOG_TOOL := {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.97), "width": 0.82}
+## Kasaba işlerinin seçim / serbest aletleri (is_yeri.gd ölçüleriyle): fidan_<ağaç>, ampul_<renk>, oyun_<eşya>,
+## cesme_<havuz>, cicek_<renk>
+const PREFIX_TOOLS := {
+	"fidan_": {"kind": Kind.PLANT, "tip": Vector2(0.5, 0.95), "width": 0.2, "icon": 1.2},
+	"ampul_": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.15},
+	"oyun_": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.4},
+	"cesme_": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.7},
+	"cicek_": {"kind": Kind.PLANT, "tip": Vector2(0.5, 0.97), "width": 0.175, "icon": 1.2},
+}
 
 ## Yapılar. Her adım: kind (etki türü) ve tool (o adımın tek aleti) ya da part + prefix + choice (raftaki alet: prefix +
 ## siparişteki değer; tuğlada sıradaki sıranın rengi). part: yapının hangi parçası (yapi.gd: wall, windows, door, roof,
@@ -89,10 +103,63 @@ const BUILDINGS := {
 		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
 	]},
 }
+## Kasaba işleri (şantiyede kunduz usta bekler; is_yeri.gd çizer). ground: şantiyenin zemini ("cimen", "nehir"); adımlar
+## yapılardaki gibi (part: is_yeri.gd parçası; free: rafta seçenekler, hangisi konsa olur, çocuk seçer)
+const JOBS := {
+	"yol": {"ground": "cimen", "steps": [
+		{"kind": Kind.SMOOTH, "part": "road", "tool": "silindir"},
+		{"kind": Kind.PAINT, "part": "line", "prefix": "rulo_", "choice": "color"},
+	]},
+	"cit": {"ground": "cimen", "steps": [
+		{"kind": Kind.PLACE, "part": "posts", "tool": "direk"},
+		{"kind": Kind.HAMMER, "part": "nails", "tool": "cekic"},
+		{"kind": Kind.PAINT, "part": "fence", "prefix": "rulo_", "choice": "color"},
+	]},
+	"kopru": {"ground": "nehir", "steps": [
+		{"kind": Kind.CRANE, "part": "deck", "tool": "kopru_parca"},
+		{"kind": Kind.HAMMER, "part": "nails", "tool": "cekic"},
+		{"kind": Kind.PAINT, "part": "rail", "prefix": "rulo_", "choice": "color"},
+	]},
+	"agac": {"ground": "cimen", "steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.PLANT, "part": "tree", "prefix": "fidan_", "choice": "tree"},
+		{"kind": Kind.POUR, "tool": "kova"},
+	]},
+	"lamba": {"ground": "cimen", "steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.PLACE, "part": "post", "tool": "lamba_direk"},
+		{"kind": Kind.PLACE, "part": "bulb", "prefix": "ampul_", "choice": "bulb"},
+	]},
+	"park": {"ground": "cimen", "steps": [
+		{"kind": Kind.SMOOTH, "part": "lawn", "tool": "silindir"},
+		{"kind": Kind.PLACE, "part": "park", "prefix": "oyun_", "free": "park"},
+	]},
+	"cesme": {"ground": "cimen", "steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.PLACE, "part": "basin", "prefix": "cesme_", "choice": "basin"},
+		{"kind": Kind.POUR, "tool": "kova"},
+	]},
+	"cicek": {"ground": "cimen", "steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.PLANT, "part": "flowers", "prefix": "cicek_", "free": "flowers"},
+		{"kind": Kind.POUR, "tool": "kova"},
+	]},
+}
+const JOB_ORDER: Array[String] = ["yol", "cit", "kopru", "agac", "lamba", "park", "cesme", "cicek"]
+## Kasaba işlerinin seçimleri ve serbest seçenekleri
+const TREES: Array[String] = ["yuvarlak", "cam", "elma"]
+const BULBS: Array[String] = ["sari", "mavi", "pembe"]
+const BASINS: Array[String] = ["kase", "kare", "kat"]
+const FREE := {"park": ["kaydirak", "salincak", "kum", "bank"], "flowers": ["kirmizi", "sari", "mor", "pembe"]}
+## Haritada kasaba işlerinin yeri: yol iki arsa sırasının arasındaki yoldur; ötekiler öndeki sıranın altındaki şeritte
+## soldan sağa
+const JOB_SPOTS: Array[String] = ["agac", "lamba", "cesme", "park", "kopru", "cit", "cicek"]
+
 ## Hangi hayvan hangi yapıda oturur (ağaç ev ve kuş evi 6. adımda)
 const BUILDING_ANIMALS := {"tugla": ["kedi", "kopek", "tavsan", "panda", "fare"], "kutuk": ["ayi"], "ahir": ["inek"]}
 ## Seçimlerin değerleri (siparişte; raftaki alet: adımın prefix'i + değer)
-const CHOICES := {"pattern": BRICK_ORDER, "window": WINDOWS, "door": DOORS, "roof": ROOFS, "color": PAINT_ORDER, "logs": [3, 4, 5]}
+const CHOICES := {"pattern": BRICK_ORDER, "window": WINDOWS, "door": DOORS, "roof": ROOFS, "color": PAINT_ORDER, "logs": [3, 4, 5],
+	"tree": TREES, "bulb": BULBS, "basin": BASINS}
 ## Tuğla duvarı: sıra sayısı ve desenler (alttan üste tekrar eder; desenin ilk birimi hazır gelir, çocuk sıradakileri
 ## koyar). "AB" kolay günlerde, ötekiler de "mixed" günlerde.
 const WALL_ROWS := 5
@@ -104,19 +171,20 @@ const LOG_RANGE := Vector2i(4, 5)
 const PANELS := 3
 const HAMMER_HITS := 3
 
-## Günler (bölümler): her gün bir hayvanın evi yapılır (kasaba işleri 4. adımda gelecek, gün DAY_JOBS iş olacak).
-## animal: evi yapılan hayvan (yapı tipi hayvandan: building_of); choices: seçim adımında raftaki seçenek sayısı
+## Günler (bölümler): her gün bir hayvanın evi ve bir kasaba işi (DAY_JOBS iş; sıra serbest).
+## animal: evi yapılan hayvan (yapı tipi hayvandan: building_of); job: kasaba işi (JOBS); choices: seçim adımında raftaki seçenek sayısı
 ## (doğrusu + çeldiriciler; seçimin değer sayısını geçmez); pattern: tuğla deseni ("AB" ya da "mixed"); windows: en çok
 ## pencere. Şimdilik 4 günlük geçici tablo (6. adımda 12 güne tamamlanacak).
 const DAYS: Array[Dictionary] = [
-	{"animal": "kedi", "choices": 2, "pattern": "AB", "windows": 2},
-	{"animal": "ayi", "choices": 2, "pattern": "AB", "windows": 2},
-	{"animal": "inek", "choices": 3, "pattern": "AB", "windows": 3},
-	{"animal": "kopek", "choices": 3, "pattern": "mixed", "windows": 4},
+	{"animal": "kedi", "job": "yol", "choices": 2, "pattern": "AB", "windows": 2},
+	{"animal": "ayi", "job": "agac", "choices": 2, "pattern": "AB", "windows": 2},
+	{"animal": "inek", "job": "cit", "choices": 3, "pattern": "AB", "windows": 3},
+	{"animal": "kopek", "job": "lamba", "choices": 3, "pattern": "mixed", "windows": 4},
 ]
-## Bir günün iş sayısı (yıldızların yanındaki noktalar)
-const DAY_JOBS := 1
-## Sonsuz kasaba (oyun bitince): her gün rastgele bir hayvan evini yeniletir (art arda aynısı gelmez); seçenekler 3-4
+## Bir günün iş sayısı (yıldızların yanındaki noktalar): ev ve kasaba işi
+const DAY_JOBS := 2
+## Sonsuz kasaba (oyun bitince): her gün rastgele bir hayvan evini yeniletir ve rastgele bir kasaba işi yeniden yapılır
+## (art arda aynısı gelmez); seçenekler 3-4
 const ENDLESS_CHOICES := Vector2i(3, 4)
 ## Kasabanın arsaları (haritada iki sıra, soldan sağa: önce arkadaki sıra); hayvan evleri ve iki kasaba yapısı (okul ve
 ## saat kulesi 6. adımda)
@@ -125,8 +193,12 @@ const LOT_ROW := 6
 
 ## DIG: çukur için kepçenin toprağın üstünde alması gereken yol (yapı boyunun katı)
 const DIG_PATH := 3.0
+## SMOOTH: yolun / çimenin düzlenmesi için silindirin üstünde alması gereken yol (yapı boyunun katı)
+const SMOOTH_PATH := 3.0
 ## PAINT: çatının ya da duvarın boyanması için rulonun çatının üstünde alması gereken yol (yapı boyunun katı)
 const PAINT_PATH := 3.0
+## Kasaba işlerinin yuvaları: parça yuvaya bu kadar yakınsa (yapı boyunun yarısının katı) oturur
+const SLOT_REACH := 0.55
 ## PLACE / CRANE: parça yerinin üstünde bu kadar durursa parmak kalkmadan da yerine oturur (sn)
 const PLACE_HOLD := 0.45
 ## Bir harekette en fazla bu kadar yol sayılır (parmak sıçrarsa adım birden bitmesin)
@@ -180,7 +252,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 static func map_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
 	var house := clampf(area.size.y * 0.21, 130.0, 160.0)
 	var spacing := minf((area.size.x - 160.0) / LOT_ROW, house * 1.3)
-	var rows := [area.position.y + area.size.y * 0.47, area.position.y + area.size.y * 0.86]
+	var rows := [area.position.y + area.size.y * 0.41, area.position.y + area.size.y * 0.75]
 	var lots := {}
 	for i in LOTS.size():
 		var row := i / LOT_ROW
@@ -188,24 +260,33 @@ static func map_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rec
 		# Öndeki sıra yarım arsa kayık (evler arkadakilerin arasına düşer)
 		var x := area.get_center().x + (col - (LOT_ROW - 1) / 2.0 + (0.25 if row == 1 else -0.25)) * spacing
 		lots[LOTS[i]] = Vector2(x, rows[row])
+	var road := Vector2(rows[0] + house * 0.22, rows[0] + house * 0.55)
+	# Kasaba işleri: yol yolun ortasında; ötekiler öndeki sıranın altında soldan sağa
+	var jobs := {"yol": Vector2(area.get_center().x, (road.x + road.y) / 2.0 + house * 0.12)}
+	var job_spacing := minf((area.size.x - 160.0) / JOB_SPOTS.size(), house * 1.2)
+	var strip := area.position.y + area.size.y * 0.965
+	for i in JOB_SPOTS.size():
+		jobs[JOB_SPOTS[i]] = Vector2(area.get_center().x + (i - (JOB_SPOTS.size() - 1) / 2.0) * job_spacing, strip)
 	var stars_left := back.end.x + 40.0
 	var stars_right := screen.x - right_pad - 40.0
 	var stars_width := minf(stars_right - stars_left, 620.0)
 	return {
 		"lots": lots, "house": house, "animal": house * 0.85, "spacing": spacing,
-		"rows": rows, "road": Vector2(rows[0] + house * 0.22, rows[0] + house * 0.55),
+		"jobs": jobs, "job": house * 0.62, "job_spacing": job_spacing,
+		"rows": rows, "road": road,
 		"stars_center": Vector2(clampf(screen.x / 2.0, stars_left + stars_width / 2.0, stars_right - stars_width / 2.0), back.get_center().y),
 		"stars_width": stars_width,
 	}
 
 
-## Gün tanımı; sonsuz kasabada rastgele (last: önceki günün hayvanı, art arda gelmesin)
-static func day_info(index: int, endless: bool, last: String = "") -> Dictionary:
+## Gün tanımı; sonsuz kasabada rastgele (last / last_job: önceki günün hayvanı ve işi, art arda gelmesin)
+static func day_info(index: int, endless: bool, last: String = "", last_job: String = "") -> Dictionary:
 	if not endless:
 		return DAYS[clampi(index, 0, DAYS.size() - 1)]
 	var animals: Array = ANIMALS.filter(func(a: String) -> bool: return a != last and building_of(a) != "")
-	return {"animal": animals.pick_random(), "choices": randi_range(ENDLESS_CHOICES.x, ENDLESS_CHOICES.y), "pattern": "mixed",
-		"windows": WINDOW_RANGE.y}
+	var jobs: Array = JOB_ORDER.filter(func(j: String) -> bool: return j != last_job)
+	return {"animal": animals.pick_random(), "job": jobs.pick_random(), "choices": randi_range(ENDLESS_CHOICES.x, ENDLESS_CHOICES.y),
+		"pattern": "mixed", "windows": WINDOW_RANGE.y}
 
 
 static func animal(id: String) -> BuilderAnimalData:
@@ -236,7 +317,17 @@ static func tool_info(id: String) -> Dictionary:
 		return PAINT_TOOL
 	if id.begins_with("kutuk_"):
 		return LOG_TOOL
+	for prefix: String in PREFIX_TOOLS:
+		if id.begins_with(prefix):
+			return PREFIX_TOOLS[prefix]
 	return TOOLS[id]
+
+
+## Yapının ya da kasaba işinin adımları
+static func steps_of(order: Dictionary) -> Array:
+	if order.has("job"):
+		return JOBS[order["job"]]["steps"]
+	return BUILDINGS[order["building"]]["steps"]
 
 
 ## Seçim adımında raftaki seçenek sayısı (zorluğun sayısı, seçimin değer sayısını geçmez)
@@ -268,8 +359,34 @@ static func problems() -> PackedStringArray:
 			for s: Dictionary in b["steps"]:
 				if s.get("choice", "") == choice:
 					prefix = s["prefix"]
+		for b: Dictionary in JOBS.values():
+			for st: Dictionary in b["steps"]:
+				if st.get("choice", "") == choice:
+					prefix = st["prefix"]
 		for value in CHOICES[choice]:
 			images.append(prefix + str(value))
+	for job: String in JOBS:
+		for st: Dictionary in JOBS[job]["steps"]:
+			if st.has("free"):
+				if not FREE.has(st["free"]):
+					out.append("%s: bilinmeyen serbest seçenekler: %s" % [job, st["free"]])
+				else:
+					for value: String in FREE[st["free"]]:
+						images.append(st["prefix"] + value)
+			elif st.has("tool") and not TOOLS.has(st["tool"]):
+				out.append("%s: alet TOOLS'ta yok: %s" % [job, st["tool"]])
+			elif not st.has("tool") and not st.has("choice"):
+				out.append("%s: adımın aleti yok" % job)
+			if st["kind"] in [Kind.PLACE, Kind.CRANE, Kind.PAINT, Kind.HAMMER, Kind.PLANT, Kind.SMOOTH] and not st.has("part"):
+				out.append("%s: parçası (part) yok" % job)
+		if not JOBS[job].get("ground", "") in ["cimen", "nehir"]:
+			out.append("%s: bilinmeyen zemin" % job)
+		if job != "yol" and not job in JOB_SPOTS:
+			out.append("%s: haritada yeri yok" % job)
+	for job in JOB_ORDER:
+		if not JOBS.has(job):
+			out.append("JOB_ORDER: tanımsız iş: %s" % job)
+	images.append("hayvanlar/kunduz_govde")
 	for id in images:
 		if not ResourceLoader.exists("res://oyunlar/hayvan_insaatcilari/gorseller/%s.svg" % id):
 			out.append("görsel yok: %s" % id)
@@ -291,6 +408,8 @@ static func problems() -> PackedStringArray:
 			out.append("%d. gün: hayvanın yapısı yok: %s" % [i + 1, day.get("animal", "")])
 		if not day.get("animal", "") in LOTS:
 			out.append("%d. gün: hayvanın arsası yok" % (i + 1))
+		if not JOBS.has(day.get("job", "")):
+			out.append("%d. gün: tanımsız kasaba işi: %s" % [i + 1, day.get("job", "")])
 		if int(day.get("choices", 0)) < 2:
 			out.append("%d. gün: en az 2 seçenek olmalı" % (i + 1))
 		if not day.get("pattern", "") in ["AB", "mixed"]:

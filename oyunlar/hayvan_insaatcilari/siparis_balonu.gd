@@ -1,10 +1,11 @@
 extends Node2D
 # Hayvanın başının yanındaki sipariş balonu (Hayvan Pastanesi siparis_balonu.gd uyarlaması): istenen evin bitmiş hali
-# (yapi.gd show_finished: tuğla renkleri, pencereler, kapı, çatının şekli ve boyası) yuvarlak beyaz balonun içinde
+# (yapi.gd show_finished: tuğla renkleri, pencereler, kapı, çatının şekli ve boyası; kasaba işinde is_yeri.gd) yuvarlak beyaz balonun içinde
 # durur; balon inşaat boyunca açık kalır, böylece çocuk siparişi aklında tutmak zorunda kalmaz. Yanlış seçimde ve boşta
 # kalınca nabız gibi büyüyüp küçülür (pulse). Kodla çizilir. Düğümün konumu kafanın üstü; balon sağ üste doğru açılır.
 
 const Building := preload("res://oyunlar/hayvan_insaatcilari/yapi.gd")
+const Job := preload("res://oyunlar/hayvan_insaatcilari/is_yeri.gd")
 const OUT := Color("3b2f6b")
 
 var size: float = 190.0
@@ -27,7 +28,7 @@ func show_order(order: Dictionary, head_top: Vector2, bubble_size: float) -> voi
 	position = head_top
 	if _house:
 		_house.queue_free()
-	_house = Building.new()
+	_house = Job.new() if order.has("job") else Building.new()
 	add_child(_house)
 	_house.setup(size * 0.58)
 	_house.show_finished(order)
