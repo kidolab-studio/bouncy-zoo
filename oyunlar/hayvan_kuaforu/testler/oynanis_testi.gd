@@ -15,6 +15,8 @@ extends SceneTree
 #   - seçimli hizmetler (boya, toka, tırnak): rafta doğrusu ve çeldiriciler; yanlış seçim saça / patiye değince geri
 #     çevrilir (alet rafa döner, hiçbir şey değişmez); boya tutamları boyar, saç istenen renk olur, boya köpüğü duş ve
 #     havluyla gider; toka tepeye takılır; patide istenen sayıda tırnak çıkar, hepsi istenen renge boyanır;
+#   - fön: duş tutamları ıslatır, fön kurutur ve kabartır; bukle: işaretler randevudaki desende, işaretsiz tutama tutulan
+#     maşa geri çevrilir (tutam kıvrılmaz), işaretli tutamlar maşayla kıvrılır, bukle bitince işaretler kalkar;
 #   - tek hizmetli ziyaretler (yalnızca düğüm, yalnızca kesim) de baştan sona oynanır;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
@@ -59,6 +61,8 @@ func _initialize() -> void:
 		await _play_visit("3", false)
 		game._next_customer(["boya", "toka", "tirnak"])
 		await _play_visit("4", false)
+		game._next_customer(["kesim", "fon", "bukle"])
+		await _play_visit("5", false)
 		await _back_to_menu()
 	_finish()
 
@@ -127,6 +131,13 @@ func _play_visit(prefix: String, full: bool) -> void:
 				await _work("tarak", prefix + "_dugum", 0.06)
 			"dye", "clip", "nails":
 				await _choice(s, order, prefix)
+			"soak":
+				await _work("dus", prefix + "_islat", 0.06)
+			"dry":
+				await _work("fon", prefix + "_fon", 0.06)
+				_check(game.customer.hair.strands.all(func(t: Dictionary) -> bool: return float(t["fluff"]) >= 1.0 and float(t["damp"]) <= 0.0), "fön bitince saç kurumadı / kabarmadı")
+			"curls":
+				await _curls(order, prefix)
 			"cut":
 				await _frames(20)
 				_check(game.customer.hair.guide > 0.0, "kesimde kesik çizgi çıkmadı")
@@ -183,6 +194,29 @@ func _work(id: String, shot: String, wiggle: float) -> void:
 	_touch(last, false, 0)
 	await _frames(10)
 	_check(game.step != start, "%s adımı bitmedi" % id)
+
+
+# Bukle: işaretler desende; işaretsiz tutama tutulan maşa geri çevrilir; işaretli tutamlar kıvrılır
+func _curls(order: Dictionary, prefix: String) -> void:
+	await _frames(20)
+	var hair = game.customer.hair
+	_check(hair.curl_marks == order["curls"], "bukle işaretleri randevuyla uyuşmuyor")
+	var straight := -1
+	for i in hair.strands.size():
+		if not i in order["curls"]:
+			straight = i
+			break
+	var at: Vector2 = game.customer.from_hair(hair.curl_position(straight))
+	await _grab_to("masa", at)
+	await _frames(40)
+	_check(not game.tool.active and float(hair.strands[straight]["curl_to"]) == 0.0, "işaretsiz tutama tutulan maşa geri çevrilmedi")
+	_touch(at + Vector2(0, game.tool.lift), false, 0)
+	await _frames(30)
+	await _work("masa", prefix + "_bukle", 0.0)
+	await _frames(60)
+	for i in hair.strands.size():
+		_check((float(hair.strands[i]["curl"]) > 0.99) == (i in order["curls"]), "tutam %d bukle durumu yanlış" % i)
+	_check(hair.curl_marks.is_empty(), "bukle bitince işaretler kalkmadı")
 
 
 # Seçim adımı: rafta doğrusu ve çeldiriciler; önce yanlışı dener (geri çevrilir), sonra doğrusuyla bitirir

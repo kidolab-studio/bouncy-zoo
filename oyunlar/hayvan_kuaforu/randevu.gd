@@ -9,7 +9,8 @@ const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 ##   color: saçın rengi; length: hedef boy (LENGTHS); count: tutam sayısı;
 ##   knots: düğümlü tutamların sırası (dugum), dirt: tozlu tutamların sırası (yikama);
 ##   dye: boyanacak renk (boya; saçın renginden farklı), clip: tokanın şekli (toka), nail: oje rengi ve nails: tırnak
-##   sayısı (tirnak); choices: seçim adımında raftaki seçenek sayısı (doğrusu dahil).
+##   sayısı (tirnak); pattern: bukle deseni ve curls: kıvrılacak tutamların sırası (bukle; desende "B" olanlar);
+##   choices: seçim adımında raftaki seçenek sayısı (doğrusu dahil).
 static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dictionary:
 	var count := int(Settings.hair_info(animal)["count"])
 	var order := {
@@ -24,6 +25,8 @@ static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dic
 		"clip": "",
 		"nail": "",
 		"nails": 0,
+		"pattern": "",
+		"curls": [],
 		"choices": randi_range(Settings.CHOICES.x, Settings.CHOICES.y),
 	}
 	if "dugum" in services:
@@ -38,7 +41,19 @@ static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dic
 	if "tirnak" in services:
 		order["nail"] = Settings.NAIL_ORDER.pick_random()
 		order["nails"] = randi_range(Settings.NAILS.x, Settings.NAILS.y)
+	if "bukle" in services:
+		order["pattern"] = Settings.PATTERNS.pick_random()
+		order["curls"] = curls_of(order["pattern"], count)
 	return order
+
+
+## Desene göre kıvrılacak tutamlar: tutam i'nin harfi pattern[i % boy], "B" olanlar
+static func curls_of(pattern: String, count: int) -> Array:
+	var out := []
+	for i in count:
+		if pattern[i % pattern.length()] == "B":
+			out.append(i)
+	return out
 
 
 # count tutamın arasından amount tanesinin sırası (küçükten büyüğe)
@@ -69,10 +84,11 @@ static func start_hair(order: Dictionary) -> Dictionary:
 	}
 
 
-## Saçın hedef hali (balondaki resim): temiz, düğümsüz, hedef boyda, boyanmış renkte, tokalı
+## Saçın hedef hali (balondaki resim): temiz, düğümsüz, hedef boyda, boyanmış renkte, fönlüyse kabarık, bukleli, tokalı
 static func goal_hair(order: Dictionary) -> Dictionary:
 	var color: String = order["dye"] if order["dye"] != "" else order["color"]
-	return {"color": color, "reach": float(Settings.LENGTHS[order["length"]]), "knots": [], "dirt": [], "clip": order["clip"]}
+	return {"color": color, "reach": float(Settings.LENGTHS[order["length"]]), "knots": [], "dirt": [], "clip": order["clip"],
+		"curls": order["curls"], "fluff": "fon" in order["services"]}
 
 
 ## Seçim adımının doğru aleti
@@ -133,6 +149,12 @@ static func problems(order: Dictionary) -> PackedStringArray:
 		out.append("oje geçersiz: %s" % order["nail"])
 	if "tirnak" in order["services"] and (int(order["nails"]) < Settings.NAILS.x or int(order["nails"]) > Settings.NAILS.y):
 		out.append("tırnak sayısı geçersiz: %d" % order["nails"])
+	if ("bukle" in order["services"]) != (order["pattern"] in Settings.PATTERNS):
+		out.append("bukle deseni geçersiz: %s" % order["pattern"])
+	elif "bukle" in order["services"] and order["curls"] != curls_of(order["pattern"], int(order["count"])):
+		out.append("bukleler desene uymuyor")
+	elif "bukle" in order["services"] and (order["curls"].size() < 2 or order["curls"].size() >= int(order["count"])):
+		out.append("bukle sayısı geçersiz: %d" % order["curls"].size())
 	if int(order["choices"]) < 2 or int(order["choices"]) > Settings.CLIP_SHAPES.size():
 		out.append("seçenek sayısı geçersiz")
 	return out

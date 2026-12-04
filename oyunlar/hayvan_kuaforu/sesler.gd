@@ -17,12 +17,13 @@ const STREAMS := {
 	"adim": preload(S + "adim.wav"),
 	"pop": preload(S + "pop.wav"),
 	"kikir": preload(S + "kikir.wav"),
+	"fis": preload(S + "fis.wav"),
 }
 const VOLUMES := {"zil": -9.0, "pedal": -8.0, "makas": -8.0, "cozuldu": -9.0, "ayna": -6.0, "yapis": -8.0, "tamam": -6.0,
-	"hayir": -8.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0}
+	"hayir": -8.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0, "fis": -9.0}
 const LOOPS := {"sunger": preload(S + "sunger.wav"), "su": preload(S + "su.wav"), "bez": preload(S + "bez.wav"),
-	"tarak": preload(S + "tarak.wav")}
-const LOOP_VOLUME := {"sunger": -14.0, "su": -15.0, "bez": -14.0, "tarak": -16.0}
+	"tarak": preload(S + "tarak.wav"), "fon": preload(S + "fon.wav")}
+const LOOP_VOLUME := {"sunger": -14.0, "su": -15.0, "bez": -14.0, "tarak": -16.0, "fon": -17.0}
 const VOICE_VOLUME := -6.0
 
 var _loop: AudioStreamPlayer
