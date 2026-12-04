@@ -341,3 +341,52 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; a
 6. Ağaç ev, kuş evi, okul, saat kulesi; `DAYS` 12 güne tamamlanır.
 7. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: tablolar, siparişler, 7 ekran oranında şantiye / harita / oda yerleşimi), `oynanis_testi.gd` (pencereli: her yapı ve iş, yanlış seçimler, iç döşeme, gün sonu, final, sonsuz kasaba, geri).
 8. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "bulmaca"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada kunduz usta, iki yanında evlerinin önünde mutlu hayvanlar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`: harita, şantiye, oda; `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 12. Beşinci premium oyun: Hayvan Kuaförü (`oyunlar/hayvan_kuaforu/`)
+
+**Durum:** Plan. Sahibi: **mem1nce**. Menü adı "Hayvan Kuaförü" / "Animal Salon" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium ve Banyo'dan farkı:** Hayvan Banyosu (ücretsiz) yıkamayı anlatır; Kuaför'de yıkama yalnızca kısa bir hizmettir, oyunun özü **saçın kendisidir**: tara, kes, kurut, bukle yap, boya, toka tak, tırnak cilala, aksesuarla süsle. Her müşteri **istediği görünümün resmini** balonda getirir; çocuk saçı o resme benzetir. **10 hayvan**, **8 hizmet**, **12 gün × 3 müşteri**, **çıkartma albümü**, **fotoğraf duvarı** ve **sonsuz kuaför** modu var. Skor, süre, can, para ve yazı yok. Makas yalnızca saça değer (kılavuz çizginin altını kesmez); jilet, sıcak ütü yanığı gibi tehlike çağrışımı yok.
+
+**Öğrettikleri:** uzunluk (kesik çizgiye kadar kes), renk eşleştirme (boya, oje), şekil eşleştirme (toka), 1–5 sayma (düğüm, tırnak), desen (bukle sırası: AB, AAB), sıralı iş yapma. **İpucu hep görünür:** balondaki küçük portre hedef görünümü gösterir; kesimde saçta kesik çizgi, bukle sırasında tutamların dibinde küçük işaretler durur.
+
+**Akış (bir gün = 3 müşteri)**
+1. **Müşteri gelir:** soldaki kapıdan girer, ortadaki kuaför koltuğuna oturur (önden görünür, büyük baş). Çocuk koltuğun pedalına basarak koltuğu kaldırır (PUMP, kısa). Başının yanındaki balonda hedef görünümün portresi ve hizmetlerin simgeleri görünür; balon iş boyunca açık kalır.
+2. **Hizmetler:** sağdaki rafta yalnızca o adımın aleti durur ve parlar (Tamirhane'nin raf düzeni). **Seçim adımlarında** (boya rengi, oje rengi, toka şekli) rafta doğru seçenekle 1–3 çeldirici olur. Yanlış seçenek müşteriye gelince müşteri nazikçe başını sallar, balondaki portre parlar, seçenek rafa döner. Ceza yok. İlk günlerde bir ziyarette 1–2 hizmet, sonraki günlerde 3 hizmet gelir.
+3. **Serbest süsleme:** rafta aksesuarlar durur (fiyonk, şapka, gözlük, taç, çiçek, kalpli toka, inci kolye). Çocuk istediğini başa ya da boyna bırakır, sürükleyip taşır. En az bir aksesuardan sonra yazısız büyük **el aynası** düğmesi parlar. En fazla ~8 aksesuar.
+4. **Ayna ve teslim:** müşteri aynaya bakar, sevinir, döner; fotoğraf çekilir (deklanşör), kopyası duvardaki fotoğraf duvarına uçar, albüme çıkartma gider. Müşteri koltuktan iner, sağdaki kapıdan zıplayarak çıkar.
+5. 3 müşteri bitince **gün sonu** olur (12 yıldızdan biri dolar). 12. günden sonra `OyunBitti` gelir (karakter: önlüklü, taraklı kuaför tavşan `kart_kuafor.svg`), "sonsuz" düğmesiyle rastgele hayvanlar ve hizmetler başlar.
+
+**Saç modeli** (`sac.gd`, kodla çizilir): başın tepesinde yelpaze gibi açılan 5–9 **tutam**. Her tutamın uzunluğu, rengi, bukle miktarı, düğümü, ıslaklığı, köpüğü, boya ilerlemesi ve tokası vardır. Tutamlar hafifçe sallanır (müşteri başını oynatınca, fön üfleyince). Hayvana göre saç biçimi değişir (kedide perçem, aslan yerine ayıda kabarık tepe, kuşta tepelik tüyleri, tavşanda kulak arası perçem). `to_dict` / `from_dict`: balon portresi, fotoğraf ve çıkartma için.
+
+**Hizmetler** (günler ilerledikçe açılır; her biri 1–3 adım)
+1. **Yıkama:** şampuanla sürt (köpük) → duşla durula → havluyla kurula. (Banyo'nun tam yıkaması değil; yalnızca baş, üç kısa adım.)
+2. **Düğümlü saç:** tarağı düğümlü tutamın dibinden ucuna doğru çek; her düğüm bir çekişte çözülür (2–5 düğüm, sayma).
+3. **Kesim:** saçta kesik çizgi (balondaki uzunluk); makası tutamların üstünden geçir, her tutam çizgiden kesilir, uç parçası yere düşer. Makas çizginin altını kesmez.
+4. **Fön:** ıslak, yatık saçın üstünde fön makinesini gezdir; tutamlar kurur ve kabarır.
+5. **Bukle:** maşayı tutama götürüp bir süre tut (POUR gibi gösterge dolar), tutam kıvrılır. Hangi tutamın bukleli olacağını balondaki portre ve tutamların dibindeki işaretler gösterir (desen: AB, AAB, ABB). Yanlış tutama tutulunca müşteri başını sallar, işaretler parlar.
+6. **Boya:** rafta 2–4 boya kasesi [renk: balondaki portrenin saç rengi]; fırçayı tutamlarda gezdir → duşla durula. Saç yeni renge döner.
+7. **Toka:** rafta 2–4 toka [şekil: yıldız, kalp, çiçek, kelebek; balonda görünen] → tutamların üstüne bırak, saç toplanır (at kuyruğu).
+8. **Tırnak:** müşteri patisini koltuğun koluna koyar; rafta 2–4 oje [renk] → her tırnağa dokundur (3–5 tırnak, sayma) → kurusun diye fönle üfle (kısa).
+
+**Zorluk:** 1. gün yalnızca yıkama, düğüm ve kesim gelir (tek hizmet; seçimlerde iki seçenek). Yeni bir hizmet ilk geldiği gün tek başına gelir. Gün ilerledikçe seçenekler 2'den 4'e, düğüm ve tırnaklar 2'den 5'e çıkar, bukle desenleri uzar. 6. günden sonra bir ziyarette 2, 9. günden sonra 3 hizmet gelir. Bir günde aynı hayvan iki kez gelmez. Hayvanlar Hayvanları Besle'deki 10 hayvandır (çizimler Pastane ve Tamirhane'deki gibi Besle'nin `svg_uret.py`'sinden; saç üstüne kodla çizilir).
+
+**Koleksiyon**
+- **Çıkartma albümü:** her hayvan × son saç rengi için bir çıkartma olur (10 × 5 renk = 50; rozette hayvan o saçla). Albümde her renk bir sayfadır. Dolu çıkartmaya dokununca hayvan saçını savurur.
+- **Fotoğraf duvarı:** salonun arka duvarında son 8 müşterinin portresi, saçı ve aksesuarlarıyla durur (Tamirhane'nin panosu gibi). Kaydedilir.
+
+**Teknik:** Tamirhane'den kopyalanıp uyarlanır, Tamirhane'ye ve öteki oyunlara dokunulmaz. Uyarlanacaklar: alet ve raf (`alet.gd`, `raf.gd`), müşteri ve yüz (`musteri.gd`: oturma, `sit` / `stand_up`, baş sallama saçı da sallar; `musteri_yuzu.gd`, `musteri_verisi.gd` + `hayvanlar/*.tres`), `album.gd`, `cikartma.gd`, `pano.gd` (fotoğraf duvarı), `ariza_balonu.gd` → `istek_balonu.gd` (portre + hizmet simgeleri), `yildizlar.gd`, `efektler.gd` (+ köpük, su, kesilen saç parçası, fön havası), `sesler.gd`, `korna.gd` → `ayna_dugmesi.gd`, oyunun durum makinesi ve `run_id` / geri / F9 / `_ipucu` örüntüsü. Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind` (SCRUB, SPRAY, PUMP, COMB, CUT, BLOW, HOLD, PLACE, TAP, STICK), `ANIMALS` (saç biçimi, tutam sayısı), `HAIR_COLORS`, `TOOLS`, `SHAPES`, `ACCESSORIES`, `SERVICES` (adımlar, `choice`), `CLASHES`, `DAYS`, `ENDLESS_*`, eşikler, süreler, `layout()`, `problems()`.
+- `randevu.gd`: sahneden bağımsız istek üreticisi (`make(hayvan, hizmetler, gün)` → başlangıç saçı ve hedef saç, `steps`, `choice_tool(s)`, `problems`).
+- `sac.gd` (tutamlar), `koltuk.gd` (pedallı koltuk), `arka_plan.gd` (salon duvarı, ayna, lambalar, iki kapı, fotoğraf duvarı yeri, zemin).
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; aletler: şampuan, duş, havlu, tarak, makas, fön, maşa, fırça, boya_<renk>, toka_<şekil>, oje_<renk>; aksesuarlar; `kart_kuafor.svg`), sesler `sesler/ses_uret.py` ile (ortak `sentez.py`: makas "çıt", fön uğultusu, köpük, su, maşa "fıs", tarak, deklanşör, kapı zili). Kayıt dosyası `user://hayvan_kuaforu.cfg` (`[ilerleme] gun`; `[album] <hayvan>_<renk>`; `[duvar] portreler`). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `mehmet/kuafor-*`; her adımda oyun F6 ile açılıp denenir, ekran görüntüsüne bakılır)
+1. İskelet + tek ziyaret uçtan uca: salon, koltuk (pedal), tek müşteri, `sac.gd`, istek balonu (portre), **Yıkama**, **Düğümlü saç**, **Kesim**; serbest süsleme, el aynası ve çıkış. F6 ile açılır, menüde yok. Kök `CLAUDE.md` sahiplik listesine eklenir, oyun klasörüne `CLAUDE.md` konur.
+2. Seçimli hizmetler: **Boya** [renk], **Toka** [şekil], **Tırnak** [renk + sayma]; `randevu.gd`, yanlış seçenek geri bildirimi; 10 hayvanın saç biçimleri.
+3. **Fön** ve **Bukle** [desen]; bir ziyarette 2–3 hizmet.
+4. Günler (12), kayıt, `OyunBitti`, sonsuz kuaför.
+5. Çıkartma albümü ve fotoğraf duvarı.
+6. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: tablolar, randevular, 7 ekran oranında yerleşim), `oynanis_testi.gd` (pencereli: her hizmet, yanlış seçimler, gün sonu, final, sonsuz mod, geri).
+7. **Menü kartı** (ortak dosya, ayrı küçük PR, emirsalihgmrk'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "yaratici"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada kuaför tavşan, iki yanında yeni saçlarıyla mutlu müşteriler), ortak testlere kayıt, `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
