@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="blok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3DCEA"/><stop offset="0.5" stop-color="#A8B6CC"/><stop offset="1" stop-color="#7F8FAA"/></linearGradient>
+    <radialGradient id="duman" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#E4E8F0"/><stop offset="1" stop-color="#B8C0D0"/></radialGradient>
+  </defs>
+  <rect x="36" y="104" width="128" height="70" rx="16" fill="url(#blok)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="56" y="88" width="88" height="24" rx="8" fill="url(#blok)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="76" cy="100" r="8" fill="#FFD23F" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="124" cy="100" r="8" fill="#FFD23F" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M52 132 H148 M52 152 H148" stroke="#3B2F6B" stroke-width="5" stroke-linecap="round" opacity="0.4"/>
+  <circle cx="84" cy="62" r="22" fill="url(#duman)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="116" cy="44" r="26" fill="url(#duman)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="150" cy="24" r="18" fill="url(#duman)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="66" cy="36" r="14" fill="url(#duman)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -22,7 +22,7 @@ var _time: float = 0.0
 var _tween: Tween
 var _on_returned: Callable          # rafa dönüş bitince (yarıda kesilirse hemen) çağrılır
 var _kick: float = 0.0              # çekiç vuruşunda kısa savrulma
-## Anahtarın dönüşü (TURN; oyun bijonu çevirirken verir)
+## Anahtarın dönüşü (TURN; oyun bijonu çevirirken verir) / kabın eğimi (POUR; dökerken)
 var twist: float = 0.0
 
 
@@ -154,5 +154,7 @@ func _process(delta: float) -> void:
 			_sprite.rotation = -_kick
 		Settings.Kind.TURN:
 			_sprite.rotation = twist
+		Settings.Kind.POUR:
+			_sprite.rotation = lerpf(_sprite.rotation, twist, k)
 		_:
 			_sprite.rotation = lerpf(_sprite.rotation, sin(_time * 3.0) * 0.04, k)

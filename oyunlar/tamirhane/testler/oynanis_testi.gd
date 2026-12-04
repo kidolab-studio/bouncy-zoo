@@ -21,8 +21,14 @@ extends SceneTree
 #     döndükçe bijonlar tek tek fırlar; eski lastik az çekilip bırakılırsa yerine döner, yeterince çekilince çıkar;
 #     rafta 3 lastik boyu (parlamaz); yanlış boy oturmaz (boş yuva parlar); doğrusu oturur; bijonlar sıkılınca kriko
 #     iner; her araçta ve her tekerde kriko tekerlerle çakışmaz, gövdenin altına dayanır;
-#   - araçlar sırayla gelir (her turda bir kayar); her biri (araba, kamyonet, otobüs, traktör, kurtarma aracı) bir
-#     kez gelir; her aracın leke yerleri gövdenin üstünde, tekerlerin, camların ve farın dışında;
+#   - boş depo: raf boş, depo kapağı parlar; dokununca açılır; tabanca ağızdan uzakta doldurmaz, ağzın üstünde
+#     tutulunca gösterge dolar, kapak kapanır;
+#   - dumanlı motor: gevşek cıvata sayısı iş emriyle aynı; az kaydırılan kaput geri kapanır, yukarı kaydırılınca
+#     açılır; cıvatalar anahtarla sıkılır; yağ dolar; kaput aşağı kaydırılınca kapanır, duman kesilir;
+#   - kopuk egzoz: az çekilen egzoz yerine döner, yeterince çekilince çıkar; yenisi takılır, fırçayla parlar;
+#   - ilk turdan sonra iki arızalı ziyaret: iki arıza da sırayla onarılır, her birinde balonda tik;
+#   - araçlar sırayla gelir (her turda bir kayar); her aracın leke yerleri gövdenin üstünde, tekerlerin, camların ve
+#     farın dışında; kaput bölmesi ve depo kapağı gövdenin üstünde, camların, tekerlerin ve farın dışında;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -59,11 +65,16 @@ func _initialize() -> void:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _mud_car()
 		await _flat_tire()
-		# Kalan arızalar: kırık far (otobüs), göçük (traktör), çizik (kurtarma aracı), patlak lastik (yeniden araba)
-		await _light_fault("20")
-		await _dent_fault("30")
-		await _scratch_fault("40")
-		await _tire_fault("50")
+		# Kalan arızalar tek tek (araçlar sırayla: otobüs, traktör, kurtarma aracı, araba, kamyonet, ...), sonra iki
+		# arızalı bir ziyaret
+		await _visit("20", ["far"])
+		await _visit("30", ["gocuk"])
+		await _visit("40", ["cizik"])
+		await _visit("50", ["patlak"])
+		await _visit("60", ["depo"])
+		await _visit("70", ["motor"])
+		await _visit("80", ["egzoz"])
+		await _visit("90", [])
 		await _back_to_menu()
 	_finish()
 
@@ -121,6 +132,27 @@ func _check_parts() -> void:
 		_check(v.body_contains(v.body_global(patch)), "%s: göçük / çizik yeri gövdenin dışında" % type)
 		for i in v.wheels.size():
 			_check(patch.distance_to(v.wheel_center(i)) > float(v.wheels[i]["r"]) + Settings.PATCH_R, "%s: göçük / çizik yeri tekerin altında" % type)
+		# Kaput bölmesi: köşeleri gövdenin içinde, camların, tekerlerin ve farın dışında
+		var bay: Rect2 = parts["hood"]
+		var inner := bay.grow(-0.02)
+		for corner: Vector2 in [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]:
+			_check(v.body_contains(v.body_global(corner), 0.01), "%s: kaput gövdenin dışına taşıyor: %s" % [type, corner])
+			for poly: PackedVector2Array in parts["windows"]:
+				_check(not Geometry2D.is_point_in_polygon(corner, poly), "%s: kaput camın üstünde" % type)
+		for i in v.wheels.size():
+			_check(_rect_distance(bay, v.wheel_center(i)) > float(v.wheels[i]["r"]) + 0.045, "%s: kaput tekerin üstünde" % type)
+		_check(_rect_distance(bay, parts["light"]) >= float(parts["light_r"]) - 0.001, "%s: kaput farın üstünde" % type)
+		# Depo kapağı (göstergesiyle): gövdenin üstünde, camların, tekerlerin, farın ve kaputun dışında
+		var cap: Vector2 = parts["cap"]
+		var cap_r: float = Vehicle.CAP_R + 0.07
+		_check(v.body_contains(v.body_global(cap)), "%s: depo kapağı gövdenin dışında" % type)
+		for poly: PackedVector2Array in parts["windows"]:
+			_check(not Geometry2D.is_point_in_polygon(cap, poly), "%s: depo kapağı camın içinde" % type)
+		for i in v.wheels.size():
+			_check(cap.distance_to(v.wheel_center(i)) > float(v.wheels[i]["r"]) + 0.045 + Vehicle.CAP_R, "%s: depo kapağı tekerin üstünde" % type)
+		_check(cap.distance_to(parts["light"]) > float(parts["light_r"]) + cap_r, "%s: depo kapağı farın üstünde" % type)
+		if not Order.clashes("depo", "motor"):
+			_check(_rect_distance(bay, cap) > cap_r, "%s: depo kapağı kaputun üstünde" % type)
 		# Kriko (her teker için): tekerlerle çakışmaz, tepesi gövdenin altına dayanır
 		for i in v.wheels.size():
 			v.puncture = i
@@ -130,6 +162,11 @@ func _check_parts() -> void:
 			_check(v.body_contains(v.body_global(Vector2(jx, float(parts["bottom"]) - 0.02))), "%s: kriko (teker %d) gövdenin altında değil" % [type, i])
 		v.puncture = -1
 		v.free()
+
+
+# Noktanın dikdörtgene uzaklığı (içindeyse 0)
+func _rect_distance(rect: Rect2, point: Vector2) -> float:
+	return point.distance_to(point.clamp(rect.position, rect.end))
 
 
 func _check_order() -> void:
@@ -163,41 +200,84 @@ func _mud_car() -> void:
 	await _drive_away("07_sevinc", "08_test_surusu")
 
 
-# Sonraki çamurlu araç: üç aşama, süsleme, test sürüşü (ekran görüntüleri prefix_...)
-func _mud_again(prefix: String) -> void:
+# Bir ziyaret: iş emri denetlenir (expected boşsa iki arıza beklenir), arızalar sırayla onarılır, her birinde balonda
+# tik; sonra süsleme ve test sürüşü (ekran görüntüleri prefix_...)
+func _visit(prefix: String, expected: Array) -> void:
 	await _wait_playing()
 	_check_order()
-	_check(game.order["faults"] == ["camur"], "%s: araç çamurlu değil" % game.order["vehicle"])
+	var faults: Array = game.order["faults"]
+	if expected.is_empty():
+		_check(faults.size() == Settings.LATER_FAULTS, "ilk turdan sonra %d arıza bekleniyordu: %s" % [Settings.LATER_FAULTS, faults])
+	else:
+		_check(faults == expected, "%s: arıza %s değil: %s" % [game.order["vehicle"], expected, faults])
 	await _frames(20)
 	await _shot(prefix + "_" + game.order["vehicle"])
-	for stage in 3:
-		var tool: String = ["sunger", "hortum", "bez"][stage]
-		await _do_step(stage, func() -> void: await _rub_spots(stage, "%s_%s" % [prefix, tool]), tool)
+	for i in faults.size():
+		var name: String = faults[i]
+		await _repair(name, prefix if faults.size() == 1 else "%s_%s" % [prefix, name])
+		_check(game.bubble.done == i + 1, "%s bitince balonda tik çıkmadı" % name)
 	await _decorate(prefix + "_susleme")
 	await _drive_away(prefix + "_sevinc", prefix + "_surus")
 
 
+func _repair(fault: String, prefix: String) -> void:
+	match fault:
+		"camur":
+			await _fix_camur(prefix)
+		"inik":
+			await _fix_inik(prefix)
+		"far":
+			await _fix_far(prefix)
+		"gocuk":
+			await _fix_gocuk(prefix)
+		"cizik":
+			await _fix_cizik(prefix)
+		"patlak":
+			await _fix_patlak(prefix)
+		"depo":
+			await _fix_depo(prefix)
+		"motor":
+			await _fix_motor(prefix)
+		"egzoz":
+			await _fix_egzoz(prefix)
+		_:
+			_check(false, "testte onarımı olmayan arıza: %s" % fault)
+
+
+func _fix_camur(prefix: String) -> void:
+	await _wait_playing()
+	var b: int = game.step
+	for stage in 3:
+		var tool: String = ["sunger", "hortum", "bez"][stage]
+		await _do_step(b + stage, func() -> void: await _rub_spots(stage, "%s_%s" % [prefix, tool]), tool)
+
+
+func _fix_inik(prefix: String) -> void:
+	await _wait_playing()
+	var b: int = game.step
+	var wheel: int = game.order["wheel"]
+	await _do_step(b, func() -> void: await _pump(wheel, prefix + "_pompa"), "pompa")
+	_check(game.vehicle.wheels[wheel]["flat"] == 0.0, "%s: lastik şişmedi" % game.order["vehicle"])
+
+
 # --- Kırık far ---
 
-func _light_fault(prefix: String) -> void:
+func _fix_far(prefix: String) -> void:
 	await _wait_playing()
-	_check_order()
-	_check(game.order["faults"] == ["far"], "%s: farı kırık değil: %s" % [game.order["vehicle"], game.order["faults"]])
+	var b: int = game.step
 	_check(game.vehicle.light_state == "broken", "far kırık çizilmiyor")
 	_check(not game.tray.shown, "elle çekmede raf açık")
 	_check_hint("cam çekme")
-	await _frames(20)
-	await _shot(prefix + "_" + game.order["vehicle"])
 	var light: Vector2 = game.vehicle.light_global()
 	var ug: float = game.vehicle.unit_global()
 	# Az çekip bırakınca cam yerine döner
 	await _drag_path(light, light + Vector2(ug * 0.15, 0.0), 10, true)
 	await _frames(30)
-	_check(game.vehicle.light_state == "broken" and game.step == 0, "az çekilen cam çıktı")
+	_check(game.vehicle.light_state == "broken" and game.step == b, "az çekilen cam çıktı")
 	_check(game.vehicle.glass_offset.length() < 0.01, "bırakılan cam yerine dönmedi")
 	await _drag_path(light, light + Vector2(ug * 0.7, ug * 0.1), 24, true, prefix + "_cam")
 	await _frames(10)
-	_check(game.step == 1 and game.vehicle.light_state == "empty", "cam çekilince çıkmadı")
+	_check(game.step == b + 1 and game.vehicle.light_state == "empty", "cam çekilince çıkmadı")
 	# Far seçimi: CHOICES seçenek, doğrusu var, parlamaz; yanlışı oturmaz
 	await _wait_playing()
 	var right: String = "far_" + String(game.order["shape"])
@@ -212,28 +292,22 @@ func _light_fault(prefix: String) -> void:
 	_check(game.vehicle.hint == "light", "yanlış farda yuva parlamadı")
 	await _shot(prefix + "_yanlis")
 	await _frames(30)
-	_check(game.step == 1 and game.vehicle.light_state == "empty" and not game.tool.active, "yanlış far oturdu / rafa dönmedi")
+	_check(game.step == b + 1 and game.vehicle.light_state == "empty" and not game.tool.active, "yanlış far oturdu / rafa dönmedi")
 	await _grab_to(right, light)
 	_touch(light + Vector2(0, game.tool.lift), false, 0)
 	await _frames(20)
-	_check(game.step == 2 and game.vehicle.light_state == "new", "doğru far oturmadı")
+	_check(game.step == b + 2 and game.vehicle.light_state == "new", "doğru far oturmadı")
 	await _wait_playing()
 	await _rub_at("bez", light, prefix + "_sil")
-	_check(game.step == 3 and game.vehicle.light_state == "ok", "far silinince yanmadı")
-	_check(game.bubble.done == 1, "far bitince balonda tik çıkmadı")
-	await _decorate(prefix + "_susleme")
-	await _drive_away(prefix + "_sevinc", prefix + "_surus")
+	_check(game.step == b + 3 and game.vehicle.light_state == "ok", "far silinince yanmadı")
 
 
 # --- Göçük ---
 
-func _dent_fault(prefix: String) -> void:
+func _fix_gocuk(prefix: String) -> void:
 	await _wait_playing()
-	_check_order()
-	_check(game.order["faults"] == ["gocuk"], "%s: göçük yok: %s" % [game.order["vehicle"], game.order["faults"]])
+	var b: int = game.step
 	_check(float(game.vehicle.patch.get("dent", 0.0)) == 1.0, "göçük çizilmiyor")
-	await _frames(20)
-	await _shot(prefix + "_" + game.order["vehicle"])
 	var at: Vector2 = game.vehicle.patch_global()
 	var ug: float = game.vehicle.unit_global()
 	# Vantuz: yapışır, çekilince göçük yarıya iner
@@ -243,7 +317,7 @@ func _dent_fault(prefix: String) -> void:
 	await _drag_path(finger, finger + Vector2(-ug * 0.6, ug * 0.05), 24, false, prefix + "_vantuz")
 	_touch(finger + Vector2(-ug * 0.6, ug * 0.05), false, 0)
 	await _frames(10)
-	_check(game.step == 1 and float(game.vehicle.patch["dent"]) == 0.5, "vantuzla çekilen göçük düzelmedi")
+	_check(game.step == b + 1 and float(game.vehicle.patch["dent"]) == 0.5, "vantuzla çekilen göçük düzelmedi")
 	# Çekiç: kalkıp inerek TAP_HITS vuruş
 	await _wait_playing()
 	_check_hint("çekiç")
@@ -255,19 +329,16 @@ func _dent_fault(prefix: String) -> void:
 		await _frames(4)
 		if k == 1:
 			await _shot(prefix + "_cekic")
-		if game.step != 1:
+		if game.step != b + 1:
 			hits = k + 1
 			break
 		await _drag_path(at + lift, at + lift + Vector2(0, -ug * 0.4), 5, false)
 		await _frames(4)
 	_touch(at + lift, false, 0)
 	await _frames(10)
-	_check(game.step == 2 and float(game.vehicle.patch["dent"]) == 0.0, "çekiçle göçük düzelmedi")
+	_check(game.step == b + 2 and float(game.vehicle.patch["dent"]) == 0.0, "çekiçle göçük düzelmedi")
 	_check(hits == Settings.TAP_HITS, "göçük %d vuruşta düzeldi (beklenen %d)" % [hits, Settings.TAP_HITS])
 	await _paint(prefix)
-	_check(game.bubble.done == 1, "göçük bitince balonda tik çıkmadı")
-	await _decorate(prefix + "_susleme")
-	await _drive_away(prefix + "_sevinc", prefix + "_surus")
 
 
 # Boya seçimi: CHOICES sprey (doğrusu var, parlamaz); yanlış renk boyamaz, gövde parlar; doğrusu boyar
@@ -290,38 +361,29 @@ func _paint(prefix: String) -> void:
 
 # --- Çizik ---
 
-func _scratch_fault(prefix: String) -> void:
+func _fix_cizik(prefix: String) -> void:
 	await _wait_playing()
-	_check_order()
-	_check(game.order["faults"] == ["cizik"], "%s: çizik yok: %s" % [game.order["vehicle"], game.order["faults"]])
-	await _frames(20)
-	await _shot(prefix + "_" + game.order["vehicle"])
+	var b: int = game.step
 	var at: Vector2 = game.vehicle.patch_global()
-	await _do_step(0, func() -> void: await _rub_at("zimpara", at, prefix + "_zimpara"), "zımpara")
+	await _do_step(b, func() -> void: await _rub_at("zimpara", at, prefix + "_zimpara"), "zımpara")
 	_check(float(game.vehicle.patch["scratch"]) == 0.0, "zımparayla çizik silinmedi")
 	await _paint(prefix)
-	await _do_step(2, func() -> void: await _rub_at("cila", at, prefix + "_cila"), "cila")
+	await _do_step(b + 2, func() -> void: await _rub_at("cila", at, prefix + "_cila"), "cila")
 	_check(float(game.vehicle.patch["polish"]) == 1.0, "cila parlamadı")
-	_check(game.bubble.done == 1, "çizik bitince balonda tik çıkmadı")
-	await _decorate(prefix + "_susleme")
-	await _drive_away(prefix + "_sevinc", prefix + "_surus")
 
 
 # --- Patlak lastik ---
 
-func _tire_fault(prefix: String) -> void:
+func _fix_patlak(prefix: String) -> void:
 	await _wait_playing()
-	_check_order()
-	_check(game.order["faults"] == ["patlak"], "%s: lastiği patlak değil: %s" % [game.order["vehicle"], game.order["faults"]])
+	var b: int = game.step
 	var v: Vehicle = game.vehicle
 	var wheel: int = game.order["wheel"]
 	_check(v.puncture == wheel and v.tire_state == "nail" and v.jack_on, "patlak lastik çizilmiyor")
 	_check(v.nuts.size() == int(game.order["nuts"]), "bijon sayısı iş emriyle uyuşmuyor")
-	await _frames(20)
-	await _shot(prefix + "_" + game.order["vehicle"])
-	await _do_step(0, func() -> void: await _jack(prefix + "_kriko"), "kriko")
+	await _do_step(b, func() -> void: await _jack(prefix + "_kriko"), "kriko")
 	_check(is_equal_approx(v.lift, Settings.JACK_LIFT), "araç kalkmadı")
-	await _do_step(1, func() -> void: await _turn_nuts(prefix + "_bijon_sok"), "bijon sökme")
+	await _do_step(b + 1, func() -> void: await _turn_nuts(prefix + "_bijon_sok"), "bijon sökme")
 	_check(v.nuts.all(func(n: float) -> bool: return n == 0.0), "bijonlar sökülmedi")
 	# Eski lastik: az çekilip bırakılınca yerine döner, yeterince çekilince çıkar
 	await _wait_playing()
@@ -332,11 +394,11 @@ func _tire_fault(prefix: String) -> void:
 	var dir: Vector2 = game._hand_direction(game._current())
 	await _drag_path(c, c + dir * ug * 0.12, 10, true)
 	await _frames(30)
-	_check(game.step == 2 and v.tire_state == "nail", "az çekilen lastik çıktı")
+	_check(game.step == b + 2 and v.tire_state == "nail", "az çekilen lastik çıktı")
 	_check(v.tire_offset.length() < 0.01, "bırakılan lastik yerine dönmedi")
 	await _drag_path(c, c + dir * ug * 0.7, 24, true, prefix + "_lastik_cek")
 	await _frames(10)
-	_check(game.step == 3 and v.tire_state == "off", "lastik çekilince çıkmadı")
+	_check(game.step == b + 3 and v.tire_state == "off", "lastik çekilince çıkmadı")
 	await _frames(20)
 	await _shot(prefix + "_bos_yuva")
 	# Lastik seçimi: üç boy, doğrusu var, parlamaz; yanlışı oturmaz, boş yuva parlar
@@ -352,21 +414,131 @@ func _tire_fault(prefix: String) -> void:
 	_check(v.hint == "wheel", "yanlış lastikte yuva parlamadı")
 	await _shot(prefix + "_yanlis")
 	await _frames(30)
-	_check(game.step == 3 and v.tire_state == "off" and not game.tool.active, "yanlış lastik oturdu / rafa dönmedi")
+	_check(game.step == b + 3 and v.tire_state == "off" and not game.tool.active, "yanlış lastik oturdu / rafa dönmedi")
 	await _grab_to(right, c)
 	await _shot(prefix + "_lastik_tak")
 	_touch(c + Vector2(0, game.tool.lift), false, 0)
 	await _frames(20)
-	_check(game.step == 4 and v.tire_state == "new", "doğru lastik oturmadı")
+	_check(game.step == b + 4 and v.tire_state == "new", "doğru lastik oturmadı")
 	_check(v.nuts.all(func(n: float) -> bool: return n == 0.25), "yeni lastikte bijonlar gevşek durmuyor")
-	await _do_step(4, func() -> void: await _turn_nuts(prefix + "_bijon_sik"), "bijon sıkma")
+	await _do_step(b + 4, func() -> void: await _turn_nuts(prefix + "_bijon_sik"), "bijon sıkma")
 	await _frames(50)
 	_check(v.lift == 0.0 and not v.jack_on and v.tire_state == "", "kriko inmedi")
 	_check(v.wheels[wheel]["flat"] == 0.0, "yeni lastik basık")
-	_check(game.bubble.done == 1, "lastik bitince balonda tik çıkmadı")
 	await _shot(prefix + "_bitti")
-	await _decorate(prefix + "_susleme")
-	await _drive_away(prefix + "_sevinc", prefix + "_surus")
+
+
+# --- Boş depo ---
+
+func _fix_depo(prefix: String) -> void:
+	await _wait_playing()
+	var b: int = game.step
+	var v: Vehicle = game.vehicle
+	_check(not v.fuel.is_empty() and float(v.fuel["level"]) == 0.0 and float(v.fuel["cap"]) == 0.0, "boş depo çizilmiyor")
+	_check(not game.tray.shown, "depo kapağında raf açık")
+	_check(v.hint == "cap", "depo kapağı parlamıyor")
+	_check_hint("depo kapağı")
+	var cap: Vector2 = v.cap_global()
+	_tap(cap)
+	await _frames(20)
+	_check(game.step == b + 1 and float(v.fuel["cap"]) > 0.9, "depo kapağı açılmadı")
+	await _shot(prefix + "_kapak")
+	# Tabanca: ağızdan uzakta doldurmaz; ağzın üstünde tutulunca gösterge dolar, kapak kapanır
+	await _wait_playing()
+	_check_hint("yakıt")
+	await _grab_to("tabanca", v.body_global(Vector2(0.0, -0.8)))
+	await _frames(60)
+	_check(float(v.fuel["level"]) == 0.0, "tabanca ağızdan uzakta doldurdu")
+	await _hold_at(cap, prefix + "_dolum")
+	_check(game.step == b + 2 and float(v.fuel["level"]) == 1.0, "depo dolmadı")
+	await _frames(30)
+	_check(float(v.fuel["cap"]) < 0.05, "depo dolunca kapak kapanmadı")
+
+
+# --- Dumanlı motor ---
+
+func _fix_motor(prefix: String) -> void:
+	await _wait_playing()
+	var b: int = game.step
+	var v: Vehicle = game.vehicle
+	_check(not v.engine.is_empty() and bool(v.engine["smoke"]) and float(v.engine["open"]) == 0.0, "dumanlı motor çizilmiyor")
+	_check(v.engine["bolts"].count(0.25) == int(game.order["bolts"]), "gevşek cıvata sayısı iş emriyle uyuşmuyor")
+	_check(not game.tray.shown, "kaputta raf açık")
+	_check_hint("kaput açma")
+	var hood: Vector2 = v.hood_global()
+	var ug: float = v.unit_global()
+	# Az kaydırıp bırakınca kaput geri kapanır; yeterince yukarı kaydırınca açılır
+	await _drag_path(hood, hood + Vector2(0, -ug * 0.1), 8, true)
+	await _frames(30)
+	_check(game.step == b and float(v.engine["open"]) < 0.01, "az kaydırılan kaput açık kaldı")
+	await _drag_path(hood, hood + Vector2(0, -ug * 0.5), 20, true, prefix + "_kaput_ac")
+	await _frames(10)
+	_check(game.step == b + 1 and float(v.engine["open"]) == 1.0, "kaput açılmadı")
+	await _frames(20)
+	await _shot(prefix + "_motor")
+	await _do_step(b + 1, func() -> void: await _turn_nuts(prefix + "_civata"), "cıvata")
+	_check(v.next_bolt() == -1, "cıvatalar sıkılmadı")
+	await _wait_playing()
+	_check_hint("yağ")
+	await _grab_to("yag", v.oil_global())
+	await _hold_at(v.oil_global(), prefix + "_yag")
+	_check(game.step == b + 3 and float(v.engine["oil"]) == 1.0, "yağ dolmadı")
+	await _wait_playing()
+	_check_hint("kaput kapama")
+	_check(bool(v.engine["smoke"]), "kaput kapanmadan duman kesildi")
+	await _drag_path(hood + Vector2(0, -ug * 0.3), hood + Vector2(0, ug * 0.2), 20, true, prefix + "_kaput_kapa")
+	await _frames(10)
+	_check(game.step == b + 4 and float(v.engine["open"]) == 0.0, "kaput kapanmadı")
+	_check(not bool(v.engine["smoke"]), "kaput kapanınca duman kesilmedi")
+
+
+# --- Kopuk egzoz ---
+
+func _fix_egzoz(prefix: String) -> void:
+	await _wait_playing()
+	var b: int = game.step
+	var v: Vehicle = game.vehicle
+	_check(v.exhaust_state == "loose", "kopuk egzoz çizilmiyor")
+	_check(not game.tray.shown, "egzoz çekmede raf açık")
+	_check_hint("egzoz çekme")
+	var at: Vector2 = v.exhaust_center_global()
+	var ug: float = v.unit_global()
+	var dir: Vector2 = game._hand_direction(game._current())
+	await _drag_path(at, at + dir * ug * 0.12, 10, true)
+	await _frames(30)
+	_check(game.step == b and v.exhaust_state == "loose", "az çekilen egzoz çıktı")
+	_check(v.exhaust_offset.length() < 0.01, "bırakılan egzoz yerine dönmedi")
+	await _drag_path(at, at + dir * ug * 0.7, 24, true, prefix + "_egzoz_cek")
+	await _frames(10)
+	_check(game.step == b + 1 and v.exhaust_state == "off", "egzoz çekilince çıkmadı")
+	await _frames(20)
+	await _shot(prefix + "_bos")
+	await _wait_playing()
+	_check_hint("egzoz takma")
+	var socket: Vector2 = v.exhaust_center_global()
+	await _grab_to("egzoz", socket)
+	_touch(socket + Vector2(0, game.tool.lift), false, 0)
+	await _frames(20)
+	_check(game.step == b + 2 and v.exhaust_state == "new", "yeni egzoz takılmadı")
+	await _do_step(b + 2, func() -> void: await _rub_at("firca", v.exhaust_center_global(), prefix + "_firca"), "fırça")
+	_check(v.exhaust_state == "" and v.exhaust_shine == 1.0, "egzoz parlamadı")
+
+
+# Tutulan aleti noktanın üstüne götürür ve adım bitene dek orada tutar (döküm)
+func _hold_at(point: Vector2, shot: String) -> void:
+	var start: int = game.step
+	var finger := point + Vector2(0, game.tool.lift)
+	_drag_event(finger, 0)
+	for k in 400:
+		await _frames(1)
+		if k % 10 == 0:
+			_drag_event(finger + Vector2(k % 20 - 5, 0), 0)
+		if k == 40 and shot != "":
+			await _shot(shot)
+		if game.step != start:
+			break
+	_touch(finger, false, 0)
+	await _frames(10)
 
 
 # Kriko kolu: krikodan uzakta işe yaramaz; krikonun yanında aşağı yukarı sürülünce araç kalkar
@@ -393,12 +565,11 @@ func _jack(shot: String) -> void:
 	await _frames(10)
 
 
-# Anahtar: sıradaki bijona götürülür, sonra parmak tekerin çevresinde döner (adım bitene dek)
+# Anahtar: sıradaki bijona / cıvataya götürülür, sonra parmak tekerin / motorun çevresinde döner (adım bitene dek)
 func _turn_nuts(shot: String) -> void:
-	var v: Vehicle = game.vehicle
 	var start: int = game.step
-	var center: Vector2 = v.wheel_center_global(v.puncture)
-	var around: float = float(v.wheels[v.puncture]["r"]) * v.unit_global() * 1.4
+	var center: Vector2 = game._turn_center(game._current())
+	var around: float = game._turn_radius(game._current()) * 1.4
 	await _grab_to("anahtar", game._target_global(game._current()))
 	var last := center
 	for k in 1200:
@@ -446,19 +617,6 @@ func _drag_path(from: Vector2, to: Vector2, steps: int, press: bool, shot: Strin
 	if press:
 		_touch(to, false, 0)
 		await _frames(3)
-
-
-func _flat_again(prefix: String) -> void:
-	await _wait_playing()
-	_check_order()
-	_check(game.order["faults"] == ["inik"], "%s: lastiği inik değil" % game.order["vehicle"])
-	var wheel: int = game.order["wheel"]
-	await _frames(20)
-	await _shot(prefix + "_" + game.order["vehicle"])
-	await _do_step(0, func() -> void: await _pump(wheel, prefix + "_pompa"), "pompa")
-	_check(game.vehicle.wheels[wheel]["flat"] == 0.0, "%s: lastik şişmedi" % game.order["vehicle"])
-	await _decorate(prefix + "_susleme")
-	await _drive_away(prefix + "_sevinc", prefix + "_surus")
 
 
 # Süsleme: korna çıkartmasız çalışmaz; çıkartma aracın dışına bırakılırsa rafa döner; üç çıkartma

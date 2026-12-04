@@ -11,9 +11,10 @@
 #   genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca yazdırılır.
 # - Çıkartmalar (rafta ve aracın üstünde aynı görsel; beyaz kesim kenarlı): cikartma_<yildiz/kalp/simsek/cicek/
 #   gokkusagi>.
-# - Arıza simgeleri (müşterinin balonunda): ariza_<camur/inik/far/gocuk/cizik/patlak>.
+# - Arıza simgeleri (müşterinin balonunda): ariza_<camur/inik/far/gocuk/cizik/patlak/depo/motor/egzoz>.
 # - Seçimli arızaların aletleri: zimpara, cila, vantuz, cekic, far_<şekil> (SHAPES), sprey_<renk> (COLORS); patlak
-#   lastik: kriko (kol), anahtar (bijon anahtarı), lastik_<kucuk/orta/buyuk>.
+#   lastik: kriko (kol), anahtar (bijon anahtarı), lastik_<kucuk/orta/buyuk>; 3. adım: tabanca (yakıt tabancası),
+#   yag (yağdanlık), egzoz (yeni egzoz borusu), firca (egzoz fırçası).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -487,6 +488,109 @@ def fault_puncture() -> None:
     write("ariza_patlak.svg", 200, 200, body, defs)
 
 
+# --- Boş depo, dumanlı motor, kopuk egzoz (3. adım) ---
+
+def fuel_nozzle() -> None:
+    # Yakıt tabancası (230x200): yeşil tombul gövde, aşağı inen tutamak ve sarı tetik, sola uzanıp aşağı kıvrılan
+    # gümüş ağız, arkadan kıvrılan siyah hortum; uç ağzın ucunda
+    defs = linear("yesil", [(0, "#B6F0A0"), (0.5, "#5CC95C"), (1, "#2F9E44")]) + linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = f'  <path d="M196 96 Q228 124 214 160 Q204 184 176 186" fill="none" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    body += '  <path d="M196 96 Q228 124 214 160 Q204 184 176 186" fill="none" stroke="#4A4A5E" stroke-width="11" stroke-linecap="round"/>\n'
+    body += f'  <path d="M62 78 L24 78 Q14 80 16 92 L22 128" fill="none" stroke="{OUT}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    body += '  <path d="M62 78 L24 78 Q14 80 16 92 L22 128" fill="none" stroke="url(#gumus)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    body += f'  <path d="M140 104 Q132 130 142 158 L160 156 Q152 132 158 112 Z" fill="#FFD23F" {st(6)}/>\n'
+    body += f'  <path d="M150 100 L194 100 Q206 140 198 178 Q192 190 178 188 L166 186 Q158 146 150 112 Z" fill="url(#yesil)" {st()}/>\n'
+    body += f'  <path d="M56 56 Q60 44 84 44 L184 44 Q206 44 206 66 L206 84 Q206 106 184 106 L84 106 Q60 106 56 94 Z" fill="url(#yesil)" {st()}/>\n'
+    body += '  <path d="M80 60 H190" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.6"/>\n'
+    body += f'  <circle cx="122" cy="76" r="15" fill="#FFFFFF" {st(4)}/>\n'
+    body += f'  <path d="M122 84 Q114 76 122 64 Q130 76 122 84 Z" fill="#5CC95C" {st(2.5)}/>\n'
+    TIPS["tabanca"] = (22 / 230, 132 / 200)
+    write("tabanca.svg", 230, 200, body, defs)
+
+
+def oil_can() -> None:
+    # Yağdanlık (220x200): turuncu yuvarlak gövde, sağda kulp, sola yukarı uzanan ince ağız ve ucunda altın damla;
+    # uç ağzın ucunda
+    defs = radial("kap", [(0, "#FFE7A8"), (0.6, "#FFB23F"), (1, "#E07A1F")]) + linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = f'  <path d="M150 96 Q204 92 200 132 Q196 168 152 160" fill="none" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    body += '  <path d="M150 96 Q204 92 200 132 Q196 168 152 160" fill="none" stroke="#E07A1F" stroke-width="10" stroke-linecap="round"/>\n'
+    body += f'  <path d="M78 116 L22 46" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    body += '  <path d="M78 116 L22 46" stroke="url(#gumus)" stroke-width="10" stroke-linecap="round"/>\n'
+    body += f'  <ellipse cx="112" cy="140" rx="62" ry="48" fill="url(#kap)" {st()}/>\n'
+    body += f'  <rect x="96" y="80" width="32" height="20" rx="6" fill="url(#gumus)" {st(6)}/>\n'
+    body += f'  <path d="M18 54 Q10 66 18 72 Q26 66 18 54 Z" fill="#FFD23F" {st(3)}/>\n'
+    body += shine(88, 118, 16, 7, -30, 0.75)
+    TIPS["yag"] = (22 / 220, 46 / 200)
+    write("yag.svg", 220, 200, body, defs)
+
+
+def exhaust_pipe() -> None:
+    # Yeni egzoz (240x130): parlak gümüş boru, ortada tombul susturucu, uçta ağız; uç ortada
+    defs = linear("krom", [(0, "#FFFFFF"), (0.5, "#C9D6E8"), (1, "#7F98BE")])
+    body = f'  <rect x="14" y="54" width="212" height="24" rx="12" fill="url(#krom)" {st()}/>\n'
+    body += f'  <rect x="70" y="30" width="104" height="72" rx="30" fill="url(#krom)" {st()}/>\n'
+    body += f'  <ellipse cx="22" cy="66" rx="10" ry="14" fill="#4A4A5E" {st(5)}/>\n'
+    body += f'  <path d="M96 30 V102 M148 30 V102" stroke="{OUT}" stroke-width="4" opacity="0.4"/>\n'
+    body += shine(110, 46, 28, 6, 0, 0.8)
+    for x, y, r in ((40, 30, 8), (204, 30, 7)):
+        body += f'  <path d="{path(star_points(x, y, r, r * 0.4, 4))}" fill="#FFD23F" {st(3)}/>\n'
+    TIPS["egzoz"] = (0.5, 0.5)
+    write("egzoz.svg", 240, 130, body, defs)
+
+
+def brush() -> None:
+    # Egzoz fırçası (200x170): mavi tutamak, altında geniş ahşap sırt ve sarı kıllar; uç kılların ortasında
+    defs = linear("sap", [(0, "#9AD3FF"), (1, "#3C8EE0")]) + linear("ahsap3", [(0, "#F2C48A"), (1, "#C98A4B")])
+    body = f'  <rect x="80" y="14" width="40" height="64" rx="18" fill="url(#sap)" {st()}/>\n'
+    for k in range(11):
+        x = 40 + k * 12
+        body += f'  <path d="M{x} 104 L{x - 2 + (k % 3) * 2} 150" stroke="{OUT}" stroke-width="10" stroke-linecap="round"/>\n'
+        body += f'  <path d="M{x} 104 L{x - 2 + (k % 3) * 2} 150" stroke="#FFD23F" stroke-width="5" stroke-linecap="round"/>\n'
+    body += f'  <rect x="26" y="72" width="148" height="38" rx="14" fill="url(#ahsap3)" {st()}/>\n'
+    body += shine(60, 84, 16, 5, 0, 0.6)
+    TIPS["firca"] = (0.5, 132 / 170)
+    write("firca.svg", 200, 170, body, defs)
+
+
+def fault_fuel() -> None:
+    # Boş depo: yuvarlak gösterge, ibre kırmızıda (boş), sağ altında yeşil yakıt damlası
+    defs = linear("krom", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = f'  <circle cx="84" cy="96" r="64" fill="url(#krom)" {st()}/>\n'
+    body += f'  <circle cx="84" cy="96" r="50" fill="#FFFFFF" {st(5)}/>\n'
+    body += '  <path d="M46 110 A40 40 0 0 1 62 62" fill="none" stroke="#FF4D6A" stroke-width="11" stroke-linecap="round"/>\n'
+    body += '  <path d="M70 57 A40 40 0 0 1 122 110" fill="none" stroke="#5CC95C" stroke-width="11" stroke-linecap="round"/>\n'
+    body += f'  <path d="M84 96 L48 104" stroke="{OUT}" stroke-width="8" stroke-linecap="round"/>\n'
+    body += f'  <circle cx="84" cy="96" r="9" fill="{OUT}"/>\n'
+    body += f'  <path d="M164 182 Q146 162 164 132 Q182 162 164 182 Z" fill="#5CC95C" {st(5)}/>\n'
+    body += shine(158, 158, 3.5, 7, 20, 0.8)
+    write("ariza_depo.svg", 200, 200, body, defs)
+
+
+def fault_engine() -> None:
+    # Dumanlı motor: gri motor bloğu, üstünde iki cıvata, yukarı yükselen yumuşak gri duman bulutları
+    defs = linear("blok", [(0, "#D3DCEA"), (0.5, "#A8B6CC"), (1, "#7F8FAA")])
+    defs += radial("duman", [(0, "#FFFFFF"), (0.7, "#E4E8F0"), (1, "#B8C0D0")])
+    body = f'  <rect x="36" y="104" width="128" height="70" rx="16" fill="url(#blok)" {st()}/>\n'
+    body += f'  <rect x="56" y="88" width="88" height="24" rx="8" fill="url(#blok)" {st(6)}/>\n'
+    for x in (76, 124):
+        body += f'  <circle cx="{x}" cy="100" r="8" fill="#FFD23F" {st(4)}/>\n'
+    body += f'  <path d="M52 132 H148 M52 152 H148" stroke="{OUT}" stroke-width="5" stroke-linecap="round" opacity="0.4"/>\n'
+    for x, y, r in ((84, 62, 22), (116, 44, 26), (150, 24, 18), (66, 36, 14)):
+        body += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="url(#duman)" {st(5)}/>\n'
+    write("ariza_motor.svg", 200, 200, body, defs)
+
+
+def fault_exhaust() -> None:
+    # Kopuk egzoz: aşağı sarkmış egzoz borusu, yanında sallanma çizgileri
+    defs = linear("krom", [(0, "#FFFFFF"), (0.5, "#C9D6E8"), (1, "#7F98BE")]) + linear("panel3", [(0, "#FF9AA8"), (1, "#C92442")])
+    body = f'  <rect x="110" y="40" width="70" height="80" rx="18" fill="url(#panel3)" {st()}/>\n'
+    body += f'  <g transform="rotate(32 118 110)"><rect x="24" y="98" width="100" height="24" rx="12" fill="url(#krom)" {st()}/>\n'
+    body += f'  <ellipse cx="30" cy="110" rx="9" ry="12" fill="#4A4A5E" {st(5)}/></g>\n'
+    for k, (x, y) in enumerate(((36, 120), (52, 170))):
+        body += f'  <path d="M{x} {y} q-10 8 0 16 q10 8 0 16" fill="none" stroke="#7CC8FF" stroke-width="6" stroke-linecap="round"/>\n'
+    write("ariza_egzoz.svg", 200, 200, body, defs)
+
+
 if __name__ == "__main__":
     animals()
     drivers()
@@ -510,6 +614,13 @@ if __name__ == "__main__":
     lug_wrench()
     spare_tires()
     fault_puncture()
+    fuel_nozzle()
+    oil_can()
+    exhaust_pipe()
+    brush()
+    fault_fuel()
+    fault_engine()
+    fault_exhaust()
     for name, (x, y) in TIPS.items():
         print(f"  tip {name}: Vector2({x:.4f}, {y:.4f})")
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")
