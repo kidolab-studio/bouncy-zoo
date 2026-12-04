@@ -1,9 +1,11 @@
 extends RefCounted
 # Tamirhane ayarları (tek yer). Oyunun kendisi ve testler bunu preload eder.
 
-## Adımın etki türü: SCRUB aleti bölgenin üstünde gezdir (çamur köpürür, ıslak kurur), SPRAY püskürt (köpük durulanır),
-## PUMP aleti lastiğin üstünde aşağı yukarı sür (lastik şişer), STICK çıkartmayı aracın üstüne bırak (serbest süsleme).
-enum Kind { SCRUB, SPRAY, PUMP, STICK }
+## Adımın etki türü: SCRUB aleti bölgenin üstünde gezdir (çamur köpürür, ıslak kurur, çizik silinir, cila parlar),
+## SPRAY püskürt (köpük durulanır, boya kaplar), PUMP aleti lastiğin üstünde aşağı yukarı sür (lastik şişer), PULL
+## noktayı tutup dışarı çek (kırık cam elle, göçük vantuzla), TAP aleti noktaya birkaç kez vur (çekiç), PLACE parçayı
+## yuvasına bırak (far), STICK çıkartmayı aracın üstüne bırak (serbest süsleme).
+enum Kind { SCRUB, SPRAY, PUMP, PULL, TAP, PLACE, STICK }
 
 ## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -29,6 +31,8 @@ const VEHICLES := {
 	"kurtarici": {"length": 2.0, "wheels": [{"x": -0.52, "size": "buyuk"}, {"x": 0.56, "size": "buyuk"}]},
 }
 const VEHICLE_ORDER: Array[String] = ["araba", "kamyonet", "otobus", "traktor", "kurtarici"]
+## Far şekilleri (seçim: boş far yuvası şeklini gösterir; arac.gd shape_points ve gorseller/svg_uret.py aynı formül)
+const SHAPES: Array[String] = ["daire", "kare", "kalp", "yildiz", "damla", "altigen"]
 ## Teker boyları: yarıçap (birim)
 const WHEELS := {"kucuk": 0.19, "orta": 0.25, "buyuk": 0.32}
 
@@ -43,13 +47,25 @@ const TOOLS := {
 	"hortum": {"kind": Kind.SPRAY, "tip": Vector2(0.0957, 0.4158), "width": 0.5, "loop": "su", "icon": 1.1},
 	"bez": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.5), "width": 0.4, "loop": "bez"},
 	"pompa": {"kind": Kind.PUMP, "tip": Vector2(0.1529, 0.95), "width": 0.42},
+	"zimpara": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.5), "width": 0.4, "loop": "zimpara"},
+	"cila": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.6588), "width": 0.42, "loop": "bez"},
+	"vantuz": {"kind": Kind.PULL, "tip": Vector2(0.5, 0.9), "width": 0.34},
+	"cekic": {"kind": Kind.TAP, "tip": Vector2(0.2762, 0.6857), "width": 0.42},
 }
 const STICKER_TOOL := {"kind": Kind.STICK, "tip": Vector2(0.5, 0.5), "width": 0.2}
+## Seçim aletleri (adlarından bulunur: tool_info): far_<şekil> yuvaya oturur, sprey_<renk> gövdeyi boyar
+const LIGHT_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.24}
+const SPRAY_TOOL := {"kind": Kind.SPRAY, "tip": Vector2(0.2235, 0.2261), "width": 0.34, "loop": "sprey", "icon": 1.05}
 
-## Arızalar: her biri sırayla adımlar. Her adım: kind (etki türü), tool (rafta o adımın tek aleti), target (aracın
-## hangi yerine etki eder: arac.gd). Son adım (süsleme) arızalardan sonra kendiliğinden eklenir (is_emri.gd steps).
+## Arızalar: her biri sırayla adımlar. Her adım: kind (etki türü), tool (rafta o adımın tek aleti; PULL'da boşsa
+## parça elle çekilir, raf boş kalır) ya da choice + prefix (seçim: rafta doğrusu ve çeldiriciler; doğrusu iş emrinin
+## o alanı: shape → far_<şekil>, color → sprey_<renk>), target (aracın hangi yerine etki eder: arac.gd). Son adım
+## (süsleme) arızalardan sonra kendiliğinden eklenir (is_emri.gd steps).
 ##   camur: çamur lekeleri süngerle köpürür ("mud"), hortumla durulanır ("foam"), bezle kurulanır ("wet").
 ##   inik: basık lastik pompayla şişer ("tire").
+##   far: kırık cam elle çekilir ("glass"), boş yuvaya aynı şekilde far takılır ("light"), bezle silinince yanar ("shine").
+##   gocuk: göçük vantuzla çekilir ("dent"), çekiçle düzlenir ("hammer"; astarı görünür), aracın renginde boyanır ("paint").
+##   cizik: çizik zımparalanır ("scratch"; astarı görünür), boyanır ("paint"), cilalanır ("polish").
 const FAULTS := {
 	"camur": {"steps": [
 		{"kind": Kind.SCRUB, "tool": "sunger", "target": "mud"},
@@ -59,8 +75,29 @@ const FAULTS := {
 	"inik": {"steps": [
 		{"kind": Kind.PUMP, "tool": "pompa", "target": "tire"},
 	]},
+	"far": {"steps": [
+		{"kind": Kind.PULL, "tool": "", "target": "glass"},
+		{"kind": Kind.PLACE, "choice": "shape", "prefix": "far_", "target": "light"},
+		{"kind": Kind.SCRUB, "tool": "bez", "target": "shine"},
+	]},
+	"gocuk": {"steps": [
+		{"kind": Kind.PULL, "tool": "vantuz", "target": "dent"},
+		{"kind": Kind.TAP, "tool": "cekic", "target": "hammer"},
+		{"kind": Kind.SPRAY, "choice": "color", "prefix": "sprey_", "target": "paint"},
+	]},
+	"cizik": {"steps": [
+		{"kind": Kind.SCRUB, "tool": "zimpara", "target": "scratch"},
+		{"kind": Kind.SPRAY, "choice": "color", "prefix": "sprey_", "target": "paint"},
+		{"kind": Kind.SCRUB, "tool": "cila", "target": "polish"},
+	]},
 }
-const FAULT_ORDER: Array[String] = ["camur", "inik"]
+const FAULT_ORDER: Array[String] = ["camur", "inik", "far", "gocuk", "cizik"]
+## Bir ziyarette birlikte gelmeyen arızalar (aynı yeri ya da aynı boyayı kullanırlar)
+const CLASHES := [["gocuk", "cizik"]]
+## Seçim adımında raftaki seçenek sayısı (doğrusu dahil; günlere göre 4. adımda değişecek)
+const CHOICES := 3
+## Adım hedefleri (arac.gd ve tamirhane.gd bunları tanır)
+const TARGETS: Array[String] = ["mud", "foam", "wet", "tire", "glass", "light", "shine", "dent", "hammer", "paint", "scratch", "polish"]
 ## Çamur lekesi sayısı (siparişte "mud")
 const MUD := Vector2i(3, 6)
 
@@ -72,7 +109,19 @@ const SPOT_REACH := 1.5
 const PUMP_PATH := 3.6
 ## PUMP: bu kadar yol bir pompa vuruşu sayılır (ses, kıpırdama)
 const PUMP_STROKE := 0.22
-## STICK: çıkartma aracın üstünde bu kadar durursa parmak kalkmadan da yapışır (sn)
+## Göçük / çizik / boya / cila / far silme: bölgenin bitmesi için aletin onun üstünde alması gereken yol (birimin katı)
+const PATCH_PATH := 1.6
+## Bölgenin (göçük, çizik) yarıçapı (birim) ve aletin etki ettiği uzaklık (yarıçapın katı; cömert)
+const PATCH_R := 0.15
+const PATCH_REACH := 1.6
+## PULL: tutulan parça bu kadar çekilince çıkar (birimin katı); parça / vantuz bu uzaklıkta tutulur (birim)
+const PULL_DIST := 0.4
+const PULL_REACH := 0.28
+## TAP: göçüğü düzlemek için çekiç vuruşu sayısı
+const TAP_HITS := 3
+## PLACE: parça yuvaya bu uzaklıkta bırakılırsa oturur (birim)
+const PLACE_REACH := 0.3
+## STICK / PLACE: parça hedefin üstünde bu kadar durursa parmak kalkmadan da yapışır / oturur (sn)
 const PLACE_HOLD := 0.45
 ## Serbest süslemede araca en fazla bu kadar çıkartma konur
 const MAX_STICKERS := 10
@@ -141,7 +190,21 @@ static func texture(id: String) -> Texture2D:
 static func tool_info(id: String) -> Dictionary:
 	if id.begins_with("cikartma_"):
 		return STICKER_TOOL
+	if id.begins_with("far_"):
+		return LIGHT_TOOL
+	if id.begins_with("sprey_"):
+		return SPRAY_TOOL
 	return TOOLS[id]
+
+
+## Seçim adımında seçeneklerin değerleri (shape → SHAPES, color → COLOR_ORDER)
+static func choice_values(choice: String) -> Array[String]:
+	match choice:
+		"shape":
+			return SHAPES
+		"color":
+			return COLOR_ORDER
+	return []
 
 
 ## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
@@ -155,6 +218,10 @@ static func problems() -> PackedStringArray:
 	var images: Array[String] = []
 	images.append_array(TOOLS.keys())
 	images.append_array(STICKERS)
+	for shape in SHAPES:
+		images.append("far_" + shape)
+	for color in COLOR_ORDER:
+		images.append("sprey_" + color)
 	for fault in FAULT_ORDER:
 		images.append("ariza_" + fault)
 	for id in images:
@@ -175,10 +242,20 @@ static func problems() -> PackedStringArray:
 			out.append("FAULT_ORDER: tanımsız arıza: %s" % name)
 			continue
 		for s: Dictionary in FAULTS[name]["steps"]:
-			if not TOOLS.has(s.get("tool", "")):
+			if s.has("choice"):
+				var values := choice_values(s["choice"])
+				if values.is_empty():
+					out.append("%s: bilinmeyen seçim: %s" % [name, s["choice"]])
+				elif tool_info(s["prefix"] + values[0])["kind"] != s["kind"]:
+					out.append("%s: %s seçeneklerinin türü adımla uyuşmuyor" % [name, s["prefix"]])
+			elif s["kind"] == Kind.PULL and s.get("tool", "") == "":
+				pass
+			elif not TOOLS.has(s.get("tool", "")):
 				out.append("%s: alet TOOLS'ta yok: %s" % [name, s.get("tool", "")])
 			elif TOOLS[s["tool"]]["kind"] != s["kind"]:
 				out.append("%s: %s aletinin türü adımla uyuşmuyor" % [name, s["tool"]])
-			if not s.get("target", "") in ["mud", "foam", "wet", "tire"]:
+			if not s.get("target", "") in TARGETS:
 				out.append("%s: bilinmeyen hedef: %s" % [name, s.get("target", "")])
+	if CHOICES < 2 or CHOICES > SHAPES.size():
+		out.append("CHOICES geçersiz: %d" % CHOICES)
 	return out

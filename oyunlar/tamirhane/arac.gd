@@ -4,7 +4,7 @@ extends Node2D
 # altı koyu, üst kenarı parlak), camlar ve camın arkasında sürücü (surucu_<hayvan>.svg; kırpılarak), kapı çizgisi,
 # far, stop lambası, tamponlar, tekerler (lastik, jant, göbek) ve çamurluk kemerleri. Araçlar: araba, kamyonet,
 # otobüs (yan camlarda yolcular), traktör (arkada büyük teker, dik egzoz), kurtarma aracı (vinç, tepe lambası).
-# Tamir durumları:
+# Tamir durumları (ayrıca far: light_state; göçük / çizik: patch):
 #   - spots: çamur lekeleri; her lekenin aşaması p: 0 çamur → 1 köpük (süngerle) → 2 ıslak (hortumla) → 3 temiz
 #     (bezle). Aşamalar arasında yumuşak geçiş çizilir.
 #   - wheels: tekerler; flat 1 basık lastik (pompayla 0'a iner). Basık lastikte jant aşağı iner, gövde o yana eğilir.
@@ -29,6 +29,10 @@ const MUD_LIGHT := Color("b98462")
 const WATER := Color("7cc8ff")
 const METAL := Color("b8c4d6")
 const BEACON := Color("ffa63d")
+const GLASS_BROKEN := Color("cfe3f2")
+const LIGHT_NEW := Color("fff3c8")
+const PRIMER := Color("c8ccd8")
+const GLOW := Color("ffd23f")
 ## Dış hattın kalınlığı (piksel)
 const LINE := 6.0
 ## Basık lastikte jantın inişi (yarıçapın oranı)
@@ -55,6 +59,20 @@ var wheels: Array[Dictionary] = []
 var stickers: Array[Dictionary] = []
 ## Otobüsün yan camlarındaki yolcular: {"window": camın sırası, "texture": kafa görseli}
 var passengers: Array[Dictionary] = []
+## Farın şekli (ayarlar.gd SHAPES) ve durumu: "ok" sağlam, "broken" kırık cam, "empty" boş yuva (şeklin gölgesi),
+## "new" yeni takılmış (tozlu, sönük; light_shine 1 olunca yanar ve "ok" olur)
+var shape: String = "daire"
+var light_state: String = "ok"
+var light_shine: float = 0.0
+## Kırık cam elle çekilirken yerinden kayar (gövdede, birim)
+var glass_offset: Vector2 = Vector2.ZERO
+## Göçük / çizik bölgesi; yoksa boş. {"at", "r", "kind": "dent" / "scratch", "dent" 1 → 0.5 (vantuz) → 0 (çekiç),
+## "stretch" vantuz çekerken 0..1, "scratch" 1 → 0 (zımpara), "paint" 0 → 1 (boya), "polish" 0 → 1 (cila)}
+var patch: Dictionary = {}
+## Yanlış seçimde ipucu yeri kısa süre parlar: "light" far yuvası, "body" gövde (rengi), "" yok
+var hint: String = ""
+var _hint_time: float = 0.0
+var _time: float = 0.0
 
 var _parts: Dictionary = {}
 var _sticker_textures: Dictionary = {}
@@ -90,6 +108,17 @@ func setup(type: String, size: float, order: Dictionary = {}) -> void:
 			spots.append({"at": places[k], "r": randf_range(0.085, 0.11), "p": 0.0, "seed": randi() % 1000})
 	if "inik" in faults:
 		wheels[int(order.get("wheel", 0))]["flat"] = 1.0
+	shape = order.get("shape", "daire")
+	light_state = "broken" if "far" in faults else "ok"
+	light_shine = 0.0
+	glass_offset = Vector2.ZERO
+	patch = {}
+	for kind: String in ["gocuk", "cizik"]:
+		if kind in faults:
+			patch = {"at": _parts["patch"], "r": Settings.PATCH_R, "kind": "dent" if kind == "gocuk" else "scratch",
+				"dent": 1.0 if kind == "gocuk" else 0.0, "stretch": 0.0, "scratch": 1.0 if kind == "cizik" else 0.0,
+				"paint": 0.0, "polish": 0.0}
+	hint = ""
 	queue_redraw()
 
 
@@ -127,7 +156,7 @@ static func _car() -> Dictionary:
 		"body": [lower, cabin],
 		"windows": [rear, front],
 		"driver_window": 1, "driver": Vector2(0.17, -0.74),
-		"light": Vector2(0.75, -0.46), "light_r": 0.075,
+		"light": Vector2(0.72, -0.45), "light_r": 0.1, "patch": Vector2(-0.2, -0.45),
 		"tail": Rect2(-0.82, -0.52, 0.07, 0.1),
 		"bumpers": [Rect2(0.7, -0.31, 0.18, 0.1), Rect2(-0.88, -0.31, 0.18, 0.1)],
 		"exhaust": Rect2(-0.98, -0.25, 0.16, 0.06), "exhaust_at": Vector2(-0.98, -0.22),
@@ -136,7 +165,7 @@ static func _car() -> Dictionary:
 		"shine": [Vector2(-0.68, -0.555), Vector2(0.62, -0.555)],
 		"dark_y": -0.34,
 		"spots": [Vector2(-0.6, -0.4), Vector2(-0.34, -0.5), Vector2(-0.2, -0.29), Vector2(0.02, -0.34), Vector2(0.24, -0.5),
-			Vector2(0.7, -0.3), Vector2(0.18, -0.27), Vector2(0.56, -0.52)],
+			Vector2(0.38, -0.42), Vector2(0.18, -0.27), Vector2(0.56, -0.52)],
 		"height": 0.99,
 	}
 
@@ -154,7 +183,7 @@ static func _pickup() -> Dictionary:
 		"body": [lower, cabin],
 		"windows": [window],
 		"driver_window": 0, "driver": Vector2(0.26, -0.8),
-		"light": Vector2(0.84, -0.52), "light_r": 0.08,
+		"light": Vector2(0.8, -0.52), "light_r": 0.1, "patch": Vector2(0.18, -0.48),
 		"tail": Rect2(-0.97, -0.6, 0.07, 0.12),
 		"bumpers": [Rect2(0.82, -0.36, 0.16, 0.1), Rect2(-1.0, -0.36, 0.16, 0.1)],
 		"exhaust": Rect2(-1.1, -0.29, 0.16, 0.06), "exhaust_at": Vector2(-1.1, -0.26),
@@ -164,7 +193,7 @@ static func _pickup() -> Dictionary:
 		"shine": [Vector2(-0.84, -0.635), Vector2(0.8, -0.635)],
 		"dark_y": -0.4,
 		"spots": [Vector2(-0.8, -0.46), Vector2(-0.3, -0.5), Vector2(-0.14, -0.34), Vector2(0.16, -0.46), Vector2(0.22, -0.32),
-			Vector2(0.7, -0.56), Vector2(0.3, -0.58), Vector2(-0.62, -0.62)],
+			Vector2(0.5, -0.56), Vector2(0.3, -0.58), Vector2(-0.62, -0.62)],
 		"height": 1.04,
 	}
 
@@ -181,7 +210,7 @@ static func _bus() -> Dictionary:
 		"windows": windows,
 		"driver_window": 4, "driver": Vector2(0.72, -0.82),
 		"passengers": [0, 1, 2, 3],
-		"light": Vector2(0.92, -0.44), "light_r": 0.08,
+		"light": Vector2(0.9, -0.52), "light_r": 0.1, "patch": Vector2(-0.2, -0.46),
 		"tail": Rect2(-1.02, -0.56, 0.07, 0.14),
 		"bumpers": [Rect2(0.92, -0.36, 0.14, 0.1), Rect2(-1.06, -0.36, 0.14, 0.1)],
 		"exhaust": Rect2(-1.14, -0.3, 0.14, 0.06), "exhaust_at": Vector2(-1.14, -0.27),
@@ -190,7 +219,7 @@ static func _bus() -> Dictionary:
 		"shine": [Vector2(-0.88, -1.035), Vector2(0.88, -1.035)],
 		"dark_y": -0.42,
 		"spots": [Vector2(-0.84, -0.48), Vector2(-0.56, -0.56), Vector2(-0.2, -0.36), Vector2(0.04, -0.5), Vector2(0.3, -0.42),
-			Vector2(0.8, -0.56), Vector2(-0.36, -0.52), Vector2(0.18, -0.54)],
+			Vector2(0.62, -0.56), Vector2(-0.36, -0.52), Vector2(0.18, -0.54)],
 		"height": 1.08,
 	}
 
@@ -201,11 +230,10 @@ static func _tractor() -> Dictionary:
 		"body": [round_rect(Rect2(-0.2, -0.7, 1.02, 0.4), 0.1), round_rect(Rect2(-0.82, -1.06, 0.66, 0.62), 0.1)],
 		"windows": [round_rect(Rect2(-0.72, -0.98, 0.46, 0.26), 0.06, 3)],
 		"driver_window": 0, "driver": Vector2(-0.49, -0.84),
-		"light": Vector2(0.76, -0.58), "light_r": 0.075,
+		"light": Vector2(0.72, -0.56), "light_r": 0.1, "patch": Vector2(0.18, -0.52),
 		"tail": Rect2(-0.86, -0.7, 0.06, 0.12),
 		"bumpers": [Rect2(0.8, -0.4, 0.12, 0.1)],
 		"exhaust": Rect2(0.28, -0.96, 0.07, 0.3), "exhaust_at": Vector2(0.315, -0.96),
-		"lines": [[Vector2(0.62, -0.64), Vector2(0.62, -0.36)], [Vector2(0.68, -0.64), Vector2(0.68, -0.36)]],
 		"shine": [Vector2(-0.1, -0.655), Vector2(0.72, -0.655)],
 		"dark_y": -0.44,
 		"spots": [Vector2(-0.06, -0.58), Vector2(0.16, -0.42), Vector2(0.3, -0.6), Vector2(0.48, -0.46), Vector2(0.56, -0.62),
@@ -231,7 +259,7 @@ static func _tow_truck() -> Dictionary:
 		"body": [round_rect(Rect2(-0.95, -0.74, 1.86, 0.38), 0.12), cabin],
 		"windows": [window],
 		"driver_window": 0, "driver": Vector2(0.38, -0.86),
-		"light": Vector2(0.84, -0.58), "light_r": 0.08,
+		"light": Vector2(0.84, -0.68), "light_r": 0.1, "patch": Vector2(-0.04, -0.56),
 		"tail": Rect2(-0.97, -0.68, 0.07, 0.12),
 		"bumpers": [Rect2(0.84, -0.46, 0.14, 0.1), Rect2(-1.0, -0.46, 0.14, 0.1)],
 		"exhaust": Rect2(-1.07, -0.36, 0.14, 0.06), "exhaust_at": Vector2(-1.07, -0.33),
@@ -246,6 +274,44 @@ static func _tow_truck() -> Dictionary:
 			Vector2(0.58, -0.68)],
 		"height": 1.11,
 	}
+
+
+## Far şekli: yarıçapı 1 olan birim çokgen (gorseller/svg_uret.py shape_points ile aynı formül)
+static func shape_points(name: String) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	match name:
+		"kare":
+			var h := 0.8
+			var c := 0.22
+			var corners := [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]
+			for i in 4:
+				var o: Vector2 = corners[i] * (h - c)
+				for k in 7:
+					var a := -PI / 2.0 + i * PI / 2.0 + PI / 2.0 * k / 6.0
+					points.append(o + Vector2(cos(a), sin(a)) * c)
+		"kalp":
+			for k in 48:
+				var t := TAU * k / 48.0
+				var x := 16.0 * pow(sin(t), 3)
+				var y := -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))
+				points.append(Vector2(x / 17.0, y / 17.0 + 0.12))
+		"yildiz":
+			for k in 10:
+				var a := -PI / 2.0 + PI * k / 5.0
+				points.append(Vector2(cos(a), sin(a)) * (1.0 if k % 2 == 0 else 0.5))
+		"damla":
+			for k in 29:
+				var a := -0.25 + (PI + 0.5) * k / 28.0
+				points.append(Vector2(0.68 * cos(a), 0.28 + 0.68 * sin(a)))
+			points.append(Vector2(0.0, -1.0))
+		"altigen":
+			for k in 6:
+				var a := -PI / 2.0 + TAU * k / 6.0
+				points.append(Vector2(cos(a), sin(a)) * 0.95)
+		_:
+			for k in 40:
+				points.append(Vector2(cos(TAU * k / 40.0), sin(TAU * k / 40.0)))
+	return points
 
 
 static func round_rect(rect: Rect2, radius: float, steps: int = 6) -> PackedVector2Array:
@@ -310,6 +376,27 @@ func wheel_center_global(index: int) -> Vector2:
 ## Egzozun ağzı (test sürüşünde duman buradan çıkar)
 func exhaust_global() -> Vector2:
 	return body_global(_parts["exhaust_at"])
+
+
+## Farın ortası (ekranda)
+func light_global() -> Vector2:
+	return body_global(_parts["light"])
+
+
+## Göçük / çizik bölgesinin ortası (ekranda)
+func patch_global() -> Vector2:
+	return body_global(_parts["patch"])
+
+
+## Farın / bölgenin yarıçapı (birim)
+func light_radius() -> float:
+	return float(_parts["light_r"])
+
+
+## Yanlış seçimde ipucu yeri parlar (what: "light" / "body")
+func flash(what: String) -> void:
+	hint = what
+	_hint_time = 1.6
 
 
 func spot_global(index: int) -> Vector2:
@@ -384,7 +471,12 @@ func from_dict(data: Dictionary) -> void:
 
 # --- Çizim ---
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_time += delta
+	if _hint_time > 0.0:
+		_hint_time -= delta
+		if _hint_time <= 0.0:
+			hint = ""
 	queue_redraw()
 
 
@@ -405,6 +497,11 @@ func _draw() -> void:
 		draw_colored_polygon(grown, OUT)
 	draw_colored_polygon(pipe, RIM_DARK)
 	_draw_back_parts(line)
+	if hint == "body":
+		var glow := Color(GLOW, 0.55 + 0.45 * sin(_time * 10.0))
+		for poly: PackedVector2Array in _parts["body"]:
+			for grown in Geometry2D.offset_polygon(poly, line * 4.0):
+				draw_colored_polygon(grown, glow)
 	for poly: PackedVector2Array in _parts["body"]:
 		for grown in Geometry2D.offset_polygon(poly, line):
 			draw_colored_polygon(grown, OUT)
@@ -442,7 +539,7 @@ func _draw() -> void:
 		# Cam parıltısı: çapraz beyaz çizgi
 		var box := _bounds_of(poly)
 		draw_line(box.position + Vector2(box.size.x * 0.25, box.size.y * 0.85), box.position + Vector2(box.size.x * 0.55, box.size.y * 0.15), Color(1, 1, 1, 0.55), 0.03, true)
-	# Kapı, kol, süs çizgileri, far, stop lambası
+	# Kapı, kol, süs çizgileri
 	var door: Array = _parts.get("door", [])
 	if not door.is_empty():
 		draw_line(door[0], door[1], Color(OUT, 0.55), line * 0.7, true)
@@ -451,14 +548,6 @@ func _draw() -> void:
 		draw_colored_polygon(round_rect(handle, handle.size.y / 2.0), Color(OUT, 0.6))
 	for pair: Array in _parts.get("lines", []):
 		draw_line(pair[0], pair[1], Color(OUT, 0.55), line * 0.7, true)
-	var light: Vector2 = _parts["light"]
-	var lr: float = _parts["light_r"]
-	draw_circle(light, lr + line, OUT)
-	draw_circle(light, lr, LIGHT)
-	draw_circle(light + Vector2(-lr * 0.3, -lr * 0.3), lr * 0.3, Color(1, 1, 1, 0.9))
-	var tail: Rect2 = _parts["tail"]
-	draw_colored_polygon(round_rect(tail.grow(line), 0.03), OUT)
-	draw_colored_polygon(round_rect(tail, 0.025), TAIL)
 	# Çamurluk kemerleri (tekerin üst yarısında koyu yay)
 	var inverse := t.affine_inverse()
 	for i in wheels.size():
@@ -470,7 +559,14 @@ func _draw() -> void:
 			arch.append(c + Vector2(cos(a), sin(a)) * (r + 0.045))
 		draw_colored_polygon(arch, colors[2].darkened(0.35))
 		draw_polyline(arch, OUT, line, true)
-	# Lekeler ve çıkartmalar (gövdenin üstünde)
+	# Far ve stop lambası kemerlerin üstünde (büyük tekerli araçlarda kemer farın yanına kadar gelir)
+	_draw_light(line)
+	var tail: Rect2 = _parts["tail"]
+	draw_colored_polygon(round_rect(tail.grow(line), 0.03), OUT)
+	draw_colored_polygon(round_rect(tail, 0.025), TAIL)
+	# Göçük / çizik bölgesi, lekeler ve çıkartmalar (gövdenin üstünde)
+	if not patch.is_empty():
+		_draw_patch(colors, line)
 	for spot in spots:
 		_draw_spot(spot)
 	for s in stickers:
@@ -510,6 +606,97 @@ func _draw_wheel(index: int, line: float) -> void:
 	draw_circle(c, r * 0.18 + line * 0.6, OUT)
 	draw_circle(c, r * 0.18, BUMPER)
 	draw_circle(c + Vector2(-r * 0.25, -r * 0.3), r * 0.08, Color(1, 1, 1, 0.9))
+
+
+# Far: şeklinde çizilir; kırık (çatlak cam, çekilirken kayar), boş (şeklin koyu gölgesi), yeni (tozlu, sönük; bezle
+# silindikçe toz kalkar), sağlam (sarı, parıltılı). Yanlış seçimde yuva sarı halkayla parlar.
+func _draw_light(line: float) -> void:
+	var center: Vector2 = _parts["light"]
+	var r: float = _parts["light_r"]
+	var unit_shape := shape_points(shape)
+	var poly := PackedVector2Array()
+	for p in unit_shape:
+		poly.append(center + p * r)
+	if hint == "light":
+		var halo := PackedVector2Array()
+		var grow := 1.7 + 0.15 * sin(_time * 10.0)
+		for p in unit_shape:
+			halo.append(center + p * r * grow)
+		draw_colored_polygon(halo, Color(GLOW, 0.75))
+	for grown in Geometry2D.offset_polygon(poly, line):
+		draw_colored_polygon(grown, OUT)
+	match light_state:
+		"empty":
+			draw_colored_polygon(poly, Color(OUT, 0.85))
+		"broken":
+			var moved := PackedVector2Array()
+			for p in poly:
+				moved.append(p + glass_offset)
+			draw_colored_polygon(moved, GLASS_BROKEN)
+			var c := center + glass_offset
+			for k in 5:
+				var a := 0.6 + TAU * k / 5.0
+				draw_line(c, c + Vector2(cos(a), sin(a)) * r * 0.9, Color(OUT, 0.8), line * 0.5, true)
+			draw_line(c + Vector2(-r * 0.5, -r * 0.2), c + Vector2(-r * 0.2, -r * 0.55), Color(OUT, 0.8), line * 0.5, true)
+		"new":
+			draw_colored_polygon(poly, LIGHT_NEW.lerp(LIGHT, light_shine))
+			var dust := 1.0 - light_shine
+			for k in 5:
+				var a := 1.3 * k + 0.4
+				draw_circle(center + Vector2(cos(a), sin(a)) * r * 0.45, r * 0.16, Color(0.62, 0.6, 0.66, 0.55 * dust))
+		_:
+			draw_colored_polygon(poly, LIGHT)
+			draw_circle(center + Vector2(-r * 0.3, -r * 0.3), r * 0.25, Color(1, 1, 1, 0.9))
+
+
+# Göçük / çizik bölgesi: göçük (koyu çukur, açık kenar, kıvrım çizgisi; vantuz çekerken kabarır), çizik (beyaz
+# zikzaklar), astar (düzelen yerde gri boya altı), boya (aracın renginde kaplar), cila (parıltılar)
+func _draw_patch(colors: Array, line: float) -> void:
+	var at: Vector2 = patch["at"]
+	var r: float = patch["r"]
+	var dent: float = patch["dent"]
+	var scratch: float = patch["scratch"]
+	var paint: float = patch["paint"]
+	var primer := clampf((0.5 - dent) / 0.5, 0.0, 1.0) if patch["kind"] == "dent" else 1.0 - scratch
+	if primer > 0.0 and paint < 1.0:
+		var blob := PackedVector2Array()
+		for k in 20:
+			var a := TAU * k / 20.0
+			blob.append(at + Vector2(cos(a), sin(a) * 0.8) * r * (1.0 + 0.08 * sin(a * 5.0)))
+		draw_colored_polygon(blob, Color(PRIMER, primer * (1.0 - paint)))
+		# Boya izleri: boyanırken bölgeye aracın renginde benekler yayılır
+		if paint > 0.0:
+			for k in 9:
+				var a := k * 2.4
+				var d := r * 0.55 * fmod(k * 0.37, 1.0)
+				draw_circle(at + Vector2(cos(a), sin(a)) * d, r * 0.5 * paint, Color(colors[1], minf(1.0, paint * 1.6)))
+	if dent > 0.0:
+		var k := minf(1.0, dent * 1.5) * (1.0 - 0.6 * float(patch["stretch"]))
+		var size := r * (0.55 + 0.45 * dent)
+		_ellipse(at + Vector2(size * 0.08, size * 0.1), Vector2(size, size * 0.72), Color(colors[2].darkened(0.3), 0.85 * k))
+		var arc := PackedVector2Array()
+		for j in 13:
+			var a := PI * 1.05 + PI * 0.9 * j / 12.0
+			arc.append(at + Vector2(cos(a) * size, sin(a) * size * 0.72))
+		draw_polyline(arc, Color(colors[0], k), line * 1.2, true)
+		draw_polyline(PackedVector2Array([at + Vector2(-size * 0.5, 0.0), at + Vector2(-size * 0.15, -size * 0.18),
+			at + Vector2(size * 0.15, size * 0.12), at + Vector2(size * 0.5, -size * 0.06)]), Color(OUT, 0.7 * k), line * 0.6, true)
+	if scratch > 0.0:
+		for j in 3:
+			var y := at.y + (j - 1) * r * 0.42
+			var zig := PackedVector2Array()
+			for q in 5:
+				zig.append(Vector2(at.x - r * 0.85 + q * r * 0.42, y + (0.0 if q % 2 == 0 else -r * 0.16)))
+			draw_polyline(zig, Color(OUT, 0.6 * scratch), line * 1.1, true)
+			draw_polyline(zig, Color(1, 1, 1, 0.95 * scratch), line * 0.5, true)
+	var polish: float = patch["polish"]
+	if polish > 0.0:
+		for j in 3:
+			var c := at + Vector2((j - 1) * r * 0.7, (j % 2) * r * 0.3 - r * 0.2)
+			var s := r * (0.22 + 0.06 * sin(_time * 6.0 + j)) * polish
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.25, -s * 0.25), c + Vector2(s, 0),
+				c + Vector2(s * 0.25, s * 0.25), c + Vector2(0, s), c + Vector2(-s * 0.25, s * 0.25), c + Vector2(-s, 0),
+				c + Vector2(-s * 0.25, -s * 0.25)]), Color(1, 1, 1, polish))
 
 
 # Leke: çamur → köpük → su damlaları; aşamanın kesiri kadar sonraki görünür

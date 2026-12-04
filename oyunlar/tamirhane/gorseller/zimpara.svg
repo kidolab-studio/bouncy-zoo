@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150">
+  <defs>
+    <linearGradient id="takoz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C48A"/><stop offset="1" stop-color="#C98A4B"/></linearGradient>
+    <linearGradient id="kum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4E2B8"/><stop offset="1" stop-color="#D9BE86"/></linearGradient>
+  </defs>
+  <rect x="30" y="86" width="140" height="40" rx="10" fill="url(#kum)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="48" cy="104" r="2.6" fill="#A8885A"/>
+  <circle cx="66" cy="114" r="2.6" fill="#A8885A"/>
+  <circle cx="84" cy="100" r="2.6" fill="#A8885A"/>
+  <circle cx="104" cy="112" r="2.6" fill="#A8885A"/>
+  <circle cx="122" cy="102" r="2.6" fill="#A8885A"/>
+  <circle cx="142" cy="114" r="2.6" fill="#A8885A"/>
+  <circle cx="156" cy="100" r="2.6" fill="#A8885A"/>
+  <circle cx="58" cy="98" r="2.6" fill="#A8885A"/>
+  <circle cx="132" cy="118" r="2.6" fill="#A8885A"/>
+  <rect x="40" y="36" width="120" height="56" rx="18" fill="url(#takoz)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M58 54 Q100 46 142 54 M60 72 Q100 64 140 72" fill="none" stroke="#A86B36" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <ellipse cx="70" cy="50" rx="16" ry="5" transform="rotate(-6 70 50)" fill="#FFFFFF" opacity="0.6"/>
+</svg>

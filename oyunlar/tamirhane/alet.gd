@@ -4,7 +4,8 @@ extends Node2D
 # parmağın ucu; aletin uç noktası (tip, ayarlar.gd TOOLS) parmağın lift kadar üstünde durur, böylece parmak aracı
 # örtmez. Etkiyi oyun tip_global() noktasında hesaplar.
 # Sünger ve bez hareket yönüne yatar, hortum ağzı aşağı bakacak biçimde hafifçe eğilir, pompa aşağı yukarı
-# sürülürken sallanır; çıkartma stick_to ile araca yapışıp kaybolur (yerinde aracın kendi çizimi kalır).
+# sürülürken sallanır, çekiç vurunca savrulur (hit); çıkartma ve far stick_to ile araca oturup kaybolur (yerinde
+# aracın kendi çizimi kalır).
 
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 
@@ -20,6 +21,7 @@ var _velocity: Vector2 = Vector2.ZERO
 var _time: float = 0.0
 var _tween: Tween
 var _on_returned: Callable          # rafa dönüş bitince (yarıda kesilirse hemen) çağrılır
+var _kick: float = 0.0              # çekiç vuruşunda kısa savrulma
 
 
 func _ready() -> void:
@@ -48,6 +50,11 @@ func set_tool(tool_id: String, base: float) -> void:
 ## Uç noktasının parmaktan yüksekliği (birime göre; ipucu eli de kullanır)
 static func lift_for(base: float) -> float:
 	return clampf(base * 0.2, 44.0, 64.0)
+
+
+## Çekiç vurdu: baş kısa süre aşağı savrulur
+func hit() -> void:
+	_kick = 0.5
 
 
 ## Aletin etki ettiği nokta (ekranda)
@@ -139,5 +146,8 @@ func _process(delta: float) -> void:
 			_sprite.rotation = lerpf(_sprite.rotation, -0.35 + clampf(_velocity.x / 6000.0, -0.12, 0.12), k)
 		Settings.Kind.PUMP:
 			_sprite.rotation = lerpf(_sprite.rotation, clampf(_velocity.y / 9000.0, -0.12, 0.12), k)
+		Settings.Kind.TAP:
+			_kick = move_toward(_kick, 0.0, delta * 3.0)
+			_sprite.rotation = -_kick
 		_:
 			_sprite.rotation = lerpf(_sprite.rotation, sin(_time * 3.0) * 0.04, k)

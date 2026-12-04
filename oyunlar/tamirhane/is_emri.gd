@@ -1,7 +1,7 @@
 extends RefCounted
 # İş emri üretici (sahneden bağımsız; oyun ve testler preload eder). İş emri: {"animal", "vehicle", "color" (gövde
-# rengi), "faults" (arızalar, sırayla tamir edilir), "wheel" (inik / patlak lastiğin sırası: 0 arka, 1 ön), "mud"
-# (çamur lekesi sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
+# rengi; boya seçiminde doğrusu), "shape" (far şekli; far seçiminde doğrusu), "faults" (arızalar, sırayla tamir
+# edilir), "wheel" (inik / patlak lastiğin sırası: 0 arka, 1 ön), "mud" (çamur lekesi sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
 
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 
@@ -13,6 +13,7 @@ static func make(vehicle: String, animal: String, faults: Array = []) -> Diction
 	return {
 		"animal": animal, "vehicle": vehicle,
 		"color": Settings.COLOR_ORDER.pick_random(),
+		"shape": Settings.SHAPES.pick_random(),
 		"faults": list,
 		"wheel": randi() % Settings.VEHICLES[vehicle]["wheels"].size(),
 		"mud": randi_range(Settings.MUD.x, Settings.MUD.y),
@@ -31,6 +32,25 @@ static func steps(order: Dictionary) -> Array:
 	return out
 
 
+## Seçim adımının doğru aleti (prefix + iş emrindeki değer)
+static func choice_tool(step: Dictionary, order: Dictionary) -> String:
+	return String(step["prefix"]) + String(order[step["choice"]])
+
+
+## Seçim adımında raftaki seçenekler: doğrusu ve farklı çeldiriciler, karışık sırada
+static func choice_tools(step: Dictionary, order: Dictionary, count: int) -> Array[String]:
+	var correct: String = order[step["choice"]]
+	var others := Settings.choice_values(step["choice"]).filter(func(v: String) -> bool: return v != correct)
+	others.shuffle()
+	var values: Array = [correct]
+	values.append_array(others.slice(0, count - 1))
+	values.shuffle()
+	var out: Array[String] = []
+	for v in values:
+		out.append(String(step["prefix"]) + String(v))
+	return out
+
+
 ## İş emrindeki hatalar (testler)
 static func problems(order: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -41,6 +61,8 @@ static func problems(order: Dictionary) -> PackedStringArray:
 		out.append("bilinmeyen hayvan: %s" % order.get("animal", ""))
 	if not order.get("color", "") in Settings.COLOR_ORDER:
 		out.append("renk geçersiz: %s" % order.get("color", ""))
+	if not order.get("shape", "") in Settings.SHAPES:
+		out.append("far şekli geçersiz: %s" % order.get("shape", ""))
 	var faults: Array = order.get("faults", [])
 	if faults.is_empty() or faults.size() > 2:
 		out.append("arıza sayısı geçersiz: %d" % faults.size())
@@ -49,6 +71,9 @@ static func problems(order: Dictionary) -> PackedStringArray:
 			out.append("bilinmeyen arıza: %s" % fault)
 		elif faults.count(fault) > 1:
 			out.append("aynı arıza iki kez: %s" % fault)
+	for pair: Array in Settings.CLASHES:
+		if pair[0] in faults and pair[1] in faults:
+			out.append("birlikte gelmeyen arızalar: %s" % ", ".join(pair))
 	var wheel: int = order.get("wheel", -1)
 	if wheel < 0 or wheel >= Settings.VEHICLES[order["vehicle"]]["wheels"].size():
 		out.append("teker sırası geçersiz: %d" % wheel)

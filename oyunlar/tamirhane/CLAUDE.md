@@ -4,8 +4,13 @@
 
 - **Çamurlu**: süngerle lekeleri ov (çamur köpüğe döner) → hortumla köpüğü yıka (su damlaları kalır) → bezle kurula.
 - **İnik lastik**: lastik basık, araç o yana eğik. Pompanın ucunu lastiğe yakın tut, aşağı yukarı pompala (her vuruşta hava puf). Lastik dolunca "pış" sesi gelir ve çan çalar.
+- **Kırık far**: raf boş; kırık camı parmakla tutup çek (az çekilip bırakılırsa yerine döner) → rafta 3 far (`CHOICES`), boş yuvanın şeklindeki farı tak → bezle sil, far yanar.
+- **Göçük**: vantuzu göçüğe götür (yapışır), parmağı uzaklaştır (göçük yarıya iner) → çekiçle kaldırıp indirerek vur (`TAP_HITS`; astar görünür) → rafta 3 sprey, aracın rengindekiyle boya.
+- **Çizik**: zımparala (astar görünür) → aracın rengindeki spreyle boya → cilala (parıltılar).
 
-**Durum (2a: araçlar):** beş araç sırayla gelir (`VEHICLE_ORDER`: araba, kamyonet, otobüs, traktör, kurtarma aracı); arızalar sırayla çamurlu ve inik lastik (`FAULT_ORDER`), ziyaret başına bir arıza; aynı hayvan art arda gelmez. Arıza balonu müşterinin başının üstünde (uzun araçların arkasını kapatmasın). Sıradaki: 2b seçimli arızalar (kırık far, göçük, çizik), 2c patlak lastik. Planın kalan adımları ROADMAP 10. bölümde: seçimli arızalar ve diğer araçlar, iki arızalı ziyaretler, günler / kayıt / final, albüm ve pano, menü kartı. `yildizlar.gd` (Doktor kopyası) 4. adımda gün yıldızları için duruyor, şimdilik sahnede yok. Müzik yok. Geri: ana menüye çıkar. Sahibi: mem1nce.
+Seçim adımlarında hiçbir seçenek parlamaz; ipucu araçta: boş far yuvası doğru şekli, gövde doğru rengi gösterir. Yanlış seçenek araca gelince müşteri nazikçe başını sallar, ipucu yeri sarı parlar (`vehicle.flash`), balon zıplar, alet rafa döner.
+
+**Durum (2b: seçimli arızalar):** beş araç (`VEHICLE_ORDER`), beş arıza sırayla (`FAULT_ORDER`: çamurlu, inik, kırık far, göçük, çizik), ziyaret başına bir arıza; araç her turda bir kayar (`vehicle_for`); aynı hayvan art arda gelmez. Arıza balonu müşterinin başının üstünde. Sıradaki: 2c patlak lastik. Planın kalan adımları ROADMAP 10. bölümde: seçimli arızalar ve diğer araçlar, iki arızalı ziyaretler, günler / kayıt / final, albüm ve pano, menü kartı. `yildizlar.gd` (Doktor kopyası) 4. adımda gün yıldızları için duruyor, şimdilik sahnede yok. Müzik yok. Geri: ana menüye çıkar. Sahibi: mem1nce.
 
 - **Ayarların yeri (tek yer): `ayarlar.gd`**:
   - `Kind`: etki türleri (şimdilik SCRUB, SPRAY, PUMP, STICK).

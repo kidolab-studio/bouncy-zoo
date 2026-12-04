@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="farcam" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#FFF6B0"/><stop offset="1" stop-color="#FFD84D"/></radialGradient>
+    <linearGradient id="krom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+  </defs>
+  <path d="M123.5 87.4 L124.6 93.1 L124.9 98.9 L124.4 104.8 L123.3 110.5 L121.3 116.0 L118.7 121.2 L115.4 126.0 L111.6 130.4 L107.2 134.2 L102.3 137.4 L97.1 140.0 L91.5 141.9 L85.8 143.0 L80.0 143.4 L74.2 143.0 L68.5 141.9 L62.9 140.0 L57.7 137.4 L52.8 134.2 L48.4 130.4 L44.6 126.0 L41.3 121.2 L38.7 116.0 L36.7 110.5 L35.6 104.8 L35.1 98.9 L35.4 93.1 L36.5 87.4 L80.0 14.0 Z" fill="url(#krom)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M112.9 85.6 L113.8 89.9 L114.0 94.3 L113.7 98.8 L112.8 103.1 L111.3 107.2 L109.3 111.2 L106.9 114.9 L103.9 118.2 L100.6 121.1 L96.9 123.5 L92.9 125.4 L88.7 126.9 L84.4 127.7 L80.0 128.0 L75.6 127.7 L71.3 126.9 L67.1 125.4 L63.1 123.5 L59.4 121.1 L56.1 118.2 L53.1 114.9 L50.7 111.2 L48.7 107.2 L47.2 103.1 L46.3 98.8 L46.0 94.3 L46.2 89.9 L47.1 85.6 L80.0 30.0 Z" fill="url(#farcam)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="64" cy="62" rx="12" ry="6" transform="rotate(-30 64 62)" fill="#FFFFFF" opacity="0.9"/>
+</svg>

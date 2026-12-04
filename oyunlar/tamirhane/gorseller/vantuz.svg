@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="220" viewBox="0 0 170 220">
+  <defs>
+    <radialGradient id="lastik" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FF9AA8"/><stop offset="0.6" stop-color="#FF4D6A"/><stop offset="1" stop-color="#C92442"/></radialGradient>
+    <linearGradient id="ahsap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F2C48A"/><stop offset="1" stop-color="#C98A4B"/></linearGradient>
+  </defs>
+  <rect x="74" y="34" width="22" height="130" rx="10" fill="url(#ahsap)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="85" cy="30" r="20" fill="url(#ahsap)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M24 196 Q24 140 85 132 Q146 140 146 196 Q85 210 24 196 Z" fill="url(#lastik)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M30 196 Q85 182 140 196" fill="none" stroke="#C92442" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="56" cy="158" rx="14" ry="6" transform="rotate(-30 56 158)" fill="#FFFFFF" opacity="0.7"/>
+</svg>
