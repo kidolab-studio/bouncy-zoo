@@ -528,7 +528,48 @@ def hayvan_pastanesi():
     ]
 
 
-GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi}
+def tamirhane():
+    # Tamirhane: ortada tulumlu, anahtarlı usta maymun; iki yanında tamir edilmiş arabalar (sürücüleri camdan bakan
+    # kedi ve tavşan, ikisi de ustaya dönük; baş oyundaki gibi ön camın içine kırpılır); uçlarda yedek lastik, anahtar, sprey ve sünger; aralarda çıkartmalar,
+    # kalpler ve ışıltılar
+    g = "tamirhane/gorseller/"
+    yer = 84
+    ayak = (128, 246)
+    olcek = 270 / 220              # araba görseli 220 px genişlikte, birim 100 px
+    cam = [(-3, -62), (-3, -92), (14, -92), (28, -86), (41, -62)]   # arac.gd _car() ön cam
+
+    def araba(renk, hayvan, x, ayna):
+        yon = -1 if ayna else 1
+        nokta = " ".join("%.1f,%.1f" % (x + yon * px * olcek, yer + py * olcek) for px, py in cam)
+        kimlik = "tamir_cam_%s" % hayvan
+        return [
+            parca(g + "kart_araba_%s.svg" % renk, 220 * olcek, (x, yer), ayna=ayna, merkez=(110, 112)),
+            '<clipPath id="%s"><polygon points="%s"/></clipPath>\n' % (kimlik, nokta),
+            '<g clip-path="url(#%s)">\n' % kimlik,
+            parca(g + "surucu_%s.svg" % hayvan, 45 * olcek, (x + yon * 17 * olcek, yer - 74 * olcek), ayna=ayna),
+            "</g>\n",
+        ]
+
+    return [
+        '<ellipse cx="0" cy="86" rx="560" ry="14" fill="#FFFFFF" opacity="0.6"/>\n',
+        parca(g + "lastik_buyuk.svg", 96, (-548, 36)),
+        parca(g + "anahtar.svg", 76, (-466, -44), -0.4),
+        parca(g + "sunger.svg", 80, (468, -42), 0.3),
+        parca(g + "sprey_mavi.svg", 100, (550, 30), 0.15),
+        parca(g + "cikartma_yildiz.svg", 44, (-336, -66), -0.25),
+        parca(g + "cikartma_kalp.svg", 42, (336, -64), 0.25),
+        parca(g + "kalp.svg", 32, (-114, -34), -0.25),
+        parca(g + "kalp.svg", 28, (118, -40), 0.3),
+        parca(g + "yildiz.svg", 28, (-206, -72), -0.3),
+        parca(g + "yildiz.svg", 26, (212, -74), 0.3),
+        parca(g + "isilti.svg", 24, (-560, -40)),
+        parca(g + "isilti.svg", 24, (566, -48)),
+    ] + araba("kirmizi", "kedi", -268, False) + araba("mavi", "tavsan", 268, True) + [
+        parca(g + "kart_usta.svg", 184, (0, yer + 4), merkez=ayak),
+    ]
+
+
+GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi, "tamirhane": tamirhane}
 
 
 KARTLAR = {

@@ -118,6 +118,9 @@ const OYUNLAR := [
 	{"ad": "Hayvan Pastanesi", "klasor": "hayvan_pastanesi", "sahne": "res://oyunlar/hayvan_pastanesi/hayvan_pastanesi.tscn", "kart": "hayvan_pastanesi.svg",
 		"renk": "pembe", "kategori": "yaratici", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Tamirhane", "klasor": "tamirhane", "sahne": "res://oyunlar/tamirhane/tamirhane.tscn", "kart": "tamirhane.svg",
+		"renk": "gok", "kategori": "yaratici", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 
