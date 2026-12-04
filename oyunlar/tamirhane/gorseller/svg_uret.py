@@ -16,6 +16,7 @@
 #   lastik: kriko (kol), anahtar (bijon anahtarı), lastik_<kucuk/orta/buyuk>; 3. adım: tabanca (yakıt tabancası),
 #   yag (yağdanlık), egzoz (yeni egzoz borusu), firca (egzoz fırçası).
 # - kart_usta.svg: final ekranı karakteri (mavi tulumlu, anahtarlı mutlu usta maymun).
+# - kart_araba_<kirmizi/mavi>.svg: menü kapağının arabaları (arac.gd _car() ile aynı; camlar yarı saydam).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg (albüm düğmesi) Hayvan Doktoru'ndan kopya.
 
 import importlib.util
@@ -595,7 +596,7 @@ def fault_exhaust() -> None:
 # --- Final ekranı karakteri ---
 
 def card_mechanic() -> None:
-    # Final ekranı (ve 7. adımda menü kartı) karakteri: mavi tulumlu, elinde anahtar tutan mutlu usta maymun
+    # Final ekranı ve menü kapağı karakteri: mavi tulumlu, elinde anahtar tutan mutlu usta maymun
     bd, b, hd, h = besle.ANIMALS["maymun"]()
     head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
     defs = bd + head_defs + besle.EYE_DEFS + radial("tulum", [(0, "#8CC8FF"), (0.6, "#3D8BE8"), (1, "#2A62B8")])
@@ -613,6 +614,43 @@ def card_mechanic() -> None:
     wrench += f'  <path d="M216 162 Q212 140 232 134 L230 150 L242 154 L250 142 Q256 162 240 172 Q226 176 216 162 Z" fill="url(#celik)" {st(6)}/>\n'
     wrench += f'  <circle cx="188" cy="204" r="15" fill="url(#ten)" {st(6)}/>\n'
     write("kart_usta.svg", 256, 256, b + suit + feet + h + happy_face("maymun") + wrench, defs)
+
+
+def card_cars() -> None:
+    # Menü kapağının arabaları (oyunda araçlar arac.gd ile kodla çizilir; bu, _car() parçalarının aynısı, birim 100 px).
+    # Camlar yarı saydam: kapakta sürücünün başı arabanın arkasına konur, camdan görünür.
+    for color, (light, main, dark) in {"kirmizi": ("#FF9AA8", "#FF4D6A", "#C92442"),
+                                       "mavi": ("#9AD3FF", "#3C9CF0", "#2A6FC0")}.items():
+        defs = (f'    <linearGradient id="govde" x1="0" y1="-99" x2="0" y2="-18" gradientUnits="userSpaceOnUse">'
+                f'<stop offset="0" stop-color="{light}"/><stop offset="0.45" stop-color="{main}"/>'
+                f'<stop offset="0.8" stop-color="{main}"/><stop offset="0.8" stop-color="{dark}"/>'
+                f'<stop offset="1" stop-color="{dark}"/></linearGradient>\n')
+        lower = '<rect x="-80" y="-60" width="160" height="42" rx="16"/>'
+        cabin = '<path d="M-56 -56 Q-52 -99 -18 -99 L10 -99 Q36 -99 52 -56 Z"/>'
+        g = '  <g transform="translate(110 112)">\n'
+        # Egzoz ve tamponlar gövdenin arkasında
+        g += f'    <rect x="-98" y="-25" width="18" height="6" rx="2" fill="#AEB8C8" stroke="{OUT}" stroke-width="3"/>\n'
+        for x in (70, -88):
+            g += f'    <rect x="{x}" y="-31" width="18" height="10" rx="4" fill="#D3DCE8" stroke="{OUT}" stroke-width="3.5"/>\n'
+        # Birleşik dış çizgi: önce kalın çizgili, sonra çizgisiz dolgu
+        g += f'    <g fill="{OUT}" stroke="{OUT}" stroke-width="9" stroke-linejoin="round">{lower}{cabin}</g>\n'
+        g += f'    <g fill="url(#govde)">{lower}{cabin}</g>\n'
+        g += '    <path d="M-68 -55.5 L62 -55.5" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>\n'
+        for pts in ([(-45, -62), (-41, -86), (-30, -92), (-12, -92), (-12, -62)],
+                    [(-3, -62), (-3, -92), (14, -92), (28, -86), (41, -62)]):
+            g += f'    <path d="{path(pts)}" fill="#D4F0FF" fill-opacity="0.45" stroke="{OUT}" stroke-width="3.5" stroke-linejoin="round"/>\n'
+        g += '    <path d="M-36 -68 L-28 -86 M30 -70 L23 -84" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>\n'
+        g += f'    <path d="M-8 -60 L-8 -24" stroke="{OUT}" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round"/>\n'
+        g += f'    <rect x="-26" y="-52" width="10" height="3.5" rx="1.7" fill="{OUT}" opacity="0.6"/>\n'
+        g += f'    <rect x="-82" y="-52" width="7" height="10" rx="2" fill="#FF6B6B" stroke="{OUT}" stroke-width="2.5"/>\n'
+        g += f'    <circle cx="70" cy="-40" r="10" fill="#FFE46B" stroke="{OUT}" stroke-width="3.5"/>\n'
+        g += '    <circle cx="67" cy="-43" r="3.5" fill="#FFFFFF" opacity="0.8"/>\n'
+        for x in (-48, 48):
+            g += f'    <circle cx="{x}" cy="-19" r="19" fill="#3A3450" stroke="{OUT}" stroke-width="4"/>\n'
+            g += f'    <circle cx="{x}" cy="-19" r="10" fill="#DCE5F0" stroke="{OUT}" stroke-width="2.5"/>\n'
+            g += f'    <circle cx="{x}" cy="-19" r="3" fill="{OUT}"/>\n'
+        g += '  </g>\n'
+        write(f"kart_araba_{color}.svg", 220, 120, g, defs)
 
 
 if __name__ == "__main__":
@@ -646,6 +684,7 @@ if __name__ == "__main__":
     fault_engine()
     fault_exhaust()
     card_mechanic()
+    card_cars()
     for name, (x, y) in TIPS.items():
         print(f"  tip {name}: Vector2({x:.4f}, {y:.4f})")
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")

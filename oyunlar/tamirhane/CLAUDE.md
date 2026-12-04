@@ -14,7 +14,7 @@
 
 Seçim adımlarında hiçbir seçenek parlamaz; ipucu araçta: boş far yuvası doğru şekli, gövde doğru rengi, boş lastik yuvasının gölgesi doğru boyu gösterir. Yanlış seçenek araca gelince müşteri nazikçe başını sallar, ipucu yeri sarı parlar (`vehicle.flash`), balon zıplar, alet rafa döner.
 
-**Durum (6. adım: cila ve testler):** beş araç (`VEHICLE_ORDER`), dokuz arıza (`FAULT_ORDER`: çamurlu, inik, kırık far, göçük, çizik, patlak, depo, motor, egzoz). Her günün üç ziyareti `DAYS`'te elle yazılı (araç ve arızalar; `CLASHES`'taki çiftler birlikte gelmez, çünkü yerleri çakışır): 1. gün yalnızca küçük araba ve kısa arızalar, araçlar sırayla açılır, yeni arıza ilk geldiği gün tek başına, 8. günden sonra iki arızalı ziyaretler. Bir günde aynı hayvan iki kez gelmez. Arıza balonu müşterinin başının üstünde. Test sürüşünde aracın fotoğrafı çekilir (deklanşör, araç parlar), kopyası duvardaki fotoğraf panosuna uçar (son `BOARD_SLOTS` = 8 araç, renkleri, çıkartmaları ve sürücüsüyle); müşterinin başından bir çıkartma çıkıp sağ üstteki albüm düğmesine uçar. Albüm: her araç bir sayfa, sayfada 10 hayvanın çıkartması (hayvan o aracın içinde; 10 × 5 = 50). Sıradaki: 7. adım menü kartı (ROADMAP 10. bölüm). Müzik yok. Geri: ana menüye çıkar. Geliştiricide F9 (yalnızca debug) o günü bitirir (`_dev_finish_day`). Sahibi: mem1nce.
+**Durum (oyun hazır, 7 adımın hepsi):** beş araç (`VEHICLE_ORDER`), dokuz arıza (`FAULT_ORDER`: çamurlu, inik, kırık far, göçük, çizik, patlak, depo, motor, egzoz). Her günün üç ziyareti `DAYS`'te elle yazılı (araç ve arızalar; `CLASHES`'taki çiftler birlikte gelmez, çünkü yerleri çakışır): 1. gün yalnızca küçük araba ve kısa arızalar, araçlar sırayla açılır, yeni arıza ilk geldiği gün tek başına, 8. günden sonra iki arızalı ziyaretler. Bir günde aynı hayvan iki kez gelmez. Arıza balonu müşterinin başının üstünde. Test sürüşünde aracın fotoğrafı çekilir (deklanşör, araç parlar), kopyası duvardaki fotoğraf panosuna uçar (son `BOARD_SLOTS` = 8 araç, renkleri, çıkartmaları ve sürücüsüyle); müşterinin başından bir çıkartma çıkıp sağ üstteki albüm düğmesine uçar. Albüm: her araç bir sayfa, sayfada 10 hayvanın çıkartması (hayvan o aracın içinde; 10 × 5 = 50). Menüde geniş kart (`ana_menu/oyun_listesi.gd`, `"premium": true`: satın alma altyapısı gelene kadar yalnızca debug derlemede görünür; kapak `ana_menu/svg_uret.py` `tamirhane()`; menü adı "Tamirhane" / "Animal Garage"). Ortak testlerde kayıtlı: `ekran_uyumu_testi.gd` (albüm açılır), `oyun_bitti_testi.gd`, `ipucu_eli_testi.gd`, `menu_testi.gd`. Müzik yok. Geri: ana menüye çıkar. Geliştiricide F9 (yalnızca debug) o günü bitirir (`_dev_finish_day`). Sahibi: mem1nce.
 
 - **Ayarların yeri (tek yer): `ayarlar.gd`**:
   - `Kind`: etki türleri: SCRUB, SPRAY, PUMP (pompa, kriko), TURN (anahtar: bijon, cıvata), PULL (elle ya da vantuzla çekme), TAP (çekiç), PLACE (far, lastik, egzoz), POUR (yakıt tabancası, yağdanlık: ucu ağızda tutulur), OPEN (elle: depo kapağına dokunma, kaputu kaydırma), STICK.
@@ -66,7 +66,8 @@ Seçim adımlarında hiçbir seçenek parlamaz; ipucu araçta: boş far yuvası 
   - Çıkartmalar `cikartma_<yildiz/kalp/simsek/cicek/gokkusagi>` (beyaz kesim kenarlı; rafta ve araçta aynı).
   - Arıza simgeleri `ariza_<camur/inik/far/gocuk/cizik/patlak/depo/motor/egzoz>`.
   - `album.svg` (albüm düğmesi) Hayvan Doktoru'ndan kopya.
-  - `kart_usta.svg`: final ekranı (ve 7. adımda menü kapağı) karakteri: mavi tulumlu, anahtarlı mutlu usta maymun (Besle'nin maymunu).
+  - `kart_araba_<kirmizi/mavi>.svg`: menü kapağının arabaları (`_car()` ile aynı çizim, camlar yarı saydam; kapakta sürücünün başı ön cama kırpılır).
+  - `kart_usta.svg`: final ekranı ve menü kapağı karakteri: mavi tulumlu, anahtarlı mutlu usta maymun (Besle'nin maymunu).
   - `yildiz`, `isilti`, `kalp` Besle'den kopya.
   - Araç, korna, balon ve garaj kodla çizilir. İçe aktarma: SVG 2x + mipmap.
 - **Sesler** `sesler/ses_uret.py` (ortak `sentez.py`; Besle ve Banyo betiklerini içe aktarır):
@@ -86,4 +87,3 @@ Seçim adımlarında hiçbir seçenek parlamaz; ipucu araçta: boş far yuvası 
     - Her aracın leke yerleri gövdenin üstünde, camların / tekerlerin / farın dışında; far ve göçük yeri tekerlerden uzak; kaput ve depo kapağı tekerlerden, camlardan ve birbirinden uzak; kriko her tekerde tekerlerle çakışmıyor ve gövdenin altına dayanıyor; araç askı panosuna değmiyor (`_check_parts`).
     - Çift dokunuşlu geri ile menüye dönüş; ekran görüntüleri.
     - Farklı oran için `--resolution 1680x720` / `1280x960`.
-    - Ekran uyumu testi oyunu menü kartı gelince (7. adım) açacak.
