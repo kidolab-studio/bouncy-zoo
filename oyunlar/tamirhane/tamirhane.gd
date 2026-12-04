@@ -15,7 +15,9 @@ extends Control
 #   Dumanlı motor: kaputu yukarı kaydır → gevşek cıvataları anahtarla sık → yağdanlığı yağ kapağının üstünde tut →
 #   kaputu aşağı kaydır (duman kesilir).
 #   Kopuk egzoz: sarkan egzozu elle çek → yenisini yerine bırak → fırçayla parlat.
-# İlk turda her arıza bir kez tek başına gelir; sonra bir ziyarette iki arıza (LATER_FAULTS) art arda gelir.
+# Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS: araçlar, arızalar, seçenek / bijon / cıvata sayıları; üstte gün
+# yıldızları ve günün müşteri noktaları). 12. günden sonra büyük kutlama ve ortak final ekranı (OyunBitti; sonsuz
+# tamirhane: rastgele araçlar ve arızalar). Gün user://tamirhane.cfg'ye kaydedilir.
 # Seçim adımında rafta doğrusu ve çeldiriciler durur, hiçbiri parlamaz; yanlışı araca gelince müşteri nazikçe başını
 # sallar, aracın ipucu yeri (far yuvası, gövde) parlar, alet rafa döner.
 # Sonra serbest süsleme: rafta çıkartmalar, çocuk istediği yere yapıştırır; ilk çıkartmadan sonra korna parlar.
@@ -37,6 +39,9 @@ const Sounds := preload("res://oyunlar/tamirhane/sesler.gd")
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 const Order := preload("res://oyunlar/tamirhane/is_emri.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+const Stars := preload("res://oyunlar/tamirhane/yildizlar.gd")
+const SAVE_PATH := "user://tamirhane.cfg"
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/tamirhane/gorseller/kart_usta.svg")
 
 enum State { TRANSITION, PLAYING, CELEBRATING }
 
@@ -49,13 +54,18 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var bubble: Bubble = $Bubble
 @onready var effects: Effects = $Effects
 @onready var tray: Shelf = $Tray
+@onready var stars: Stars = $Stars
 @onready var tool: Tool = $Tool
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
 ## Şu ana kadar tamir edilen araç (sırayla araçları ve arızaları değiştirmek için)
-var served: int = 0
+var served: int = 0                    # bugün tamir edilen araç
+var day: int = 0                       # gün (bölüm), 0'dan
+var endless: bool = false              # sonsuz tamirhane (oyun bittikten sonra)
+var day_info: Dictionary = {}          # günün bilgisi (ayarlar.gd day_info)
+var today_animals: Array[String] = []  # bir günde aynı hayvan iki kez gelmez
 ## Şu anki iş emri (is_emri.gd)
 var order: Dictionary = {}
 var steps: Array = []                  # iş emrinin adımları (is_emri.gd steps)
@@ -93,12 +103,17 @@ var _pour_fx: float = 0.0              # dökülen yakıt / yağ damlalarının 
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Tamirhane ayarları: " + problem)
+	_load_progress()
 	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_next_customer()
+	_start_day(day, false)
 	IpucuEli.ekle(self, "tamirhane", _ipucu)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("tamirhane"):
+		_oyun_bitti(true)
 
 
 func _on_back() -> void:
@@ -107,6 +122,16 @@ func _on_back() -> void:
 
 func _current() -> Dictionary:
 	return steps[step] if step < steps.size() else {}
+
+
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "tamirhane", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _start_day(i, false),
+		"bastan": func() -> void: _start_day(0, false),
+		"sonsuz": func() -> void: _start_day(0, true),
+	})
 
 
 # Başlangıç ipucu eli: sırası gelen aleti raftan araca sürükle (aletin ucu parmağın üstünde durduğu için el hedefin
@@ -273,6 +298,7 @@ func _layout() -> void:
 	horn.position = plan["horn"]
 	horn.radius = plan["horn_radius"]
 	tray.layout(plan["tray_center"], plan["tray_radius"], plan["tray_height"])
+	stars.layout(plan["stars_center"], plan["stars_width"])
 	if is_instance_valid(customer):
 		customer.position = plan["customer_at"]
 		customer.scale = Vector2.ONE * customer_size / customer.size
@@ -844,7 +870,7 @@ func _start_step() -> void:
 		horn.show_button()
 	elif s.has("choice"):
 		# Seçim: doğrusu ve çeldiriciler, hiçbiri parlamaz
-		tray.set_items(Order.choice_tools(s, order, Settings.CHOICES), false)
+		tray.set_items(Order.choice_tools(s, order, int(order["choices"])), false)
 	elif s.get("tool", "") == "":
 		# Elle çekme: raf boş, yer parlar
 		vehicle.flash(_hand_hint(s))
@@ -890,16 +916,13 @@ func _next_customer() -> void:
 		vehicle.queue_free()
 	if is_instance_valid(customer):
 		customer.queue_free()
-	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return a != _last_animal).pick_random()
+	# Bir günde aynı hayvan iki kez, art arda iki gün arasında da aynı hayvan art arda gelmez
+	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return not a in today_animals and a != _last_animal).pick_random()
 	_last_animal = animal
-	# İlk turda her arıza bir kez tek başına; sonra birlikte gelebilen LATER_FAULTS arıza
-	var faults: Array[String] = []
-	if served < Settings.FAULT_ORDER.size():
-		faults.append(Settings.FAULT_ORDER[served])
-	else:
-		faults = Order.random_faults(Settings.LATER_FAULTS)
-	var type: String = vehicle_for(served)
-	order = Order.make(type, animal, faults)
+	today_animals.append(animal)
+	var last_vehicle: String = order.get("vehicle", "")
+	var visit: Array = Order.visit(day_info, served, last_vehicle)
+	order = Order.make(visit[0], animal, visit[1], day_info)
 	steps = Order.steps(order)
 	step = 0
 	vehicle = Vehicle.new()
@@ -938,12 +961,6 @@ func _next_customer() -> void:
 	if my_run != run_id:
 		return
 	_start_step()
-
-
-## Sıradaki araç: her turda araçlar bir kayar (arızalarla hep aynı eşleşmesin; günler gelince değişecek)
-static func vehicle_for(count: int) -> String:
-	var round := int(count / float(Settings.FAULT_ORDER.size()))
-	return Settings.VEHICLE_ORDER[(count + round) % Settings.VEHICLE_ORDER.size()]
 
 
 # Aracın kapısı (müşteri buradan iner, buradan biner)
@@ -997,7 +1014,97 @@ func _test_drive() -> void:
 		return
 	_driving = false
 	served += 1
+	stars.set_served(served, Settings.DAY_CUSTOMERS)
+	if served >= Settings.DAY_CUSTOMERS:
+		_finish_day()
+	else:
+		_next_customer()
+
+
+# --- Gün akışı ---
+
+# Yeni gün: kaydedilir (sonsuzda değil), yıldızlar güncellenir, günün ilk müşterisi gelir
+func _start_day(index: int, endless_mode: bool) -> void:
+	endless = endless_mode
+	day = index
+	served = 0
+	today_animals.clear()
+	day_info = Settings.day_info(day, endless)
+	if endless:
+		stars.set_current(Settings.DAYS.size())
+	else:
+		stars.set_current(day)
+		_save_progress()
+	stars.set_served(0, Settings.DAY_CUSTOMERS)
 	_next_customer()
+
+
+# Üç araç da tamir edildi: gün yıldızı dolar, konfeti; son günden sonra final, yoksa yeni gün
+func _finish_day() -> void:
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	if not endless:
+		stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
+	if my_run != run_id:
+		return
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	_start_day(day + 1, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı (gün seç / baştan oyna / sonsuz tamirhane / ana menü)
+func _finale() -> void:
+	var my_run := run_id
+	sounds.play("final")
+	effects.finale(customer_size * 0.6)
+	stars.celebrate_all()
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugünün kalan araçları tamir edilmiş sayılır, gün biter
+func _dev_finish_day() -> void:
+	if state == State.TRANSITION or state == State.CELEBRATING:
+		return
+	run_id += 1
+	if _finger != -1:
+		_release_tool()
+	tray.hide_tray()
+	horn.hide_button()
+	bubble.hide_bubble()
+	_driving = false
+	if is_instance_valid(vehicle):
+		vehicle.queue_free()
+	vehicle = null
+	if is_instance_valid(customer):
+		customer.queue_free()
+	customer = null
+	served = Settings.DAY_CUSTOMERS
+	stars.set_served(served, Settings.DAY_CUSTOMERS)
+	_finish_day()
+
+
+# --- Kayıt ---
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 # --- Her kare: çıkartmanın beklemesi, müşterinin bakışı, tekerlerin dönüşü, döngü sesi, ipucu ---

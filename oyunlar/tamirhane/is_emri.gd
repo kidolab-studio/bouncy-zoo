@@ -3,13 +3,14 @@ extends RefCounted
 # rengi; boya seçiminde doğrusu), "shape" (far şekli; far seçiminde doğrusu), "faults" (arızalar, sırayla tamir
 # edilir), "wheel" (inik / patlak lastiğin sırası: 0 arka, 1 ön), "size" (o tekerin boyu; lastik seçiminde doğrusu),
 # "nuts" (patlak tekerdeki bijon sayısı), "bolts" (dumanlı motordaki gevşek cıvata sayısı), "mud" (çamur lekesi
-# sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
+# sayısı), "choices" (seçim adımında raftaki seçenek sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve
+# testler hep aynı sözlüğü okur. Sayılar günün bilgisinden (ayarlar.gd DAYS / day_info), sonsuzda rastgele.
 
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 
 
-## faults: arızalar (boşsa rastgele bir arıza)
-static func make(vehicle: String, animal: String, faults: Array = []) -> Dictionary:
+## faults: arızalar (boşsa rastgele bir arıza); day: günün bilgisi (choices, nuts, bolts; boşsa rastgele)
+static func make(vehicle: String, animal: String, faults: Array = [], day: Dictionary = {}) -> Dictionary:
 	var list: Array[String] = []
 	list.assign(faults if not faults.is_empty() else [Settings.FAULT_ORDER.pick_random()])
 	var wheel: int = randi() % Settings.VEHICLES[vehicle]["wheels"].size()
@@ -20,10 +21,20 @@ static func make(vehicle: String, animal: String, faults: Array = []) -> Diction
 		"faults": list,
 		"wheel": wheel,
 		"size": Settings.VEHICLES[vehicle]["wheels"][wheel]["size"],
-		"nuts": randi_range(Settings.NUTS.x, Settings.NUTS.y),
-		"bolts": randi_range(Settings.BOLTS.x, Settings.BOLTS.y),
+		"nuts": int(day.get("nuts", randi_range(Settings.NUTS.x, Settings.NUTS.y))),
+		"bolts": int(day.get("bolts", randi_range(Settings.BOLTS.x, Settings.BOLTS.y))),
+		"choices": int(day.get("choices", randi_range(Settings.ENDLESS_CHOICES.x, Settings.ENDLESS_CHOICES.y))),
 		"mud": randi_range(Settings.MUD.x, Settings.MUD.y),
 	}
+
+
+## Günün index. müşterisinin [araç, arızalar]; sonsuzda rastgele araç (bir öncekinden farklı) ve 1-2 arıza
+static func visit(day: Dictionary, index: int, last_vehicle: String = "") -> Array:
+	var visits: Array = day.get("visits", [])
+	if index < visits.size():
+		return visits[index]
+	var types := Settings.VEHICLE_ORDER.filter(func(v: String) -> bool: return v != last_vehicle)
+	return [types.pick_random(), random_faults(randi_range(Settings.ENDLESS_FAULTS.x, Settings.ENDLESS_FAULTS.y))]
 
 
 ## count farklı arıza, rastgele; birlikte gelmeyenler (CLASHES) aynı ziyarete düşmez
@@ -112,6 +123,9 @@ static func problems(order: Dictionary) -> PackedStringArray:
 	var bolts: int = order.get("bolts", 0)
 	if bolts < Settings.BOLTS.x or bolts > Settings.BOLTS.y:
 		out.append("cıvata sayısı geçersiz: %d" % bolts)
+	var choices: int = order.get("choices", 0)
+	if choices < 2 or choices > Settings.SHAPES.size():
+		out.append("seçenek sayısı geçersiz: %d" % choices)
 	var mud: int = order.get("mud", 0)
 	if mud < Settings.MUD.x or mud > Settings.MUD.y:
 		out.append("çamur lekesi sayısı geçersiz: %d" % mud)
