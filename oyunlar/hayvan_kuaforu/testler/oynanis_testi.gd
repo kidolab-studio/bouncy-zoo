@@ -12,6 +12,9 @@ extends SceneTree
 #     çizgide), kesilen parçalar düşer; kesim bitince çizgi kalkar;
 #   - süsleme: ayna aksesuar konmadan çalışmaz; başın dışına bırakılan aksesuar rafa döner; başa konan yapışır, ayna
 #     parlar; aynaya dokununca müşteri sevinir, önlüğü çıkar, gider, koltuk iner, sıradaki müşteri gelir;
+#   - seçimli hizmetler (boya, toka, tırnak): rafta doğrusu ve çeldiriciler; yanlış seçim saça / patiye değince geri
+#     çevrilir (alet rafa döner, hiçbir şey değişmez); boya tutamları boyar, saç istenen renk olur, boya köpüğü duş ve
+#     havluyla gider; toka tepeye takılır; patide istenen sayıda tırnak çıkar, hepsi istenen renge boyanır;
 #   - tek hizmetli ziyaretler (yalnızca düğüm, yalnızca kesim) de baştan sona oynanır;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
@@ -54,6 +57,8 @@ func _initialize() -> void:
 		await _play_visit("2", false)
 		game._next_customer(["kesim"])
 		await _play_visit("3", false)
+		game._next_customer(["boya", "toka", "tirnak"])
+		await _play_visit("4", false)
 		await _back_to_menu()
 	_finish()
 
@@ -120,6 +125,8 @@ func _play_visit(prefix: String, full: bool) -> void:
 			"knots":
 				_check(game.customer.hair.strands.filter(func(t: Dictionary) -> bool: return float(t["knot"]) > 0.0).size() == order["knots"].size(), "düğüm sayısı randevuyla uyuşmuyor")
 				await _work("tarak", prefix + "_dugum", 0.06)
+			"dye", "clip", "nails":
+				await _choice(s, order, prefix)
 			"cut":
 				await _frames(20)
 				_check(game.customer.hair.guide > 0.0, "kesimde kesik çizgi çıkmadı")
@@ -171,11 +178,49 @@ func _work(id: String, shot: String, wiggle: float) -> void:
 		last = target + Vector2(sin(k * 0.5) * r, cos(k * 0.31) * r * 0.5) + lift
 		_drag_event(last, 0)
 		await _frames(1)
-		if k == (6 if id == "makas" else 40) and shot != "":
+		if k == (6 if id == "makas" or id.begins_with("oje_") else 40) and shot != "":
 			await _shot(shot)
 	_touch(last, false, 0)
 	await _frames(10)
 	_check(game.step != start, "%s adımı bitmedi" % id)
+
+
+# Seçim adımı: rafta doğrusu ve çeldiriciler; önce yanlışı dener (geri çevrilir), sonra doğrusuyla bitirir
+func _choice(s: Dictionary, order: Dictionary, prefix: String) -> void:
+	await _frames(20)
+	var right: String = Order.choice_tool(s, order)
+	var items: Array = game.tray.items
+	_check(items.size() == int(order["choices"]) and right in items, "%s: raftaki seçenekler yanlış: %s" % [s["target"], items])
+	_check(not game.tray.glow, "seçim adımında raf parlıyor")
+	var hair = game.customer.hair
+	var target: Vector2 = game._target_global(s)
+	var wrong: String = items.filter(func(i: String) -> bool: return i != right)[0]
+	var before: String = str(hair.strands) + hair.clip
+	if s["target"] == "nails":
+		_check(game.customer.nail_count() == int(order["nails"]), "tırnak sayısı randevuyla uyuşmuyor")
+	await _grab_to(wrong, target)
+	for k in 30:
+		if not game.tool.active:
+			break
+		_drag_event(target + Vector2(sin(k * 0.6) * 20.0, game.tool.lift), 0)
+		await _frames(1)
+	_touch(target + Vector2(0, game.tool.lift), false, 0)
+	await _frames(30)
+	_check(not game.tool.active and str(hair.strands) + hair.clip == before, "%s: yanlış seçim geri çevrilmedi" % s["target"])
+	if s["target"] == "nails":
+		_check(game.customer.first_unpainted() == 0, "yanlış oje tırnağı boyadı")
+	await _wait_playing()
+	match String(s["target"]):
+		"dye":
+			await _work(right, prefix + "_boya", 0.06)
+			_check(hair.color == order["dye"] and hair.spots.size() == 3, "boya bitince saç istenen renk olmadı / köpük kalmadı")
+		"clip":
+			await _place(right, target)
+			_check(hair.clip == order["clip"], "toka takılmadı")
+		"nails":
+			await _shot(prefix + "_tirnak_once")
+			await _work(right, prefix + "_tirnak", 0.01)
+			_check(game.customer.first_unpainted() == -1, "tırnaklar boyanmadı")
 
 
 # Kesimden sonra her tutamın ucu kesik çizgide (çizginin altı kesilmez)

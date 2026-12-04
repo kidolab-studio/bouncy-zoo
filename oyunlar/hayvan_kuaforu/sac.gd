@@ -5,6 +5,8 @@ extends Node2D
 #   tozlu lekeler (spots; aşama p 0..3 = toz → köpük → su → temiz; yıkama),
 #   düğümler (strands[i]["knot"] 1 → 0; tarama),
 #   kesik çizgi (guide: tutamların kesileceği uzaklık; kesim),
+#   boya (strands[i]["dye"] 0 → 1, dye_color rengine; bitince saçın rengi olur ve boya köpüğü kalır),
+#   toka (clip: saç tepede topuz olur, tokası üstünde),
 #   başa konan aksesuarlar (accessories; serbest süsleme).
 # Oyun aletin ucunu bu tuvale çevirip (to_local) sorgular. Balondaki hedef resim de bu düğümle çizilir.
 
@@ -38,8 +40,15 @@ var color: String = "kahve"
 var spots: Array[Dictionary] = []
 ## Kesik çizginin yarıçapı (tuval birimi); 0: yok
 var guide: float = 0.0
-## Başa konan aksesuarlar: id, at (tuvalde), rot
+## Başa konan aksesuarlar: id, at (tuvalde), rot, texture (görsel burada tutulur)
 var accessories: Array[Dictionary] = []
+## Boyanın rengi (boya sürerken tutamlar bu renge döner); "" boya yok
+var dye_color: String = ""
+## Toka şekli (CLIP_SHAPES); "" yok. clip_amount topuzun açılması (0..1)
+var clip: String = ""
+var clip_amount: float = 0.0
+# Tokanın görseli (çizimde her kare yüklenirse çizilmeden serbest kalır; burada tutulur)
+var _clip_texture: Texture2D
 ## Hareket: tutamlar hafifçe sallanır (balondaki resimde kapalı)
 var animate: bool = true
 
@@ -59,7 +68,7 @@ func setup(animal: String, state: Dictionary) -> void:
 	for i in count:
 		var a := deg_to_rad(lerpf(span.x, span.y, i / float(count - 1)))
 		var side := -1.0 if i * 2 <= count - 1 else 1.0
-		strands.append({"angle": a, "side": side, "length": 0.0, "knot": 0.0, "sway": randf() * TAU})
+		strands.append({"angle": a, "side": side, "length": 0.0, "knot": 0.0, "dye": 0.0, "sway": randf() * TAU})
 	for i in count:
 		strands[i]["length"] = length_to_reach(i, float(state["reach"]) * radius)
 	for i: int in state.get("knots", []):
@@ -69,6 +78,10 @@ func setup(animal: String, state: Dictionary) -> void:
 		spots.append({"strand": i, "p": 0.0})
 	guide = 0.0
 	accessories.clear()
+	dye_color = ""
+	clip = state.get("clip", "")
+	clip_amount = 1.0 if clip != "" else 0.0
+	_clip_texture = Settings.texture("toka_" + clip) if clip != "" else null
 	queue_redraw()
 
 
@@ -245,8 +258,77 @@ func cut_done() -> bool:
 	return first_long() == -1
 
 
+## Boya: fırçanın ucuna (point) yakın, boyası bitmemiş tutamlar amount kadar boyanır (tutamın herhangi bir yeri
+## SPOT_REACH içinde). Boyanan tutam sayısı döner.
+func dye_at(point: Vector2, amount: float) -> int:
+	var count := 0
+	for i in strands.size():
+		if float(strands[i]["dye"]) >= 1.0 or not _near_strand(i, point, Settings.SPOT_REACH):
+			continue
+		strands[i]["dye"] = minf(1.0, float(strands[i]["dye"]) + amount)
+		count += 1
+	return count
+
+
+## Nokta saçın üstünde mi (herhangi bir tutama SPOT_REACH yakın; yanlış boya fırçası için)
+func on_hair(point: Vector2) -> bool:
+	for i in strands.size():
+		if _near_strand(i, point, Settings.SPOT_REACH):
+			return true
+	return false
+
+
+func _near_strand(i: int, point: Vector2, reach: float) -> bool:
+	for p in points(i):
+		if point.distance_to(p) <= reach:
+			return true
+	return false
+
+
+## Boyası bitmemiş ilk tutam; yoksa -1
+func first_undyed() -> int:
+	for i in strands.size():
+		if float(strands[i]["dye"]) < 1.0:
+			return i
+	return -1
+
+
+func dye_position(i: int) -> Vector2:
+	return point_along(i, 0.5)
+
+
+## Boya bitti: saç boyanın rengi olur, tutamların üstünde boya köpüğü kalır (sonra duş ve havlu)
+func finish_dye() -> void:
+	color = dye_color
+	dye_color = ""
+	for s in strands:
+		s["dye"] = 0.0
+	spots.clear()
+	var count := strands.size()
+	for i in [1, int(count / 2.0), count - 2]:
+		spots.append({"strand": i, "p": 1.0})
+	queue_redraw()
+
+
+## Topuzun ortası (toka buraya takılır)
+func clip_position() -> Vector2:
+	return center + Vector2(0.0, -radius * 1.3)
+
+
+## Toka bu noktaya bırakılırsa takılır mı (cömert)
+func clip_near(point: Vector2) -> bool:
+	return point.distance_to(clip_position()) <= radius * Settings.CLIP_REACH
+
+
+## Toka takıldı: saç tepede topuz olur
+func put_clip(shape: String) -> void:
+	clip = shape
+	clip_amount = 0.0
+	_clip_texture = Settings.texture("toka_" + clip)
+
+
 func add_accessory(id: String, at: Vector2) -> void:
-	accessories.append({"id": id, "at": at, "rot": randf_range(-0.2, 0.2)})
+	accessories.append({"id": id, "at": at, "rot": randf_range(-0.2, 0.2), "texture": Settings.texture(id)})
 	queue_redraw()
 
 
@@ -263,47 +345,94 @@ func flash() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_flash = move_toward(_flash, 0.0, delta * 0.8)
+	clip_amount = move_toward(clip_amount, 1.0, delta * 3.0)
 	queue_redraw()
 
 
 # --- Çizim ---
 
-func _draw() -> void:
+## Saçın renkleri (açık, ana, koyu): dye kadar boyanın rengine dönmüş, tozlu ve ıslak hali
+func shades(dye: float = 0.0) -> Array[Color]:
 	var colors: Array = Settings.HAIR_COLORS.get(color, Settings.HAIR_COLORS["kahve"])
-	var main: Color = colors[1]
-	var light: Color = colors[0]
-	var dark: Color = colors[2]
+	var out: Array[Color] = [colors[0], colors[1], colors[2]]
+	if dye > 0.0 and Settings.HAIR_COLORS.has(dye_color):
+		for k in 3:
+			out[k] = out[k].lerp(Settings.HAIR_COLORS[dye_color][k], dye)
 	var dull := _dirtiness()
 	var wet := wetness()
-	main = main.lerp(DIRT, 0.35 * dull).darkened(0.18 * wet)
-	light = light.lerp(DIRT, 0.35 * dull).darkened(0.18 * wet)
-	dark = dark.darkened(0.15 * wet)
+	out[0] = out[0].lerp(DIRT, 0.35 * dull).darkened(0.18 * wet)
+	out[1] = out[1].lerp(DIRT, 0.35 * dull).darkened(0.18 * wet)
+	out[2] = out[2].darkened(0.15 * wet)
+	return out
+
+
+func _draw() -> void:
 	var all: Array[PackedVector2Array] = []
+	var dyed := 0.0
 	for i in strands.size():
 		all.append(points(i))
+		dyed += float(strands[i]["dye"]) / strands.size()
+	var base := shades(dyed)
 	var cap := _cap()
-	# Dış hat: kepçe ve bütün tutamlar kalın koyu çizgiyle (tek parça görünür)
+	var bun := clip != "" and clip_amount > 0.0
+	# Dış hat: kepçe, topuz ve bütün tutamlar kalın koyu çizgiyle (tek parça görünür)
 	draw_colored_polygon(_grow(cap, 3.0), OUT)
+	if bun:
+		draw_circle(clip_position(), _bun_radius() + 3.0, OUT)
 	for pts in all:
 		_draw_strand(pts, OUT, 6.0)
-	draw_colored_polygon(cap, main)
-	for pts in all:
-		_draw_strand(pts, main, 0.0)
+	draw_colored_polygon(cap, base[1])
+	for i in strands.size():
+		_draw_strand(all[i], shades(float(strands[i]["dye"]))[1], 0.0)
 	# Işık: her tutamın kökünden ortasına açık çizgi
-	for pts in all:
+	for i in strands.size():
+		var pts := all[i]
 		var n := maxi(2, int(pts.size() * 0.6))
 		if pts.size() >= 3:
-			draw_polyline(pts.slice(1, n), Color(light, 0.9), WIDTH * 0.22, true)
-	_draw_cap_shine(light)
+			draw_polyline(pts.slice(1, n), Color(shades(float(strands[i]["dye"]))[0], 0.9), WIDTH * 0.22, true)
+	_draw_cap_shine(base[0])
+	if bun:
+		draw_circle(clip_position(), _bun_radius() + 4.0, OUT)
+		_draw_bun(base)
+		_draw_clip()
 	for i in strands.size():
 		if float(strands[i]["knot"]) > 0.0:
-			_draw_knot(knot_position(i), float(strands[i]["knot"]), dark)
+			_draw_knot(knot_position(i), float(strands[i]["knot"]), base[2])
 	for i in spots.size():
 		_draw_spot(spot_position(i), float(spots[i]["p"]))
 	if guide > 0.0:
 		_draw_guide()
 	for item in accessories:
 		_draw_accessory(item)
+
+
+func _bun_radius() -> float:
+	return radius * 0.45 * clip_amount
+
+
+# Topuz: tepede yuvarlak saç yumağı, sarmal ışık çizgileriyle
+func _draw_bun(base: Array[Color]) -> void:
+	var at := clip_position()
+	var r := _bun_radius()
+	draw_circle(at, r, base[1])
+	for k in 3:
+		var arc := PackedVector2Array()
+		for j in 9:
+			var a := deg_to_rad(lerpf(200.0, 330.0, j / 8.0) + k * 40.0)
+			arc.append(at + Vector2.from_angle(a) * r * (0.75 - k * 0.18))
+		draw_polyline(arc, Color(base[k % 2 * 2], 0.85), 4.0, true)
+
+
+# Toka: topuzun önünde, sağ altında
+func _draw_clip() -> void:
+	if _clip_texture == null:
+		return
+	var texture := _clip_texture
+	var w := radius * 0.8 * clip_amount
+	var at := clip_position() + Vector2(radius * 0.28, radius * 0.22) * clip_amount
+	draw_set_transform(at, 0.2, Vector2.ONE)
+	draw_texture_rect(texture, Rect2(-Vector2.ONE * w / 2.0, Vector2.ONE * w), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # Saç kepçesi: kafanın tepesini örten yay (yanlarda incelir, gözlere inmez)
@@ -379,7 +508,7 @@ func _draw_spot(at: Vector2, p: float) -> void:
 	var drops := clampf(p - 1.0, 0.0, 1.0) if p < 2.0 else clampf(3.0 - p, 0.0, 1.0)
 	if _flash > 0.0 and p < 3.0:
 		draw_circle(at, 26.0 + 8.0 * _flash, Color(GLOW, 0.5 * _flash))
-	if dirt > 0.0:
+	if dirt > 0.05:
 		# Toz: gri benekler ve saça takılmış küçük yeşil yaprak
 		for o in [Vector2(-9, -2), Vector2(8, -8), Vector2(3, 9), Vector2(-4, 10)]:
 			draw_circle(at + o, 6.0 * dirt + 2.0, Color(OUT, 0.6 * dirt))
@@ -393,7 +522,7 @@ func _draw_spot(at: Vector2, p: float) -> void:
 			draw_circle(at + o, r + 2.0, Color(OUT, 0.6 * foam))
 			draw_circle(at + o, r, Color(FOAM, foam))
 			draw_circle(at + o + Vector2(-r * 0.35, -r * 0.35), r * 0.25, Color(1, 1, 1, foam))
-	if drops > 0.0:
+	if drops > 0.05:
 		for o in [Vector2(-9, 6), Vector2(6, 12), Vector2(10, -4)]:
 			var r := 4.5 * drops
 			var drop := PackedVector2Array([at + o + Vector2(0, -r * 2.0), at + o + Vector2(r, 0), at + o + Vector2(0, r), at + o + Vector2(-r, 0)])
@@ -428,7 +557,7 @@ func _draw_guide() -> void:
 
 
 func _draw_accessory(item: Dictionary) -> void:
-	var texture := Settings.texture(item["id"])
+	var texture: Texture2D = item["texture"]
 	var width := float(Settings.ACCESSORIES[item["id"]]["size"])
 	var size := texture.get_size() * width / texture.get_width()
 	draw_set_transform(item["at"], float(item["rot"]), Vector2.ONE)

@@ -15,6 +15,9 @@ const CHECK := Color("5cc95c")
 const BACKDROP := Color("e4f3ff")
 ## Resimde kafanın çevresinde görünen alan (tuval birimi; kafa ortasından)
 const PORTRAIT_REACH := 118.0
+## Tırnak simgesindeki tırnakların yerleri (200'lük simge; gorseller/svg_uret.py NAIL_SPOTS ile aynı): istenen ojenin
+## rengine boyanır
+const NAIL_SPOTS: Array[Vector2] = [Vector2(52, 66), Vector2(100, 50), Vector2(148, 66)]
 
 var size: float = 200.0
 var shown: bool = false
@@ -28,6 +31,7 @@ var _hair: Hair
 var _tween: Tween
 var _pulse: Tween
 var _time: float = 0.0
+var _nail: Color = Color(0, 0, 0, 0)
 var _bounce: float = 1.0
 
 
@@ -41,6 +45,7 @@ func show_order(order: Dictionary, anchor: Vector2, bubble_size: float) -> void:
 	position = anchor
 	services.assign(order["services"])
 	done = 0
+	_nail = Settings.NAIL_COLORS.get(order["nail"], Color(0, 0, 0, 0))
 	_icons.clear()
 	for service in services:
 		_icons.append(Settings.texture("hizmet_" + service))
@@ -174,6 +179,11 @@ func _draw() -> void:
 		draw_set_transform(at, tilt, Vector2.ONE)
 		var tint := Color.WHITE if current else Color(1, 1, 1, 0.5)
 		draw_texture_rect(_icons[i], Rect2(-Vector2.ONE * icon / 2.0, Vector2.ONE * icon), false, tint)
+		if services[i] == "tirnak" and _nail.a > 0.0:
+			var k := icon / 200.0
+			for spot in NAIL_SPOTS:
+				draw_set_transform(at + (spot - Vector2(100, 100)).rotated(tilt) * k, tilt, Vector2(k * 8.0, k * 9.0))
+				draw_circle(Vector2.ZERO, 1.0, Color(_nail, tint.a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if i < done:
 			_draw_check(at + Vector2(icon * 0.3, icon * 0.28), icon * 0.24)

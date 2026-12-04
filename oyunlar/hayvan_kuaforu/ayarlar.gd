@@ -2,10 +2,11 @@ extends RefCounted
 # Hayvan Kuaförü ayarları (tek yer). Oyunun kendisi ve testler bunu preload eder.
 # Saçla ilgili bütün uzunluklar ve uzaklıklar kafa tuvalinin biriminde (256'lık tuval; sac.gd bu tuvalde çizer).
 
-## Adımın etki türü: SCRUB aleti saçın üstünde gezdir (şampuan köpürtür, havlu kurular), SPRAY püskürt (duş
-## köpüğü durular), COMB tarağı düğümün üstünde gezdir (düğüm çözülür), CUT makası kesik çizginin dışındaki saçın
-## üstünden geçir (tutam çizgiden kesilir), TAP yere dokun (koltuğun pedalı), STICK aksesuarı başa bırak (serbest süsleme).
-enum Kind { SCRUB, SPRAY, COMB, CUT, TAP, STICK }
+## Adımın etki türü: SCRUB aleti saçın üstünde gezdir (şampuan köpürtür, havlu kurular, boya fırçası boyar), SPRAY
+## püskürt (duş köpüğü durular), COMB tarağı düğümün üstünde gezdir (düğüm çözülür), CUT makası kesik çizginin
+## dışındaki saçın üstünden geçir (tutam çizgiden kesilir), TAP yere dokun (koltuğun pedalı), PLACE parçayı başın
+## tepesine bırak (toka), DAB aletin ucunu noktaya değdir (oje tırnağa), STICK aksesuarı başa bırak (serbest süsleme).
+enum Kind { SCRUB, SPRAY, COMB, CUT, TAP, PLACE, DAB, STICK }
 
 ## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -20,7 +21,7 @@ const HAIR := {
 }
 
 ## Saç renkleri: açık, ana, koyu (sac.gd tutamları bu renklerle gölgeler). İlk üçü doğal renkler (müşteri bunlardan
-## biriyle gelir); öbürleri boyayla (2. adım) gelir.
+## biriyle gelir); boyada bütün renkler (COLOR_ORDER) seçenektir, istenen renk saçın şimdiki renginden farklıdır.
 const HAIR_COLORS := {
 	"sari": [Color("fff0a0"), Color("ffcc33"), Color("d99a16")],
 	"kahve": [Color("e0b48a"), Color("a8703f"), Color("774a24")],
@@ -30,6 +31,23 @@ const HAIR_COLORS := {
 	"mor": [Color("dcc8ff"), Color("a070f0"), Color("7448c8")],
 }
 const NATURAL_COLORS: Array[String] = ["sari", "kahve", "kizil"]
+const COLOR_ORDER: Array[String] = ["sari", "kahve", "kizil", "pembe", "mavi", "mor"]
+## Boyada istenen renk çoğunlukla bunlardan (eğlenceli renkler); doğal renge boyama da olur
+const DYE_FAVORITES: Array[String] = ["pembe", "mavi", "mor"]
+## Toka şekilleri (gorseller/toka_<şekil>.svg); toka saçı tepede topuz yapar
+const CLIP_SHAPES: Array[String] = ["yildiz", "kalp", "cicek", "kelebek"]
+## Oje renkleri (tırnak; gorseller/oje_<renk>.svg ve svg_uret.py NAIL aynı)
+const NAIL_COLORS := {
+	"kirmizi": Color("ff4d6a"), "pembe": Color("ff7ab0"), "mor": Color("a070f0"),
+	"mavi": Color("4fa8ff"), "yesil": Color("4cc24c"), "turuncu": Color("ff8a3d"),
+}
+const NAIL_ORDER: Array[String] = ["kirmizi", "pembe", "mor", "mavi", "yesil", "turuncu"]
+## Patinin rengi (tırnak hizmetinde önlüğün önünde görünür; hayvanın tüyü)
+const PAW_COLORS := {
+	"kedi": Color("f5a443"), "kopek": Color("d9a066"), "tavsan": Color("f6f0f8"), "inek": Color("ffffff"),
+	"maymun": Color("a8703f"), "fare": Color("bdb7d6"), "ayi": Color("a8703f"), "sincap": Color("d98a3f"),
+	"panda": Color("3a3450"), "kus": Color("5bb0f0"),
+}
 
 ## Saç uzunlukları: tutamın ucunun kafanın ortasından uzaklığı (kafa yarıçapının katı). Kesimde müşteri uzun saçla
 ## gelir, saçta LENGTHS'ten birinin kesik çizgisi çıkar (balonda o boy); kesim yoksa saç "orta" boydadır.
@@ -58,13 +76,22 @@ const TOOLS := {
 	"makas": {"kind": Kind.CUT, "tip": Vector2(0.2557, 0.7443), "width": 0.38, "icon": 1.1},
 }
 const ACCESSORY_TOOL := {"kind": Kind.STICK, "tip": Vector2(0.5, 0.5), "width": 0.22}
+## Seçim aletleri (adlarından bulunur: tool_info): boya_<renk> saçı boyar, toka_<şekil> tepeye takılır, oje_<renk>
+## tırnağı boyar
+const DYE_TOOL := {"kind": Kind.SCRUB, "tip": Vector2(0.2429, 0.7571), "width": 0.38, "loop": "bez", "icon": 1.1}
+const CLIP_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.22}
+const NAIL_TOOL := {"kind": Kind.DAB, "tip": Vector2(0.2429, 0.7571), "width": 0.3, "icon": 1.1}
 
-## Hizmetler: her biri sırayla adımlar. Her adım: kind, tool (rafta o adımın tek aleti; "" raf boş), target (sac.gd
-## ve oyun bunları tanır). Ziyaretin başında koltuğun pedalı (CHAIR_STEP), sonunda süsleme (STICK) randevu.gd steps
-## ile kendiliğinden eklenir.
+## Hizmetler: her biri sırayla adımlar. Her adım: kind, tool (rafta o adımın tek aleti; "" raf boş) ya da choice +
+## prefix (seçim: rafta doğrusu ve çeldiriciler, hiçbiri parlamaz; doğrusu randevunun o alanı: dye → boya_<renk>,
+## clip → toka_<şekil>, nail → oje_<renk>), target (sac.gd ve oyun bunları tanır). Ziyaretin başında koltuğun pedalı
+## (CHAIR_STEP), sonunda süsleme (STICK) randevu.gd steps ile kendiliğinden eklenir.
 ##   yikama: saçtaki toz lekeleri şampuanla köpürür ("dirt"), duşla durulanır ("foam"), havluyla kurulanır ("wet").
 ##   dugum: düğümlü tutamlar tarakla çözülür ("knots").
 ##   kesim: uzun tutamlar makasla kesik çizgiden kesilir ("cut").
+##   boya: tutamlar balondaki renkteki fırçayla boyanır ("dye"; renk köpüğü kalır), duşla durulanır, havluyla kurulanır.
+##   toka: balondaki şekildeki toka başın tepesine takılır ("clip"; saç topuz olur).
+##   tirnak: patideki her tırnağa balondaki renkteki oje değdirilir ("nails"; sayma: NAILS).
 const SERVICES := {
 	"yikama": {"steps": [
 		{"kind": Kind.SCRUB, "tool": "sampuan", "target": "dirt"},
@@ -77,16 +104,30 @@ const SERVICES := {
 	"kesim": {"steps": [
 		{"kind": Kind.CUT, "tool": "makas", "target": "cut"},
 	]},
+	"boya": {"steps": [
+		{"kind": Kind.SCRUB, "choice": "dye", "prefix": "boya_", "target": "dye"},
+		{"kind": Kind.SPRAY, "tool": "dus", "target": "foam"},
+		{"kind": Kind.SCRUB, "tool": "havlu", "target": "wet"},
+	]},
+	"toka": {"steps": [
+		{"kind": Kind.PLACE, "choice": "clip", "prefix": "toka_", "target": "clip"},
+	]},
+	"tirnak": {"steps": [
+		{"kind": Kind.DAB, "choice": "nail", "prefix": "oje_", "target": "nails"},
+	]},
 }
-const SERVICE_ORDER: Array[String] = ["yikama", "dugum", "kesim"]
+const SERVICE_ORDER: Array[String] = ["yikama", "dugum", "kesim", "boya", "toka", "tirnak"]
 const CHAIR_STEP := {"kind": Kind.TAP, "tool": "", "target": "chair"}
-const TARGETS: Array[String] = ["dirt", "foam", "wet", "knots", "cut", "chair", "style"]
-## Bir ziyarette en çok bu kadar hizmet (1. adım: günler gelene kadar rastgele 1-2)
+const TARGETS: Array[String] = ["dirt", "foam", "wet", "knots", "cut", "dye", "clip", "nails", "chair", "style"]
+## Bir ziyarette en çok bu kadar hizmet (günler gelene kadar rastgele 1-2); seçim adımında raftaki seçenek sayısı
 const VISIT_SERVICES := Vector2i(1, 2)
+const CHOICES := Vector2i(2, 3)
 
 ## Saçtaki toz lekesi sayısı (yıkama) ve düğüm sayısı (sayma: 2-5)
 const DIRT := Vector2i(3, 5)
 const KNOTS := Vector2i(2, 5)
+## Patideki tırnak sayısı (sayma: 3-5)
+const NAILS := Vector2i(3, 5)
 
 ## SCRUB / SPRAY: bir lekenin bir aşamayı bitirmesi için aletin onun üstünde alması gereken yol ve aletin lekeyi
 ## etkilediği uzaklık (tuval birimi; cömert)
@@ -95,6 +136,12 @@ const SPOT_REACH := 46.0
 ## COMB: bir düğümün çözülmesi için tarağın onun üstünde alması gereken yol ve uzaklık (tuval birimi)
 const KNOT_PATH := 260.0
 const KNOT_REACH := 44.0
+## Boya: bir tutamın boyanması için fırçanın onun üstünde alması gereken yol (tuval birimi)
+const DYE_PATH := 150.0
+## PLACE: toka başın tepesine bu uzaklıkta bırakılırsa takılır (kafa yarıçapının katı)
+const CLIP_REACH := 0.95
+## DAB: ojenin ucu tırnağa bu kadar yakınsa tırnak boyanır (müşteri boyunun katı)
+const NAIL_REACH := 0.09
 ## CUT: makasın ucu tutamın kesilecek parçasına bu kadar yakın geçince tutam kesilir (tuval birimi)
 const CUT_REACH := 20.0
 ## Koltuk: pedala kaç kez basınca yukarı çıkar; çıktığı yükseklik (müşteri boyunun katı)
@@ -161,11 +208,29 @@ static func hair_info(id: String) -> Dictionary:
 	return info
 
 
-## Aletin bilgisi (aksesuarlar adlarından)
+## Aletin bilgisi (aksesuarlar ve seçenekler adlarından)
 static func tool_info(id: String) -> Dictionary:
 	if id.begins_with("aksesuar_"):
 		return ACCESSORY_TOOL
+	if id.begins_with("boya_"):
+		return DYE_TOOL
+	if id.begins_with("toka_"):
+		return CLIP_TOOL
+	if id.begins_with("oje_"):
+		return NAIL_TOOL
 	return TOOLS[id]
+
+
+## Seçim adımında seçeneklerin değerleri
+static func choice_values(choice: String) -> Array[String]:
+	match choice:
+		"dye":
+			return COLOR_ORDER
+		"clip":
+			return CLIP_SHAPES
+		"nail":
+			return NAIL_ORDER
+	return []
 
 
 ## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
@@ -185,6 +250,19 @@ static func problems() -> PackedStringArray:
 	images.append_array(ACCESSORY_ORDER)
 	for service in SERVICE_ORDER:
 		images.append("hizmet_" + service)
+	for color in COLOR_ORDER:
+		images.append("boya_" + color)
+		if not HAIR_COLORS.has(color):
+			out.append("COLOR_ORDER: tanımsız renk: %s" % color)
+	for shape in CLIP_SHAPES:
+		images.append("toka_" + shape)
+	for color in NAIL_ORDER:
+		images.append("oje_" + color)
+		if not NAIL_COLORS.has(color):
+			out.append("NAIL_ORDER: tanımsız oje: %s" % color)
+	for id in ANIMALS:
+		if not PAW_COLORS.has(id):
+			out.append("patinin rengi yok: %s" % id)
 	for id in images:
 		if not ResourceLoader.exists("res://oyunlar/hayvan_kuaforu/gorseller/%s.svg" % id):
 			out.append("görsel yok: %s" % id)
@@ -203,7 +281,13 @@ static func problems() -> PackedStringArray:
 			continue
 		for s: Dictionary in SERVICES[name]["steps"]:
 			var tool: String = s.get("tool", "")
-			if tool != "" and not TOOLS.has(tool):
+			if s.has("choice"):
+				var values := choice_values(s["choice"])
+				if values.size() < CHOICES.y:
+					out.append("%s: seçim değeri az: %s" % [name, s["choice"]])
+				elif tool_info(s["prefix"] + values[0])["kind"] != s["kind"]:
+					out.append("%s: %s seçeneklerinin türü adımla uyuşmuyor" % [name, s["prefix"]])
+			elif tool != "" and not TOOLS.has(tool):
 				out.append("%s: alet TOOLS'ta yok: %s" % [name, tool])
 			elif tool != "" and TOOLS[tool]["kind"] != s["kind"]:
 				out.append("%s: %s aletinin türü adımla uyuşmuyor" % [name, tool])

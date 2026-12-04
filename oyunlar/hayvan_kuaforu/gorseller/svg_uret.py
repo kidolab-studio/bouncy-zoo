@@ -9,7 +9,8 @@
 #   altta), havlu, tarak, makas (uçları sol altta). Her aletin etki ettiği uç noktası (görselin genişlik / yüksekliğine
 #   oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca yazdırılır.
 # - Aksesuarlar (serbest süsleme; rafta ve müşterinin başında aynı görsel): aksesuar_<fiyonk/sapka/gozluk/tac/cicek>.
-# - Hizmet simgeleri (müşterinin balonunda): hizmet_<yikama/dugum/kesim>.
+# - Hizmet simgeleri (müşterinin balonunda): hizmet_<yikama/dugum/kesim/boya/toka/tirnak>.
+# - Seçimli hizmetlerin aletleri: boya_<renk> (boya fırçası; HAIR), toka_<yildiz/kalp/cicek/kelebek>, oje_<renk> (NAIL).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg Hayvan Doktoru'ndan (Tamirhane'den kopya).
 
 import importlib.util
@@ -247,6 +248,93 @@ def service_icons() -> None:
     write("hizmet_kesim.svg", 200, 200, body)
 
 
+# --- Seçimli hizmetler (2. adım) ---
+
+# Saç renkleri (ayarlar.gd HAIR_COLORS: açık, ana, koyu) ve oje renkleri (ayarlar.gd NAIL_COLORS) ile aynı
+HAIR = {"sari": ("#FFF0A0", "#FFCC33", "#D99A16"), "kahve": ("#E0B48A", "#A8703F", "#774A24"),
+        "kizil": ("#FFC89A", "#F07A32", "#C0521C"), "pembe": ("#FFD0E4", "#FF7AB0", "#D94C86"),
+        "mavi": ("#BFE4FF", "#4FA8FF", "#2A6FC0"), "mor": ("#DCC8FF", "#A070F0", "#7448C8")}
+NAIL = {"kirmizi": ("#FFB3BF", "#FF4D6A", "#C92442"), "pembe": ("#FFD0E4", "#FF7AB0", "#D94C86"),
+        "mor": ("#DCC8FF", "#A070F0", "#7448C8"), "mavi": ("#BFE4FF", "#4FA8FF", "#2A6FC0"),
+        "yesil": ("#C6F2B0", "#4CC24C", "#2F9A3A"), "turuncu": ("#FFD0A0", "#FF8A3D", "#E0662A")}
+
+
+def dye_brushes() -> None:
+    # Boya fırçası (boya_<renk>): yatay çizilir (kılları solda, boyaya batırılmış), ahşap sap sağda; çapraz yazılır
+    for name, (light, main, dark) in HAIR.items():
+        defs = linear("sap", [(0, "#F7D9A8"), (1, "#C98B4E")]) + radial("boya", [(0, light), (0.55, main), (1, dark)])
+        g = f'    <rect x="104" y="98" width="104" height="24" rx="12" fill="url(#sap)" {st()}/>\n'
+        g += f'    <rect x="86" y="92" width="26" height="36" rx="6" fill="#D3E2F2" {st(6)}/>\n'
+        g += f'    <path d="M88 88 L40 82 Q20 110 40 138 L88 132 Z" fill="#FFF6E0" {st()}/>\n'
+        g += f'    <path d="M78 86 L40 82 Q20 110 40 138 L78 134 Q68 110 78 86 Z" fill="url(#boya)" {st(5)}/>\n'
+        g += f'    <circle cx="26" cy="126" r="8" fill="{main}" {st(4)}/>\n'
+        g += '    <path d="M120 104 H196" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>\n'
+        diagonal(f"boya_{name}", g, 30, defs)
+
+
+def clips() -> None:
+    # Tokalar (toka_<şekil>, 150x150): beyaz kesim kenarlı parlak süs, altında gümüş çıtçıt
+    shapes = {
+        "yildiz": (f'<path d="{path(star_points(75, 72, 56, 26))}"/>', ("#FFF6B0", "#FFD23F", "#E8A21E")),
+        "kalp": (f'<path d="{path(heart_points(75, 76, 54))}"/>', ("#FFB3C9", "#FF4D7A", "#D92E5C")),
+        "cicek": ("".join(f'<circle cx="{75 + 30 * math.cos(math.tau * k / 5 - math.pi / 2):.1f}" cy="{74 + 30 * math.sin(math.tau * k / 5 - math.pi / 2):.1f}" r="24"/>' for k in range(5)),
+                  ("#E8D8FF", "#B08CFF", "#7E5AD8")),
+        "kelebek": ('<path d="M75 74 Q40 10 16 34 Q4 70 70 80 Z"/><path d="M75 74 Q110 10 134 34 Q146 70 80 80 Z"/>'
+                    '<path d="M72 80 Q28 90 30 118 Q48 136 74 90 Z"/><path d="M78 80 Q122 90 120 118 Q102 136 76 90 Z"/>',
+                    ("#BFF0FF", "#4FC8E8", "#2A8FC0")),
+    }
+    for name, (shape, (light, main, dark)) in shapes.items():
+        defs = radial("toka", [(0, light), (0.6, main), (1, dark)])
+        body = f'  <rect x="35" y="116" width="80" height="20" rx="10" fill="#D3E2F2" {st(6)}/>\n'
+        body += f'  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round">{shape}</g>\n'
+        body += f'  <g fill="none" {st(5)}>{shape}</g>\n'
+        body += f'  <g fill="url(#toka)">{shape}</g>\n'
+        if name == "cicek":
+            body += f'  <circle cx="75" cy="74" r="16" fill="#FFD23F" {st(5)}/>\n'
+        if name == "kelebek":
+            body += f'  <rect x="69" y="52" width="12" height="52" rx="6" fill="{OUT}"/>\n'
+        body += shine(58, 52, 10, 5, -30, 0.85)
+        write(f"toka_{name}.svg", 150, 150, body, defs)
+
+
+def nail_polish() -> None:
+    # Oje (oje_<renk>): yatay çizilir; sağda renkli şişe (ters tutulmuş), solda kapaktan çıkan fırça ve ucundaki damla
+    for name, (light, main, dark) in NAIL.items():
+        defs = linear("sise", [(0, light), (0.5, main), (1, dark)])
+        g = f'    <rect x="130" y="72" width="70" height="76" rx="22" fill="url(#sise)" {st()}/>\n'
+        g += '    <path d="M146 84 Q142 110 146 136" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6" fill="none"/>\n'
+        g += f'    <rect x="86" y="90" width="50" height="40" rx="8" fill="#4A4A5E" {st(6)}/>\n'
+        g += f'    <rect x="40" y="104" width="50" height="12" rx="6" fill="#D3E2F2" {st(5)}/>\n'
+        g += f'    <path d="M44 96 Q22 110 44 124 Z" fill="{main}" {st(5)}/>\n'
+        diagonal(f"oje_{name}", g, 30, defs)
+
+
+def service_icons_2() -> None:
+    # Boya: renkli üç saç tutamı ve fırça; toka: saç topuzu ve yıldız toka; tırnak: pati ve üç beyaz tırnak (balon
+    # tırnakları istenen ojenin rengine boyar: NAIL_SPOTS)
+    body = ""
+    for x, color in ((50, "#FF7AB0"), (100, "#4FA8FF"), (150, "#A070F0")):
+        d = f"M{x} 30 Q{x - 14} 100 {x + 4} 170"
+        body += f'  <path d="{d}" fill="none" stroke="{OUT}" stroke-width="30" stroke-linecap="round"/>\n'
+        body += f'  <path d="{d}" fill="none" stroke="{color}" stroke-width="19" stroke-linecap="round"/>\n'
+    write("hizmet_boya.svg", 200, 200, body)
+    body = f'  <circle cx="100" cy="70" r="46" fill="#E8A040" {st()}/>\n'
+    body += f'  <path d="M40 180 Q44 110 100 104 Q156 110 160 180 Z" fill="#E8A040" {st()}/>\n'
+    body += f'  <path d="{path(star_points(100, 112, 34, 15))}" fill="#FFD23F" {st(6)}/>\n'
+    body += shine(84, 52, 12, 6, -30, 0.7)
+    write("hizmet_toka.svg", 200, 200, body)
+    body = f'  <ellipse cx="100" cy="124" rx="70" ry="58" fill="#F5C08A" {st()}/>\n'
+    for x, y in NAIL_SPOTS:
+        body += f'  <ellipse cx="{x}" cy="{y}" rx="17" ry="20" fill="#F5C08A" {st()}/>\n'
+        body += f'  <ellipse cx="{x}" cy="{y - 6}" rx="10" ry="11" fill="#FFFFFF" {st(4)}/>\n'
+    body += f'  <ellipse cx="100" cy="136" rx="30" ry="24" fill="#FFB3C9" {st(5)}/>\n'
+    write("hizmet_tirnak.svg", 200, 200, body)
+
+
+# Tırnak simgesindeki parmakların yerleri (200x200; tırnak = (x, y - 6): istek_balonu.gd NAIL_SPOTS tırnakları yazar)
+NAIL_SPOTS = ((52, 72), (100, 56), (148, 72))
+
+
 if __name__ == "__main__":
     animals()
     shampoo()
@@ -256,5 +344,9 @@ if __name__ == "__main__":
     scissors()
     accessories()
     service_icons()
+    dye_brushes()
+    clips()
+    nail_polish()
+    service_icons_2()
     for name, (x, y) in sorted(TIPS.items()):
         print(f"{name}: Vector2({x:.4f}, {y:.4f})")
