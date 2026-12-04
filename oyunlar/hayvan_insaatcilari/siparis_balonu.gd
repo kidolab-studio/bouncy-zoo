@@ -31,6 +31,7 @@ func show_order(order: Dictionary, head_top: Vector2, bubble_size: float) -> voi
 	add_child(_house)
 	_house.setup(size * 0.58)
 	_house.show_finished(order)
+	_house.underground = false
 	# Evin düğümü zeminde: görünen ortası (zeminden çatıya ~1.9 u) balonun ortasına gelsin
 	_house.position = center() + Vector2(0.0, size * 0.58 * 0.5 * 0.92)
 	shown = true

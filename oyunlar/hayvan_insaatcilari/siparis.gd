@@ -6,7 +6,7 @@ const Settings := preload("res://oyunlar/hayvan_insaatcilari/ayarlar.gd")
 
 
 ## Yeni sipariş. level: zorluk ({"choices", "pattern": "AB" / "mixed", "windows": en çok pencere}; ayarlar.gd
-## PRACTICE). Dönen: {"animal", "building", "pattern" (tuğla sıralarının renkleri, alttan üste), "prefill" (hazır gelen
+## DAYS / day_info). Dönen: {"animal", "building", "pattern" (tuğla sıralarının renkleri, alttan üste), "prefill" (hazır gelen
 ## sıra sayısı: desenin ilk birimi), "window", "windows", "door" (hayvanın boyuna göre), "roof", "color" (çatının ya da
 ## ahır duvarının boyası), "logs" (kütük ev kat sayısı), "choices"}. Yapının kullanmadığı alanlar da doludur.
 static func make(animal: String, level: Dictionary) -> Dictionary:

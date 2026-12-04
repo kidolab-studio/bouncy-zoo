@@ -15,6 +15,8 @@
 #   DOOR_CANVAS, DOOR_SIZES, ROOF_HALF, roof_points, PANEL_W, BARN_H, LOG_HALF, LOG_H). Çapraz duran aletler yatay çizilip -45° döndürülür (ucu sol altta). Her aletin
 #   etki ettiği uç noktası (görselin genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca TIPS
 #   yazdırılır.
+# - kart_usta.svg: final ekranı karakteri ve menü kapağının ortası (baretli, mutlu kunduz usta; Besle'nin ayı çizimi
+#   kahverengiye boyanır, kulakları küçülür, arkasına yassı kuyruk, ağzına iki ön diş eklenir).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -319,8 +321,58 @@ def log_stack(count: int) -> None:
     write(f"kutuk_{count}.svg", w, h, body)
 
 
+# --- Final ekranı karakteri ---
+
+def happy_face(name: str) -> str:
+    # Mutlu yüz (256 tuval): kapalı yay gözler, pembe yanaklar, açık gülen ağız; FACES'ten (Hayvan Pastanesi'ndeki gibi)
+    f = besle.FACES[name]
+    y, dx, rx, ry = f["eye"]
+    face = ""
+    for x in (128 - dx, 128 + dx):
+        face += f'  <path d="M{x - rx} {y + 4} Q{x} {y - ry - 2} {x + rx} {y + 4}" fill="none" {st(6)}/>\n'
+    cy, cdx = f["cheek"]
+    face += "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
+    my, mw = f["mouth"]
+    k = mw / 13.0
+    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
+             f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
+    return face
+
+
+def helmet(cx: float, cy: float) -> str:
+    # Sarı baret (hayvan.gd _draw_helmet ile aynı): kubbe, ortada sırt, önde siper; (cx, cy) siperin ortası
+    dome = " L".join(f"{cx + math.cos(math.pi + math.pi * k / 24) * 58:.1f} {cy + math.sin(math.pi + math.pi * k / 24) * 44:.1f}" for k in range(25))
+    out = f'  <path d="M{dome} Z" fill="#FFCF3D" {st(6)}/>\n'
+    out += f'  <path d="M{cx - 10} {cy - 43} L{cx + 10} {cy - 43} L{cx + 12} {cy} L{cx - 12} {cy} Z" fill="#E8A51E"/>\n'
+    out += f'  <rect x="{cx - 72}" y="{cy - 6}" width="144" height="18" rx="9" fill="#FFCF3D" {st(6)}/>\n'
+    out += f'  <circle cx="{cx - 28}" cy="{cy - 26}" r="8" fill="#FFFFFF" opacity="0.7"/>\n'
+    return out
+
+
+def card_builder() -> None:
+    # Kunduz usta (256 tuval): Besle'nin ayısı kahverengiye boyanır, kulakları küçülür; arkada yassı pullu kuyruk, ağızda
+    # iki ön diş, başında baret
+    bd, b, hd, h = besle.bear()
+    swap = {"#B07A4A": "#A0663A", "#E3B98A": "#D9A877", "#E8B88A": "#7E4E2A", "#F2D2A6": "#E8C49A"}
+    for old, new in swap.items():
+        bd, b, hd, h = (t.replace(old, new) for t in (bd, b, hd, h))
+    h = h.replace('r="26"', 'r="17"').replace('r="13"', 'r="8"').replace('cy="84"', 'cy="94"').replace('cy="86"', 'cy="95"')
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS
+    tail = f'  <ellipse cx="196" cy="214" rx="46" ry="24" transform="rotate(-25 196 214)" fill="#6E4426" {st()}/>\n'
+    for k in range(3):
+        tail += f'  <path d="M{172 + k * 16} {200 + k * 4} L{186 + k * 16} {226 + k * 2}" stroke="#4E2E18" stroke-width="3" stroke-linecap="round"/>\n'
+    my = besle.FACES["ayi"]["mouth"][0]
+    teeth = f'  <rect x="118" y="{my - 1}" width="9" height="13" rx="2" fill="#FFFFFF" {st(3)}/>\n'
+    teeth += f'  <rect x="129" y="{my - 1}" width="9" height="13" rx="2" fill="#FFFFFF" {st(3)}/>\n'
+    write("kart_usta.svg", 256, 256, tail + b + h + happy_face("ayi") + teeth + helmet(128, 86), defs)
+
+
 if __name__ == "__main__":
     animals()
+    card_builder()
     bucket()
     mixer()
     for color, value in BRICKS.items():

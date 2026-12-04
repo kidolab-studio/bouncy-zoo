@@ -80,6 +80,8 @@ var wall_paint: float = 0.0
 var paint_color: String = "kirmizi"
 var lit: float = 0.0
 var door_open: float = 0.0
+## Toprak altı (çukurdaki beton) çizilsin mi (haritada ve balonda çizilmez)
+var underground: bool = true
 ## Mikserin oluğu (ekranda): beton buradan çukura akar; INF: akmıyor
 var stream_from: Vector2 = Vector2.INF
 ## Sırası gelen parça: "", "pit", "wall", "windows", "door", "roof", "logs", "panels", "nails"
@@ -455,7 +457,7 @@ func _draw_concrete(u: float) -> void:
 	var level := lerpf(PIT_DEPTH, SLAB_TOP, found)
 	# Çukurun içindeki beton
 	var top := maxf(level, 0.0)
-	if top < PIT_DEPTH:
+	if top < PIT_DEPTH and underground:
 		var half_top := lerpf(PIT_HALF, PIT_HALF_BOTTOM, top / PIT_DEPTH)
 		var pts := PackedVector2Array([Vector2(-half_top, top) * u, Vector2(half_top, top) * u,
 			Vector2(PIT_HALF_BOTTOM, PIT_DEPTH) * u, Vector2(-PIT_HALF_BOTTOM, PIT_DEPTH) * u])

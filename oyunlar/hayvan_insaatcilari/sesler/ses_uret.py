@@ -8,7 +8,7 @@
 #   beton (mikserden akan koyu beton), rulo (rulo çatıyı boyuyor), vinc (vincin motoru).
 # - Kısa sesler: tugla (tuğla sırası oturunca "tok tok"), pencere (cam "tın"), kapi (tahta kapı "tok" ve menteşe),
 #   cati (çatı ya da kütükler oturunca "güm" ve toz), cekic (çekiç çiviye "tink"), tahta (ahır paneli "tok"), sus (parça oturunca parıltı), ev (ev bitince sevinçli ezgi), hayir (yanlış
-#   seçim), temiz (adım bitince ışıltı), adim, pop, kikir.
+#   seçim), temiz (adım bitince ışıltı), adim, pop, kikir, gun_sonu ve final (Besle'den).
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -174,6 +174,8 @@ if __name__ == "__main__":
     save("sus.wav", deco())
     save("ev.wav", house_done())
     save("hayir.wav", besle.refuse())
+    save("gun_sonu.wav", besle.level_end())
+    save("final.wav", besle.finale())
     save("temiz.wav", banyo.clean())
     save("adim.wav", banyo.step_done())
     save("pop.wav", besle.pop())
