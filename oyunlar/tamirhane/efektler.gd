@@ -178,6 +178,36 @@ func water(pos: Vector2, size: float, direction: Vector2, amount: int = 5) -> vo
 	drops.emitting = true
 
 
+# Boya spreyi: ağızdan çıkan renkli sis
+func paint(pos: Vector2, size: float, color: Color) -> void:
+	var mist := _emitter(_dot_texture, 6, 0.4, pos)
+	mist.explosiveness = 0.5
+	mist.direction = Vector2(-0.6, 0.8)
+	mist.spread = 22.0
+	mist.gravity = Vector2(0, 200)
+	mist.initial_velocity_min = size * 0.9
+	mist.initial_velocity_max = size * 1.6
+	mist.scale_amount_min = size * 0.06 / 16.0
+	mist.scale_amount_max = size * 0.12 / 16.0
+	mist.color_ramp = _fade(Color(color, 0.85))
+	mist.emitting = true
+
+
+# Kırık far camı çıkınca saçılan açık mavi parçalar (düşüp söner)
+func shards(pos: Vector2, size: float) -> void:
+	var bits := _emitter(_dot_texture, 8, 0.7, pos)
+	bits.explosiveness = 0.9
+	bits.spread = 180.0
+	bits.gravity = Vector2(0, 900)
+	bits.initial_velocity_min = size * 0.6
+	bits.initial_velocity_max = size * 1.2
+	bits.scale_amount_min = size * 0.05 / 16.0
+	bits.scale_amount_max = size * 0.1 / 16.0
+	bits.color_ramp = _fade(Color("cfe3f2"))
+	bits.emitting = true
+	sparkle(pos, size)
+
+
 # Sabun köpüğü: süngerin altından yukarı süzülüp sönen küçük beyaz baloncuklar
 func bubbles(pos: Vector2, size: float, amount: int = 3) -> void:
 	var foam := _emitter(_dot_texture, amount, 0.9, pos)

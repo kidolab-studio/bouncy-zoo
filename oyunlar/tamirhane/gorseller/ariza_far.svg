@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="kirik" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#F4FAFF"/><stop offset="0.6" stop-color="#CFE3F2"/><stop offset="1" stop-color="#9FBBD4"/></radialGradient>
+    <linearGradient id="krom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+  </defs>
+  <circle cx="100" cy="92" r="70" fill="url(#krom)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="100" cy="92" r="52" fill="url(#kirik)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M100 92 L70 52 M100 92 L148 80 M100 92 L84 140 M100 92 L132 128 M80 66 L60 84 M126 84 L132 60" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M40 162 L52 178 L30 180 Z" fill="#CFE3F2" transform="rotate(10 40 172)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M154 158 L166 174 L144 176 Z" fill="#CFE3F2" transform="rotate(-20 154 168)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M100 172 L112 188 L90 190 Z" fill="#CFE3F2" transform="rotate(30 100 182)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -5,6 +5,11 @@ extends Control
 # rafta yalnızca o adımın aleti durur (parlar), çocuk onu tutup araca sürükler.
 #   Çamurlu: süngeri çamurun üstünde gezdir (köpürür) → hortumla durula → bezle kurula.
 #   İnik lastik: pompayı basık lastiğin üstünde aşağı yukarı sür (lastik şişer).
+#   Kırık far: kırık camı parmakla tutup çek → boş yuvanın şeklindeki farı tak (seçim) → bezle sil (far yanar).
+#   Göçük: vantuzu göçüğe götür, çek → çekiçle vur (3 vuruş) → aracın rengindeki spreyle boya (seçim).
+#   Çizik: zımparala → aracın rengindeki spreyle boya (seçim) → cilala.
+# Seçim adımında rafta doğrusu ve çeldiriciler durur, hiçbiri parlamaz; yanlışı araca gelince müşteri nazikçe başını
+# sallar, aracın ipucu yeri (far yuvası, gövde) parlar, alet rafa döner.
 # Sonra serbest süsleme: rafta çıkartmalar, çocuk istediği yere yapıştırır; ilk çıkartmadan sonra korna parlar.
 # Kornaya dokununca müşteri sevinir, aracına biner, araç test sürüşüyle sağdaki kapıdan çıkar; sıradaki araç gelir.
 # Skor, süre, can, para yok.
@@ -66,6 +71,10 @@ var _fx_wait: float = 0.0              # su / köpük efektinin aralığı
 var _driving: bool = false             # araç geliyor ya da gidiyor (tekerler döner)
 var _last_vehicle_x: float = 0.0
 var _last_animal: String = ""
+var _hand_pull: bool = false           # kırık cam parmakla tutuluyor
+var _pull_start: Vector2               # çekmenin başladığı parmak noktası
+var _attached: bool = false            # vantuz göçüğe yapıştı
+var _tap_armed: bool = true            # çekiç kalktı, yeni vuruş sayılabilir
 
 
 func _ready() -> void:
@@ -95,7 +104,19 @@ func _ipucu() -> Dictionary:
 		return {}
 	var s := _current()
 	var below := Vector2(0.0, Tool.lift_for(unit))
+	var slot := tray.slot_position(maxi(0, tray.items.find(_right_tool(s))))
 	match s.get("kind", -1):
+		Settings.Kind.PULL:
+			var at := _target_global(s)
+			if s.get("tool", "") == "":
+				return IpucuEli.surukle(at, at + Vector2(unit * 0.45, unit * 0.05))
+			return IpucuEli.sira([IpucuEli.surukle(slot, at + below), IpucuEli.surukle(at + below, at + below + Vector2(-unit * 0.45, unit * 0.05))])
+		Settings.Kind.TAP:
+			var at := _target_global(s) + below
+			var above := at + Vector2(0.0, -unit * 0.35)
+			return IpucuEli.sira([IpucuEli.surukle(slot, above), IpucuEli.surukle(above, at), IpucuEli.surukle(above, at)])
+		Settings.Kind.PLACE:
+			return IpucuEli.surukle(slot, _target_global(s) + below)
 		Settings.Kind.STICK:
 			if horn.active:
 				return IpucuEli.dokun(horn.global_position)
@@ -106,12 +127,31 @@ func _ipucu() -> Dictionary:
 			var down := wheel + below + Vector2(0.0, unit * 0.12)
 			return IpucuEli.sira([IpucuEli.surukle(tray.slot_position(0), up), IpucuEli.surukle(up, down), IpucuEli.surukle(down, up)])
 		Settings.Kind.SCRUB, Settings.Kind.SPRAY:
-			var spot := _first_spot(_stage(s))
-			if spot == -1:
+			if _stage(s) != -1 and _first_spot(_stage(s)) == -1:
 				return {}
-			var target := vehicle.spot_global(spot) + below
-			return IpucuEli.sira([IpucuEli.surukle(tray.slot_position(0), target), IpucuEli.kaydir_yatay(target, unit * 0.5)])
+			var target := _target_global(s) + below
+			return IpucuEli.sira([IpucuEli.surukle(slot, target), IpucuEli.kaydir_yatay(target, unit * 0.4)])
 	return {}
+
+
+# Adımın doğru aleti: seçimde iş emrinin değeri, değilse adımın aleti ("" elle çekme)
+func _right_tool(s: Dictionary) -> String:
+	if s.has("choice"):
+		return Order.choice_tool(s, order)
+	return s.get("tool", "")
+
+
+# Adımın etki ettiği yer (ekranda): far, göçük / çizik bölgesi, lastik ya da ilk bekleyen leke
+func _target_global(s: Dictionary) -> Vector2:
+	match s.get("target", ""):
+		"glass", "light", "shine":
+			return vehicle.light_global()
+		"dent", "hammer", "paint", "scratch", "polish":
+			return vehicle.patch_global()
+		"tire":
+			return vehicle.wheel_center_global(int(order["wheel"]))
+	var spot := _first_spot(_stage(s))
+	return vehicle.spot_global(spot) if spot != -1 else vehicle.body_global(Vector2(0.0, -0.5))
 
 
 # Sürtülen adımın etki ettiği leke aşaması (çamur 0, köpük 1, ıslak 2)
@@ -187,6 +227,14 @@ func _touch_down(index: int, point: Vector2) -> void:
 	if s["kind"] == Settings.Kind.STICK and horn.active and horn.contains(point):
 		_test_drive()
 		return
+	# Kırık cam elle tutulur (raf boş)
+	if s["kind"] == Settings.Kind.PULL and s.get("tool", "") == "":
+		if point.distance_to(_target_global(s)) <= Settings.PULL_REACH * vehicle.unit_global():
+			_finger = index
+			_hand_pull = true
+			_pull_start = point
+			sounds.play("pop", 1.2)
+		return
 	var slot := tray.slot_at(point)
 	if slot == -1:
 		return
@@ -200,6 +248,8 @@ func _touch_down(index: int, point: Vector2) -> void:
 	_last_point = point
 	_hold_time = 0.0
 	_stroke = 0.0
+	_attached = false
+	_tap_armed = true
 	tool.set_tool(tray.items[slot], unit)
 	tool.begin(point, tray.slot_position(slot), tray.icon_width())
 	tray.empty_slot = slot
@@ -212,6 +262,9 @@ func _touch_move(point: Vector2) -> void:
 	_last_point = point
 	idle_time = 0.0
 	_moved += distance
+	if _hand_pull:
+		_pull_glass(point)
+		return
 	tool.move(point)
 	if not _can_work():
 		return
@@ -220,18 +273,31 @@ func _touch_move(point: Vector2) -> void:
 			_rub(distance)
 		Settings.Kind.PUMP:
 			_pump(minf(absf(motion.y), Settings.MAX_STEP))
+		Settings.Kind.PULL:
+			_pull_tool(point)
 
 
 # Parmak kalktı: çıkartma aracın üstündeyse yapışır; yoksa alet rafa döner
 func _touch_up() -> void:
+	if _hand_pull:
+		_drop_glass()
+		return
 	if _can_work() and tool.kind == Settings.Kind.STICK and vehicle.body_contains(tool.tip_global(), 0.03):
 		_stick()
+		return
+	if _can_work() and tool.kind == Settings.Kind.PLACE and _near_socket():
+		_place_part()
 		return
 	_release_tool()
 
 
 func _release_tool() -> void:
 	_finger = -1
+	if _hand_pull:
+		_drop_glass()
+	if _attached and not vehicle.patch.is_empty():
+		vehicle.patch["stretch"] = 0.0
+	_attached = false
 	if not tool.active:
 		return
 	var slot := tray.items.find(tool.id)
@@ -251,15 +317,23 @@ func _can_work() -> bool:
 	return state == State.PLAYING and not _step_busy and _finger != -1 and tool.active and vehicle != null
 
 
-# Sünger / hortum / bez lekenin üstünde gezdikçe leke bir sonraki aşamaya geçer (çamur → köpük → ıslak → temiz)
+# Sünger / hortum / bez lekenin üstünde gezdikçe leke bir sonraki aşamaya geçer (çamur → köpük → ıslak → temiz);
+# far, çizik, boya ve cila ayrı (_rub_patch)
 func _rub(distance: float) -> void:
-	var stage := _stage(_current())
+	var s := _current()
 	var tip := tool.tip_global()
 	if tool.kind == Settings.Kind.SPRAY:
 		_fx_wait -= distance
 		if _fx_wait <= 0.0:
 			_fx_wait = unit * 0.08
-			effects.water(tip, unit * 0.5, Vector2(-0.35, 1.0))
+			if tool.id == "hortum":
+				effects.water(tip, unit * 0.5, Vector2(-0.35, 1.0))
+			else:
+				effects.paint(tip, unit * 0.5, Settings.COLORS[tool.id.trim_prefix("sprey_")][1])
+	if s["target"] in ["shine", "scratch", "paint", "polish"]:
+		_rub_patch(s, distance, tip)
+		return
+	var stage := _stage(s)
 	var index := vehicle.spot_near(tip, stage)
 	if index == -1:
 		return
@@ -273,6 +347,149 @@ func _rub(distance: float) -> void:
 		effects.sparkle(vehicle.spot_global(index), unit * 0.4)
 		if vehicle.spots_done(stage):
 			_finish_step()
+
+
+# Far silme, zımpara, boya ve cila: alet yerin yakınında gezdikçe ilerler. Yanlış renkteki sprey boyamaz: müşteri
+# başını sallar, gövde parlar (doğrusu aracın rengi)
+func _rub_patch(s: Dictionary, distance: float, tip: Vector2) -> void:
+	var target: String = s["target"]
+	var at := _target_global(s)
+	var reach := Settings.PATCH_R * Settings.PATCH_REACH * vehicle.unit_global()
+	if target == "shine":
+		reach = maxf(reach, vehicle.light_radius() * 2.2 * vehicle.unit_global())
+	if tip.distance_to(at) > reach:
+		return
+	if s.has("choice") and tool.id != _right_tool(s):
+		_wrong("body")
+		return
+	_working = true
+	var gain := distance / (Settings.PATCH_PATH * vehicle.unit_global())
+	var done := false
+	match target:
+		"shine":
+			vehicle.light_shine = minf(1.0, vehicle.light_shine + gain)
+			done = vehicle.light_shine >= 1.0
+			if done:
+				vehicle.light_state = "ok"
+		"scratch":
+			vehicle.patch["scratch"] = maxf(0.0, float(vehicle.patch["scratch"]) - gain)
+			done = float(vehicle.patch["scratch"]) <= 0.0
+			if randf() < 0.3:
+				effects.air(tip, unit * 0.3)
+		"paint":
+			vehicle.patch["paint"] = minf(1.0, float(vehicle.patch["paint"]) + gain)
+			done = float(vehicle.patch["paint"]) >= 1.0
+		"polish":
+			vehicle.patch["polish"] = minf(1.0, float(vehicle.patch["polish"]) + gain)
+			done = float(vehicle.patch["polish"]) >= 1.0
+	if done:
+		sounds.play("temiz", randf_range(0.95, 1.15))
+		effects.sparkle(at, unit * 0.7)
+		_finish_step()
+
+
+# Kırık cam parmakla çekilir: cam parmağı izler (biraz), yeterince çekilince çıkar
+func _pull_glass(point: Vector2) -> void:
+	var offset := point - _pull_start
+	var limit := Settings.PULL_DIST * vehicle.unit_global()
+	vehicle.glass_offset = offset.limit_length(limit * 0.6) / vehicle.unit_global()
+	_working = true
+	if offset.length() >= limit:
+		_hand_pull = false
+		_finger = -1
+		vehicle.glass_offset = Vector2.ZERO
+		vehicle.light_state = "empty"
+		sounds.play("cam")
+		effects.shards(vehicle.light_global() + offset * 0.5, unit * 0.5)
+		_finish_step()
+
+
+# Bırakılan cam yerine geri oturur
+func _drop_glass() -> void:
+	_hand_pull = false
+	_finger = -1
+	var tween := create_tween()
+	tween.tween_property(vehicle, "glass_offset", Vector2.ZERO, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# Vantuz: ucu göçüğe değince yapışır ("plop"), sonra parmak uzaklaştıkça göçük kabarır; yeterince çekilince göçük
+# yarı yarıya düzelir, vantuz rafa döner
+func _pull_tool(point: Vector2) -> void:
+	var at := _target_global(_current())
+	var ug := vehicle.unit_global()
+	if not _attached:
+		if tool.tip_global().distance_to(at) <= Settings.PULL_REACH * ug:
+			_attached = true
+			_pull_start = point
+			sounds.play("plop", 0.9)
+		return
+	var offset := point - _pull_start
+	var stretch := clampf(offset.length() / (Settings.PULL_DIST * ug), 0.0, 1.0)
+	vehicle.patch["stretch"] = stretch
+	tool.move(at + Vector2(0.0, tool.lift) + offset * 0.25)
+	_working = true
+	if stretch >= 1.0:
+		vehicle.patch["stretch"] = 0.0
+		vehicle.patch["dent"] = 0.5
+		_attached = false
+		sounds.play("plop", 1.15)
+		effects.stars(at, unit * 0.4)
+		_finish_step()
+
+
+# Çekiç (her kare): ucu göçüğe her inişinde bir vuruş (kalkıp yeniden inmeli); göçük azalır, astar görünür
+func _tap() -> void:
+	var at := _target_global(_current())
+	var reach := Settings.PATCH_R * Settings.PATCH_REACH * vehicle.unit_global()
+	var d := tool.tip_global().distance_to(at)
+	if d > reach * 1.15:
+		_tap_armed = true
+		return
+	if d > reach or not _tap_armed:
+		return
+	_tap_armed = false
+	tool.hit()
+	var dent := maxf(0.0, float(vehicle.patch["dent"]) - 0.5 / Settings.TAP_HITS)
+	if dent < 0.01:
+		dent = 0.0
+	vehicle.patch["dent"] = dent
+	sounds.play("tik", randf_range(0.9, 1.1))
+	effects.stars(at, unit * 0.3)
+	customer.cheer()
+	if dent <= 0.0:
+		effects.sparkle(at, unit * 0.6)
+		_finish_step()
+
+
+# Far yuvanın yakınında mı (bırakınca oturur)
+func _near_socket() -> bool:
+	return tool.tip_global().distance_to(vehicle.light_global()) <= Settings.PLACE_REACH * vehicle.unit_global()
+
+
+# Far yuvaya bırakıldı: doğru şekilse oturur, değilse müşteri başını sallar, yuva parlar
+func _place_part() -> void:
+	if tool.id != _right_tool(_current()):
+		_wrong("light")
+		return
+	_finger = -1
+	var at := vehicle.light_global()
+	var slot := tray.items.find(tool.id)
+	tool.stick_to(at, tray.show_slot.bind(slot))
+	vehicle.light_state = "new"
+	vehicle.light_shine = 0.0
+	sounds.play("otur")
+	effects.sparkle(at, unit * 0.5)
+	_finish_step()
+
+
+# Yanlış seçim: ceza yok; müşteri nazikçe başını sallar, ipucu yeri parlar, balon zıplar, alet rafa döner
+func _wrong(hint: String) -> void:
+	sounds.play("hayir")
+	customer.shake_head()
+	vehicle.flash(hint)
+	bubble.pulse()
+	idle_time = 0.0
+	_release_tool()
 
 
 # Pompa basık lastiğin üstünde aşağı yukarı gidip geldikçe lastik şişer; her vuruşta "pış" ve hava
@@ -322,6 +539,12 @@ func _start_step() -> void:
 	if s["kind"] == Settings.Kind.STICK:
 		tray.set_items(Settings.STICKERS, true)
 		horn.show_button()
+	elif s.has("choice"):
+		# Seçim: doğrusu ve çeldiriciler, hiçbiri parlamaz
+		tray.set_items(Order.choice_tools(s, order, Settings.CHOICES), false)
+	elif s.get("tool", "") == "":
+		# Elle çekme: raf boş, yer parlar
+		vehicle.flash("light")
 	else:
 		var ids: Array[String] = [s["tool"]]
 		tray.set_items(ids, true)
@@ -367,7 +590,7 @@ func _next_customer() -> void:
 	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return a != _last_animal).pick_random()
 	_last_animal = animal
 	var fault: String = Settings.FAULT_ORDER[served % Settings.FAULT_ORDER.size()]
-	var type: String = Settings.VEHICLE_ORDER[served % Settings.VEHICLE_ORDER.size()]
+	var type: String = vehicle_for(served)
 	order = Order.make(type, animal, [fault])
 	steps = Order.steps(order)
 	step = 0
@@ -407,6 +630,12 @@ func _next_customer() -> void:
 	if my_run != run_id:
 		return
 	_start_step()
+
+
+## Sıradaki araç: her turda araçlar bir kayar (arızalarla hep aynı eşleşmesin; günler gelince değişecek)
+static func vehicle_for(count: int) -> String:
+	var round := int(count / float(Settings.FAULT_ORDER.size()))
+	return Settings.VEHICLE_ORDER[(count + round) % Settings.VEHICLE_ORDER.size()]
 
 
 # Aracın kapısı (müşteri buradan iner, buradan biner)
@@ -466,11 +695,18 @@ func _test_drive() -> void:
 # --- Her kare: çıkartmanın beklemesi, müşterinin bakışı, tekerlerin dönüşü, döngü sesi, ipucu ---
 
 func _process(delta: float) -> void:
-	if _can_work() and tool.kind == Settings.Kind.STICK:
-		if vehicle.body_contains(tool.tip_global(), 0.03):
+	# Çekiç parmağı biraz geriden izler: vuruş her karede aletin ucuna göre denetlenir
+	if _can_work() and tool.kind == Settings.Kind.TAP:
+		_tap()
+	if _can_work() and tool.kind in [Settings.Kind.STICK, Settings.Kind.PLACE]:
+		var over := vehicle.body_contains(tool.tip_global(), 0.03) if tool.kind == Settings.Kind.STICK else _near_socket()
+		if over:
 			_hold_time += delta
 			if _hold_time >= Settings.PLACE_HOLD:
-				_stick()
+				if tool.kind == Settings.Kind.STICK:
+					_stick()
+				else:
+					_place_part()
 		else:
 			_hold_time = 0.0
 	if is_instance_valid(vehicle) and _driving:
@@ -486,7 +722,7 @@ func _process(delta: float) -> void:
 	# Aletin döngü sesi: araca etki ettikçe (parmağın hızıyla)
 	var loop := ""
 	var level := 0.0
-	if _working and tool.active:
+	if _working and tool.active and tool.kind != Settings.Kind.PULL:
 		loop = Settings.tool_info(tool.id).get("loop", "")
 		level = clampf(_moved / maxf(delta, 0.001) / 900.0, 0.0, 1.0)
 	_moved = 0.0
@@ -507,6 +743,10 @@ func _idle_hint() -> void:
 		else:
 			tray.wiggle(randi() % tray.items.size())
 		return
-	tray.wiggle(0)
+	var s := _current()
+	if s["kind"] == Settings.Kind.PULL and s.get("tool", "") == "":
+		vehicle.flash("light")
+	else:
+		tray.wiggle(maxi(0, tray.items.find(_right_tool(s))))
 	bubble.pulse()
 	customer.hop()

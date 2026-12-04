@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="farcam" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#FFF6B0"/><stop offset="1" stop-color="#FFD84D"/></radialGradient>
+    <linearGradient id="krom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+  </defs>
+  <path d="M80.0 14.0 L99.4 53.3 L142.8 59.6 L111.4 90.2 L118.8 133.4 L80.0 113.0 L41.2 133.4 L48.6 90.2 L17.2 59.6 L60.6 53.3 Z" fill="url(#krom)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M80.0 30.0 L94.7 59.8 L127.6 64.5 L103.8 87.7 L109.4 120.5 L80.0 105.0 L50.6 120.5 L56.2 87.7 L32.4 64.5 L65.3 59.8 Z" fill="url(#farcam)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="64" cy="62" rx="12" ry="6" transform="rotate(-30 64 62)" fill="#FFFFFF" opacity="0.9"/>
+</svg>

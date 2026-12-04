@@ -5,7 +5,8 @@
 # o dosyalara dokunulmaz). Hepsi save_loudness() ile eşitlenir.
 #
 # - Döngüler (parmak hareket ettikçe açılır, durunca susar; sesler.gd döngü yapar): sunger (köpürtme), su (hortum),
-#   bez (kurulama ve parlatma).
+#   bez (kurulama, far silme ve cila), sprey (boya), zimpara.
+# - Seçimli arızalar: plop (vantuz), tik (çekiç), otur (far yerine oturdu), cam (kırık cam çıktı).
 # - Kısa sesler: garaj (kapıdan araç girerken kepenk ve kısa korna), motor (araç çalışıp giderken "brrm"), pompa
 #   (bir pompa vuruşu: "pış"), sisti (lastik doldu: kısa tıslama ve çan), korna (test sürüşü: iki neşeli "dıt dıt"),
 #   yapis (çıkartma yapıştı), tamam (araç tamir oldu, müşteri sevindi), hayir (yanlış seçim), temiz (adım bitince
@@ -125,6 +126,56 @@ def happy() -> list:
     return out
 
 
+# --- Seçimli arızaların sesleri (2b) ---
+
+def spray_loop() -> list:
+    # Boya spreyi: ince, düzgün "fısss" (tiz hışırtı, hafif dalgalı)
+    sec = 1.2
+    out = bandpass(noise(sec, 97), 3000, 9000)
+    out = [v * (0.8 + 0.2 * math.sin(2 * math.pi * 5.0 * i / RATE)) for i, v in enumerate(out)]
+    return banyo.seamless(lowpass(out, 10000))
+
+
+def sand_loop() -> list:
+    # Zımpara: pürüzlü, ileri geri "hırş hırş"
+    sec = 1.2
+    out = bandpass(noise(sec, 98), 900, 5000)
+    out = [v * (0.45 + 0.55 * abs(math.sin(2 * math.pi * 2.5 * i / RATE))) for i, v in enumerate(out)]
+    return banyo.seamless(lowpass(out, 6000))
+
+
+def plop() -> list:
+    # Vantuz yapıştı / göçük çıktı: yumuşak, yukarı kayan "plop"
+    out = sweep(220, 520, 0.12, 0.002, 26.0, 0.8)
+    mix(out, envelope(bandpass(noise(0.05, 99), 300, 1500), 0.001, 70.0), 0.0, 0.3)
+    return lowpass(out, 3000)
+
+
+def tap() -> list:
+    # Lastik çekiç: tok, yumuşak "tok" (alçak ton ve kısa vuruş)
+    out = sweep(260, 140, 0.12, 0.001, 35.0, 0.9)
+    mix(out, envelope(bandpass(noise(0.04, 100), 200, 1800), 0.001, 90.0), 0.0, 0.5)
+    mix(out, bell(note("C6"), 0.15, 25.0), 0.0, 0.08)
+    return lowpass(out, 2500)
+
+
+def snap() -> list:
+    # Parça yerine oturdu: iki kısa "tık" ve parlak çan
+    out = envelope(bandpass(noise(0.03, 101), 1500, 6000), 0.001, 120.0)
+    mix(out, envelope(bandpass(noise(0.03, 102), 1200, 5000), 0.001, 120.0), 0.07, 0.8)
+    mix(out, bell(note("A6"), 0.4, 8.0), 0.08, 0.35)
+    return out
+
+
+def glass() -> list:
+    # Kırık cam çıktı: yumuşak, minik çın çın (çocuğu korkutmayan, tiz çanlar)
+    out = []
+    for k, n in enumerate(("E7", "B6", "G7", "D7")):
+        mix(out, bell(note(n), 0.25, 14.0), 0.03 + k * 0.05, 0.3)
+    mix(out, envelope(bandpass(noise(0.12, 103), 3000, 9000), 0.002, 30.0), 0.0, 0.2)
+    return out
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -148,6 +199,12 @@ if __name__ == "__main__":
     save("adim.wav", banyo.step_done())
     save("pop.wav", besle.pop())
     save("kikir.wav", besle.giggle())
+    save("sprey.wav", spray_loop())
+    save("zimpara.wav", sand_loop())
+    save("plop.wav", plop())
+    save("tik.wav", tap())
+    save("otur.wav", snap())
+    save("cam.wav", glass())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")
