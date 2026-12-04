@@ -1,0 +1,367 @@
+extends SceneTree
+# Hayvan Kuaförü oynanış testi (pencereli). Proje kökünden:
+#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_kuaforu/testler/oynanis_testi.gd -- <klasör>
+# Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
+#   - ayarlar.gd problems() boş; ekran yatay; müşteri kapıdan gelir, koltuğa oturur, istek balonu açılır; randevu
+#     randevu.gd kurallarına uygun; ilk açılışta ipucu eli görünür, her adımda bir hareket gösterir;
+#   - koltuk aşağıda gelir; pedal dışına dokunmak işe yaramaz; PEDAL_TAPS basışta koltuk kalkar, müşteri onunla kalkar;
+#   - boşluğa bırakılan alet rafa döner, saça etki etmez; ikinci parmak alet tutmaz;
+#   - yıkama: şampuan yalnızca tozlu lekeleri köpürtür, duş köpüğü durular, havlu kurular; hizmet bitince balonda tik;
+#   - düğüm: tarak düğümleri tek tek çözer (düğüm sayısı randevuyla aynı);
+#   - kesim: saçta kesik çizgi çıkar; makas tutamları çizgiden keser (çizginin altını kesmez: her tutamın ucu
+#     çizgide), kesilen parçalar düşer; kesim bitince çizgi kalkar;
+#   - süsleme: ayna aksesuar konmadan çalışmaz; başın dışına bırakılan aksesuar rafa döner; başa konan yapışır, ayna
+#     parlar; aynaya dokununca müşteri sevinir, önlüğü çıkar, gider, koltuk iner, sıradaki müşteri gelir;
+#   - tek hizmetli ziyaretler (yalnızca düğüm, yalnızca kesim) de baştan sona oynanır;
+#   - çift dokunuşlu geri: ana menü.
+# <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
+
+const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
+const Order := preload("res://oyunlar/hayvan_kuaforu/randevu.gd")
+const GAME_SCENE := "res://oyunlar/hayvan_kuaforu/hayvan_kuaforu.tscn"
+const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
+const SAVES := ["user://ipucu_eli.cfg"]
+
+var out := ""
+var game: Node
+var _fails := 0
+var _backups := {}
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_fails += 1
+		printerr("HATA: " + message)
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(out)
+	for path in SAVES:
+		if FileAccess.file_exists(path):
+			_backups[path] = FileAccess.get_file_as_bytes(path)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
+	_check_orders()
+	await _open()
+	if game != null:
+		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		game._next_customer(["yikama", "dugum", "kesim"])
+		await _wait_hint("01_ipucu")
+		await _play_visit("1", true)
+		game._next_customer(["dugum"])
+		await _play_visit("2", false)
+		game._next_customer(["kesim"])
+		await _play_visit("3", false)
+		await _back_to_menu()
+	_finish()
+
+
+func _finish() -> void:
+	for path in SAVES:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if _backups.has(path):
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_buffer(_backups[path])
+			file.close()
+	print("hayvan_kuaforu oynanis_testi: " + ("TAMAM" if _fails == 0 else "%d hata" % _fails))
+	quit(1 if _fails > 0 else 0)
+
+
+func _open() -> void:
+	var menu: Node = load(MENU_SCENE).instantiate()
+	root.add_child(menu)
+	current_scene = menu
+	await _frames(90)
+	root.get_node("SahneGecis").sahne_degistir(GAME_SCENE)
+	for k in 400:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == GAME_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == GAME_SCENE, "oyun açılmadı")
+	if current_scene and current_scene.has_method("_next_customer"):
+		game = current_scene
+	else:
+		_check(false, "oyun script'i yüklenemedi")
+
+
+# Rastgele randevular kurallara uygun; adımlar koltukla başlar, süslemeyle biter
+func _check_orders() -> void:
+	for k in 300:
+		var services := Order.random_services()
+		var order := Order.make(Settings.ANIMALS.pick_random(), services)
+		for problem in Order.problems(order):
+			_check(false, "randevu: %s (%s)" % [problem, order])
+		var steps := Order.steps(order)
+		_check(steps[0]["target"] == "chair" and steps[steps.size() - 1]["target"] == "style", "adımlar koltukla başlayıp süslemeyle bitmiyor")
+
+
+# Bir ziyaret baştan sona: koltuk, hizmetler, süsleme, ayna; sıradaki müşteri gelir
+func _play_visit(prefix: String, full: bool) -> void:
+	await _wait_playing()
+	var order: Dictionary = game.order
+	_check(game.bubble.shown, "istek balonu açılmadı")
+	_check(game.customer.hair.strands.size() == int(order["count"]), "tutam sayısı randevuyla uyuşmuyor")
+	await _shot(prefix + "_01_geldi")
+	await _pedal(prefix, full)
+	for k in game.steps.size():
+		await _wait_playing()
+		var s: Dictionary = game._current()
+		if s["target"] == "style":
+			break
+		_check_hint(String(s["target"]))
+		if full and k == 0:
+			await _empty_drop()
+			await _second_finger()
+		match String(s["target"]):
+			"dirt", "foam", "wet":
+				await _work(s["tool"], prefix + "_" + String(s["target"]), 0.06)
+			"knots":
+				_check(game.customer.hair.strands.filter(func(t: Dictionary) -> bool: return float(t["knot"]) > 0.0).size() == order["knots"].size(), "düğüm sayısı randevuyla uyuşmuyor")
+				await _work("tarak", prefix + "_dugum", 0.06)
+			"cut":
+				await _frames(20)
+				_check(game.customer.hair.guide > 0.0, "kesimde kesik çizgi çıkmadı")
+				await _work("makas", prefix + "_kesim", 0.08)
+				_check_cut(order)
+		var service: String = s.get("service", "")
+		await _frames(10)
+		if service != "" and game._current().get("service", "") != service:
+			_check(game.bubble.done == order["services"].find(service) + 1, "%s bitince balonda tik yok" % service)
+	await _decorate(prefix, full)
+	await _mirror(prefix)
+
+
+# Koltuk aşağıda gelir; pedalın dışına dokunmak işe yaramaz; PEDAL_TAPS basışta kalkar (müşteri de)
+func _pedal(prefix: String, full: bool) -> void:
+	_check(game._current()["target"] == "chair" and game.chair.active, "ilk adım koltuk değil / pedal parlamıyor")
+	_check(is_zero_approx(game.chair.lift), "koltuk aşağıda gelmedi")
+	_check_hint("koltuk")
+	var low: float = game.customer.global_position.y
+	if full:
+		_tap(game.chair.pedal_global() + Vector2(-300, -200))
+		await _frames(10)
+		_check(game._pedal == 0, "pedalın dışına dokunmak koltuğu kaldırdı")
+	for k in Settings.PEDAL_TAPS:
+		_tap(game.chair.pedal_global())
+		await _frames(18)
+	await _frames(20)
+	_check(game.chair.lift > 0.99 and game.step == 1, "koltuk kalkmadı")
+	_check(game.customer.global_position.y < low - 20.0, "müşteri koltukla kalkmadı")
+	await _shot(prefix + "_02_koltuk")
+
+
+# Aleti tutar, ucunu sırası gelen yerin çevresinde gezdirir (her karede yeniden hedef bulunur); adım bitince bırakır
+func _work(id: String, shot: String, wiggle: float) -> void:
+	await _wait_playing()
+	var start: int = game.step
+	var target: Vector2 = game._target_global(game._current())
+	_check(target != Vector2.INF, "%s: hedef yok" % id)
+	await _grab_to(id, target)
+	var lift := Vector2(0, game.tool.lift)
+	var r: float = game.customer_size * wiggle
+	var last := target + lift
+	for k in 1500:
+		if game.step != start or not game.tool.active:
+			break
+		var t: Vector2 = game._target_global(game._current())
+		if t != Vector2.INF:
+			target = t
+		last = target + Vector2(sin(k * 0.5) * r, cos(k * 0.31) * r * 0.5) + lift
+		_drag_event(last, 0)
+		await _frames(1)
+		if k == (6 if id == "makas" else 40) and shot != "":
+			await _shot(shot)
+	_touch(last, false, 0)
+	await _frames(10)
+	_check(game.step != start, "%s adımı bitmedi" % id)
+
+
+# Kesimden sonra her tutamın ucu kesik çizgide (çizginin altı kesilmez)
+func _check_cut(order: Dictionary) -> void:
+	var hair = game.customer.hair
+	var guide: float = float(Settings.LENGTHS[order["length"]]) * float(hair.radius)
+	for i in hair.strands.size():
+		var pts: PackedVector2Array = hair.points(i)
+		var reach: float = pts[pts.size() - 1].distance_to(hair.center)
+		_check(absf(reach - guide) < 8.0, "tutam %d çizgide kesilmedi (uç %.0f, çizgi %.0f)" % [i, reach, guide])
+	_check(is_zero_approx(hair.guide), "kesim bitince kesik çizgi kalkmadı")
+
+
+# Süsleme: ayna aksesuarsız çalışmaz; başın dışına bırakılan aksesuar rafa döner; başa konanlar yapışır, ayna parlar
+func _decorate(prefix: String, full: bool) -> void:
+	await _wait_playing()
+	_check(game._current()["target"] == "style", "süsleme adımı gelmedi")
+	_check_hint("süsleme")
+	_check(game.mirror.shown and not game.mirror.active, "ayna süslemede görünmedi ya da erken parladı")
+	_tap(game.mirror.global_position)
+	await _frames(20)
+	_check(game.state == game.State.PLAYING, "ayna aksesuar konmadan çalıştı")
+	if full:
+		await _place("aksesuar_tac", Vector2(game.customer.head_global().x, game.plan["floor_y"] - 20.0))
+		_check(game.customer.hair.accessories.is_empty() and not game.tool.active, "başın dışına bırakılan aksesuar yapıştı / rafa dönmedi")
+	var head: Vector2 = game.customer.head_global()
+	var k: float = game.customer.hair_scale()
+	await _place("aksesuar_fiyonk", head + Vector2(-50, -60) * k)
+	await _place("aksesuar_gozluk", head + Vector2(0, -8) * k)
+	if full:
+		await _place("aksesuar_tac", head + Vector2(10, -95) * k)
+	_check(game.customer.hair.accessories.size() == (3 if full else 2) and game.mirror.active, "aksesuarlar yapışmadı / ayna parlamadı")
+	await _frames(20)
+	await _shot(prefix + "_08_susleme")
+
+
+# Ayna: müşteri sevinir, gider; koltuk iner; sıradaki müşteri gelir
+func _mirror(prefix: String) -> void:
+	var served: int = game.served
+	_tap(game.mirror.global_position)
+	await _frames(40)
+	_check(game.state == game.State.CELEBRATING, "aynaya dokununca kutlama başlamadı")
+	await _shot(prefix + "_09_ayna")
+	await _frames(int((Settings.CELEBRATION_TIME + 0.6) * 60.0))
+	await _shot(prefix + "_10_gidiyor")
+	for i in 400:
+		if game.served == served + 1:
+			break
+		await process_frame
+	_check(game.served == served + 1, "müşteri gitmedi")
+	await _wait_playing()
+	_check(is_zero_approx(game.chair.lift) and game._current()["target"] == "chair", "sıradaki müşteri gelmedi / koltuk inmedi")
+
+
+func _wait_hint(shot: String) -> void:
+	var hand: IpucuEli = null
+	for child in game.get_children():
+		if child is IpucuEli:
+			hand = child
+	_check(hand != null, "ipucu eli eklenmemiş")
+	if hand == null:
+		return
+	for k in 600:
+		await process_frame
+		if hand._gosteriyor:
+			break
+	_check(hand._gosteriyor, "ilk açılışta ipucu eli görünmedi")
+	await _frames(40)
+	await _shot(shot)
+
+
+func _check_hint(name: String) -> void:
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % name)
+
+
+func _slot_of(id: String) -> Vector2:
+	var i: int = game.tray.items.find(id)
+	_check(i != -1, "rafta yok: %s" % id)
+	return game.tray.slot_position(maxi(i, 0))
+
+
+# Aleti tutar ve ucunu hedefe götürür (parmak ucun lift kadar altında)
+func _grab_to(id: String, target: Vector2) -> void:
+	var from := _slot_of(id)
+	_touch(from, true, 0)
+	await _frames(3)
+	var finger := target + Vector2(0, game.tool.lift)
+	for k in 12:
+		_drag_event(from.lerp(finger, (k + 1) / 12.0), 0)
+		await _frames(1)
+	await _frames(12)
+
+
+# Aksesuarı hedefe götürüp bırakır
+func _place(id: String, target: Vector2) -> void:
+	await _wait_playing()
+	await _grab_to(id, target)
+	_touch(target + Vector2(0, game.tool.lift), false, 0)
+	await _frames(25)
+
+
+# Boşluğa bırakılan alet rafa döner, saç değişmez
+func _empty_drop() -> void:
+	var from := _slot_of(game.tray.items[0])
+	var empty := Vector2(game.plan["chair_x"], game.plan["floor_y"] - 10.0)
+	var before := str(game.customer.hair.spots) + str(game.customer.hair.strands)
+	_touch(from, true, 0)
+	await _frames(3)
+	_check(game.tool.active, "raftaki alet tutulamadı")
+	for k in 10:
+		_drag_event(from.lerp(empty, (k + 1) / 10.0), 0)
+		await _frames(1)
+	await _frames(30)
+	_touch(empty, false, 0)
+	await _frames(30)
+	_check(not game.tool.active and game.step == 1, "boşluğa bırakılan alet rafa dönmedi")
+	_check(str(game.customer.hair.spots) + str(game.customer.hair.strands) == before, "boşlukta gezen alet saça etki etti")
+
+
+# Alet bir parmaktayken ikinci parmak onu almaz; bırakınca alet rafa döner
+func _second_finger() -> void:
+	var from := _slot_of(game.tray.items[0])
+	var empty := Vector2(game.plan["chair_x"], game.plan["floor_y"] - 10.0)
+	_touch(from, true, 0)
+	await _frames(3)
+	_drag_event(empty, 0)
+	await _frames(10)
+	_touch(from, true, 1)
+	_drag_event(from + Vector2(-200, 0), 1)
+	await _frames(10)
+	_check(game._finger == 0, "ikinci parmak aleti aldı")
+	_touch(from, false, 1)
+	await _frames(5)
+	_check(game.tool.active, "ikinci parmak kalkınca alet bırakıldı")
+	_touch(empty, false, 0)
+	await _frames(30)
+	_check(not game.tool.active, "alet rafa dönmedi")
+
+
+func _back_to_menu() -> void:
+	await _wait_playing()
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	for k in 200:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == MENU_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == MENU_SCENE, "geri düğmesi ana menüye dönmedi")
+
+
+func _wait_playing() -> void:
+	for k in 900:
+		if game.state == game.State.PLAYING and not game._step_busy:
+			return
+		await process_frame
+	_check(false, "oyun oynanır duruma gelmedi (durum %d)" % game.state)
+
+
+func _touch(pos: Vector2, pressed: bool, index: int) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = pos
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func _tap(pos: Vector2) -> void:
+	_touch(pos, true, 0)
+	_touch(pos, false, 0)
+
+
+func _drag_event(pos: Vector2, index: int) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = pos
+	root.push_input(event, true)
+
+
+func _frames(count: int) -> void:
+	for k in count:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])

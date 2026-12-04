@@ -1,0 +1,214 @@
+extends RefCounted
+# Hayvan Kuaförü ayarları (tek yer). Oyunun kendisi ve testler bunu preload eder.
+# Saçla ilgili bütün uzunluklar ve uzaklıklar kafa tuvalinin biriminde (256'lık tuval; sac.gd bu tuvalde çizer).
+
+## Adımın etki türü: SCRUB aleti saçın üstünde gezdir (şampuan köpürtür, havlu kurular), SPRAY püskürt (duş
+## köpüğü durular), COMB tarağı düğümün üstünde gezdir (düğüm çözülür), CUT makası kesik çizginin dışındaki saçın
+## üstünden geçir (tutam çizgiden kesilir), TAP yere dokun (koltuğun pedalı), STICK aksesuarı başa bırak (serbest süsleme).
+enum Kind { SCRUB, SPRAY, COMB, CUT, TAP, STICK }
+
+## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
+const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
+## Saçın kafadaki yeri (256'lık tuvalde): center kafa dairesinin ortası, radius yarıçapı, span tutamların kökünün
+## açı aralığı (derece; -90 tam tepe), count tutam sayısı. Yazılmayan değer HAIR_DEFAULT'tan.
+const HAIR_DEFAULT := {"center": Vector2(128, 134), "radius": 64.0, "span": Vector2(-158, -22), "count": 9}
+const HAIR := {
+	"tavsan": {"center": Vector2(128, 136), "radius": 58.0, "span": Vector2(-150, -30)},
+	"fare": {"center": Vector2(128, 140), "radius": 60.0, "span": Vector2(-150, -30)},
+	"kus": {"center": Vector2(128, 140), "radius": 62.0, "count": 7},
+	"inek": {"span": Vector2(-150, -30)},
+}
+
+## Saç renkleri: açık, ana, koyu (sac.gd tutamları bu renklerle gölgeler). İlk üçü doğal renkler (müşteri bunlardan
+## biriyle gelir); öbürleri boyayla (2. adım) gelir.
+const HAIR_COLORS := {
+	"sari": [Color("fff0a0"), Color("ffcc33"), Color("d99a16")],
+	"kahve": [Color("e0b48a"), Color("a8703f"), Color("774a24")],
+	"kizil": [Color("ffc89a"), Color("f07a32"), Color("c0521c")],
+	"pembe": [Color("ffd0e4"), Color("ff7ab0"), Color("d94c86")],
+	"mavi": [Color("bfe4ff"), Color("4fa8ff"), Color("2a6fc0")],
+	"mor": [Color("dcc8ff"), Color("a070f0"), Color("7448c8")],
+}
+const NATURAL_COLORS: Array[String] = ["sari", "kahve", "kizil"]
+
+## Saç uzunlukları: tutamın ucunun kafanın ortasından uzaklığı (kafa yarıçapının katı). Kesimde müşteri uzun saçla
+## gelir, saçta LENGTHS'ten birinin kesik çizgisi çıkar (balonda o boy); kesim yoksa saç "orta" boydadır.
+const LONG := 2.0
+const LENGTHS := {"kisa": 1.3, "orta": 1.55}
+const LENGTH_ORDER: Array[String] = ["kisa", "orta"]
+
+## Serbest süslemede raftaki aksesuarlar (gorseller/aksesuar_<ad>.svg); size: başın üstündeki genişliği (tuval birimi)
+const ACCESSORIES := {
+	"aksesuar_fiyonk": {"size": 70.0},
+	"aksesuar_sapka": {"size": 82.0},
+	"aksesuar_gozluk": {"size": 104.0},
+	"aksesuar_tac": {"size": 76.0},
+	"aksesuar_cicek": {"size": 58.0},
+}
+const ACCESSORY_ORDER: Array[String] = ["aksesuar_fiyonk", "aksesuar_sapka", "aksesuar_gozluk", "aksesuar_tac", "aksesuar_cicek"]
+
+## Aletler. kind: etki türü; tip: görselin uç noktası (genişlik / yüksekliğe oran; gorseller/svg_uret.py çalıştırınca
+## yazdırır); width: parmaktaki aletin genişliği (müşteri boyuna oran); loop: hareket ettikçe çalan döngü sesi (sesler.gd
+## LOOPS); icon: raftaki simgenin büyütmesi.
+const TOOLS := {
+	"sampuan": {"kind": Kind.SCRUB, "tip": Vector2(0.2364, 0.7636), "width": 0.42, "loop": "sunger", "icon": 1.1},
+	"dus": {"kind": Kind.SPRAY, "tip": Vector2(0.2622, 0.7378), "width": 0.42, "loop": "su", "icon": 1.1},
+	"havlu": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.5), "width": 0.34, "loop": "bez"},
+	"tarak": {"kind": Kind.COMB, "tip": Vector2(0.5, 0.6), "width": 0.38, "loop": "tarak"},
+	"makas": {"kind": Kind.CUT, "tip": Vector2(0.2557, 0.7443), "width": 0.38, "icon": 1.1},
+}
+const ACCESSORY_TOOL := {"kind": Kind.STICK, "tip": Vector2(0.5, 0.5), "width": 0.22}
+
+## Hizmetler: her biri sırayla adımlar. Her adım: kind, tool (rafta o adımın tek aleti; "" raf boş), target (sac.gd
+## ve oyun bunları tanır). Ziyaretin başında koltuğun pedalı (CHAIR_STEP), sonunda süsleme (STICK) randevu.gd steps
+## ile kendiliğinden eklenir.
+##   yikama: saçtaki toz lekeleri şampuanla köpürür ("dirt"), duşla durulanır ("foam"), havluyla kurulanır ("wet").
+##   dugum: düğümlü tutamlar tarakla çözülür ("knots").
+##   kesim: uzun tutamlar makasla kesik çizgiden kesilir ("cut").
+const SERVICES := {
+	"yikama": {"steps": [
+		{"kind": Kind.SCRUB, "tool": "sampuan", "target": "dirt"},
+		{"kind": Kind.SPRAY, "tool": "dus", "target": "foam"},
+		{"kind": Kind.SCRUB, "tool": "havlu", "target": "wet"},
+	]},
+	"dugum": {"steps": [
+		{"kind": Kind.COMB, "tool": "tarak", "target": "knots"},
+	]},
+	"kesim": {"steps": [
+		{"kind": Kind.CUT, "tool": "makas", "target": "cut"},
+	]},
+}
+const SERVICE_ORDER: Array[String] = ["yikama", "dugum", "kesim"]
+const CHAIR_STEP := {"kind": Kind.TAP, "tool": "", "target": "chair"}
+const TARGETS: Array[String] = ["dirt", "foam", "wet", "knots", "cut", "chair", "style"]
+## Bir ziyarette en çok bu kadar hizmet (1. adım: günler gelene kadar rastgele 1-2)
+const VISIT_SERVICES := Vector2i(1, 2)
+
+## Saçtaki toz lekesi sayısı (yıkama) ve düğüm sayısı (sayma: 2-5)
+const DIRT := Vector2i(3, 5)
+const KNOTS := Vector2i(2, 5)
+
+## SCRUB / SPRAY: bir lekenin bir aşamayı bitirmesi için aletin onun üstünde alması gereken yol ve aletin lekeyi
+## etkilediği uzaklık (tuval birimi; cömert)
+const SPOT_PATH := 240.0
+const SPOT_REACH := 46.0
+## COMB: bir düğümün çözülmesi için tarağın onun üstünde alması gereken yol ve uzaklık (tuval birimi)
+const KNOT_PATH := 260.0
+const KNOT_REACH := 44.0
+## CUT: makasın ucu tutamın kesilecek parçasına bu kadar yakın geçince tutam kesilir (tuval birimi)
+const CUT_REACH := 20.0
+## Koltuk: pedala kaç kez basınca yukarı çıkar; çıktığı yükseklik (müşteri boyunun katı)
+const PEDAL_TAPS := 3
+const CHAIR_LIFT := 0.16
+## STICK: aksesuar kafanın ortasından bu uzaklığın içine bırakılırsa yapışır (kafa yarıçapının katı); parmak
+## kalkmadan bu kadar durursa da yapışır (sn)
+const STICK_REACH := 1.7
+const PLACE_HOLD := 0.45
+## Serbest süslemede başa en fazla bu kadar aksesuar konur
+const MAX_ACCESSORIES := 8
+## Bir harekette en fazla bu kadar yol sayılır (parmak sıçrarsa adım birden bitmesin; ekran pikseli)
+const MAX_STEP := 90.0
+
+## Hiç dokunulmazsa sırası gelen alet kıpırdar / balon parlar (sn)
+const HINT_DELAY := 6.0
+## Müşteri kapıdan koltuğa yürür / aynaya baktıktan sonra sevinir / çıkışa yürür (sn)
+const WALK_IN_TIME := 1.3
+const CELEBRATION_TIME := 2.0
+const WALK_OUT_TIME := 1.4
+
+
+## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),
+## right_pad: sağ kenar payı (güvenli alan), back: geri düğmesinin yeri. Zemin ekranın altında boydan boya; koltuk
+## ortanın biraz solunda (balon müşterinin solunda, raf sağ kenarda); ayna düğmesi koltuğun sağ altında.
+static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
+	var floor_y := area.end.y - clampf(area.size.y * 0.11, 64.0, 84.0)
+	var customer := clampf(area.size.y * 0.56, 340.0, 420.0)
+	var r := clampf(area.size.y * 0.092, 58.0, 70.0)
+	var tray_top := maxf(area.position.y + 30.0, back.end.y + 10.0)
+	var tray_x := screen.x - right_pad - r - 14.0
+	var tray_left := tray_x - r - 26.0
+	var mirror_r := clampf(area.size.y * 0.085, 56.0, 64.0)
+	# Koltuk: alanın ortasından biraz sağda, ama sağdaki raf ve ayna düğmesi sığsın
+	var chair_x := minf(area.get_center().x + 60.0, tray_left - mirror_r * 2.0 - 30.0 - customer * 0.36)
+	# Oturma yeri: müşterinin ayakları (tuvalin altı) oturağın üstünde
+	var seat_y := floor_y - customer * 0.42
+	return {
+		"floor_y": floor_y,
+		"customer": customer,
+		"chair_x": chair_x,
+		"seat_y": seat_y,
+		"chair_lift": customer * CHAIR_LIFT,
+		"mirror": Vector2(chair_x + customer * 0.36 + mirror_r + 24.0, floor_y - mirror_r - 18.0),
+		"mirror_radius": mirror_r,
+		"tray_center": Vector2(tray_x, (tray_top + area.end.y - 30.0) / 2.0), "tray_radius": r,
+		"tray_height": area.end.y - 30.0 - tray_top,
+		"door_left": area.position.x,
+	}
+
+
+static func animal(id: String) -> SalonAnimalData:
+	return load("res://oyunlar/hayvan_kuaforu/hayvanlar/%s.tres" % id) as SalonAnimalData
+
+
+static func texture(id: String) -> Texture2D:
+	return load("res://oyunlar/hayvan_kuaforu/gorseller/%s.svg" % id) as Texture2D
+
+
+## Hayvanın saç yeri (HAIR_DEFAULT + HAIR)
+static func hair_info(id: String) -> Dictionary:
+	var info := HAIR_DEFAULT.duplicate()
+	info.merge(HAIR.get(id, {}), true)
+	return info
+
+
+## Aletin bilgisi (aksesuarlar adlarından)
+static func tool_info(id: String) -> Dictionary:
+	if id.begins_with("aksesuar_"):
+		return ACCESSORY_TOOL
+	return TOOLS[id]
+
+
+## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
+static func problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in ANIMALS:
+		if not ResourceLoader.exists("res://oyunlar/hayvan_kuaforu/hayvanlar/%s.tres" % id):
+			out.append("hayvan verisi yok: %s" % id)
+		var info := hair_info(id)
+		if int(info["count"]) < 3 or float(info["span"].x) >= float(info["span"].y):
+			out.append("%s: saç yeri geçersiz" % id)
+	for id in HAIR:
+		if not id in ANIMALS:
+			out.append("HAIR: bilinmeyen hayvan: %s" % id)
+	var images: Array[String] = []
+	images.append_array(TOOLS.keys())
+	images.append_array(ACCESSORY_ORDER)
+	for service in SERVICE_ORDER:
+		images.append("hizmet_" + service)
+	for id in images:
+		if not ResourceLoader.exists("res://oyunlar/hayvan_kuaforu/gorseller/%s.svg" % id):
+			out.append("görsel yok: %s" % id)
+	for id in ACCESSORY_ORDER:
+		if not ACCESSORIES.has(id):
+			out.append("ACCESSORY_ORDER: tanımsız aksesuar: %s" % id)
+	for color in NATURAL_COLORS:
+		if not HAIR_COLORS.has(color):
+			out.append("doğal renk HAIR_COLORS'ta yok: %s" % color)
+	for name in LENGTH_ORDER:
+		if not LENGTHS.has(name) or float(LENGTHS[name]) >= LONG:
+			out.append("saç boyu geçersiz: %s" % name)
+	for name in SERVICE_ORDER:
+		if not SERVICES.has(name):
+			out.append("SERVICE_ORDER: tanımsız hizmet: %s" % name)
+			continue
+		for s: Dictionary in SERVICES[name]["steps"]:
+			var tool: String = s.get("tool", "")
+			if tool != "" and not TOOLS.has(tool):
+				out.append("%s: alet TOOLS'ta yok: %s" % [name, tool])
+			elif tool != "" and TOOLS[tool]["kind"] != s["kind"]:
+				out.append("%s: %s aletinin türü adımla uyuşmuyor" % [name, tool])
+			if not s.get("target", "") in TARGETS:
+				out.append("%s: bilinmeyen hedef: %s" % [name, s.get("target", "")])
+	if VISIT_SERVICES.x < 1 or VISIT_SERVICES.y > SERVICE_ORDER.size():
+		out.append("ziyaret başına hizmet sayısı geçersiz")
+	return out
