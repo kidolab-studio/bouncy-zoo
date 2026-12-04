@@ -132,9 +132,34 @@ const SERVICES := {
 const SERVICE_ORDER: Array[String] = ["yikama", "dugum", "kesim", "boya", "fon", "bukle", "toka", "tirnak"]
 const CHAIR_STEP := {"kind": Kind.TAP, "tool": "", "target": "chair"}
 const TARGETS: Array[String] = ["dirt", "foam", "wet", "knots", "cut", "dye", "soak", "dry", "curls", "clip", "nails", "chair", "style"]
-## Bir ziyarette bu kadar hizmet (günler gelene kadar rastgele 2-3); seçim adımında raftaki seçenek sayısı
-const VISIT_SERVICES := Vector2i(2, 3)
-const CHOICES := Vector2i(2, 3)
+## Seçim adımında raftaki seçenek sayısı (doğrusu dahil; günler DAYS "choices" ile verir, en çok CLIP_SHAPES kadar)
+const CHOICES := Vector2i(2, 4)
+
+## Günler (bölümler): her gün DAY_CUSTOMERS müşteri sırayla gelir. visits: her müşterinin hizmetleri (SERVICE_ORDER
+## sırasıyla yazılır); choices: seçim adımında raftaki seçenek sayısı; knots / nails: düğüm ve tırnak sayısının üst
+## sınırı (alt sınır KNOTS.x / NAILS.x); patterns: bukle desenleri. 1. gün yalnızca yıkama, düğüm ve kesim, tek
+## hizmet, iki seçenek; yeni hizmet ilk geldiği gün tek başına gelir (boya 2., toka 3., fön 4., tırnak 5., bukle 6.
+## gün); seçenekler 2'den 4'e, düğüm ve tırnaklar 5'e çıkar, desenler AB'den AAB / ABB'ye uzar; 6. günden sonra bir
+## ziyarette 2, 9. günden sonra 3 hizmet.
+const DAY_CUSTOMERS := 3
+const DAYS: Array[Dictionary] = [
+	{"visits": [["yikama"], ["dugum"], ["kesim"]], "choices": 2, "knots": 2, "nails": 3, "patterns": ["AB"]},
+	{"visits": [["boya"], ["yikama"], ["kesim"]], "choices": 2, "knots": 3, "nails": 3, "patterns": ["AB"]},
+	{"visits": [["toka"], ["dugum"], ["boya"]], "choices": 2, "knots": 3, "nails": 3, "patterns": ["AB"]},
+	{"visits": [["fon"], ["toka"], ["kesim"]], "choices": 3, "knots": 3, "nails": 3, "patterns": ["AB"]},
+	{"visits": [["tirnak"], ["fon"], ["dugum"]], "choices": 3, "knots": 4, "nails": 3, "patterns": ["AB"]},
+	{"visits": [["bukle"], ["tirnak"], ["boya"]], "choices": 3, "knots": 4, "nails": 4, "patterns": ["AB", "BA"]},
+	{"visits": [["kesim", "fon"], ["yikama", "toka"], ["bukle"]], "choices": 3, "knots": 4, "nails": 4, "patterns": ["AB", "BA"]},
+	{"visits": [["dugum", "boya"], ["fon", "bukle"], ["kesim", "tirnak"]], "choices": 3, "knots": 4, "nails": 4, "patterns": ["AB", "BA", "AAB"]},
+	{"visits": [["yikama", "bukle"], ["boya", "toka"], ["dugum", "tirnak"]], "choices": 4, "knots": 5, "nails": 4, "patterns": ["AB", "AAB", "ABB"]},
+	{"visits": [["yikama", "kesim", "toka"], ["dugum", "fon", "bukle"], ["boya", "fon", "tirnak"]], "choices": 4, "knots": 5, "nails": 5, "patterns": ["AAB", "ABB", "BAA"]},
+	{"visits": [["dugum", "kesim", "boya"], ["yikama", "bukle", "toka"], ["kesim", "fon", "tirnak"]], "choices": 4, "knots": 5, "nails": 5, "patterns": ["AB", "AAB", "ABB", "BAA"]},
+	{"visits": [["yikama", "dugum", "kesim"], ["boya", "fon", "bukle"], ["kesim", "toka", "tirnak"]], "choices": 4, "knots": 5, "nails": 5, "patterns": ["AB", "BA", "AAB", "ABB", "BAA"]},
+]
+## Sonsuz kuaför (oyun bittikten sonra): her ziyarette rastgele ENDLESS_SERVICES kadar hizmet, ENDLESS_CHOICES seçenek;
+## düğüm ve tırnak sayısı KNOTS / NAILS aralığında, bütün desenler
+const ENDLESS_SERVICES := Vector2i(2, 3)
+const ENDLESS_CHOICES := Vector2i(3, 4)
 
 ## Saçtaki toz lekesi sayısı (yıkama) ve düğüm sayısı (sayma: 2-5)
 const DIRT := Vector2i(3, 5)
@@ -184,6 +209,10 @@ const HINT_DELAY := 6.0
 const WALK_IN_TIME := 1.3
 const CELEBRATION_TIME := 2.0
 const WALK_OUT_TIME := 1.4
+## Gün sonu kutlaması (sonra yeni gün)
+const DAY_END_TIME := 2.6
+## Son günden sonraki büyük kutlama (sonra OyunBitti)
+const FINALE_TIME := 5.0
 
 
 ## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),
@@ -201,7 +230,13 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var chair_x := minf(area.get_center().x + 60.0, tray_left - mirror_r * 2.0 - 30.0 - customer * 0.36)
 	# Oturma yeri: müşterinin ayakları (tuvalin altı) oturağın üstünde
 	var seat_y := floor_y - customer * 0.42
+	# Gün yıldızları: üstte, geri düğmesinin hizasında, ekranın ortasında (geri düğmesine ve sağ kenara değmez)
+	var stars_left := back.end.x + 40.0
+	var stars_right := screen.x - right_pad - 40.0
+	var stars_width := minf(stars_right - stars_left, 560.0)
+	var stars_x := clampf(screen.x / 2.0, stars_left + stars_width / 2.0, stars_right - stars_width / 2.0)
 	return {
+		"stars_center": Vector2(stars_x, back.get_center().y), "stars_width": stars_width,
 		"floor_y": floor_y,
 		"customer": customer,
 		"chair_x": chair_x,
@@ -255,6 +290,14 @@ static func choice_values(choice: String) -> Array[String]:
 	return []
 
 
+## Günün bilgisi (randevu.gd make bunu kullanır); sonsuzda rastgele seçenek sayısı, en geniş sınırlar
+static func day_info(index: int, endless: bool) -> Dictionary:
+	if not endless:
+		return DAYS[clampi(index, 0, DAYS.size() - 1)]
+	return {"visits": [], "choices": randi_range(ENDLESS_CHOICES.x, ENDLESS_CHOICES.y), "knots": KNOTS.y, "nails": NAILS.y,
+		"patterns": PATTERNS, "endless": true}
+
+
 ## Tablodaki hataları bulur (oyun açılırken ve testlerde çalışır)
 static func problems() -> PackedStringArray:
 	var out := PackedStringArray()
@@ -282,6 +325,27 @@ static func problems() -> PackedStringArray:
 		images.append("oje_" + color)
 		if not NAIL_COLORS.has(color):
 			out.append("NAIL_ORDER: tanımsız oje: %s" % color)
+	for i in DAYS.size():
+		var day: Dictionary = DAYS[i]
+		var visits: Array = day["visits"]
+		if visits.size() != DAY_CUSTOMERS:
+			out.append("%d. gün: %d müşteri olmalı" % [i + 1, DAY_CUSTOMERS])
+		for visit: Array in visits:
+			var sorted := visit.duplicate()
+			sorted.sort_custom(func(a: String, b: String) -> bool: return SERVICE_ORDER.find(a) < SERVICE_ORDER.find(b))
+			if visit.is_empty() or visit != sorted or visit.any(func(v: String) -> bool: return not v in SERVICE_ORDER):
+				out.append("%d. gün: hizmetler geçersiz ya da sırasız: %s" % [i + 1, visit])
+		if int(day["choices"]) < CHOICES.x or int(day["choices"]) > CHOICES.y:
+			out.append("%d. gün: seçenek sayısı geçersiz" % (i + 1))
+		if int(day["knots"]) < KNOTS.x or int(day["knots"]) > KNOTS.y or int(day["nails"]) < NAILS.x or int(day["nails"]) > NAILS.y:
+			out.append("%d. gün: düğüm / tırnak sayısı geçersiz" % (i + 1))
+		for pattern: String in day["patterns"]:
+			if not pattern in PATTERNS:
+				out.append("%d. gün: bilinmeyen desen: %s" % [i + 1, pattern])
+	if ENDLESS_CHOICES.x < CHOICES.x or ENDLESS_CHOICES.y > CHOICES.y or ENDLESS_SERVICES.x < 1 or ENDLESS_SERVICES.y > SERVICE_ORDER.size():
+		out.append("sonsuz kuaför ayarları geçersiz")
+	if CHOICES.y > CLIP_SHAPES.size():
+		out.append("CHOICES: en çok %d seçenek olabilir" % CLIP_SHAPES.size())
 	for pattern in PATTERNS:
 		if not ("A" in pattern and "B" in pattern) or pattern.replace("A", "").replace("B", "") != "":
 			out.append("bukle deseni geçersiz: %s" % pattern)
@@ -318,6 +382,4 @@ static func problems() -> PackedStringArray:
 				out.append("%s: %s aletinin türü adımla uyuşmuyor" % [name, tool])
 			if not s.get("target", "") in TARGETS:
 				out.append("%s: bilinmeyen hedef: %s" % [name, s.get("target", "")])
-	if VISIT_SERVICES.x < 1 or VISIT_SERVICES.y > SERVICE_ORDER.size():
-		out.append("ziyaret başına hizmet sayısı geçersiz")
 	return out

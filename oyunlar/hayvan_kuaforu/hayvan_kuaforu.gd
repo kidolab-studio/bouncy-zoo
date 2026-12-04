@@ -18,7 +18,9 @@ extends Control
 #   Tırnak: müşteri patisini uzatır; balondaki renkteki ojeyi her tırnağa değdir.
 # Sonra serbest süsleme: rafta aksesuarlar, çocuk istediğini başa bırakır; ilk aksesuardan sonra el aynası parlar.
 # Aynaya dokununca müşteri aynaya bakar, sevinip dans eder, önlüğü çıkar, sağa doğru zıplayarak gider; sıradaki gelir.
-# Skor, süre, can, para yok. (1. adım: günler, kayıt, albüm ve fotoğraf duvarı sonraki adımlarda.)
+# Skor, süre, can, para yok. Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS: hizmetler, seçenek / düğüm / tırnak
+# sayıları, bukle desenleri; üstte gün yıldızları ve günün müşteri noktaları). 12. günden sonra büyük kutlama ve ortak
+# final ekranı (OyunBitti; sonsuz kuaför: rastgele hayvanlar ve hizmetler). Gün user://hayvan_kuaforu.cfg'ye kaydedilir.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak alet tutar (ikinci parmak yok sayılır), geri
 # düğmesine düşen dokunuş düğmeye gider. Aletin etkisi aletin ucunda (alet.gd tip_global) hesaplanır; saçla ilgili
@@ -36,6 +38,9 @@ const Effects := preload("res://oyunlar/hayvan_kuaforu/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_kuaforu/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 const Order := preload("res://oyunlar/hayvan_kuaforu/randevu.gd")
+const Stars := preload("res://oyunlar/hayvan_kuaforu/yildizlar.gd")
+const SAVE_PATH := "user://hayvan_kuaforu.cfg"
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_kuaforu/gorseller/kart_kuafor.svg")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
 enum State { TRANSITION, PLAYING, CELEBRATING }
@@ -52,9 +57,14 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var tool: Tool = $Tool
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
+@onready var stars: Stars = $Stars
 
 var state: State = State.TRANSITION
-var served: int = 0                    # şu ana kadar giden müşteri
+var day: int = 0                       # gün (bölüm), 0'dan
+var endless: bool = false              # sonsuz kuaför (oyun bittikten sonra)
+var day_info: Dictionary = {}          # günün bilgisi (ayarlar.gd day_info)
+var served: int = 0                    # bugün giden müşteri
+var today_animals: Array[String] = []  # bugün gelen hayvanlar (bir günde aynı hayvan iki kez gelmez)
 ## Şu anki randevu (randevu.gd)
 var order: Dictionary = {}
 var steps: Array = []                  # randevunun adımları (randevu.gd steps)
@@ -74,19 +84,24 @@ var _hold_time: float = 0.0            # aksesuar başın üstünde bekliyor
 var _fx_wait: float = 0.0              # su efektinin aralığı
 var _seated: bool = false              # müşteri koltukta (koltuk kalkınca onunla kalkar)
 var _pedal: int = 0                    # pedala basma sayısı
-var _recent: Array[String] = []        # son gelen hayvanlar (art arda aynısı gelmesin)
+var _last_animal: String = ""          # son gelen hayvan (günler arasında da art arda gelmez)
 var _wrong_hold: float = 0.0           # maşa işaretsiz tutamda bekliyor
 
 
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan Kuaförü ayarları: " + problem)
+	_load_progress()
 	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_next_customer()
+	_start_day(day, false)
 	IpucuEli.ekle(self, "hayvan_kuaforu", _ipucu)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("hayvan_kuaforu"):
+		_oyun_bitti(true)
 
 
 func _on_back() -> void:
@@ -95,6 +110,16 @@ func _on_back() -> void:
 
 func _current() -> Dictionary:
 	return steps[step] if step < steps.size() else {}
+
+
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_kuaforu", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _start_day(i, false),
+		"bastan": func() -> void: _start_day(0, false),
+		"sonsuz": func() -> void: _start_day(0, true),
+	})
 
 
 # Başlangıç ipucu eli: koltukta pedala dokun; sonra sırası gelen aleti raftan saça sürükle (aletin ucu parmağın
@@ -194,6 +219,7 @@ func _layout() -> void:
 	mirror.position = plan["mirror"]
 	mirror.radius = plan["mirror_radius"]
 	tray.layout(plan["tray_center"], plan["tray_radius"], plan["tray_height"])
+	stars.layout(plan["stars_center"], plan["stars_width"])
 	if is_instance_valid(customer) and _seated:
 		customer.position = chair.seat_global()
 		if bubble.shown:
@@ -616,7 +642,7 @@ func _finish_step() -> void:
 
 
 # Yeni müşteri: kapı zili, hayvan kapıdan zıplayarak koltuğa gelir (koltuk aşağıda), önlüğü takılır, balon açılır.
-# services boşsa hizmetler rastgele (testler belirli hizmetlerle çağırır)
+# services boşsa hizmetler günün tablosundan (sonsuzda rastgele; testler belirli hizmetlerle çağırır)
 func _next_customer(services: Array = []) -> void:
 	run_id += 1
 	var my_run := run_id
@@ -628,11 +654,14 @@ func _next_customer(services: Array = []) -> void:
 	bubble.hide_bubble()
 	if is_instance_valid(customer):
 		customer.queue_free()
-	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return not a in _recent).pick_random()
-	_recent.append(animal)
-	if _recent.size() > 3:
-		_recent.pop_front()
-	order = Order.make(animal, services if not services.is_empty() else Order.random_services())
+	# Bir günde aynı hayvan iki kez, art arda iki gün arasında da aynı hayvan art arda gelmez
+	var free := Settings.ANIMALS.filter(func(a: String) -> bool: return not a in today_animals and a != _last_animal)
+	if free.is_empty():
+		free = Settings.ANIMALS.filter(func(a: String) -> bool: return a != _last_animal)
+	var animal: String = free.pick_random()
+	_last_animal = animal
+	today_animals.append(animal)
+	order = Order.make(animal, services if not services.is_empty() else Order.visit(day_info, served), day_info)
 	steps = Order.steps(order)
 	step = 0
 	chair.lift = 0.0
@@ -695,7 +724,95 @@ func _look_in_mirror() -> void:
 	if my_run != run_id:
 		return
 	served += 1
+	stars.set_served(served, Settings.DAY_CUSTOMERS)
+	if served >= Settings.DAY_CUSTOMERS:
+		_finish_day()
+	else:
+		_next_customer()
+
+
+# --- Günler ---
+
+func _start_day(index: int, endless_mode: bool) -> void:
+	endless = endless_mode
+	day = index
+	served = 0
+	today_animals.clear()
+	day_info = Settings.day_info(day, endless)
+	if endless:
+		stars.set_current(Settings.DAYS.size())
+	else:
+		stars.set_current(day)
+		_save_progress()
+	stars.set_served(0, Settings.DAY_CUSTOMERS)
 	_next_customer()
+
+
+# Üç müşteri de gitti: gün yıldızı dolar, konfeti; son günden sonra final, yoksa yeni gün
+func _finish_day() -> void:
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	if not endless:
+		stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
+	if my_run != run_id:
+		return
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	_start_day(day + 1, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı (gün seç / baştan oyna / sonsuz kuaför / ana menü)
+func _finale() -> void:
+	var my_run := run_id
+	sounds.play("final")
+	effects.finale(customer_size * 0.6)
+	stars.celebrate_all()
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugünün kalan müşterileri bitmiş sayılır, gün biter
+func _dev_finish_day() -> void:
+	if state == State.TRANSITION or state == State.CELEBRATING:
+		return
+	run_id += 1
+	if _finger != -1:
+		_release_tool()
+	tray.hide_tray()
+	mirror.hide_button()
+	bubble.hide_bubble()
+	if is_instance_valid(customer):
+		customer.queue_free()
+	customer = null
+	_seated = false
+	chair.lift = 0.0
+	chair.active = false
+	served = Settings.DAY_CUSTOMERS
+	stars.set_served(served, Settings.DAY_CUSTOMERS)
+	_finish_day()
+
+
+# --- Kayıt ---
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 # --- Her kare: koltukla kalkan müşteri, aksesuarın beklemesi, bakış, döngü sesi, ipucu ---

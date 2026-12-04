@@ -18,6 +18,10 @@ extends SceneTree
 #   - fön: duş tutamları ıslatır, fön kurutur ve kabartır; bukle: işaretler randevudaki desende, işaretsiz tutama tutulan
 #     maşa geri çevrilir (tutam kıvrılmaz), işaretli tutamlar maşayla kıvrılır, bukle bitince işaretler kalkar;
 #   - tek hizmetli ziyaretler (yalnızca düğüm, yalnızca kesim) de baştan sona oynanır;
+#   - günler: her gün 3 müşteri; üçüncü müşteri gidince gün yıldızı dolar, gün kaydedilir, sıradaki gün başlar (F9
+#     kısayoluyla günler hızla geçilir); günün randevuları tablodaki hizmet, seçenek ve desenlerle gelir;
+#   - son gün bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" rastgele hizmetlerle sonsuz
+#     kuaförü başlatır (kayıt değişmez), bir sonsuz ziyaret oynanır;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -25,12 +29,13 @@ const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 const Order := preload("res://oyunlar/hayvan_kuaforu/randevu.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_kuaforu/hayvan_kuaforu.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
-const SAVES := ["user://ipucu_eli.cfg"]
+const SAVES := ["user://hayvan_kuaforu.cfg", "user://hayvan_kuaforu.cfg.bak", "user://ipucu_eli.cfg"]
 
 var out := ""
 var game: Node
 var _fails := 0
 var _backups := {}
+var _bitmisti := false
 
 
 func _check(condition: bool, message: String) -> void:
@@ -43,6 +48,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	DirAccess.make_dir_recursive_absolute(out)
+	_bitmisti = OyunBitti.tamamlandi_mi("hayvan_kuaforu")
+	OyunBitti.sifirla("hayvan_kuaforu")
 	for path in SAVES:
 		if FileAccess.file_exists(path):
 			_backups[path] = FileAccess.get_file_as_bytes(path)
@@ -63,11 +70,19 @@ func _initialize() -> void:
 		await _play_visit("4", false)
 		game._next_customer(["kesim", "fon", "bukle"])
 		await _play_visit("5", false)
+		_check(game.day == 1 and game.stars.is_done(0) and _saved_day() == 1, "üç müşteriden sonra 1. gün bitmedi / kaydedilmedi")
+		for i in range(1, Settings.DAYS.size() - 1):
+			await _skip_day(i)
+		await _finale_and_endless()
 		await _back_to_menu()
 	_finish()
 
 
 func _finish() -> void:
+	if _bitmisti:
+		OyunBitti.tamamla("hayvan_kuaforu")
+	else:
+		OyunBitti.sifirla("hayvan_kuaforu")
 	for path in SAVES:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		if _backups.has(path):
@@ -95,8 +110,29 @@ func _open() -> void:
 		_check(false, "oyun script'i yüklenemedi")
 
 
-# Rastgele randevular kurallara uygun; adımlar koltukla başlar, süslemeyle biter
+# Günün tablosundaki ve sonsuz kuaförün randevuları kurallara uygun
 func _check_orders() -> void:
+	for d in Settings.DAYS.size():
+		var info: Dictionary = Settings.DAYS[d]
+		for i in Settings.DAY_CUSTOMERS:
+			var order := Order.make(Settings.ANIMALS.pick_random(), Order.visit(info, i), info)
+			for problem in Order.problems(order):
+				_check(false, "%d. gün randevusu: %s" % [d + 1, problem])
+			_check(order["choices"] == info["choices"] and order["services"] == info["visits"][i], "%d. gün randevusu tabloya uymuyor" % (d + 1))
+			if "bukle" in order["services"]:
+				_check(order["pattern"] in info["patterns"], "%d. gün: desen tabloda yok" % (d + 1))
+	for k in 200:
+		var info := Settings.day_info(0, true)
+		var order := Order.make(Settings.ANIMALS.pick_random(), Order.visit(info, 0), info)
+		for problem in Order.problems(order):
+			_check(false, "sonsuz randevu: %s" % problem)
+		var n: int = order["services"].size()
+		_check(n >= Settings.ENDLESS_SERVICES.x and n <= Settings.ENDLESS_SERVICES.y, "sonsuzda hizmet sayısı geçersiz")
+	_check_random_orders()
+
+
+# Rastgele randevular kurallara uygun; adımlar koltukla başlar, süslemeyle biter
+func _check_random_orders() -> void:
 	for k in 300:
 		var services := Order.random_services()
 		var order := Order.make(Settings.ANIMALS.pick_random(), services)
@@ -307,6 +343,63 @@ func _mirror(prefix: String) -> void:
 	_check(game.served == served + 1, "müşteri gitmedi")
 	await _wait_playing()
 	_check(is_zero_approx(game.chair.lift) and game._current()["target"] == "chair", "sıradaki müşteri gelmedi / koltuk inmedi")
+
+
+# Günün kalanı F9 kısayoluyla biter; sonraki gün başlar ve kaydedilir
+func _skip_day(index: int) -> void:
+	await _wait_playing()
+	_check(game.day == index, "%d. gün bekleniyordu: %d" % [index + 1, game.day + 1])
+	game._dev_finish_day()
+	await _wait_day(index + 1)
+	_check(game.stars.is_done(index) and _saved_day() == index + 1, "%d. gün sayılmadı / kaydedilmedi" % (index + 1))
+	var info: Dictionary = Settings.DAYS[index + 1]
+	_check(game.order["services"] == info["visits"][0] and game.order["choices"] == info["choices"], "%d. günün ilk randevusu tabloya uymuyor" % (index + 2))
+
+
+func _wait_day(index: int) -> void:
+	for k in 900:
+		if game.day == index and game.state == game.State.PLAYING:
+			return
+		await process_frame
+	_check(false, "%d. gün başlamadı" % (index + 1))
+
+
+func _saved_day() -> int:
+	var config := ConfigFile.new()
+	if config.load("user://hayvan_kuaforu.cfg") != OK:
+		return -1
+	return int(config.get_value("ilerleme", "gun", -1))
+
+
+# Son gün bitince final ekranı; "sonsuz" sonsuz kuaförü başlatır (kayıt değişmez), bir sonsuz ziyaret oynanır
+func _finale_and_endless() -> void:
+	await _wait_playing()
+	_check(game.day == Settings.DAYS.size() - 1, "son gün gelmedi")
+	await _shot("20_son_gun")
+	game._dev_finish_day()
+	for k in 900:
+		await process_frame
+		if OyunBitti.acik:
+			break
+	_check(OyunBitti.acik, "son günden sonra final ekranı açılmadı")
+	_check(OyunBitti.tamamlandi_mi("hayvan_kuaforu"), "oyun tamamlandı sayılmadı")
+	await _frames(240)
+	await _shot("21_final")
+	var screen: OyunBitti = null
+	for child in root.get_children():
+		if child is OyunBitti:
+			screen = child
+	_check(screen != null, "final ekranı düğümü bulunamadı")
+	if screen == null:
+		return
+	var saved := _saved_day()
+	screen._eylem("sonsuz")
+	await _wait_playing()
+	_check(game.endless and game.served == 0, "sonsuz kuaför başlamadı")
+	var n: int = game.order["services"].size()
+	_check(n >= Settings.ENDLESS_SERVICES.x and n <= Settings.ENDLESS_SERVICES.y, "sonsuzda hizmet sayısı geçersiz")
+	await _play_visit("22_sonsuz", false)
+	_check(_saved_day() == saved, "sonsuz kuaför kaydı değiştirdi")
 
 
 func _wait_hint(shot: String) -> void:
