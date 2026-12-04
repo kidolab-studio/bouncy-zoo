@@ -5,17 +5,20 @@ extends RefCounted
 const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 
 
-## Yeni randevu: hayvan ve hizmetler (SERVICE_ORDER'dan). Sayılar ayarların aralığından rastgele.
+## Yeni randevu: hayvan ve hizmetler (SERVICE_ORDER sırasına dizilir). info: günün bilgisi (ayarlar.gd day_info:
+## choices, knots / nails üst sınırı, patterns); boşsa ayarların en geniş aralıkları.
 ##   color: saçın rengi; length: hedef boy (LENGTHS); count: tutam sayısı;
 ##   knots: düğümlü tutamların sırası (dugum), dirt: tozlu tutamların sırası (yikama);
 ##   dye: boyanacak renk (boya; saçın renginden farklı), clip: tokanın şekli (toka), nail: oje rengi ve nails: tırnak
 ##   sayısı (tirnak); pattern: bukle deseni ve curls: kıvrılacak tutamların sırası (bukle; desende "B" olanlar);
 ##   choices: seçim adımında raftaki seçenek sayısı (doğrusu dahil).
-static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dictionary:
+static func make(animal: String, services: Array, info: Dictionary = {}) -> Dictionary:
 	var count := int(Settings.hair_info(animal)["count"])
+	var sorted := services.duplicate()
+	sorted.sort_custom(func(a: String, b: String) -> bool: return Settings.SERVICE_ORDER.find(a) < Settings.SERVICE_ORDER.find(b))
 	var order := {
 		"animal": animal,
-		"services": services.duplicate(),
+		"services": sorted,
 		"color": Settings.NATURAL_COLORS.pick_random(),
 		"length": Settings.LENGTH_ORDER.pick_random() if "kesim" in services else "orta",
 		"count": count,
@@ -27,10 +30,10 @@ static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dic
 		"nails": 0,
 		"pattern": "",
 		"curls": [],
-		"choices": randi_range(Settings.CHOICES.x, Settings.CHOICES.y),
+		"choices": int(info.get("choices", randi_range(Settings.CHOICES.x, Settings.CHOICES.y))),
 	}
 	if "dugum" in services:
-		order["knots"] = _pick(count, randi_range(Settings.KNOTS.x, mini(Settings.KNOTS.y, count)))
+		order["knots"] = _pick(count, randi_range(Settings.KNOTS.x, mini(int(info.get("knots", Settings.KNOTS.y)), count)))
 	if "yikama" in services:
 		order["dirt"] = _pick(count, randi_range(Settings.DIRT.x, mini(Settings.DIRT.y, count)))
 	if "boya" in services:
@@ -40,9 +43,9 @@ static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dic
 		order["clip"] = Settings.CLIP_SHAPES.pick_random()
 	if "tirnak" in services:
 		order["nail"] = Settings.NAIL_ORDER.pick_random()
-		order["nails"] = randi_range(Settings.NAILS.x, Settings.NAILS.y)
+		order["nails"] = randi_range(Settings.NAILS.x, int(info.get("nails", Settings.NAILS.y)))
 	if "bukle" in services:
-		order["pattern"] = Settings.PATTERNS.pick_random()
+		order["pattern"] = info.get("patterns", Settings.PATTERNS).pick_random()
 		order["curls"] = curls_of(order["pattern"], count)
 	return order
 
@@ -65,11 +68,19 @@ static func _pick(count: int, amount: int) -> Array:
 	return out
 
 
-## Rastgele hizmetler (1. adım: günler gelene kadar): VISIT_SERVICES kadar, SERVICE_ORDER sırasıyla
+## Günün index. müşterisinin hizmetleri (DAYS visits); sonsuzda (ya da liste bitince) rastgele
+static func visit(day: Dictionary, index: int) -> Array:
+	var visits: Array = day.get("visits", [])
+	if index < visits.size():
+		return visits[index].duplicate()
+	return random_services()
+
+
+## Rastgele hizmetler (sonsuz kuaför): ENDLESS_SERVICES kadar, SERVICE_ORDER sırasıyla
 static func random_services() -> Array:
 	var all := Settings.SERVICE_ORDER.duplicate()
 	all.shuffle()
-	var out := all.slice(0, randi_range(Settings.VISIT_SERVICES.x, Settings.VISIT_SERVICES.y))
+	var out := all.slice(0, randi_range(Settings.ENDLESS_SERVICES.x, Settings.ENDLESS_SERVICES.y))
 	out.sort_custom(func(a: String, b: String) -> bool: return Settings.SERVICE_ORDER.find(a) < Settings.SERVICE_ORDER.find(b))
 	return out
 

@@ -13,6 +13,7 @@
 # - Seçimli hizmetlerin aletleri: boya_<renk> (boya fırçası; HAIR), toka_<yildiz/kalp/cicek/kelebek>, oje_<renk> (NAIL).
 # - Fön ve bukle (3. adım): fon (saç kurutma makinesi; ağzı sol altta), masa (bukle maşası; ucu sol altta), hizmet
 #   simgeleri hizmet_<fon/bukle>.
+# - kart_kuafor.svg: final ekranı karakteri (pembe önlüklü, elinde tarak tutan mutlu kuaför tavşan).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg Hayvan Doktoru'ndan (Tamirhane'den kopya).
 
 import importlib.util
@@ -390,6 +391,56 @@ def service_icons_3() -> None:
     write("hizmet_bukle.svg", 200, 200, body)
 
 
+# --- Final ekranı karakteri (4. adım) ---
+
+def happy_face(name: str) -> str:
+    # Mutlu yüz (256 tuval; Tamirhane svg_uret.py'deki gibi): kapalı yay gözler, pembe yanaklar, gülen ağız
+    f = besle.FACES[name]
+    y, dx, rx, ry = f["eye"]
+    face = ""
+    for x in (128 - dx, 128 + dx):
+        face += f'  <path d="M{x - rx} {y + 4} Q{x} {y - ry - 2} {x + rx} {y + 4}" fill="none" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+    cy, cdx = f["cheek"]
+    face += "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
+    my, mw = f["mouth"]
+    k = mw / 13.0
+    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
+             f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
+    return face
+
+
+def card_stylist() -> None:
+    # Final ekranı karakteri: pembe kuaför önlüklü, cebinde makas, sağ elinde tarak tutan, kulağında fiyonk olan tavşan
+    bd, b, hd, h = besle.ANIMALS["tavsan"]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS + radial("onluk", [(0, "#FFD0E4"), (0.6, "#FF8FC0"), (1, "#E85A9A")])
+    defs += linear("tarak", [(0, "#C9F0FF"), (1, "#4FA8FF")])
+    # Önlük: gövdenin önünde, boyundan inen askı, cep ve cepte makas
+    apron = f'  <path d="M86 206 Q84 178 100 172 L156 172 Q172 178 170 206 Z" fill="url(#onluk)" {st(7)}/>\n'
+    apron += f'  <path d="M104 174 Q128 158 152 174" fill="none" stroke="#E85A9A" stroke-width="7" stroke-linecap="round"/>\n'
+    apron += f'  <rect x="112" y="186" width="32" height="16" rx="6" fill="#FFFFFF" {st(4)}/>\n'
+    apron += f'  <path d="M118 186 L124 170 M138 186 L132 170" stroke="{OUT}" stroke-width="5" stroke-linecap="round"/>\n'
+    apron += f'  <circle cx="122" cy="168" r="5" fill="#FFB347" {st(3)}/>\n  <circle cx="134" cy="168" r="5" fill="#FF7AA8" {st(3)}/>\n'
+    for x, y in ((96, 196), (160, 194)):
+        apron += f'  <circle cx="{x}" cy="{y}" r="3.5" fill="#FFFFFF" opacity="0.85"/>\n'
+    feet = "".join(line + "\n" for line in b.splitlines() if 'cy="238"' in line)
+    # Tarak: sağ elde, yukarı kalkık; dişleri sola bakar
+    comb = f'  <g transform="rotate(-35 214 150)"><rect x="196" y="112" width="36" height="22" rx="8" fill="url(#tarak)" {st(5)}/>\n'
+    for k in range(6):
+        comb += f'  <path d="M{200 + k * 6} 134 V164" stroke="{OUT}" stroke-width="8" stroke-linecap="round"/>\n'
+        comb += f'  <path d="M{200 + k * 6} 134 V162" stroke="#4FA8FF" stroke-width="3.5" stroke-linecap="round"/>\n'
+    comb += '  </g>\n'
+    comb += f'  <circle cx="190" cy="196" r="15" fill="url(#ten)" {st(6)}/>\n'
+    comb += f'  <path d="M190 196 L204 168" stroke="{OUT}" stroke-width="16" stroke-linecap="round"/>\n'
+    comb += '  <path d="M190 196 L204 168" stroke="#F8EEF8" stroke-width="7" stroke-linecap="round"/>\n'
+    # Fiyonk: sol kulağın dibinde
+    bow = f'  <path d="M88 70 L66 56 L66 86 Z M88 70 L110 56 L110 86 Z" fill="#FF7AB0" {st(5)}/>\n'
+    bow += f'  <circle cx="88" cy="70" r="7" fill="#FFD23F" {st(4)}/>\n'
+    write("kart_kuafor.svg", 256, 256, b + apron + feet + h + happy_face("tavsan") + bow + comb, defs)
+
+
 # Tırnak simgesindeki parmakların yerleri (200x200; tırnak = (x, y - 6): istek_balonu.gd NAIL_SPOTS tırnakları yazar)
 NAIL_SPOTS = ((52, 72), (100, 56), (148, 72))
 
@@ -410,5 +461,6 @@ if __name__ == "__main__":
     dryer()
     curler()
     service_icons_3()
+    card_stylist()
     for name, (x, y) in sorted(TIPS.items()):
         print(f"{name}: Vector2({x:.4f}, {y:.4f})")
