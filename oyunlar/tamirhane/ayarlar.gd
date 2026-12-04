@@ -19,11 +19,16 @@ const COLORS := {
 }
 const COLOR_ORDER: Array[String] = ["kirmizi", "mavi", "sari", "yesil", "turuncu", "mor"]
 
-## Araçlar: length aracın boyu (birim; en uzun 2), wheels: tekerlerin x konumu ve boyu (WHEELS). Çizim arac.gd'de.
+## Araçlar: length aracın boyu (birim; en uzun 2), wheels: tekerlerin x konumu ve boyu (WHEELS; önce arka teker).
+## Çizim arac.gd'de (parts).
 const VEHICLES := {
 	"araba": {"length": 1.6, "wheels": [{"x": -0.48, "size": "kucuk"}, {"x": 0.48, "size": "kucuk"}]},
+	"kamyonet": {"length": 1.9, "wheels": [{"x": -0.55, "size": "orta"}, {"x": 0.56, "size": "orta"}]},
+	"otobus": {"length": 2.0, "wheels": [{"x": -0.6, "size": "orta"}, {"x": 0.62, "size": "orta"}]},
+	"traktor": {"length": 1.7, "wheels": [{"x": -0.45, "size": "buyuk"}, {"x": 0.55, "size": "kucuk"}]},
+	"kurtarici": {"length": 2.0, "wheels": [{"x": -0.52, "size": "buyuk"}, {"x": 0.56, "size": "buyuk"}]},
 }
-const VEHICLE_ORDER: Array[String] = ["araba"]
+const VEHICLE_ORDER: Array[String] = ["araba", "kamyonet", "otobus", "traktor", "kurtarici"]
 ## Teker boyları: yarıçap (birim)
 const WHEELS := {"kucuk": 0.19, "orta": 0.25, "buyuk": 0.32}
 
@@ -74,6 +79,9 @@ const MAX_STICKERS := 10
 ## Bir harekette en fazla bu kadar yol sayılır (parmak sıçrarsa adım birden bitmesin)
 const MAX_STEP := 90.0
 
+## En uzun aracın yarı boyu (tamponlarıyla; birim): korna ve raf bunun dışında durur
+const HALF_LENGTH := 1.1
+
 ## Hiç dokunulmazsa sırası gelen alet kıpırdar / balon parlar (sn)
 const HINT_DELAY := 6.0
 ## Müşteri sevinir (sonra aracına biner)
@@ -100,7 +108,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	# Araç ortadan biraz sağda; dar ekranda (geniş güvenli alanla) raf yaklaşırsa sola kayar
 	var tray_left := tray_x - r - 26.0
 	var horn_r := clampf(unit * 0.22, 58.0, 66.0)
-	var center_x := minf(area.get_center().x + 40.0, tray_left - horn_r * 2.0 - 30.0 - unit)
+	var center_x := minf(area.get_center().x + 40.0, tray_left - horn_r * 2.0 - 22.0 - unit * HALF_LENGTH)
 	# Askı panosu aracın üstünde duvarda (en uzun aracın tavanından yukarıda)
 	var roof := ground_y - unit * 1.12
 	var board_h := clampf(roof - 20.0 - (top + 30.0), 70.0, 120.0)
@@ -113,7 +121,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"platform": Rect2(center_x - unit * 1.12, ground_y, unit * 2.24, floor_y - ground_y),
 		"customer": customer,
 		"customer_at": Vector2(area.position.x + 50.0 + customer * 0.4, floor_y + customer * 0.02),
-		"horn": Vector2(center_x + unit + horn_r + 14.0, floor_y - horn_r - 16.0),
+		"horn": Vector2(center_x + unit * HALF_LENGTH + horn_r + 8.0, floor_y - horn_r - 16.0),
 		"horn_radius": horn_r,
 		"tray_center": Vector2(tray_x, area.get_center().y), "tray_radius": r,
 		"tray_height": area.size.y - 60.0,
