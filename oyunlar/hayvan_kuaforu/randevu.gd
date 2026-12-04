@@ -7,7 +7,9 @@ const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 
 ## Yeni randevu: hayvan ve hizmetler (SERVICE_ORDER'dan). Sayılar ayarların aralığından rastgele.
 ##   color: saçın rengi; length: hedef boy (LENGTHS); count: tutam sayısı;
-##   knots: düğümlü tutamların sırası (dugum), dirt: tozlu tutamların sırası (yikama).
+##   knots: düğümlü tutamların sırası (dugum), dirt: tozlu tutamların sırası (yikama);
+##   dye: boyanacak renk (boya; saçın renginden farklı), clip: tokanın şekli (toka), nail: oje rengi ve nails: tırnak
+##   sayısı (tirnak); choices: seçim adımında raftaki seçenek sayısı (doğrusu dahil).
 static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dictionary:
 	var count := int(Settings.hair_info(animal)["count"])
 	var order := {
@@ -18,11 +20,24 @@ static func make(animal: String, services: Array, _info: Dictionary = {}) -> Dic
 		"count": count,
 		"knots": [],
 		"dirt": [],
+		"dye": "",
+		"clip": "",
+		"nail": "",
+		"nails": 0,
+		"choices": randi_range(Settings.CHOICES.x, Settings.CHOICES.y),
 	}
 	if "dugum" in services:
 		order["knots"] = _pick(count, randi_range(Settings.KNOTS.x, mini(Settings.KNOTS.y, count)))
 	if "yikama" in services:
 		order["dirt"] = _pick(count, randi_range(Settings.DIRT.x, mini(Settings.DIRT.y, count)))
+	if "boya" in services:
+		var colors := Settings.DYE_FAVORITES if randf() < 0.75 else Settings.COLOR_ORDER
+		order["dye"] = colors.filter(func(c: String) -> bool: return c != order["color"]).pick_random()
+	if "toka" in services:
+		order["clip"] = Settings.CLIP_SHAPES.pick_random()
+	if "tirnak" in services:
+		order["nail"] = Settings.NAIL_ORDER.pick_random()
+		order["nails"] = randi_range(Settings.NAILS.x, Settings.NAILS.y)
 	return order
 
 
@@ -54,9 +69,31 @@ static func start_hair(order: Dictionary) -> Dictionary:
 	}
 
 
-## Saçın hedef hali (balondaki resim): temiz, düğümsüz, hedef boyda
+## Saçın hedef hali (balondaki resim): temiz, düğümsüz, hedef boyda, boyanmış renkte, tokalı
 static func goal_hair(order: Dictionary) -> Dictionary:
-	return {"color": order["color"], "reach": float(Settings.LENGTHS[order["length"]]), "knots": [], "dirt": []}
+	var color: String = order["dye"] if order["dye"] != "" else order["color"]
+	return {"color": color, "reach": float(Settings.LENGTHS[order["length"]]), "knots": [], "dirt": [], "clip": order["clip"]}
+
+
+## Seçim adımının doğru aleti
+static func choice_tool(step: Dictionary, order: Dictionary) -> String:
+	return String(step["prefix"]) + String(order[step["choice"]])
+
+
+## Seçim adımında raftaki seçenekler: doğrusu ve farklı çeldiriciler, karışık sırada (boyada saçın şimdiki rengi
+## çeldirici olmaz: o renge boyamak bir şey değiştirmez)
+static func choice_tools(step: Dictionary, order: Dictionary, count: int) -> Array[String]:
+	var correct: String = order[step["choice"]]
+	var others := Settings.choice_values(step["choice"]).filter(func(v: String) -> bool:
+		return v != correct and not (step["choice"] == "dye" and v == order["color"]))
+	others.shuffle()
+	var values: Array = [correct]
+	values.append_array(others.slice(0, count - 1))
+	values.shuffle()
+	var out: Array[String] = []
+	for v in values:
+		out.append(String(step["prefix"]) + String(v))
+	return out
 
 
 ## Randevunun adımları: önce koltuk pedalı, sonra hizmetlerin adımları ("service" anahtarıyla), sonda süsleme
@@ -88,4 +125,14 @@ static func problems(order: Dictionary) -> PackedStringArray:
 		out.append("düğüm sayısı hizmetle uyuşmuyor")
 	if ("yikama" in order["services"]) != (not order["dirt"].is_empty()):
 		out.append("toz sayısı hizmetle uyuşmuyor")
+	if ("boya" in order["services"]) != (order["dye"] in Settings.COLOR_ORDER) or order["dye"] == order["color"]:
+		out.append("boya rengi geçersiz: %s" % order["dye"])
+	if ("toka" in order["services"]) != (order["clip"] in Settings.CLIP_SHAPES):
+		out.append("toka geçersiz: %s" % order["clip"])
+	if ("tirnak" in order["services"]) != (order["nail"] in Settings.NAIL_ORDER):
+		out.append("oje geçersiz: %s" % order["nail"])
+	if "tirnak" in order["services"] and (int(order["nails"]) < Settings.NAILS.x or int(order["nails"]) > Settings.NAILS.y):
+		out.append("tırnak sayısı geçersiz: %d" % order["nails"])
+	if int(order["choices"]) < 2 or int(order["choices"]) > Settings.CLIP_SHAPES.size():
+		out.append("seçenek sayısı geçersiz")
 	return out

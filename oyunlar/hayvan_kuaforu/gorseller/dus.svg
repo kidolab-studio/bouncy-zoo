@@ -4,9 +4,8 @@
     <linearGradient id="bas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE4FF"/><stop offset="1" stop-color="#5BA6E8"/></linearGradient>
   </defs>
   <g transform="rotate(-45 110 110)">
-    <path d="M192 110 Q206 116 204 134 Q202 150 188 156" fill="none" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
-    <path d="M192 110 Q206 116 204 134 Q202 150 188 156" fill="none" stroke="#D3E2F2" stroke-width="11" stroke-linecap="round"/>
     <rect x="82" y="96" width="118" height="28" rx="13" fill="url(#krom)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="176" y="92" width="28" height="36" rx="10" fill="#5BA6E8" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M40 60 Q92 60 96 110 Q92 160 40 160 Z" fill="url(#bas)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M40 60 L40 160" stroke="#3B2F6B" stroke-width="8" stroke-linecap="round"/>
     <circle cx="52" cy="72" r="3.5" fill="#3B2F6B"/>

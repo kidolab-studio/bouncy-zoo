@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="sap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D9A8"/><stop offset="1" stop-color="#C98B4E"/></linearGradient>
+    <radialGradient id="boya" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFC89A"/><stop offset="0.55" stop-color="#F07A32"/><stop offset="1" stop-color="#C0521C"/></radialGradient>
+  </defs>
+  <g transform="rotate(-45 110 110)">
+    <rect x="104" y="98" width="104" height="24" rx="12" fill="url(#sap)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="86" y="92" width="26" height="36" rx="6" fill="#D3E2F2" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M88 88 L40 82 Q20 110 40 138 L88 132 Z" fill="#FFF6E0" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M78 86 L40 82 Q20 110 40 138 L78 134 Q68 110 78 86 Z" fill="url(#boya)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="26" cy="126" r="8" fill="#F07A32" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M120 104 H196" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

@@ -3,10 +3,12 @@ extends Node2D
 # parçalar gövde, gövdeyi örten kuaför önlüğü (Cape), boyundan dönen kafa, kafanın üstünde kodla çizilen yüz ve saç
 # (sac.gd; kafayla birlikte sallanır). Kapıdan zıplayarak koltuğa gelir (walk_in), oturunca önlük takılır (put_cape);
 # iş boyunca gülümser, gözleri parmağı ve aleti izler; biten adımda sevinir (cheer), yanlış seçimde nazikçe başını
-# sallar (shake_head); aynaya bakınca mutlu dans eder (set_happy, dance), önlüğü çıkar, zıplayarak gider (walk_out).
+# sallar (shake_head); tırnak hizmetinde önlüğün önünde patisini uzatır (show_paw; tırnaklar ojeyle boyanır:
+# paint_nail); aynaya bakınca mutlu dans eder (set_happy, dance), önlüğü çıkar, zıplayarak gider (walk_out).
 
 const Face := preload("res://oyunlar/hayvan_kuaforu/musteri_yuzu.gd")
 const Hair := preload("res://oyunlar/hayvan_kuaforu/sac.gd")
+const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 
 const CANVAS := 256.0
 const FEET := Vector2(128, 246)       # tuvalde ayakların yere değdiği nokta
@@ -23,6 +25,7 @@ var _body: Node2D
 var _head: Node2D
 var _face: Face
 var _cape: Cape
+var _paw: Paw
 var _time: float = 0.0
 var _watching: bool = false
 var _watch_point: Vector2
@@ -72,6 +75,12 @@ func setup(animal: SalonAnimalData, animal_size: float, hair_state: Dictionary) 
 	_cape.amount = 0.0
 	_rig.add_child(_cape)
 	_rig.move_child(_cape, 1)
+	# Pati önlüğün önünde (tırnak hizmeti)
+	_paw = Paw.new()
+	_paw.position = -FEET * s
+	_paw.scale = Vector2.ONE * s
+	_paw.fur = Settings.PAW_COLORS.get(String(animal.id), Color.WHITE)
+	_rig.add_child(_paw)
 
 
 # Tuval birimiyle çizen katman: sol üstü offset'te, 1 birim = s piksel; içinde görsel (2x içe aktarılmış)
@@ -115,6 +124,55 @@ func hair_scale() -> float:
 
 func center_global() -> Vector2:
 	return _rig.to_global((CENTER - FEET) * size / CANVAS)
+
+
+## Tırnak hizmeti: pati count tırnakla önlüğün önünde açılır (count 0: kapanır)
+func show_paw(count: int) -> void:
+	_paw.set_nails(count)
+	var tween := create_tween()
+	tween.tween_property(_paw, "amount", 1.0 if count > 0 else 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func nail_count() -> int:
+	return _paw.painted.size()
+
+
+## i. tırnağın ekrandaki yeri
+func nail_global(i: int) -> Vector2:
+	return _paw.to_global(_paw.nail_position(i))
+
+
+func nail_painted(i: int) -> bool:
+	return _paw.painted[i].a > 0.0
+
+
+## Noktaya en yakın boyanmamış tırnak (reach piksel içinde); yoksa -1
+func nail_near(point: Vector2, reach: float) -> int:
+	var best := -1
+	var best_d := reach
+	for i in nail_count():
+		var d := point.distance_to(nail_global(i))
+		if not nail_painted(i) and d <= best_d:
+			best = i
+			best_d = d
+	return best
+
+
+## Patinin üstünde mi (yanlış oje için; cömert)
+func on_paw(point: Vector2) -> bool:
+	return _paw.amount > 0.5 and point.distance_to(_paw.to_global(Paw.PAD)) <= size * 0.28
+
+
+func first_unpainted() -> int:
+	for i in nail_count():
+		if not nail_painted(i):
+			return i
+	return -1
+
+
+func paint_nail(i: int, color: Color) -> void:
+	_paw.painted[i] = color
+	_paw.pop(i)
 
 
 ## Nokta müşterinin üstünde mi (cömert daire)
@@ -207,6 +265,8 @@ func walk_out(exit: Vector2, time: float, ground: float, done: Callable) -> void
 
 ## Kuaför önlüğü takılır (pof diye açılır) ya da çıkarılır
 func put_cape(on: bool) -> void:
+	if not on and _paw.amount > 0.0:
+		create_tween().tween_property(_paw, "amount", 0.0, 0.25)
 	var tween := create_tween()
 	tween.tween_property(_cape, "amount", 1.0 if on else 0.0, 0.3).set_trans(Tween.TRANS_BACK if on else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if on else Tween.EASE_IN)
 
@@ -298,3 +358,80 @@ class Cape extends Node2D:
 		draw_circle(Vector2(0, -2), 30.0, OUT)
 		draw_circle(Vector2(0, -2), 25.0, Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Pati: önlüğün önünde yukarı uzatılmış yuvarlak pati; üstte yay gibi dizilmiş parmaklar, her parmağın ucunda tırnak
+# (boyanınca ojenin renginde, parlak). Tuval biriminde.
+class Paw extends Node2D:
+	const OUT := Color("3b2f6b")
+	const NAIL := Color("fff4ea")
+	const PAD := Vector2(146, 228)
+	var fur: Color = Color.WHITE
+	## Tırnakların rengi (a 0: boyanmamış)
+	var painted: Array[Color] = []
+	var _pop: Array[float] = []
+	## 0: yok, 1: tam açık
+	var amount: float = 0.0:
+		set(value):
+			amount = value
+			visible = amount > 0.01
+			queue_redraw()
+
+	func set_nails(count: int) -> void:
+		painted.clear()
+		_pop.clear()
+		for i in count:
+			painted.append(Color(0, 0, 0, 0))
+			_pop.append(0.0)
+		queue_redraw()
+
+	func pop(i: int) -> void:
+		_pop[i] = 1.0
+
+	# i. parmağın ucu (pati ortasının üstünde yay)
+	func _toe(i: int) -> Vector2:
+		var n := painted.size()
+		var a := deg_to_rad(lerpf(-150.0, -30.0, (i + 0.5) / n)) if n > 0 else 0.0
+		return PAD + Vector2(cos(a) * 33.0, sin(a) * 24.0 - 4.0)
+
+	func nail_position(i: int) -> Vector2:
+		var dir := (_toe(i) - PAD).normalized()
+		return PAD + (_toe(i) - PAD) * amount + dir * 11.0 * amount
+
+	func _process(delta: float) -> void:
+		var busy := false
+		for i in _pop.size():
+			if _pop[i] > 0.0:
+				_pop[i] = move_toward(_pop[i], 0.0, delta * 3.0)
+				busy = true
+		if busy:
+			queue_redraw()
+
+	func _draw() -> void:
+		if amount <= 0.01:
+			return
+		var r := 6.0 * amount
+		# Parmaklar, pati, pembe yastık; tırnaklar en üstte (parmak uçlarından dışarı)
+		for i in painted.size():
+			var toe := PAD + (_toe(i) - PAD) * amount
+			draw_circle(toe, 10.5 * amount + 3.5, OUT)
+			draw_circle(toe, 10.5 * amount, fur)
+		_ellipse(PAD, Vector2(36.0, 25.0) * amount, 0.0, OUT, 3.5)
+		_ellipse(PAD, Vector2(36.0, 25.0) * amount, 0.0, fur, 0.0)
+		_ellipse(PAD + Vector2(0, 5) * amount, Vector2(16.0, 11.0) * amount, 0.0, Color("ff9fc4"), 0.0)
+		for i in painted.size():
+			var dir := (_toe(i) - PAD).normalized()
+			var nail := nail_position(i)
+			var nr := r * (1.0 + 0.35 * _pop[i])
+			var c: Color = painted[i] if painted[i].a > 0.0 else NAIL
+			_ellipse(nail, Vector2(nr * 0.9, nr * 1.1), dir.angle() + PI / 2.0, OUT, 3.5)
+			_ellipse(nail, Vector2(nr * 0.9, nr * 1.1), dir.angle() + PI / 2.0, c, 0.0)
+			if painted[i].a > 0.0:
+				draw_circle(nail + Vector2(-nr * 0.3, -nr * 0.35), nr * 0.25, Color(1, 1, 1, 0.8))
+
+	func _ellipse(at: Vector2, radii: Vector2, rot: float, color: Color, outline: float) -> void:
+		var pts := PackedVector2Array()
+		for k in 24:
+			var t := k / 24.0 * TAU
+			pts.append(at + Vector2(cos(t) * (radii.x + outline), sin(t) * (radii.y + outline)).rotated(rot))
+		draw_colored_polygon(pts, color)

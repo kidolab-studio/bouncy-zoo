@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">
+  <defs>
+    <radialGradient id="toka" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#BFF0FF"/><stop offset="0.6" stop-color="#4FC8E8"/><stop offset="1" stop-color="#2A8FC0"/></radialGradient>
+  </defs>
+  <rect x="35" y="116" width="80" height="20" rx="10" fill="#D3E2F2" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"><path d="M75 74 Q40 10 16 34 Q4 70 70 80 Z"/><path d="M75 74 Q110 10 134 34 Q146 70 80 80 Z"/><path d="M72 80 Q28 90 30 118 Q48 136 74 90 Z"/><path d="M78 80 Q122 90 120 118 Q102 136 76 90 Z"/></g>
+  <g fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M75 74 Q40 10 16 34 Q4 70 70 80 Z"/><path d="M75 74 Q110 10 134 34 Q146 70 80 80 Z"/><path d="M72 80 Q28 90 30 118 Q48 136 74 90 Z"/><path d="M78 80 Q122 90 120 118 Q102 136 76 90 Z"/></g>
+  <g fill="url(#toka)"><path d="M75 74 Q40 10 16 34 Q4 70 70 80 Z"/><path d="M75 74 Q110 10 134 34 Q146 70 80 80 Z"/><path d="M72 80 Q28 90 30 118 Q48 136 74 90 Z"/><path d="M78 80 Q122 90 120 118 Q102 136 76 90 Z"/></g>
+  <rect x="69" y="52" width="12" height="52" rx="6" fill="#3B2F6B"/>
+  <ellipse cx="58" cy="52" rx="10" ry="5" transform="rotate(-30 58 52)" fill="#FFFFFF" opacity="0.85"/>
+</svg>

@@ -8,6 +8,11 @@ extends Control
 #   Düğümlü saç: tarağı düğümlerin üstünde gezdir (düğümler tek tek çözülür).
 #   Kesim: saçta kesik çizgi çıkar; makası çizginin dışındaki saçın üstünden geçir, her tutam çizgiden kesilir ve
 #   kesilen parça yere düşer (makas çizginin altını kesmez).
+# Seçimli hizmetlerde rafta doğrusu ve 1-2 çeldirici durur (hiçbiri parlamaz); çocuk balondaki resme bakıp seçer.
+# Yanlış seçimde ceza yok: müşteri gülümseyerek başını sallar, balon zıplar, alet rafa döner.
+#   Boya: balondaki renkteki fırçayı tutamların üstünde gezdir (tutamlar o renge döner) → duşla durula → havluyla kurula.
+#   Toka: balondaki şekildeki tokayı başın tepesine bırak (saç topuz olur).
+#   Tırnak: müşteri patisini uzatır; balondaki renkteki ojeyi her tırnağa değdir.
 # Sonra serbest süsleme: rafta aksesuarlar, çocuk istediğini başa bırakır; ilk aksesuardan sonra el aynası parlar.
 # Aynaya dokununca müşteri aynaya bakar, sevinip dans eder, önlüğü çıkar, sağa doğru zıplayarak gider; sıradaki gelir.
 # Skor, süre, can, para yok. (1. adım: günler, kayıt, albüm ve fotoğraf duvarı sonraki adımlarda.)
@@ -96,6 +101,7 @@ func _ipucu() -> Dictionary:
 		return {}
 	var s := _current()
 	var below := Vector2(0.0, Tool.lift_for(customer_size))
+	var slot := tray.slot_position(maxi(0, _right_slot(s)))
 	match String(s.get("target", "")):
 		"chair":
 			return IpucuEli.dokun(chair.pedal_global())
@@ -106,7 +112,8 @@ func _ipucu() -> Dictionary:
 	var at := _target_global(s)
 	if at == Vector2.INF:
 		return {}
-	var slot := tray.slot_position(0)
+	if s["kind"] in [Settings.Kind.PLACE, Settings.Kind.DAB]:
+		return IpucuEli.surukle(slot, at + below)
 	return IpucuEli.sira([IpucuEli.surukle(slot, at + below), IpucuEli.kaydir_yatay(at + below, customer_size * 0.22)])
 
 
@@ -123,7 +130,36 @@ func _target_global(s: Dictionary) -> Vector2:
 		"cut":
 			var strand := hair.first_long()
 			return customer.from_hair(hair.long_part_center(strand)) if strand != -1 else Vector2.INF
+		"dye":
+			var undyed := hair.first_undyed()
+			return customer.from_hair(hair.dye_position(undyed)) if undyed != -1 else Vector2.INF
+		"clip":
+			return customer.from_hair(hair.clip_position()) if hair.clip == "" else Vector2.INF
+		"nails":
+			var nail := customer.first_unpainted()
+			return customer.nail_global(nail) if nail != -1 else Vector2.INF
 	return Vector2.INF
+
+
+# Seçim adımında raftaki doğru aletin yuvası (seçim değilse 0; raf hazır değilse -1)
+func _right_slot(s: Dictionary) -> int:
+	if not s.has("choice"):
+		return 0
+	return tray.items.find(Order.choice_tool(s, order))
+
+
+# Tutulan alet seçim adımının doğrusu mu (seçim olmayan adımda hep doğru)
+func _choice_ok() -> bool:
+	var s := _current()
+	return not s.has("choice") or tool.id == Order.choice_tool(s, order)
+
+
+# Yanlış seçim: ceza yok; müşteri gülümseyerek başını sallar, balon zıplar, alet rafa döner
+func _wrong() -> void:
+	customer.shake_head()
+	bubble.pulse()
+	sounds.play("hayir")
+	_release_tool()
 
 
 # Yıkamanın etki ettiği leke aşaması (toz 0, köpük 1, ıslak 2)
@@ -234,12 +270,17 @@ func _touch_move(point: Vector2) -> void:
 			_comb(distance)
 		Settings.Kind.CUT:
 			_cut()
+		Settings.Kind.DAB:
+			_dab()
 
 
-# Parmak kalktı: aksesuar başın üstündeyse yapışır; yoksa alet rafa döner
+# Parmak kalktı: aksesuar başın üstündeyse yapışır, toka tepedeyse takılır; yoksa alet rafa döner
 func _touch_up() -> void:
 	if _can_work() and tool.kind == Settings.Kind.STICK and _over_head():
 		_stick()
+		return
+	if _can_work() and tool.kind == Settings.Kind.PLACE and _over_clip():
+		_place_clip()
 		return
 	_release_tool()
 
@@ -269,9 +310,16 @@ func _over_head() -> bool:
 	return customer.hair.on_head(customer.to_hair(tool.tip_global()))
 
 
+func _over_clip() -> bool:
+	return customer.hair.clip_near(customer.to_hair(tool.tip_global()))
+
+
 # Şampuan / duş / havlu lekenin üstünde gezdikçe leke bir sonraki aşamaya geçer (toz → köpük → ıslak → temiz)
 func _rub(distance: float) -> void:
 	var s := _current()
+	if s["target"] == "dye":
+		_dye(distance)
+		return
 	var tip := tool.tip_global()
 	var hair := customer.hair
 	if tool.kind == Settings.Kind.SPRAY:
@@ -294,6 +342,64 @@ func _rub(distance: float) -> void:
 	effects.sparkle(customer.from_hair(hair.spot_position(index)), customer_size * 0.3)
 	if hair.first_spot(stage) == -1:
 		_finish_step()
+
+
+# Boya fırçası tutamların üstünde gezdikçe tutamlar boyanın rengine döner; hepsi boyanınca saç o renk olur ve
+# boya köpüğü kalır (sonra duş). Yanlış renk saça değince geri çevrilir.
+func _dye(distance: float) -> void:
+	var hair := customer.hair
+	var tip := tool.tip_global()
+	var point := customer.to_hair(tip)
+	if not hair.on_hair(point):
+		return
+	if not _choice_ok():
+		_wrong()
+		return
+	if hair.dye_at(point, distance / customer.hair_scale() / Settings.DYE_PATH) == 0:
+		return
+	_working = true
+	if randf() < 0.25:
+		effects.sparkle(tip, customer_size * 0.12)
+	if hair.first_undyed() != -1:
+		return
+	hair.finish_dye()
+	sounds.play("temiz", 1.1)
+	effects.stars(customer.head_top_global(), customer_size * 0.35)
+	_finish_step()
+
+
+# Oje tırnağa değince tırnak boyanır (pıt); yanlış renk patiye değince geri çevrilir
+func _dab() -> void:
+	var tip := tool.tip_global()
+	var index := customer.nail_near(tip, Settings.NAIL_REACH * customer_size)
+	if index == -1 and not customer.on_paw(tip):
+		return
+	if not _choice_ok():
+		_wrong()
+		return
+	if index == -1:
+		return
+	customer.paint_nail(index, Settings.NAIL_COLORS[order["nail"]])
+	sounds.play("pop", 1.0 + 0.08 * index)
+	effects.sparkle(customer.nail_global(index), customer_size * 0.15)
+	if customer.first_unpainted() != -1:
+		return
+	sounds.play("kikir")
+	_finish_step()
+
+
+# Toka başın tepesine bırakıldı: doğruysa saç topuz olur, toka üstüne takılır
+func _place_clip() -> void:
+	if not _choice_ok():
+		_wrong()
+		return
+	var tip := tool.tip_global()
+	_finger = -1
+	customer.hair.put_clip(tool.id.trim_prefix("toka_"))
+	sounds.play("yapis", randf_range(0.95, 1.1))
+	effects.sparkle(customer.from_hair(customer.hair.clip_position()), customer_size * 0.35)
+	tool.stick_to(tip, tray.show_slot.bind(tray.items.find(tool.id)))
+	_finish_step()
 
 
 # Tarak düğümün üstünde gezdikçe düğüm küçülür; çözülünce "fiyuv" ve ışıltı
@@ -379,11 +485,20 @@ func _start_step() -> void:
 			tray.set_items(Settings.ACCESSORY_ORDER, true)
 			mirror.show_button()
 		_:
-			if s["target"] == "cut":
-				customer.hair.guide = float(Settings.LENGTHS[order["length"]]) * customer.hair.radius
-				customer.hair.flash()
-			var ids: Array[String] = [s["tool"]]
-			tray.set_items(ids, true)
+			match String(s["target"]):
+				"cut":
+					customer.hair.guide = float(Settings.LENGTHS[order["length"]]) * customer.hair.radius
+					customer.hair.flash()
+				"dye":
+					customer.hair.dye_color = order["dye"]
+				"nails":
+					customer.show_paw(order["nails"])
+					sounds.play("pop", 1.2)
+			if s.has("choice"):
+				tray.set_items(Order.choice_tools(s, order, order["choices"]), false)
+			else:
+				var ids: Array[String] = [s["tool"]]
+				tray.set_items(ids, true)
 	state = State.PLAYING
 
 
@@ -504,11 +619,14 @@ func _process(delta: float) -> void:
 		customer.position = chair.seat_global()
 		if bubble.shown and state == State.PLAYING:
 			bubble.position = _bubble_anchor()
-	if _can_work() and tool.kind == Settings.Kind.STICK:
-		if _over_head():
+	if _can_work() and tool.kind in [Settings.Kind.STICK, Settings.Kind.PLACE]:
+		if _over_head() if tool.kind == Settings.Kind.STICK else _over_clip():
 			_hold_time += delta
 			if _hold_time >= Settings.PLACE_HOLD:
-				_stick()
+				if tool.kind == Settings.Kind.STICK:
+					_stick()
+				else:
+					_place_clip()
 		else:
 			_hold_time = 0.0
 	if is_instance_valid(customer):
@@ -545,7 +663,7 @@ func _idle_hint() -> void:
 				tray.wiggle(randi() % tray.items.size())
 			return
 		_:
-			tray.wiggle(0)
+			tray.wiggle(maxi(0, _right_slot(s)))
 			customer.hair.flash()
 	bubble.pulse()
 	customer.hop()
