@@ -15,7 +15,7 @@
 # - Kısa sesler: garaj (kapıdan araç girerken kepenk ve kısa korna), motor (araç çalışıp giderken "brrm"), pompa
 #   (bir pompa vuruşu: "pış"), sisti (lastik doldu: kısa tıslama ve çan), korna (test sürüşü: iki neşeli "dıt dıt"),
 #   yapis (çıkartma yapıştı), tamam (araç tamir oldu, müşteri sevindi), hayir (yanlış seçim), temiz (adım bitince
-#   ışıltı), adim, pop, kikir.
+#   ışıltı), adim, pop, kikir, gun_sonu (üç müşteri bitince), final (son gün).
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -289,6 +289,8 @@ if __name__ == "__main__":
     save("kapak.wav", cap_click())
     save("kaput.wav", hood())
     save("klonk.wav", clunk())
+    save("gun_sonu.wav", besle.level_end())
+    save("final.wav", besle.finale())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

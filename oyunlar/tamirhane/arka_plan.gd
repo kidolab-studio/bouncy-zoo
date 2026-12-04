@@ -1,6 +1,6 @@
 extends Node2D
 # Garajın arka planı: açık mavi tahta panelli duvar (altında daha koyu şerit), tepede lacivert tavan kirişi ve sarkan
-# üç lamba (yumuşak ışık konileriyle), solda araçların girdiği, sağda test sürüşünde çıktıkları büyük garaj kapıları
+# iki lamba (yumuşak ışık konileriyle), solda araçların girdiği, sağda test sürüşünde çıktıkları büyük garaj kapıları
 # (dışarıda gökyüzü, bulut ve yol; kepenkler yukarıda sarılı), duvarda alet siluetli delikli askı panosu, altta açık
 # gri karolu zemin ve ortada iki yanı rampalı sarı kaldırma platformu. Her şey ekranın tamamını kaplar; görsel dosya
 # yok, hepsi kodla çizilir.
@@ -75,7 +75,8 @@ func _draw_ceiling() -> void:
 		draw_line(Vector2(x, 6), Vector2(x + 24, h - 6), Color(1, 1, 1, 0.12), 6.0)
 		x += 48.0
 	var center := _area.get_center().x
-	for dx in [-0.3, 0.0, 0.3]:
+	# Ortada lamba yok: orada gün yıldızlarının şeridi durur
+	for dx in [-0.3, 0.3]:
 		var lamp := Vector2(center + dx * _area.size.x, h + 60.0)
 		var cone := PackedVector2Array([lamp + Vector2(-26, 8), lamp + Vector2(26, 8), lamp + Vector2(120, 260), lamp + Vector2(-120, 260)])
 		draw_colored_polygon(cone, Color(1.0, 0.97, 0.75, 0.22))

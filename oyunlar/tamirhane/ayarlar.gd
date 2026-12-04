@@ -140,8 +140,31 @@ const FAULT_ORDER: Array[String] = ["camur", "inik", "far", "gocuk", "cizik", "p
 ## aracında depo kapağı kaputun hemen yanında)
 const CLASHES := [["gocuk", "cizik"], ["patlak", "inik"], ["motor", "camur"], ["motor", "gocuk"], ["motor", "cizik"],
 	["depo", "camur"], ["depo", "gocuk"], ["depo", "cizik"], ["depo", "motor"]]
-## İlk turdan (her arıza bir kez) sonra ziyaret başına arıza sayısı (günler gelince 4. adımda değişecek)
-const LATER_FAULTS := 2
+## Günler (bölümler): her gün DAY_CUSTOMERS müşteri sırayla gelir. visits: [araç, arızalar] (bir ziyarette en çok 2
+## arıza, CLASHES birlikte gelmez); choices: seçim adımında raftaki seçenek sayısı (doğrusu dahil; seçimin değer
+## sayısını geçmez, lastikte 3); nuts: patlak lastikteki bijon; bolts: motordaki gevşek cıvata. 1. gün yalnızca küçük
+## araba ve kısa arızalar; yeni arıza ilk geldiği gün tek başına gelir; araçlar sırayla açılır (kamyonet 2., otobüs
+## 4., traktör 5., kurtarma aracı 7. gün); seçenekler 2'den 4'e, bijonlar 3'ten 5'e çıkar; 8. günden sonra iki
+## arızalı ziyaretler; son günlerde her şey karışık.
+const DAY_CUSTOMERS := 3
+const DAYS: Array[Dictionary] = [
+	{"visits": [["araba", ["camur"]], ["araba", ["inik"]], ["araba", ["depo"]]], "choices": 2, "nuts": 3, "bolts": 2},
+	{"visits": [["kamyonet", ["far"]], ["araba", ["camur"]], ["kamyonet", ["inik"]]], "choices": 2, "nuts": 3, "bolts": 2},
+	{"visits": [["araba", ["gocuk"]], ["kamyonet", ["depo"]], ["araba", ["far"]]], "choices": 2, "nuts": 3, "bolts": 2},
+	{"visits": [["otobus", ["cizik"]], ["kamyonet", ["gocuk"]], ["otobus", ["camur"]]], "choices": 3, "nuts": 3, "bolts": 2},
+	{"visits": [["traktor", ["patlak"]], ["otobus", ["far"]], ["traktor", ["inik"]]], "choices": 3, "nuts": 3, "bolts": 2},
+	{"visits": [["araba", ["motor"]], ["traktor", ["cizik"]], ["kamyonet", ["patlak"]]], "choices": 3, "nuts": 4, "bolts": 2},
+	{"visits": [["kurtarici", ["egzoz"]], ["otobus", ["motor"]], ["kurtarici", ["depo"]]], "choices": 3, "nuts": 4, "bolts": 3},
+	{"visits": [["traktor", ["camur", "far"]], ["kurtarici", ["patlak"]], ["araba", ["inik", "egzoz"]]], "choices": 3, "nuts": 4, "bolts": 3},
+	{"visits": [["kamyonet", ["gocuk", "egzoz"]], ["otobus", ["depo", "far"]], ["traktor", ["motor"]]], "choices": 4, "nuts": 4, "bolts": 3},
+	{"visits": [["kurtarici", ["cizik", "inik"]], ["araba", ["motor", "far"]], ["otobus", ["patlak", "camur"]]], "choices": 4, "nuts": 5, "bolts": 4},
+	{"visits": [["traktor", ["depo", "patlak"]], ["kamyonet", ["motor", "egzoz"]], ["kurtarici", ["camur", "gocuk"]]], "choices": 4, "nuts": 5, "bolts": 4},
+	{"visits": [["otobus", ["cizik", "egzoz"]], ["traktor", ["far", "patlak"]], ["kurtarici", ["inik", "motor"]]], "choices": 4, "nuts": 5, "bolts": 4},
+]
+## Sonsuz tamirhane (oyun bittikten sonra): her ziyarette rastgele araç ve ENDLESS_FAULTS kadar arıza, ENDLESS_CHOICES
+## seçenek; bijon ve cıvata sayısı NUTS / BOLTS aralığında rastgele
+const ENDLESS_FAULTS := Vector2i(1, 2)
+const ENDLESS_CHOICES := Vector2i(3, 4)
 ## Patlak lastikteki bijon sayısı (sayma: 3-5)
 const NUTS := Vector2i(3, 5)
 ## Kriko: aracın kalkacağı yükseklik (birim) ve bunun için krikonun yanında aşağı yukarı alınacak yol (birimin katı)
@@ -157,8 +180,6 @@ const POUR_TIME := 2.2
 ## OPEN: kaputu açmak / kapatmak için parmağın yukarı / aşağı alması gereken yol (birim) ve kaputa dokunma alanı
 const OPEN_DIST := 0.3
 const HOOD_REACH := 0.32
-## Seçim adımında raftaki seçenek sayısı (doğrusu dahil; günlere göre 4. adımda değişecek)
-const CHOICES := 3
 ## Adım hedefleri (arac.gd ve tamirhane.gd bunları tanır)
 const TARGETS: Array[String] = ["mud", "foam", "wet", "tire", "glass", "light", "shine", "dent", "hammer", "paint", "scratch",
 	"polish", "jack", "nuts_off", "tire_off", "tire_on", "nuts_on", "cap", "fuel", "hood_open", "bolts", "oil", "hood_close",
@@ -203,6 +224,10 @@ const CELEBRATION_TIME := 1.6
 ## Araç gelir / test sürüşüyle gider (sn)
 const DRIVE_IN_TIME := 1.4
 const DRIVE_OUT_TIME := 1.6
+## Gün sonu kutlaması (sonra yeni gün)
+const DAY_END_TIME := 2.6
+## Son günden sonraki büyük kutlama (sonra OyunBitti)
+const FINALE_TIME := 5.0
 
 
 ## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),
@@ -226,7 +251,15 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	# Askı panosu aracın üstünde duvarda (en uzun aracın tavanından yukarıda)
 	var roof := ground_y - unit * 1.12
 	var board_h := clampf(roof - 20.0 - (top + 30.0), 70.0, 120.0)
+	# Gün yıldızları üstte, geri düğmesiyle sağ üstteki albüm düğmesinin (5. adım) arasında
+	var album_r := back.size.x * 0.56
+	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)
+	var stars_left := back.end.x + 40.0
+	var stars_width := minf(album_at.x - album_r - stars_left - 60.0, 560.0)
+	var stars_x := clampf(screen.x / 2.0, stars_left + stars_width / 2.0, album_at.x - album_r - 30.0 - stars_width / 2.0)
 	return {
+		"album_at": album_at, "album_radius": album_r,
+		"stars_center": Vector2(stars_x, back.get_center().y), "stars_width": stars_width,
 		"board": Rect2(center_x - unit * 0.55, roof - 20.0 - board_h, unit * 1.1, board_h),
 		"unit": unit,
 		"floor_y": floor_y,
@@ -328,6 +361,43 @@ static func problems() -> PackedStringArray:
 				out.append("%s: %s aletinin türü adımla uyuşmuyor" % [name, s["tool"]])
 			if not s.get("target", "") in TARGETS:
 				out.append("%s: bilinmeyen hedef: %s" % [name, s.get("target", "")])
-	if CHOICES < 2 or CHOICES > SHAPES.size():
-		out.append("CHOICES geçersiz: %d" % CHOICES)
+	# Günler: müşteri sayısı, araçlar, arızalar, birlikte gelmeyenler, sayılar; her arıza ve araç en az bir kez
+	var seen := {}
+	for i in DAYS.size():
+		var day: Dictionary = DAYS[i]
+		var visits: Array = day.get("visits", [])
+		if visits.size() != DAY_CUSTOMERS:
+			out.append("%d. gün: %d müşteri olmalı" % [i + 1, DAY_CUSTOMERS])
+		for visit: Array in visits:
+			if not VEHICLES.has(visit[0]):
+				out.append("%d. gün: bilinmeyen araç: %s" % [i + 1, visit[0]])
+			seen[visit[0]] = true
+			var faults: Array = visit[1]
+			if faults.is_empty() or faults.size() > 2:
+				out.append("%d. gün: arıza sayısı geçersiz: %s" % [i + 1, faults])
+			for fault: String in faults:
+				seen[fault] = true
+				if not FAULTS.has(fault):
+					out.append("%d. gün: bilinmeyen arıza: %s" % [i + 1, fault])
+			for pair: Array in CLASHES:
+				if pair[0] in faults and pair[1] in faults:
+					out.append("%d. gün: birlikte gelmeyen arızalar: %s" % [i + 1, ", ".join(pair)])
+		if int(day.get("choices", 0)) < 2 or int(day.get("choices", 0)) > SHAPES.size():
+			out.append("%d. gün: seçenek sayısı geçersiz" % (i + 1))
+		if int(day.get("nuts", 0)) < NUTS.x or int(day.get("nuts", 0)) > NUTS.y:
+			out.append("%d. gün: bijon sayısı geçersiz" % (i + 1))
+		if int(day.get("bolts", 0)) < BOLTS.x or int(day.get("bolts", 0)) > BOLTS.y:
+			out.append("%d. gün: cıvata sayısı geçersiz" % (i + 1))
+	for name in FAULT_ORDER + VEHICLE_ORDER:
+		if not seen.has(name):
+			out.append("günlerde hiç gelmiyor: %s" % name)
+	if ENDLESS_CHOICES.x < 2 or ENDLESS_CHOICES.y > SHAPES.size() or ENDLESS_FAULTS.x < 1 or ENDLESS_FAULTS.y > 2:
+		out.append("sonsuz mod ayarları geçersiz")
 	return out
+
+
+## Günün bilgisi; sonsuzda ziyaretler boştur (is_emri.gd visit her müşteride rastgele seçer)
+static func day_info(index: int, endless: bool) -> Dictionary:
+	if not endless:
+		return DAYS[clampi(index, 0, DAYS.size() - 1)]
+	return {"visits": [], "choices": randi_range(ENDLESS_CHOICES.x, ENDLESS_CHOICES.y), "endless": true}

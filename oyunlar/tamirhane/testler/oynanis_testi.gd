@@ -11,7 +11,7 @@ extends SceneTree
 #   - süsleme: korna çıkartma konmadan çalışmaz; çıkartmalar araca yapışır (aracın dışına bırakılan rafa döner);
 #     korna: müşteri aracına biner, araç test sürüşüyle çıkar, sıradaki araç gelir;
 #   - inik lastik: pompa lastiğin dışında etki etmez; lastiğin üstünde aşağı yukarı sürülünce lastik şişer;
-#   - kırık far: raf boş; cam az çekilip bırakılırsa yerine döner, yeterince çekilince çıkar; rafta CHOICES far
+#   - kırık far: raf boş; cam az çekilip bırakılırsa yerine döner, yeterince çekilince çıkar; rafta günün sayısı kadar far
 #     (doğrusu dahil, parlamaz); yanlış şekil oturmaz (yuva parlar, alet rafa döner); doğrusu oturur; bezle silinince
 #     yanar;
 #   - göçük: vantuz yapışıp çekilince göçük yarıya iner; çekiçle TAP_HITS vuruşta düzelir; yanlış renkteki sprey
@@ -19,15 +19,20 @@ extends SceneTree
 #   - çizik: zımpara → doğru renk boya → cila;
 #   - patlak lastik: kriko kolu krikonun yanında aşağı yukarı sürülünce araç kalkar; anahtar tekerin çevresinde
 #     döndükçe bijonlar tek tek fırlar; eski lastik az çekilip bırakılırsa yerine döner, yeterince çekilince çıkar;
-#     rafta 3 lastik boyu (parlamaz); yanlış boy oturmaz (boş yuva parlar); doğrusu oturur; bijonlar sıkılınca kriko
+#     rafta lastik boyları (parlamaz); yanlış boy oturmaz (boş yuva parlar); doğrusu oturur; bijonlar sıkılınca kriko
 #     iner; her araçta ve her tekerde kriko tekerlerle çakışmaz, gövdenin altına dayanır;
 #   - boş depo: raf boş, depo kapağı parlar; dokununca açılır; tabanca ağızdan uzakta doldurmaz, ağzın üstünde
 #     tutulunca gösterge dolar, kapak kapanır;
 #   - dumanlı motor: gevşek cıvata sayısı iş emriyle aynı; az kaydırılan kaput geri kapanır, yukarı kaydırılınca
 #     açılır; cıvatalar anahtarla sıkılır; yağ dolar; kaput aşağı kaydırılınca kapanır, duman kesilir;
 #   - kopuk egzoz: az çekilen egzoz yerine döner, yeterince çekilince çıkar; yenisi takılır, fırçayla parlar;
-#   - ilk turdan sonra iki arızalı ziyaret: iki arıza da sırayla onarılır, her birinde balonda tik;
-#   - araçlar sırayla gelir (her turda bir kayar); her aracın leke yerleri gövdenin üstünde, tekerlerin, camların ve
+#   - günler: her müşterinin aracı ve arızaları DAYS'teki gibi, seçenek / bijon / cıvata sayısı günün sayısı, bir
+#     günde aynı hayvan iki kez gelmez; 1. gün baştan sona oynanır: üçüncü araç gidince gün yıldızı dolar, kayıtta
+#     gün 2 olur, yeni gün başlar; 2.-8. günlerin ilk ziyareti oynanır (sırayla far, göçük, çizik, patlak, motor,
+#     egzoz, iki arızalı ziyaret: iki arıza da sırayla onarılır, her birinde balonda tik), günün kalanı F9 kısayoluyla;
+#   - son gün bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" rastgele araç ve arızalarla
+#     sonsuz tamirhaneyi başlatır (kayıt değişmez), bir sonsuz ziyaret oynanır;
+#   - her aracın leke yerleri gövdenin üstünde, tekerlerin, camların ve
 #     farın dışında; kaput bölmesi ve depo kapağı gövdenin üstünde, camların, tekerlerin ve farın dışında;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
@@ -43,6 +48,7 @@ var out := ""
 var game: Node
 var _fails := 0
 var _backups := {}
+var _bitmisti := false                 # test başlamadan oyun tamamlanmış mıydı (sonunda geri yazılır)
 
 
 func _check(condition: bool, message: String) -> void:
@@ -54,6 +60,8 @@ func _check(condition: bool, message: String) -> void:
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	_bitmisti = OyunBitti.tamamlandi_mi("tamirhane")
+	OyunBitti.sifirla("tamirhane")
 	for path in SAVES:
 		if FileAccess.file_exists(path):
 			_backups[path] = FileAccess.get_file_as_bytes(path)
@@ -63,23 +71,27 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		# 1. gün baştan sona: çamurlu, inik lastik, boş depo; gün sonu
 		await _mud_car()
 		await _flat_tire()
-		# Kalan arızalar tek tek (araçlar sırayla: otobüs, traktör, kurtarma aracı, araba, kamyonet, ...), sonra iki
-		# arızalı bir ziyaret
-		await _visit("20", ["far"])
-		await _visit("30", ["gocuk"])
-		await _visit("40", ["cizik"])
-		await _visit("50", ["patlak"])
-		await _visit("60", ["depo"])
-		await _visit("70", ["motor"])
-		await _visit("80", ["egzoz"])
-		await _visit("90", [])
+		await _visit("15", ["depo"])
+		await _day_end(0)
+		# 2.-8. günlerin ilk ziyareti (far, göçük, çizik, patlak, motor, egzoz, iki arızalı), günün kalanı F9 ile
+		for d in range(1, 8):
+			await _visit("%d0" % (d + 1), Settings.DAYS[d]["visits"][0][1])
+			await _skip_day(d)
+		for d in range(8, Settings.DAYS.size() - 1):
+			await _skip_day(d)
+		await _finale_and_endless()
 		await _back_to_menu()
 	_finish()
 
 
 func _finish() -> void:
+	if _bitmisti:
+		OyunBitti.tamamla("tamirhane")
+	else:
+		OyunBitti.sifirla("tamirhane")
 	for path in SAVES:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		if _backups.has(path):
@@ -169,10 +181,17 @@ func _rect_distance(rect: Rect2, point: Vector2) -> float:
 	return point.distance_to(point.clamp(rect.position, rect.end))
 
 
+# İş emri kurallara ve günün tanımına uygun (sonsuzda yalnızca kurallar)
 func _check_order() -> void:
-	_check(Order.problems(game.order).is_empty(), "iş emri: %s" % ", ".join(Order.problems(game.order)))
-	var expected: String = game.vehicle_for(game.served)
-	_check(game.order["vehicle"] == expected, "sıradaki araç %s değil: %s" % [expected, game.order["vehicle"]])
+	var order: Dictionary = game.order
+	_check(Order.problems(order).is_empty(), "iş emri: %s" % ", ".join(Order.problems(order)))
+	if not game.endless:
+		var day: Dictionary = Settings.DAYS[game.day]
+		var visit: Array = day["visits"][game.served]
+		_check(order["vehicle"] == visit[0] and order["faults"] == visit[1], "%d. gün %d. müşteri: %s %s bekleniyordu: %s %s" % [game.day + 1, game.served + 1, visit[0], visit[1], order["vehicle"], order["faults"]])
+		_check(int(order["choices"]) == int(day["choices"]) and int(order["nuts"]) == int(day["nuts"]) and int(order["bolts"]) == int(day["bolts"]), "iş emrinin sayıları günle uyuşmuyor")
+	var animals: Array = game.today_animals
+	_check(animals.size() == game.served + 1 and animals.count(order["animal"]) == 1, "bugün aynı hayvan iki kez geldi: %s" % [animals])
 	_check(game.vehicle != null and game.customer != null and game.bubble.shown, "araç, müşteri ya da balon yok")
 	_check(game.vehicle.position.distance_to(game.plan["vehicle_at"]) < 2.0, "araç platformda durmadı")
 
@@ -206,9 +225,7 @@ func _visit(prefix: String, expected: Array) -> void:
 	await _wait_playing()
 	_check_order()
 	var faults: Array = game.order["faults"]
-	if expected.is_empty():
-		_check(faults.size() == Settings.LATER_FAULTS, "ilk turdan sonra %d arıza bekleniyordu: %s" % [Settings.LATER_FAULTS, faults])
-	else:
+	if not expected.is_empty():
 		_check(faults == expected, "%s: arıza %s değil: %s" % [game.order["vehicle"], expected, faults])
 	await _frames(20)
 	await _shot(prefix + "_" + game.order["vehicle"])
@@ -281,7 +298,7 @@ func _fix_far(prefix: String) -> void:
 	# Far seçimi: CHOICES seçenek, doğrusu var, parlamaz; yanlışı oturmaz
 	await _wait_playing()
 	var right: String = "far_" + String(game.order["shape"])
-	_check(game.tray.items.size() == Settings.CHOICES and right in game.tray.items and not game.tray.glow, "far seçenekleri yanlış: %s" % [game.tray.items])
+	_check(game.tray.items.size() == _choices("shape") and right in game.tray.items and not game.tray.glow, "far seçenekleri yanlış: %s" % [game.tray.items])
 	_check_hint("far seçimi")
 	await _frames(20)
 	await _shot(prefix + "_secim")
@@ -346,7 +363,7 @@ func _paint(prefix: String) -> void:
 	await _wait_playing()
 	var at: Vector2 = game.vehicle.patch_global()
 	var right: String = "sprey_" + String(game.order["color"])
-	_check(game.tray.items.size() == Settings.CHOICES and right in game.tray.items and not game.tray.glow, "sprey seçenekleri yanlış: %s" % [game.tray.items])
+	_check(game.tray.items.size() == _choices("color") and right in game.tray.items and not game.tray.glow, "sprey seçenekleri yanlış: %s" % [game.tray.items])
 	_check_hint("boya")
 	var wrong: String = game.tray.items.filter(func(i: String) -> bool: return i != right)[0]
 	await _rub_at(wrong, at, "", 40)
@@ -404,7 +421,7 @@ func _fix_patlak(prefix: String) -> void:
 	# Lastik seçimi: üç boy, doğrusu var, parlamaz; yanlışı oturmaz, boş yuva parlar
 	await _wait_playing()
 	var right: String = "lastik_" + String(game.order["size"])
-	_check(game.tray.items.size() == Settings.CHOICES and right in game.tray.items and not game.tray.glow, "lastik seçenekleri yanlış: %s" % [game.tray.items])
+	_check(game.tray.items.size() == _choices("size") and right in game.tray.items and not game.tray.glow, "lastik seçenekleri yanlış: %s" % [game.tray.items])
 	_check_hint("lastik seçimi")
 	await _shot(prefix + "_secim")
 	var wrong: String = game.tray.items.filter(func(i: String) -> bool: return i != right)[0]
@@ -641,6 +658,7 @@ func _decorate(shot: String) -> void:
 # Korna: müşteri sevinir, aracına biner, araç gider; sıradaki araç gelir
 func _drive_away(happy_shot: String, drive_shot: String) -> void:
 	var served: int = game.served
+	var day: int = game.day
 	_tap(game.horn.global_position)
 	await _frames(30)
 	_check(game.state == game.State.CELEBRATING, "kornaya dokununca test sürüşü başlamadı")
@@ -651,11 +669,14 @@ func _drive_away(happy_shot: String, drive_shot: String) -> void:
 			break
 	await _frames(30)
 	await _shot(drive_shot)
+	# Günün son aracıysa gün biter (served sıfırlanır); değilse sıradaki araç gelir
 	for k in 600:
 		await process_frame
-		if game.served == served + 1 and game.state == game.State.PLAYING:
+		if game.served == served + 1 and (game.state == game.State.PLAYING or served + 1 >= Settings.DAY_CUSTOMERS):
 			break
-	_check(game.served == served + 1, "araç gitmedi / sayılmadı")
+		if game.day != day:
+			break
+	_check(game.served == served + 1 or game.day != day, "araç gitmedi / sayılmadı")
 
 
 # --- İnik lastik ---
@@ -681,6 +702,81 @@ func _flat_tire() -> void:
 	_check(game.vehicle.wheels[wheel]["flat"] == 0.0, "lastik şişmedi")
 	await _decorate("12_susleme")
 	await _drive_away("13_sevinc", "14_test_surusu")
+
+
+# Seçim adımında raftaki seçenek sayısı: günün sayısı, seçimin değer sayısını geçmez (lastikte 3 boy)
+func _choices(choice: String) -> int:
+	return mini(int(game.order["choices"]), Settings.choice_values(choice).size())
+
+
+# --- Günler ---
+
+func _saved_day() -> int:
+	var config := ConfigFile.new()
+	config.load("user://tamirhane.cfg")
+	return int(config.get_value("ilerleme", "gun", -1))
+
+
+func _wait_day(index: int) -> void:
+	for k in 900:
+		await process_frame
+		if game.day == index and game.state == game.State.PLAYING and not game._step_busy:
+			return
+	_check(false, "%d. gün başlamadı (gün %d)" % [index + 1, game.day + 1])
+
+
+# Günün son aracı gitti: gün yıldızı dolar, kayıtta sonraki gün, yeni günün ilk müşterisi gelir
+func _day_end(index: int) -> void:
+	_check(game.state == game.State.CELEBRATING, "%d. gün bitince kutlama başlamadı" % (index + 1))
+	await _frames(40)
+	await _shot("%02d_gun_sonu" % (index + 1))
+	_check(game.stars.is_done(index), "%d. günün yıldızı dolmadı" % (index + 1))
+	await _wait_day(index + 1)
+	_check(_saved_day() == index + 1, "kayıtta gün %d değil: %d" % [index + 2, _saved_day() + 1])
+	_check(game.served == 0 and game.today_animals.size() == 1, "yeni gün baştan başlamadı")
+	_check_order()
+
+
+# Günün kalanı F9 kısayoluyla biter; sonraki gün başlar
+func _skip_day(index: int) -> void:
+	await _wait_playing()
+	_check(game.day == index, "%d. gün bekleniyordu: %d" % [index + 1, game.day + 1])
+	game._dev_finish_day()
+	await _wait_day(index + 1)
+	_check(game.stars.is_done(index) and _saved_day() == index + 1, "%d. gün sayılmadı / kaydedilmedi" % (index + 1))
+	_check_order()
+
+
+# Son gün bitince final ekranı; "sonsuz" sonsuz tamirhaneyi başlatır (kayıt değişmez), bir sonsuz ziyaret oynanır
+func _finale_and_endless() -> void:
+	await _wait_playing()
+	_check(game.day == Settings.DAYS.size() - 1, "son gün gelmedi")
+	await _shot("120_son_gun")
+	game._dev_finish_day()
+	for k in 900:
+		await process_frame
+		if OyunBitti.acik:
+			break
+	_check(OyunBitti.acik, "son günden sonra final ekranı açılmadı")
+	_check(OyunBitti.tamamlandi_mi("tamirhane"), "oyun tamamlandı sayılmadı")
+	await _frames(240)
+	await _shot("121_final")
+	var screen: OyunBitti = null
+	for child in root.get_children():
+		if child is OyunBitti:
+			screen = child
+	_check(screen != null, "final ekranı düğümü bulunamadı")
+	if screen == null:
+		return
+	var saved := _saved_day()
+	screen._eylem("sonsuz")
+	await _wait_playing()
+	_check(game.endless and game.served == 0, "sonsuz tamirhane başlamadı")
+	_check_order()
+	var faults: Array = game.order["faults"]
+	_check(faults.size() >= Settings.ENDLESS_FAULTS.x and faults.size() <= Settings.ENDLESS_FAULTS.y, "sonsuzda arıza sayısı geçersiz: %s" % [faults])
+	await _visit("130", [])
+	_check(_saved_day() == saved, "sonsuz tamirhane kaydı değiştirdi")
 
 
 func _pump(wheel: int, shot: String) -> void:

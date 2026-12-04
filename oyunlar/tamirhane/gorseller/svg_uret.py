@@ -15,6 +15,7 @@
 # - Seçimli arızaların aletleri: zimpara, cila, vantuz, cekic, far_<şekil> (SHAPES), sprey_<renk> (COLORS); patlak
 #   lastik: kriko (kol), anahtar (bijon anahtarı), lastik_<kucuk/orta/buyuk>; 3. adım: tabanca (yakıt tabancası),
 #   yag (yağdanlık), egzoz (yeni egzoz borusu), firca (egzoz fırçası).
+# - kart_usta.svg: final ekranı karakteri (mavi tulumlu, anahtarlı mutlu usta maymun).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -591,6 +592,29 @@ def fault_exhaust() -> None:
     write("ariza_egzoz.svg", 200, 200, body, defs)
 
 
+# --- Final ekranı karakteri ---
+
+def card_mechanic() -> None:
+    # Final ekranı (ve 7. adımda menü kartı) karakteri: mavi tulumlu, elinde anahtar tutan mutlu usta maymun
+    bd, b, hd, h = besle.ANIMALS["maymun"]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS + radial("tulum", [(0, "#8CC8FF"), (0.6, "#3D8BE8"), (1, "#2A62B8")])
+    defs += linear("celik", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    # Tulum: gövdenin alt yarısı, göğüste önlük, iki askı, düğmeler ve cep
+    suit = f'  <path d="M74.4 206 A54 34 0 0 0 181.6 206 Z" fill="url(#tulum)" {st(7)}/>\n'
+    suit += f'  <path d="M102 208 L104 182 L152 182 L154 208 Z" fill="url(#tulum)" {st(6)}/>\n'
+    suit += f'  <path d="M106 184 L94 170 M150 184 L162 170" stroke="#2A62B8" stroke-width="9" stroke-linecap="round"/>\n'
+    suit += f'  <circle cx="110" cy="190" r="4.5" fill="#FFD84A" {st(3)}/>\n  <circle cx="146" cy="190" r="4.5" fill="#FFD84A" {st(3)}/>\n'
+    suit += f'  <path d="M116 196 H140 V206 Q128 210 116 206 Z" fill="#5AA4F5" {st(4)}/>\n'
+    feet = "".join(line + "\n" for line in b.splitlines() if 'cy="238"' in line)
+    # Anahtar: sağ elde, başın önünde dışarı doğru kalkık
+    wrench = f'  <path d="M184 208 L224 168" stroke="{OUT}" stroke-width="20" stroke-linecap="round"/>\n'
+    wrench += '  <path d="M184 208 L224 168" stroke="url(#celik)" stroke-width="10" stroke-linecap="round"/>\n'
+    wrench += f'  <path d="M216 162 Q212 140 232 134 L230 150 L242 154 L250 142 Q256 162 240 172 Q226 176 216 162 Z" fill="url(#celik)" {st(6)}/>\n'
+    wrench += f'  <circle cx="188" cy="204" r="15" fill="url(#ten)" {st(6)}/>\n'
+    write("kart_usta.svg", 256, 256, b + suit + feet + h + happy_face("maymun") + wrench, defs)
+
+
 if __name__ == "__main__":
     animals()
     drivers()
@@ -621,6 +645,7 @@ if __name__ == "__main__":
     fault_fuel()
     fault_engine()
     fault_exhaust()
+    card_mechanic()
     for name, (x, y) in TIPS.items():
         print(f"  tip {name}: Vector2({x:.4f}, {y:.4f})")
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")
