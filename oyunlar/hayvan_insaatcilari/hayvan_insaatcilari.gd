@@ -1,7 +1,8 @@
 extends Control
 # Hayvan İnşaatçıları (BuilderGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 11. bölüm).
-# Şantiye (harita ve günler 3. adımda): baretli hayvan soldan gelir; başının yanındaki balonda istediği evin bitmiş hali
-# görünür. Çocuk evi ortadaki arsada adım adım yapar: sağdaki rafta o adımın aleti (parlar) ya da seçenekleri durur,
+# Kasaba haritası (kasaba.gd) oyunun merkezidir: her gün bir hayvan evini ister (ayarlar.gd DAYS; üstte gün yıldızları),
+# hayvan baretiyle arsasında bekler. Arsaya dokununca şantiyeye geçilir: baretli hayvan soldan gelir; başının yanındaki
+# balonda istediği evin bitmiş hali görünür. Çocuk evi ortadaki arsada adım adım yapar: sağdaki rafta o adımın aleti (parlar) ya da seçenekleri durur,
 # çocuk onu tutup arsaya sürükler. Yapı hayvana göre:
 #   Tuğla ev (kedi, köpek, tavşan, panda, fare): kepçeyle çukur kaz → mikserle temel dök → tuğla desenini sürdür (ilk
 #   birim hazır; sıradaki rengi seç) → pencereler (şekli seç; balondaki kadar yuva) → kapı (boyu hayvana uyar) → çatı
@@ -11,8 +12,11 @@ extends Control
 #   Ahır (inek): çukur hazır; temel → üç tahta paneli koy → çivileri çak → kapı → duvarı boya → çatı.
 # Sırası gelen parçanın yeri yarı saydam beyaz görünür. Seçim adımlarında rafta çeldiriciler de olur; yanlışı getirince
 # hayvan nazikçe başını sallar, balon parlar, alet rafa döner. Ev bitince hayvan bareti çıkarır, kapıya zıplar, içeri girer;
-# pencereler yanar, kalpler uçar, sonra yeni hayvan gelir. Skor, süre, can, para yok.
-# Geri: ana menüye çıkar.
+# pencereler yanar, kalpler uçar; harita döner, ev arsasında belirir. Günün işleri bitince gün yıldızı dolar, yeni gün
+# başlar. Son günden sonra ortak final ekranı (OyunBitti; sonsuz kasaba: her gün rastgele bir hayvan evini yeniletir).
+# Skor, süre, can, para yok.
+# Geri: şantiyeden haritaya (yarım kalan ev kaldığı yerden sürer), haritadan ana menüye. İlerleme gün başında kaydedilir;
+# biten evler kasabada kalır (sonsuz kasabada da).
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak alet tutar (ikinci parmak yok sayılır), geri
 # düğmesine düşen dokunuş düğmeye gider. Aletin etkisi aletin ucunda (alet.gd tip_global) hesaplanır.
@@ -28,36 +32,50 @@ const Effects := preload("res://oyunlar/hayvan_insaatcilari/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_insaatcilari/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_insaatcilari/ayarlar.gd")
 const Order := preload("res://oyunlar/hayvan_insaatcilari/siparis.gd")
+const Town := preload("res://oyunlar/hayvan_insaatcilari/kasaba.gd")
+const Stars := preload("res://oyunlar/hayvan_insaatcilari/yildizlar.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_insaatcilari/gorseller/kart_usta.svg")
+const SAVE_PATH := "user://hayvan_insaatcilari.cfg"
 
-enum State { TRANSITION, PLAYING, CELEBRATING }
+enum State { MAP, TRANSITION, PLAYING, CELEBRATING }
 
 @export_enum("dikey", "yatay") var ekran_yonu: String = "yatay"
 
-@onready var background: Background = $Background
-@onready var crane: Crane = $Crane
-@onready var building_layer: Node2D = $Building
-@onready var animal_layer: Node2D = $Animal
-@onready var bubble: Bubble = $Bubble
+@onready var town: Town = $Town
+@onready var stars: Stars = $Stars
+@onready var site: Node2D = $Site
+@onready var background: Background = $Site/Background
+@onready var crane: Crane = $Site/Crane
+@onready var building_layer: Node2D = $Site/Building
+@onready var animal_layer: Node2D = $Site/Animal
+@onready var bubble: Bubble = $Site/Bubble
+@onready var tray: Shelf = $Site/Tray
+@onready var tool: Tool = $Site/Tool
 @onready var effects: Effects = $Effects
-@onready var tray: Shelf = $Tray
-@onready var tool: Tool = $Tool
+@onready var fade: ColorRect = $Fade
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
+var day: int = 0                       # gün (bölüm), 0'dan
+var endless: bool = false              # sonsuz kasaba (oyun bittikten sonra)
+var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd day_info)
+var served: int = 0                    # bugün biten iş
+## Kasabadaki evler: arsa → yapi.gd to_dict (kaydedilir)
+var houses: Dictionary = {}
 ## Şu anki sipariş (siparis.gd make)
 var order: Dictionary = {}
 var steps: Array = []
 var step: int = 0
 var animal: Animal
 var building: Building
-var plan: Dictionary = {}              # yerleşim (ayarlar.gd layout)
+var plan: Dictionary = {}              # şantiyenin yerleşimi (ayarlar.gd layout)
+var map_plan: Dictionary = {}          # haritanın yerleşimi (ayarlar.gd map_layout)
 var building_size: float = 340.0
 var animal_size: float = 300.0
 var idle_time: float = 0.0
-var run_id: int = 0                    # hayvan değişince eski beklemeler devam etmesin
-var last_animal: String = ""
+var run_id: int = 0                    # ekran / hayvan değişince eski beklemeler devam etmesin
 
 var _finger: int = -1
 var _last_point: Vector2
@@ -75,15 +93,41 @@ var _hit_wait: float = 0.0
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan İnşaatçıları ayarları: " + problem)
+	_load_progress()
 	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
+	site.visible = false
+	fade.color.a = 0.0
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_next_house()
+	_start_day(day, false)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("hayvan_insaatcilari"):
+		_oyun_bitti(true)
 
 
+# Geri: şantiyeden haritaya (ev bittiyse kutlama kısalır), haritadan ana menüye
 func _on_back() -> void:
-	SahneGecis.ana_menuye_don()
+	if not site.visible:
+		SahneGecis.ana_menuye_don()
+		return
+	back_button.reset()                    # sahne değişmiyor: düğme yeniden çalışsın
+	if state == State.CELEBRATING:
+		run_id += 1
+		_house_built()
+	elif state != State.TRANSITION:
+		_leave_site()
+
+
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_insaatcilari", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _start_day(i, false),
+		"bastan": func() -> void: _start_day(0, false),
+		"sonsuz": func() -> void: _start_day(0, true),
+	})
 
 
 func _current() -> Dictionary:
@@ -92,11 +136,16 @@ func _current() -> Dictionary:
 
 # --- Yerleşim ---
 
-# Yerleşim ayarlar.gd layout()'tan; arka plan ekranın tamamını kaplar
+# Yerleşim ayarlar.gd layout() ve map_layout()'tan; arka planlar ekranın tamamını kaplar
 func _layout() -> void:
 	var screen := get_viewport_rect().size
 	var area := EkranYardimcisi.tasarim_alani()
-	plan = Settings.layout(screen, area, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), Rect2(back_button.position, back_button.size))
+	var right := EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0)
+	var back := Rect2(back_button.position, back_button.size)
+	map_plan = Settings.map_layout(screen, area, right, back)
+	town.layout(screen, area, map_plan)
+	stars.layout(map_plan["stars_center"], map_plan["stars_width"])
+	plan = Settings.layout(screen, area, right, back)
 	building_size = plan["building"]
 	animal_size = plan["animal"]
 	background.layout(screen, plan["ground_y"], area)
@@ -126,6 +175,10 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if back_button.handle_touch(touch):
 			return
+		if state == State.MAP:
+			if touch.pressed:
+				_map_tap(touch.position)
+			return
 		if touch.pressed:
 			if _finger == -1:
 				_touch_down(touch.index, touch.position)
@@ -135,6 +188,21 @@ func _input(event: InputEvent) -> void:
 	var drag := event as InputEventScreenDrag
 	if drag and drag.index == _finger:
 		_touch_move(drag.position)
+
+
+# Haritada: bugünün arsasına dokununca şantiyeye geçilir; yapılmış eve dokununca ev zıplar, sahibi sesini çıkarır
+func _map_tap(point: Vector2) -> void:
+	idle_time = 0.0
+	var lot := town.lot_at(point)
+	if lot == "":
+		return
+	if lot == town.today:
+		_enter_site()
+	elif town.has_house(lot):
+		town.hop_house(lot)
+		if lot in Settings.ANIMALS:
+			sounds.set_voice(Settings.animal(lot))
+			sounds.play("ses", randf_range(0.98, 1.06))
 
 
 # Raftaki alet tutulur
@@ -470,28 +538,13 @@ func _finish_step() -> void:
 		_start_step()
 
 
-# Yeni hayvan (who: belirli bir hayvan; boşsa rastgele, art arda aynısı gelmez): soldan gelir, balonda istediği ev
-# belirir, arsa boş başlar
-func _next_house(who: String = "") -> void:
+# Şantiye hazırlanır: bugünün hayvanı soldan gelir, balonda istediği ev belirir, arsa boş başlar
+func _setup_house() -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.TRANSITION
-	if _finger != -1:
-		_release_tool()
-	tray.hide_tray()
-	bubble.hide_bubble()
-	crane.release()
-	_lowering = false
-	if building:
-		building.queue_free()
-		building = null
-	if is_instance_valid(animal):
-		animal.queue_free()
-	if who == "":
-		var choices: Array = Settings.ANIMALS.filter(func(a: String) -> bool: return a != last_animal and Settings.building_of(a) != "")
-		who = choices.pick_random()
-	last_animal = who
-	order = Order.make(who, Settings.PRACTICE)
+	_clear_site()
+	var who: String = order["animal"]
 	steps = Order.steps(order)
 	step = 0
 	animal = Animal.new()
@@ -515,6 +568,21 @@ func _next_house(who: String = "") -> void:
 	if my_run != run_id:
 		return
 	_start_step()
+
+
+func _clear_site() -> void:
+	if _finger != -1:
+		_release_tool()
+	tray.hide_tray()
+	bubble.hide_bubble()
+	crane.release()
+	_lowering = false
+	if building:
+		building.queue_free()
+		building = null
+	if is_instance_valid(animal):
+		animal.queue_free()
+	animal = null
 
 
 # Ev bitti: ev sevinçle zıplar; hayvan bareti çıkarır, kapıya zıplar, kapı açılır, içeri girer; pencereler yanar,
@@ -554,12 +622,178 @@ func _finish_house() -> void:
 	await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
 	if my_run != run_id:
 		return
-	var fade := create_tween()
-	fade.tween_property(building, "modulate:a", 0.0, 0.4)
-	await fade.finished
+	_house_built()
+
+
+# Ev kasabaya eklenir (kaydedilir), harita döner, ev arsasında belirir; günün işleri bittiyse gün biter
+func _house_built() -> void:
+	var lot: String = order["animal"]
+	var item := building.to_dict()
+	houses[lot] = item
+	_save_houses()
+	await _fade_to(false)
+	_clear_site()
+	town.set_today("")
+	town.add_house(lot, item)
+	effects.stars(town.lot_center(lot), map_plan["house"])
+	sounds.play("sus")
+	served += 1
+	stars.set_served(served, Settings.DAY_JOBS)
+	if served >= Settings.DAY_JOBS:
+		_finish_day()
+	else:
+		state = State.MAP
+
+
+# --- Ekranlar ---
+
+# Kararır, ekran değişir (map: harita mı şantiye mi), açılır
+func _fade_to(map: bool) -> void:
+	state = State.TRANSITION
+	run_id += 1
+	var tween := create_tween()
+	tween.tween_property(fade, "color:a", 1.0, Settings.FADE_TIME / 2.0)
+	await tween.finished
+	site.visible = not map
+	town.visible = map
+	stars.visible = map
+	tween = create_tween()
+	tween.tween_property(fade, "color:a", 0.0, Settings.FADE_TIME / 2.0)
+
+
+# Haritadan şantiyeye: ev yoksa hazırlanır, yarım kaldıysa kaldığı yerden sürer
+func _enter_site() -> void:
+	sounds.play("pop")
+	await _fade_to(false)
+	if building == null:
+		_setup_house()
+	elif step >= steps.size():
+		_finish_house()
+	else:
+		_start_step()
+
+
+# Şantiyeden haritaya: alet bırakılır, yapı olduğu gibi kalır
+func _leave_site() -> void:
+	if _finger != -1:
+		_release_tool()
+	tray.hide_tray()
+	crane.release()
+	_lowering = false
+	if building:
+		building.ghost = ""
+	await _fade_to(true)
+	state = State.MAP
+
+
+# --- Gün akışı ---
+
+# Yeni gün: kaydedilir (sonsuzda değil), yıldızlar güncellenir, günün hayvanı arsasında bekler
+func _start_day(index: int, endless_mode: bool) -> void:
+	var last: String = order.get("animal", "")
+	run_id += 1
+	_clear_site()
+	endless = endless_mode
+	day = index
+	served = 0
+	day_info = Settings.day_info(day, endless, last)
+	order = Order.make(day_info["animal"], day_info)
+	if endless:
+		stars.set_current(Settings.DAYS.size())
+	else:
+		stars.set_current(day)
+		_save_progress()
+	stars.set_served(0, Settings.DAY_JOBS)
+	town.set_today(day_info["animal"])
+	site.visible = false
+	town.visible = true
+	stars.visible = true
+	fade.color.a = 0.0
+	state = State.MAP
+
+
+# Günün işleri bitti: gün yıldızı dolar, konfeti; son günden sonra final, yoksa yeni gün
+func _finish_day() -> void:
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	if not endless:
+		stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
 	if my_run != run_id:
 		return
-	_next_house()
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	_start_day(day + 1, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı (gün seç / baştan oyna / sonsuz kasaba / ana menü)
+func _finale() -> void:
+	var my_run := run_id
+	sounds.play("final")
+	effects.finale(map_plan["house"])
+	stars.celebrate_all()
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugünün evi bitmiş sayılır (siparişteki haliyle kasabaya eklenir), gün biter
+func _dev_finish_day() -> void:
+	if state == State.TRANSITION or state == State.CELEBRATING:
+		return
+	run_id += 1
+	var lot: String = order["animal"]
+	var finished := Building.new()
+	finished.show_finished(order)
+	houses[lot] = finished.to_dict()
+	finished.free()
+	_save_houses()
+	_clear_site()
+	site.visible = false
+	town.visible = true
+	stars.visible = true
+	fade.color.a = 0.0
+	town.set_today("")
+	town.add_house(lot, houses[lot])
+	served = Settings.DAY_JOBS
+	stars.set_served(served, Settings.DAY_JOBS)
+	_finish_day()
+
+
+# --- Kayıt ---
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+		if config.has_section("evler"):
+			for lot in config.get_section_keys("evler"):
+				if lot in Settings.LOTS:
+					houses[lot] = config.get_value("evler", lot, {})
+	town.set_houses(houses)
+
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)
+
+
+# Evler sonsuz kasabada da kaydedilir
+func _save_houses() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for lot: String in houses:
+		config.set_value("evler", lot, houses[lot])
+	GuvenliKayit.save_config(config, SAVE_PATH)
+
+
 
 
 # --- Her kare: dökme, parçanın beklemesi, vinç, hayvanın bakışı, döngü sesi, ipucu ---
@@ -581,7 +815,7 @@ func _process(delta: float) -> void:
 	_hit_wait = maxf(_hit_wait - delta, 0.0)
 	if tool.kind == Settings.Kind.CRANE and (tool.active or _lowering):
 		crane.carry(tool.top_global())
-	if is_instance_valid(animal) and state != State.CELEBRATING:
+	if is_instance_valid(animal) and state == State.PLAYING:
 		if _finger != -1 and tool.active:
 			animal.watch(tool.tip_global())
 		elif building:
@@ -605,7 +839,7 @@ func _process(delta: float) -> void:
 	_working = false
 	sounds.set_loop(loop if level > 0.0 else "", level, delta)
 	# Uzun süre dokunulmazsa: sırası gelen alet kıpırdar, seçimde balon parlar
-	if state == State.PLAYING and _finger == -1 and not _step_busy:
+	if (state == State.PLAYING or state == State.MAP) and _finger == -1 and not _step_busy:
 		idle_time += delta
 		if idle_time >= Settings.HINT_DELAY:
 			idle_time = 0.0
@@ -613,6 +847,9 @@ func _process(delta: float) -> void:
 
 
 func _idle_hint() -> void:
+	if not site.visible:
+		town.hop_waiting()
+		return
 	if _current().has("choice") and Settings.choice_count(order, _current()["choice"]) > 1:
 		bubble.pulse()
 		animal.hop()

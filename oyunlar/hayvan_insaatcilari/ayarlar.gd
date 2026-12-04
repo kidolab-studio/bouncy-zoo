@@ -103,9 +103,25 @@ const LOG_RANGE := Vector2i(4, 5)
 ## Ahırın panel sayısı (soldan sağa) ve her çivinin girmesi için vuruş sayısı
 const PANELS := 3
 const HAMMER_HITS := 3
-## Günler gelene kadar (3. adım) geçici zorluk: seçim adımında raftaki seçenek sayısı (doğrusu + çeldiriciler; seçimin
-## değer sayısını geçmez), tuğla deseni ("AB" ya da "mixed"), en çok pencere
-const PRACTICE := {"choices": 3, "pattern": "mixed", "windows": 4}
+
+## Günler (bölümler): her gün bir hayvanın evi yapılır (kasaba işleri 4. adımda gelecek, gün DAY_JOBS iş olacak).
+## animal: evi yapılan hayvan (yapı tipi hayvandan: building_of); choices: seçim adımında raftaki seçenek sayısı
+## (doğrusu + çeldiriciler; seçimin değer sayısını geçmez); pattern: tuğla deseni ("AB" ya da "mixed"); windows: en çok
+## pencere. Şimdilik 4 günlük geçici tablo (6. adımda 12 güne tamamlanacak).
+const DAYS: Array[Dictionary] = [
+	{"animal": "kedi", "choices": 2, "pattern": "AB", "windows": 2},
+	{"animal": "ayi", "choices": 2, "pattern": "AB", "windows": 2},
+	{"animal": "inek", "choices": 3, "pattern": "AB", "windows": 3},
+	{"animal": "kopek", "choices": 3, "pattern": "mixed", "windows": 4},
+]
+## Bir günün iş sayısı (yıldızların yanındaki noktalar)
+const DAY_JOBS := 1
+## Sonsuz kasaba (oyun bitince): her gün rastgele bir hayvan evini yeniletir (art arda aynısı gelmez); seçenekler 3-4
+const ENDLESS_CHOICES := Vector2i(3, 4)
+## Kasabanın arsaları (haritada iki sıra, soldan sağa: önce arkadaki sıra); hayvan evleri ve iki kasaba yapısı (okul ve
+## saat kulesi 6. adımda)
+const LOTS: Array[String] = ["kedi", "tavsan", "kopek", "okul", "panda", "fare", "ayi", "maymun", "kule", "sincap", "kus", "inek"]
+const LOT_ROW := 6
 
 ## DIG: çukur için kepçenin toprağın üstünde alması gereken yol (yapı boyunun katı)
 const DIG_PATH := 3.0
@@ -118,8 +134,13 @@ const MAX_STEP := 90.0
 
 ## Hiç dokunulmazsa sırası gelen alet kıpırdar / balon parlar (sn)
 const HINT_DELAY := 6.0
-## Ev bitince hayvan içine girer, kutlama (sonra yeni ev)
-const CELEBRATION_TIME := 3.0
+## Ev bitince hayvan içine girer, kutlama (sonra haritaya dönülür)
+const CELEBRATION_TIME := 2.4
+## Gün sonu kutlaması (sonra yeni gün) ve son günden sonraki büyük kutlama
+const DAY_END_TIME := 2.6
+const FINALE_TIME := 5.0
+## Ekranlar arası geçişte kararma süresi (yarısı kararma, yarısı açılma)
+const FADE_TIME := 0.5
 
 
 ## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),
@@ -151,6 +172,40 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"tray_center": Vector2(tray_x, (tray_top + area.end.y) / 2.0), "tray_radius": r,
 		"tray_height": area.end.y - tray_top - 20.0,
 	}
+
+
+## Kasaba haritasının yerleşimi (oyun ve testler aynı hesabı kullanır): iki sıra arsa (arkadaki sıra yolun üstünde,
+## öndeki altında), aralarında yol; evler ve bekleyen hayvanın boyu; üstte gün yıldızları. lots: arsa → evin zemin
+## noktası (ortası).
+static func map_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
+	var house := clampf(area.size.y * 0.21, 130.0, 160.0)
+	var spacing := minf((area.size.x - 160.0) / LOT_ROW, house * 1.3)
+	var rows := [area.position.y + area.size.y * 0.47, area.position.y + area.size.y * 0.86]
+	var lots := {}
+	for i in LOTS.size():
+		var row := i / LOT_ROW
+		var col := i % LOT_ROW
+		# Öndeki sıra yarım arsa kayık (evler arkadakilerin arasına düşer)
+		var x := area.get_center().x + (col - (LOT_ROW - 1) / 2.0 + (0.25 if row == 1 else -0.25)) * spacing
+		lots[LOTS[i]] = Vector2(x, rows[row])
+	var stars_left := back.end.x + 40.0
+	var stars_right := screen.x - right_pad - 40.0
+	var stars_width := minf(stars_right - stars_left, 620.0)
+	return {
+		"lots": lots, "house": house, "animal": house * 0.85, "spacing": spacing,
+		"rows": rows, "road": Vector2(rows[0] + house * 0.22, rows[0] + house * 0.55),
+		"stars_center": Vector2(clampf(screen.x / 2.0, stars_left + stars_width / 2.0, stars_right - stars_width / 2.0), back.get_center().y),
+		"stars_width": stars_width,
+	}
+
+
+## Gün tanımı; sonsuz kasabada rastgele (last: önceki günün hayvanı, art arda gelmesin)
+static func day_info(index: int, endless: bool, last: String = "") -> Dictionary:
+	if not endless:
+		return DAYS[clampi(index, 0, DAYS.size() - 1)]
+	var animals: Array = ANIMALS.filter(func(a: String) -> bool: return a != last and building_of(a) != "")
+	return {"animal": animals.pick_random(), "choices": randi_range(ENDLESS_CHOICES.x, ENDLESS_CHOICES.y), "pattern": "mixed",
+		"windows": WINDOW_RANGE.y}
 
 
 static func animal(id: String) -> BuilderAnimalData:
@@ -230,6 +285,21 @@ static func problems() -> PackedStringArray:
 	for key: String in PATTERNS:
 		if PATTERNS[key].max() >= BRICK_ORDER.size() or PATTERNS[key].size() >= WALL_ROWS:
 			out.append("desen duvara uymuyor: %s" % key)
+	for i in DAYS.size():
+		var day: Dictionary = DAYS[i]
+		if building_of(day.get("animal", "")) == "":
+			out.append("%d. gün: hayvanın yapısı yok: %s" % [i + 1, day.get("animal", "")])
+		if not day.get("animal", "") in LOTS:
+			out.append("%d. gün: hayvanın arsası yok" % (i + 1))
+		if int(day.get("choices", 0)) < 2:
+			out.append("%d. gün: en az 2 seçenek olmalı" % (i + 1))
+		if not day.get("pattern", "") in ["AB", "mixed"]:
+			out.append("%d. gün: bilinmeyen desen" % (i + 1))
+		if int(day.get("windows", 0)) < WINDOW_RANGE.x or int(day.get("windows", 0)) > WINDOW_RANGE.y:
+			out.append("%d. gün: pencere sayısı aralığın dışında" % (i + 1))
+	for a in ANIMALS:
+		if not a in LOTS:
+			out.append("hayvanın arsası yok: %s" % a)
 	for n in range(LOG_RANGE.x, LOG_RANGE.y + 1):
 		if not n in CHOICES["logs"]:
 			out.append("kütük sayısı seçeneklerde yok: %d" % n)
