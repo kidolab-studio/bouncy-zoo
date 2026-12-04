@@ -2,7 +2,8 @@ extends Node2D
 # Tamir edilen araç (Vehicle): yandan görünür, önü sağda; kodla, katmanlarla çizilir. Düğümün konumu aracın ortasının
 # altındaki yer (platformun üstü); 1 birim = unit piksel, y yukarı doğru eksi. Parçalar: gövde (iş emrinin renginde,
 # altı koyu, üst kenarı parlak), camlar ve camın arkasında sürücü (surucu_<hayvan>.svg; kırpılarak), kapı çizgisi,
-# far, stop lambası, tamponlar, tekerler (lastik, jant, göbek) ve çamurluk kemerleri.
+# far, stop lambası, tamponlar, tekerler (lastik, jant, göbek) ve çamurluk kemerleri. Araçlar: araba, kamyonet,
+# otobüs (yan camlarda yolcular), traktör (arkada büyük teker, dik egzoz), kurtarma aracı (vinç, tepe lambası).
 # Tamir durumları:
 #   - spots: çamur lekeleri; her lekenin aşaması p: 0 çamur → 1 köpük (süngerle) → 2 ıslak (hortumla) → 3 temiz
 #     (bezle). Aşamalar arasında yumuşak geçiş çizilir.
@@ -26,6 +27,8 @@ const MUD := Color("8b5a3c")
 const MUD_DARK := Color("653d26")
 const MUD_LIGHT := Color("b98462")
 const WATER := Color("7cc8ff")
+const METAL := Color("b8c4d6")
+const BEACON := Color("ffa63d")
 ## Dış hattın kalınlığı (piksel)
 const LINE := 6.0
 ## Basık lastikte jantın inişi (yarıçapın oranı)
@@ -50,6 +53,8 @@ var spots: Array[Dictionary] = []
 var wheels: Array[Dictionary] = []
 ## Çıkartmalar: {"id", "at": Vector2 (gövdede, birim), "rot": açı}
 var stickers: Array[Dictionary] = []
+## Otobüsün yan camlarındaki yolcular: {"window": camın sırası, "texture": kafa görseli}
+var passengers: Array[Dictionary] = []
 
 var _parts: Dictionary = {}
 var _sticker_textures: Dictionary = {}
@@ -68,6 +73,15 @@ func setup(type: String, size: float, order: Dictionary = {}) -> void:
 		wheels.append({"x": w["x"], "r": Settings.WHEELS[w["size"]], "size": w["size"], "flat": 0.0})
 	spots.clear()
 	stickers.clear()
+	passengers.clear()
+	# Otobüste iki yan camda başka hayvanlar oturur (sürücüden farklı)
+	var seats: Array = _parts.get("passengers", []).duplicate()
+	if animal != "" and not seats.is_empty():
+		seats.shuffle()
+		var others := Settings.ANIMALS.filter(func(a: String) -> bool: return a != animal)
+		others.shuffle()
+		for k in 2:
+			passengers.append({"window": seats[k], "texture": Settings.texture("surucu_" + others[k])})
 	var faults: Array = order.get("faults", [])
 	if "camur" in faults:
 		var places: Array = _parts["spots"].duplicate()
@@ -83,10 +97,21 @@ func setup(type: String, size: float, order: Dictionary = {}) -> void:
 
 ## Aracın parçaları (birim): body gövde çokgenleri (renkli, dış hatları birleşik), windows camlar, driver_window
 ## sürücünün göründüğü cam (sırası) ve driver kafasının ortası, light far, tail stop lambası, bumpers tamponlar,
-## exhaust egzoz borusu, door kapı çizgisi, handle kapı kolu,
-## shine üst kenardaki parlak çizgi, spots çamur lekelerinin olabileceği yerler, height en üst nokta.
+## exhaust egzoz borusu ve exhaust_at dumanın çıktığı yer, shine üst kenardaki parlak çizgi, dark_y gövdenin koyu
+## alt kısmının başladığı yükseklik, spots çamur lekelerinin (ve çıkartma testinin) olabileceği yerler (tekerlerin
+## ve camların dışında), height en üst nokta. İsteğe bağlı: door kapı çizgisi, handle kapı kolu, trim gövde renginin
+## açığıyla şerit, lines süs çizgileri, metal gövdenin arkasındaki metal parçalar (vinç, dik egzoz), hook vincin
+## kancasının asıldığı yer, beacon tepe lambası, passengers yolcuların göründüğü camlar (otobüs).
 static func parts(type: String) -> Dictionary:
 	match type:
+		"kamyonet":
+			return _pickup()
+		"otobus":
+			return _bus()
+		"traktor":
+			return _tractor()
+		"kurtarici":
+			return _tow_truck()
 		_:
 			return _car()
 
@@ -105,14 +130,121 @@ static func _car() -> Dictionary:
 		"light": Vector2(0.75, -0.46), "light_r": 0.075,
 		"tail": Rect2(-0.82, -0.52, 0.07, 0.1),
 		"bumpers": [Rect2(0.7, -0.31, 0.18, 0.1), Rect2(-0.88, -0.31, 0.18, 0.1)],
-		"exhaust": Rect2(-0.98, -0.25, 0.16, 0.06),
+		"exhaust": Rect2(-0.98, -0.25, 0.16, 0.06), "exhaust_at": Vector2(-0.98, -0.22),
 		"door": [Vector2(-0.08, -0.6), Vector2(-0.08, -0.24)],
 		"handle": Rect2(-0.26, -0.52, 0.1, 0.035),
 		"shine": [Vector2(-0.68, -0.555), Vector2(0.62, -0.555)],
 		"dark_y": -0.34,
-		"spots": [Vector2(-0.6, -0.4), Vector2(-0.34, -0.5), Vector2(-0.3, -0.3), Vector2(0.02, -0.34), Vector2(0.24, -0.5),
-			Vector2(0.52, -0.36), Vector2(0.18, -0.27), Vector2(0.56, -0.52)],
+		"spots": [Vector2(-0.6, -0.4), Vector2(-0.34, -0.5), Vector2(-0.2, -0.29), Vector2(0.02, -0.34), Vector2(0.24, -0.5),
+			Vector2(0.7, -0.3), Vector2(0.18, -0.27), Vector2(0.56, -0.52)],
 		"height": 0.99,
+	}
+
+
+# Kamyonet: önde kabin, arkada açık kasa (kasanın kenarı çizgiyle), iki orta teker
+static func _pickup() -> Dictionary:
+	var lower := round_rect(Rect2(-0.95, -0.68, 1.85, 0.44), 0.14)
+	var cabin := PackedVector2Array([Vector2(-0.06, -0.62)])
+	cabin.append_array(_bezier(Vector2(-0.06, -0.95), Vector2(-0.06, -1.04), Vector2(0.03, -1.04), 4))
+	cabin.append_array(_bezier(Vector2(0.28, -1.04), Vector2(0.38, -1.04), Vector2(0.43, -0.96), 4))
+	cabin.append(Vector2(0.66, -0.62))
+	var window := PackedVector2Array([Vector2(0.03, -0.68), Vector2(0.03, -0.93), Vector2(0.08, -0.97), Vector2(0.3, -0.97),
+		Vector2(0.37, -0.93), Vector2(0.54, -0.68)])
+	return {
+		"body": [lower, cabin],
+		"windows": [window],
+		"driver_window": 0, "driver": Vector2(0.26, -0.8),
+		"light": Vector2(0.84, -0.52), "light_r": 0.08,
+		"tail": Rect2(-0.97, -0.6, 0.07, 0.12),
+		"bumpers": [Rect2(0.82, -0.36, 0.16, 0.1), Rect2(-1.0, -0.36, 0.16, 0.1)],
+		"exhaust": Rect2(-1.1, -0.29, 0.16, 0.06), "exhaust_at": Vector2(-1.1, -0.26),
+		"door": [Vector2(-0.01, -0.64), Vector2(-0.01, -0.28)],
+		"handle": Rect2(0.05, -0.58, 0.1, 0.035),
+		"lines": [[Vector2(-0.88, -0.6), Vector2(-0.12, -0.6)], [Vector2(-0.9, -0.66), Vector2(-0.9, -0.3)]],
+		"shine": [Vector2(-0.84, -0.635), Vector2(0.8, -0.635)],
+		"dark_y": -0.4,
+		"spots": [Vector2(-0.8, -0.46), Vector2(-0.3, -0.5), Vector2(-0.14, -0.34), Vector2(0.16, -0.46), Vector2(0.22, -0.32),
+			Vector2(0.7, -0.56), Vector2(0.3, -0.58), Vector2(-0.62, -0.62)],
+		"height": 1.04,
+	}
+
+
+# Otobüs: uzun kutu, yan camlarda yolcular, önde sürücü camı, camların altında açık renkli şerit, iki orta teker
+static func _bus() -> Dictionary:
+	var windows: Array = []
+	for i in 4:
+		windows.append(round_rect(Rect2(-0.88 + i * 0.34, -0.98, 0.26, 0.28), 0.05, 3))
+	windows.append(PackedVector2Array([Vector2(0.52, -0.98), Vector2(0.84, -0.98), Vector2(0.92, -0.88), Vector2(0.92, -0.7),
+		Vector2(0.52, -0.7)]))
+	return {
+		"body": [round_rect(Rect2(-1.0, -1.08, 2.0, 0.84), 0.14)],
+		"windows": windows,
+		"driver_window": 4, "driver": Vector2(0.72, -0.82),
+		"passengers": [0, 1, 2, 3],
+		"light": Vector2(0.92, -0.44), "light_r": 0.08,
+		"tail": Rect2(-1.02, -0.56, 0.07, 0.14),
+		"bumpers": [Rect2(0.92, -0.36, 0.14, 0.1), Rect2(-1.06, -0.36, 0.14, 0.1)],
+		"exhaust": Rect2(-1.14, -0.3, 0.14, 0.06), "exhaust_at": Vector2(-1.14, -0.27),
+		"trim": [Rect2(-0.98, -0.66, 1.96, 0.07)],
+		"lines": [[Vector2(0.44, -0.98), Vector2(0.44, -0.3)]],
+		"shine": [Vector2(-0.88, -1.035), Vector2(0.88, -1.035)],
+		"dark_y": -0.42,
+		"spots": [Vector2(-0.84, -0.48), Vector2(-0.56, -0.56), Vector2(-0.2, -0.36), Vector2(0.04, -0.5), Vector2(0.3, -0.42),
+			Vector2(0.8, -0.56), Vector2(-0.36, -0.52), Vector2(0.18, -0.54)],
+		"height": 1.08,
+	}
+
+
+# Traktör: önde kaput (dik egzozlu), arkada büyük camlı kabin; arkada büyük, önde küçük teker
+static func _tractor() -> Dictionary:
+	return {
+		"body": [round_rect(Rect2(-0.2, -0.7, 1.02, 0.4), 0.1), round_rect(Rect2(-0.82, -1.06, 0.66, 0.62), 0.1)],
+		"windows": [round_rect(Rect2(-0.72, -0.98, 0.46, 0.26), 0.06, 3)],
+		"driver_window": 0, "driver": Vector2(-0.49, -0.84),
+		"light": Vector2(0.76, -0.58), "light_r": 0.075,
+		"tail": Rect2(-0.86, -0.7, 0.06, 0.12),
+		"bumpers": [Rect2(0.8, -0.4, 0.12, 0.1)],
+		"exhaust": Rect2(0.28, -0.96, 0.07, 0.3), "exhaust_at": Vector2(0.315, -0.96),
+		"lines": [[Vector2(0.62, -0.64), Vector2(0.62, -0.36)], [Vector2(0.68, -0.64), Vector2(0.68, -0.36)]],
+		"shine": [Vector2(-0.1, -0.655), Vector2(0.72, -0.655)],
+		"dark_y": -0.44,
+		"spots": [Vector2(-0.06, -0.58), Vector2(0.16, -0.42), Vector2(0.3, -0.6), Vector2(0.48, -0.46), Vector2(0.56, -0.62),
+			Vector2(0.0, -0.4)],
+		"height": 1.06,
+	}
+
+
+# Kurtarma aracı: önde kabin ve tepe lambası, arkada vinç ve kancası; iki büyük teker
+static func _tow_truck() -> Dictionary:
+	var cabin := PackedVector2Array([Vector2(0.12, -0.7)])
+	cabin.append_array(_bezier(Vector2(0.12, -0.98), Vector2(0.12, -1.06), Vector2(0.2, -1.06), 4))
+	cabin.append_array(_bezier(Vector2(0.44, -1.06), Vector2(0.54, -1.06), Vector2(0.58, -0.98), 4))
+	cabin.append(Vector2(0.84, -0.7))
+	var window := PackedVector2Array([Vector2(0.2, -0.77), Vector2(0.2, -0.96), Vector2(0.24, -0.99), Vector2(0.47, -0.99),
+		Vector2(0.52, -0.95), Vector2(0.7, -0.77)])
+	# Vinç kolu: direkten arkaya doğru yükselen kalın çubuk
+	var pivot := Vector2(-0.14, -0.9)
+	var tip := Vector2(-1.14, -1.02)
+	var side := (tip - pivot).normalized().orthogonal() * 0.04
+	var boom := PackedVector2Array([pivot + side, tip + side, tip - side, pivot - side])
+	return {
+		"body": [round_rect(Rect2(-0.95, -0.74, 1.86, 0.38), 0.12), cabin],
+		"windows": [window],
+		"driver_window": 0, "driver": Vector2(0.38, -0.86),
+		"light": Vector2(0.84, -0.58), "light_r": 0.08,
+		"tail": Rect2(-0.97, -0.68, 0.07, 0.12),
+		"bumpers": [Rect2(0.84, -0.46, 0.14, 0.1), Rect2(-1.0, -0.46, 0.14, 0.1)],
+		"exhaust": Rect2(-1.07, -0.36, 0.14, 0.06), "exhaust_at": Vector2(-1.07, -0.33),
+		"door": [Vector2(0.14, -0.72), Vector2(0.14, -0.42)],
+		"handle": Rect2(0.2, -0.68, 0.1, 0.035),
+		"trim": [Rect2(-0.93, -0.6, 1.82, 0.05)],
+		"metal": [round_rect(Rect2(-0.21, -0.98, 0.14, 0.3), 0.03, 2), boom],
+		"hook": tip, "beacon": Vector2(0.33, -1.06),
+		"shine": [Vector2(-0.85, -0.695), Vector2(0.82, -0.695)],
+		"dark_y": -0.5,
+		"spots": [Vector2(-0.88, -0.64), Vector2(-0.12, -0.64), Vector2(-0.04, -0.46), Vector2(0.18, -0.56), Vector2(0.34, -0.68),
+			Vector2(0.58, -0.68)],
+		"height": 1.11,
 	}
 
 
@@ -177,8 +309,7 @@ func wheel_center_global(index: int) -> Vector2:
 
 ## Egzozun ağzı (test sürüşünde duman buradan çıkar)
 func exhaust_global() -> Vector2:
-	var pipe: Rect2 = _parts["exhaust"]
-	return body_global(Vector2(pipe.position.x, pipe.get_center().y))
+	return body_global(_parts["exhaust_at"])
 
 
 func spot_global(index: int) -> Vector2:
@@ -201,7 +332,7 @@ func body_contains(point: Vector2, margin: float = 0.0) -> bool:
 
 ## Aracın kapladığı alan (araç düğümünde, piksel): en uzun kenarlar ve tavan
 func bounds() -> Rect2:
-	var half := float(Settings.VEHICLES[vehicle]["length"]) / 2.0 + 0.1
+	var half := float(Settings.VEHICLES[vehicle]["length"]) / 2.0 + 0.2
 	var h := float(_parts["height"]) + lift
 	return Rect2(Vector2(-half, -h) * unit, Vector2(half * 2.0, h) * unit)
 
@@ -273,6 +404,7 @@ func _draw() -> void:
 	for grown in Geometry2D.offset_polygon(pipe, line):
 		draw_colored_polygon(grown, OUT)
 	draw_colored_polygon(pipe, RIM_DARK)
+	_draw_back_parts(line)
 	for poly: PackedVector2Array in _parts["body"]:
 		for grown in Geometry2D.offset_polygon(poly, line):
 			draw_colored_polygon(grown, OUT)
@@ -289,13 +421,20 @@ func _draw() -> void:
 	for poly: PackedVector2Array in _parts["body"]:
 		for part in Geometry2D.intersect_polygons(poly, below_poly):
 			draw_colored_polygon(part, colors[2])
+	for rect: Rect2 in _parts.get("trim", []):
+		draw_colored_polygon(round_rect(rect, rect.size.y / 2.0, 2), colors[0])
 	var shine: Array = _parts["shine"]
 	draw_line(shine[0], shine[1], Color(colors[0], 0.9), 0.035, true)
-	# Camlar ve sürücü
-	for poly: PackedVector2Array in _parts["windows"]:
+	# Camlar, yolcular ve sürücü
+	var windows: Array = _parts["windows"]
+	for poly: PackedVector2Array in windows:
 		draw_colored_polygon(poly, GLASS)
+	for p in passengers:
+		var window: PackedVector2Array = windows[p["window"]]
+		var box := _bounds_of(window)
+		_draw_head(window, box.get_center() + Vector2(0.0, box.size.y * 0.12), p["texture"])
 	if driver:
-		_draw_driver(_parts["windows"][_parts["driver_window"]], _parts["driver"])
+		_draw_head(windows[_parts["driver_window"]], _parts["driver"], driver)
 	for poly: PackedVector2Array in _parts["windows"]:
 		var closed := poly.duplicate()
 		closed.append(poly[0])
@@ -303,11 +442,15 @@ func _draw() -> void:
 		# Cam parıltısı: çapraz beyaz çizgi
 		var box := _bounds_of(poly)
 		draw_line(box.position + Vector2(box.size.x * 0.25, box.size.y * 0.85), box.position + Vector2(box.size.x * 0.55, box.size.y * 0.15), Color(1, 1, 1, 0.55), 0.03, true)
-	# Kapı, kol, far, stop lambası
-	var door: Array = _parts["door"]
-	draw_line(door[0], door[1], Color(OUT, 0.55), line * 0.7, true)
-	var handle: Rect2 = _parts["handle"]
-	draw_colored_polygon(round_rect(handle, handle.size.y / 2.0), Color(OUT, 0.6))
+	# Kapı, kol, süs çizgileri, far, stop lambası
+	var door: Array = _parts.get("door", [])
+	if not door.is_empty():
+		draw_line(door[0], door[1], Color(OUT, 0.55), line * 0.7, true)
+	if _parts.has("handle"):
+		var handle: Rect2 = _parts["handle"]
+		draw_colored_polygon(round_rect(handle, handle.size.y / 2.0), Color(OUT, 0.6))
+	for pair: Array in _parts.get("lines", []):
+		draw_line(pair[0], pair[1], Color(OUT, 0.55), line * 0.7, true)
 	var light: Vector2 = _parts["light"]
 	var lr: float = _parts["light_r"]
 	draw_circle(light, lr + line, OUT)
@@ -412,15 +555,46 @@ func _draw_spot(spot: Dictionary) -> void:
 			draw_circle(c + Vector2(-dr * 0.3, -dr * 0.1), dr * 0.28, Color(1, 1, 1, wet))
 
 
-func _draw_driver(window: PackedVector2Array, center: Vector2) -> void:
-	# Sürücünün kafası camın içinde: cam çokgeni kafanın görseliyle dokulanır (camın dışına taşmaz)
+# Gövdenin arkasındaki parçalar: metal (vinç direği ve kolu), vincin kancası, tepe lambası
+func _draw_back_parts(line: float) -> void:
+	if _parts.has("hook"):
+		# Vincin ucundan sarkan halat ve kalın, J biçimli kanca
+		var top: Vector2 = _parts["hook"]
+		var bottom := top + Vector2(0.0, 0.26)
+		draw_line(top, bottom, OUT, line, true)
+		var hook := PackedVector2Array([bottom])
+		for k in 13:
+			var a := -PI * 0.5 + PI * 1.3 * k / 12.0
+			hook.append(bottom + Vector2(0.0, 0.07) + Vector2(cos(a), sin(a)) * 0.07)
+		draw_polyline(hook, OUT, line * 3.2, true)
+		draw_polyline(hook, METAL, line * 1.4, true)
+		draw_circle(bottom, line * 1.6, OUT)
+		draw_circle(bottom, line * 0.8, METAL)
+	for poly: PackedVector2Array in _parts.get("metal", []):
+		for grown in Geometry2D.offset_polygon(poly, line):
+			draw_colored_polygon(grown, OUT)
+		draw_colored_polygon(poly, METAL)
+	if _parts.has("beacon"):
+		var b: Vector2 = _parts["beacon"]
+		var dome := PackedVector2Array()
+		for k in 13:
+			var a := PI + PI * k / 12.0
+			dome.append(b + Vector2(cos(a) * 0.07, sin(a) * 0.06))
+		for grown in Geometry2D.offset_polygon(dome, line):
+			draw_colored_polygon(grown, OUT)
+		draw_colored_polygon(dome, BEACON)
+		draw_circle(b + Vector2(-0.025, -0.03), 0.015, Color(1, 1, 1, 0.9))
+
+
+func _draw_head(window: PackedVector2Array, center: Vector2, texture: Texture2D) -> void:
+	# Hayvanın kafası camın içinde: cam çokgeni kafanın görseliyle dokulanır (camın dışına taşmaz)
 	var box := _bounds_of(window)
 	var size := box.size.y * 1.5
 	var head := Rect2(center - Vector2(size / 2.0, size * 0.5), Vector2(size, size))
 	var uvs := PackedVector2Array()
 	for p in window:
 		uvs.append((p - head.position) / head.size)
-	draw_colored_polygon(window, Color.WHITE, uvs, driver)
+	draw_colored_polygon(window, Color.WHITE, uvs, texture)
 
 
 func _sticker_texture(id: String) -> Texture2D:

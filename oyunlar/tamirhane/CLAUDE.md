@@ -5,7 +5,7 @@
 - **Çamurlu**: süngerle lekeleri ov (çamur köpüğe döner) → hortumla köpüğü yıka (su damlaları kalır) → bezle kurula.
 - **İnik lastik**: lastik basık, araç o yana eğik. Pompanın ucunu lastiğe yakın tut, aşağı yukarı pompala (her vuruşta hava puf). Lastik dolunca "pış" sesi gelir ve çan çalar.
 
-**Durum (1. adım, iskelet):** yalnızca araba; arızalar sırayla çamurlu ve inik lastik (`FAULT_ORDER`), ziyaret başına bir arıza; aynı hayvan art arda gelmez. Planın kalan adımları ROADMAP 10. bölümde: seçimli arızalar ve diğer araçlar, iki arızalı ziyaretler, günler / kayıt / final, albüm ve pano, menü kartı. `yildizlar.gd` (Doktor kopyası) 4. adımda gün yıldızları için duruyor, şimdilik sahnede yok. Müzik yok. Geri: ana menüye çıkar. Sahibi: mem1nce.
+**Durum (2a: araçlar):** beş araç sırayla gelir (`VEHICLE_ORDER`: araba, kamyonet, otobüs, traktör, kurtarma aracı); arızalar sırayla çamurlu ve inik lastik (`FAULT_ORDER`), ziyaret başına bir arıza; aynı hayvan art arda gelmez. Arıza balonu müşterinin başının üstünde (uzun araçların arkasını kapatmasın). Sıradaki: 2b seçimli arızalar (kırık far, göçük, çizik), 2c patlak lastik. Planın kalan adımları ROADMAP 10. bölümde: seçimli arızalar ve diğer araçlar, iki arızalı ziyaretler, günler / kayıt / final, albüm ve pano, menü kartı. `yildizlar.gd` (Doktor kopyası) 4. adımda gün yıldızları için duruyor, şimdilik sahnede yok. Müzik yok. Geri: ana menüye çıkar. Sahibi: mem1nce.
 
 - **Ayarların yeri (tek yer): `ayarlar.gd`**:
   - `Kind`: etki türleri (şimdilik SCRUB, SPRAY, PUMP, STICK).
@@ -30,7 +30,7 @@
     - Bitiş: `_finish_step` (arıza bitince balonda yeşil tik) → `_test_drive` (müşteri sevinir, dans eder, `step_in` ile biner; korna, motor, egzozdan kalpler, sağa çıkış).
     - `run_id` ile iptal edilen beklemeler; tek parmak kilidi; boşta ipucu (`_idle_hint`) ve `IpucuEli` (`_ipucu`: rafın aletini ilk bitmemiş lekeye ya da inik tekere sürükle, sonra ileri geri / aşağı yukarı gezdir; süslemede çıkartmayı araca, sonra kornaya dokun).
     - Çizim sırası (z): arka plan, araç (2), müşteri (3), korna (4), raf (10), balon (15), efektler (20), alet (30), geri düğmesi (40).
-  - `arac.gd` (Vehicle): aracı kodla, birim ölçüyle çizer (`draw_set_transform`). Gövde parçaları `parts(tür)` (şimdilik `_car`): gövde, camlar, sürücü camı, far, stop, tamponlar, egzoz, kapı, leke adayları. Dış hat `Geometry2D.offset_polygon` ile birleşik, alt yarı `intersect_polygons` ile koyu.
+  - `arac.gd` (Vehicle): aracı kodla, birim ölçüyle çizer (`draw_set_transform`). Gövde parçaları `parts(tür)` (`_car`, `_pickup`, `_bus`, `_tractor`, `_tow_truck`): gövde, camlar, sürücü camı, far, stop, tamponlar, egzoz ve `exhaust_at`, leke adayları; isteğe bağlı kapı, kol, `trim` şerit, `lines`, `metal` (vinç), `hook`, `beacon`, `passengers` (otobüste iki yan camda başka hayvanlar). Dış hat `Geometry2D.offset_polygon` ile birleşik, alt yarı `intersect_polygons` ile koyu.
     - Durum: `lift` (kriko), `bounce`, `spin` (teker dönüşü), `spots` (leke: aşama `p` 0..3 = çamur → köpük → su → temiz), `wheels` (`flat` 0..1; basık lastik yayılır, jant iner, gövde o yana eğilir: `body_transform`), `stickers`.
     - Sorgular: `wheel_center_global`, `exhaust_global`, `spot_global`, `spot_near`, `spots_done`, `body_contains`, `bounds`; ekleme `add_sticker`; `to_dict` / `from_dict` (5. adımda pano için).
     - Sürücü sürücü camında görünür (`surucu_<hayvan>.svg`, cam çokgenine UV ile kırpılır).
@@ -59,6 +59,8 @@
   - Süsleme: çıkartmasız korna çalışmaz; araç dışına bırakılan çıkartma rafa döner; 3 çıkartma.
   - Test sürüşü ve sonraki müşteri.
   - İnik lastik: tekerden uzakta pompalamak işe yaramaz; pompa, süsleme, test sürüşü.
+  - Kalan üç araç (otobüs çamurlu, traktör inik, kurtarma aracı çamurlu) baştan sona; araçlar sırayla geliyor mu.
+  - Her aracın leke yerleri gövdenin üstünde, camların / tekerlerin / farın dışında; araç askı panosuna değmiyor (`_check_parts`).
   - Çift dokunuşlu geri ile menüye dönüş; ekran görüntüleri.
   - Farklı oran için `--resolution 1680x720` / `1280x960`.
   - Ekran uyumu testi oyunu menü kartı gelince (7. adım) açacak.

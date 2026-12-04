@@ -41,7 +41,7 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
-## Şu ana kadar tamir edilen araç (sırayla arızaları değiştirmek için)
+## Şu ana kadar tamir edilen araç (sırayla araçları ve arızaları değiştirmek için)
 var served: int = 0
 ## Şu anki iş emri (is_emri.gd)
 var order: Dictionary = {}
@@ -149,9 +149,10 @@ func _layout() -> void:
 		vehicle.scale = Vector2.ONE * unit / vehicle.unit
 
 
-# Arıza balonu müşterinin başının sağ üstünde
+# Arıza balonu müşterinin başının üstünde (kuyruğu başa iner); sağa doğru açılır ama uzun araçların arkasını
+# (otobüsün camları, vincin kancası) kapatmasın diye yukarıda durur
 func _bubble_anchor() -> Vector2:
-	return plan["customer_at"] + Vector2(customer_size * 0.2, -customer_size * 0.66)
+	return plan["customer_at"] + Vector2(-customer_size * 0.2, -customer_size * 0.95)
 
 
 # --- Dokunma ---
@@ -366,7 +367,8 @@ func _next_customer() -> void:
 	var animal: String = Settings.ANIMALS.filter(func(a: String) -> bool: return a != _last_animal).pick_random()
 	_last_animal = animal
 	var fault: String = Settings.FAULT_ORDER[served % Settings.FAULT_ORDER.size()]
-	order = Order.make("araba", animal, [fault])
+	var type: String = Settings.VEHICLE_ORDER[served % Settings.VEHICLE_ORDER.size()]
+	order = Order.make(type, animal, [fault])
 	steps = Order.steps(order)
 	step = 0
 	vehicle = Vehicle.new()

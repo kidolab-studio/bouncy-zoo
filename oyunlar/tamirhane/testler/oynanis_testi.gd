@@ -11,11 +11,14 @@ extends SceneTree
 #   - süsleme: korna çıkartma konmadan çalışmaz; çıkartmalar araca yapışır (aracın dışına bırakılan rafa döner);
 #     korna: müşteri aracına biner, araç test sürüşüyle çıkar, sıradaki araç gelir;
 #   - inik lastik: pompa lastiğin dışında etki etmez; lastiğin üstünde aşağı yukarı sürülünce lastik şişer;
+#   - araçlar sırayla gelir (araba, kamyonet, otobüs, traktör, kurtarma aracı); her birinde arıza baştan sona
+#     onarılır; her aracın leke yerleri gövdenin üstünde, tekerlerin ve camların dışında;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 const Order := preload("res://oyunlar/tamirhane/is_emri.gd")
+const Vehicle := preload("res://oyunlar/tamirhane/arac.gd")
 const GAME_SCENE := "res://oyunlar/tamirhane/tamirhane.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
 const SAVES := ["user://tamirhane.cfg", "user://tamirhane.cfg.bak", "user://ipucu_eli.cfg"]
@@ -40,11 +43,18 @@ func _initialize() -> void:
 			_backups[path] = FileAccess.get_file_as_bytes(path)
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
+	_check_parts()
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _mud_car()
 		await _flat_tire()
+		# Kalan araçlar: otobüs çamurlu, traktör inik, kurtarma aracı çamurlu
+		for k in 3:
+			if k % 2 == 0:
+				await _mud_again("%d" % (20 + k * 10))
+			else:
+				await _flat_again("%d" % (20 + k * 10))
 		await _back_to_menu()
 	_finish()
 
@@ -77,8 +87,31 @@ func _open() -> void:
 		_check(false, "oyun script'i yüklenemedi")
 
 
+# Her aracın leke yerleri gövdenin üstünde; tekerlerin, camların ve farın dışında; en az MUD.y tane
+func _check_parts() -> void:
+	for type in Settings.VEHICLE_ORDER:
+		var v: Vehicle = Vehicle.new()
+		root.add_child(v)
+		v.setup(type, 100.0)
+		var parts: Dictionary = v._parts
+		var spots: Array = parts["spots"]
+		_check(spots.size() >= Settings.MUD.y, "%s: leke yeri az (%d)" % [type, spots.size()])
+		for at: Vector2 in spots:
+			_check(v.body_contains(v.body_global(at)), "%s: leke yeri gövdenin dışında: %s" % [type, at])
+			for poly: PackedVector2Array in parts["windows"]:
+				_check(not Geometry2D.is_point_in_polygon(at, poly), "%s: leke yeri camın içinde: %s" % [type, at])
+			for i in v.wheels.size():
+				var r: float = v.wheels[i]["r"]
+				_check(at.distance_to(v.wheel_center(i)) > r + 0.03, "%s: leke yeri tekerin altında: %s" % [type, at])
+			_check(at.distance_to(parts["light"]) > float(parts["light_r"]) + 0.05, "%s: leke yeri farın üstünde: %s" % [type, at])
+		_check(float(parts["height"]) <= 1.12, "%s: araç askı panosuna değiyor" % type)
+		v.free()
+
+
 func _check_order() -> void:
 	_check(Order.problems(game.order).is_empty(), "iş emri: %s" % ", ".join(Order.problems(game.order)))
+	var expected: String = Settings.VEHICLE_ORDER[game.served % Settings.VEHICLE_ORDER.size()]
+	_check(game.order["vehicle"] == expected, "sıradaki araç %s değil: %s" % [expected, game.order["vehicle"]])
 	_check(game.vehicle != null and game.customer != null and game.bubble.shown, "araç, müşteri ya da balon yok")
 	_check(game.vehicle.position.distance_to(game.plan["vehicle_at"]) < 2.0, "araç platformda durmadı")
 
@@ -106,6 +139,33 @@ func _mud_car() -> void:
 	await _drive_away("07_sevinc", "08_test_surusu")
 
 
+# Sonraki çamurlu araç: üç aşama, süsleme, test sürüşü (ekran görüntüleri prefix_...)
+func _mud_again(prefix: String) -> void:
+	await _wait_playing()
+	_check_order()
+	_check(game.order["faults"] == ["camur"], "%s: araç çamurlu değil" % game.order["vehicle"])
+	await _frames(20)
+	await _shot(prefix + "_" + game.order["vehicle"])
+	for stage in 3:
+		var tool: String = ["sunger", "hortum", "bez"][stage]
+		await _do_step(stage, func() -> void: await _rub_spots(stage, "%s_%s" % [prefix, tool]), tool)
+	await _decorate(prefix + "_susleme")
+	await _drive_away(prefix + "_sevinc", prefix + "_surus")
+
+
+func _flat_again(prefix: String) -> void:
+	await _wait_playing()
+	_check_order()
+	_check(game.order["faults"] == ["inik"], "%s: lastiği inik değil" % game.order["vehicle"])
+	var wheel: int = game.order["wheel"]
+	await _frames(20)
+	await _shot(prefix + "_" + game.order["vehicle"])
+	await _do_step(0, func() -> void: await _pump(wheel, prefix + "_pompa"), "pompa")
+	_check(game.vehicle.wheels[wheel]["flat"] == 0.0, "%s: lastik şişmedi" % game.order["vehicle"])
+	await _decorate(prefix + "_susleme")
+	await _drive_away(prefix + "_sevinc", prefix + "_surus")
+
+
 # Süsleme: korna çıkartmasız çalışmaz; çıkartma aracın dışına bırakılırsa rafa döner; üç çıkartma
 func _decorate(shot: String) -> void:
 	await _wait_playing()
@@ -116,7 +176,7 @@ func _decorate(shot: String) -> void:
 	_check(game.state == game.State.PLAYING, "korna çıkartma konmadan çalıştı")
 	await _place("cikartma_kalp", Vector2(game.plan["vehicle_at"].x, 180.0), "")
 	_check(game.vehicle.stickers.is_empty() and not game.tool.active, "aracın dışına bırakılan çıkartma yapıştı / rafa dönmedi")
-	var spots := [Vector2(-0.35, -0.42), Vector2(0.1, -0.4), Vector2(0.45, -0.45)]
+	var spots: Array = game.vehicle._parts["spots"]
 	for k in 3:
 		var id: String = ["cikartma_yildiz", "cikartma_simsek", "cikartma_gokkusagi"][k]
 		await _place(id, game.vehicle.body_global(spots[k]), "")
@@ -164,13 +224,13 @@ func _flat_tire() -> void:
 	_touch(away + Vector2(0, game.tool.lift), false, 0)
 	await _frames(30)
 	_check(game.vehicle.wheels[wheel]["flat"] == 1.0, "pompa lastiğin dışında etki etti")
-	await _do_step(0, func() -> void: await _pump(wheel), "pompa")
+	await _do_step(0, func() -> void: await _pump(wheel, "11_pompa"), "pompa")
 	_check(game.vehicle.wheels[wheel]["flat"] == 0.0, "lastik şişmedi")
 	await _decorate("12_susleme")
 	await _drive_away("13_sevinc", "14_test_surusu")
 
 
-func _pump(wheel: int) -> void:
+func _pump(wheel: int, shot: String) -> void:
 	var center: Vector2 = game.vehicle.wheel_center_global(wheel)
 	var start: int = game.step
 	await _grab_to("pompa", center)
@@ -181,7 +241,7 @@ func _pump(wheel: int) -> void:
 		_drag_event(last, 0)
 		await _frames(1)
 		if k == 50:
-			await _shot("11_pompa")
+			await _shot(shot)
 		if game.step != start:
 			break
 	_touch(last, false, 0)
