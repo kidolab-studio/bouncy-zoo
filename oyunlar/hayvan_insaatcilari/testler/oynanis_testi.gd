@@ -2,19 +2,24 @@ extends SceneTree
 # Hayvan İnşaatçıları oynanış testi (pencereli). Proje kökünden:
 #   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_insaatcilari/testler/oynanis_testi.gd -- <klasör>
 # Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
-#   - ayarlar.gd problems() boş; ekran yatay; kayıt yokken harita açılır, 1. gün, bugünün hayvanı (kedi) arsasında
-#     bekler; boş arsaya dokunmak bir şey yapmaz; bugünün arsasına dokununca şantiye açılır, sipariş günün tanımına uygun;
+#   - ayarlar.gd problems() boş; ekran yatay; kayıt yokken harita açılır, 1. gün, bugünün hayvanı (kedi) arsasında,
+#     kunduz usta yolda bekler; boş arsaya dokunmak bir şey yapmaz; arsaya / iş yerine dokununca şantiye açılır,
+#     sipariş günün tanımına uygun;
 #   - 1. gün tuğla ev baştan sona: boşluğa bırakılan alet rafa döner; kaz, temel; tuğla deseninin ilk birimi hazır,
 #     rafta desenin renkleri ve çeldiriciler, önce yanlış renk (sıra eklenmez), sonra deseni tamamla; pencereler (önce
 #     yanlış şekil; balondaki kadar yuva); kapı (önce yanlış boy); çatı (önce yanlış şekil, sonra vinçle); boya (önce
 #     yanlış renk); alet parmaktayken ikinci parmak bir şey yapmaz; ev bitince ışıklar yanar, harita döner, ev
-#     arsasında, gün yıldızı dolar, 2. gün kaydedilir;
-#   - 2. gün kütük ev (ayı): kaz, temel, kütük yığını (önce yanlış kat sayısı), çivileri çekiçle çak (çekici çiviye
-#     indir, kaldır, yeniden indir; bir çiviye dokunarak da), kapı, çatı; haritada yapılmış eve dokununca ev zıplar;
-#   - 3. gün ahır (inek): çukur hazır başlar; temel dökülünce çift dokunuşlu geri haritaya döner, arsaya yeniden
-#     dokununca ev kaldığı yerden sürer; üç panel, çiviler (dokunarak), kapı, duvarı boya (önce yanlış renk), çatı;
+#     arsasında; sonra yol (silindir, önce yanlış renk çizgi): gün yıldızı dolar, 2. gün kaydedilir, yol asfalt olur;
+#   - 2. gün önce ağaç (kaz, önce yanlış fidan, sula), sonra kütük ev (ayı): kaz, temel, kütük yığını (önce yanlış kat
+#     sayısı), çivileri çekiçle çak (çekici çiviye indir, kaldır, yeniden indir; bir çiviye dokunarak da), kapı, çatı;
+#     haritada yapılmış eve dokununca ev zıplar;
+#   - 3. gün çit iki direkten sonra geri ile bırakılır; ahır (inek): çukur hazır başlar; temel dökülünce geri haritaya,
+#     arsaya yeniden dokununca kaldığı yerden sürer; üç panel, çiviler (dokunarak), kapı, duvarı boya (önce yanlış
+#     renk), çatı; sonra çit kaldığı yerden sürer (direkler, çiviler, boya);
+#   - öteki kasaba işleri (köprü, oyun parkı, çeşme, çiçek bahçesi, sokak lambası) belirli bir günle başlatılıp
+#     bitirilir; evi F9 ile biter;
 #   - son gün F9 (geliştirici kısayolu) ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz"
-#     sonsuz kasabayı başlatır (kayıtlı gün değişmez), F9 ile yeni sonsuz gün gelir; evler kayıtta;
+#     sonsuz kasabayı başlatır (kayıtlı gün değişmez), F9 ile yeni sonsuz gün gelir; evler ve işler kayıtta;
 #   - haritada çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır.
 
@@ -53,8 +58,12 @@ func _initialize() -> void:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _first_map()
 		await _brick_house()
+		await _road()
+		await _tree()
 		await _log_house()
-		await _barn()
+		await _barn_and_fence()
+		for job in ["kopru", "park", "cesme", "cicek", "lamba"]:
+			await _extra_job(job)
 		await _finale_and_endless()
 		await _back_to_menu()
 	_finish()
@@ -114,11 +123,26 @@ func _start(who: String) -> Dictionary:
 	return order
 
 
+# Haritada bugünün iş yerine dokunur, şantiye açılır (kunduz usta, işin siparişi)
+func _start_job(job: String) -> Node2D:
+	await _wait_map()
+	_check(game.town.today_job == job, "bugünün işi %s olmalıydı: %s" % [job, game.town.today_job])
+	_tap(game.town.job_center(job))
+	await _wait_playing()
+	_check(game.site.visible and game.work == "job", "işin şantiyesi açılmadı")
+	var order: Dictionary = game.order
+	_check(order.get("job", "") == job and order["animal"] == "kunduz", "%s işi başlamadı" % job)
+	_check(Order.problems(order).is_empty(), "iş siparişi: %s" % ", ".join(Order.problems(order)))
+	_check(game.bubble.shown, "işin balonu açılmadı")
+	return game.building
+
+
 # Kayıt yokken harita: 1. gün, kedi bekler; boş arsaya dokunmak bir şey yapmaz
 func _first_map() -> void:
 	await _wait_map()
 	_check(game.day == 0 and not game.endless, "kayıt yokken 1. gün açılmadı")
 	_check(game.town.today == Settings.DAYS[0]["animal"], "1. günün hayvanı arsasında değil")
+	_check(game.town.today_job == Settings.DAYS[0]["job"], "1. günün işi yerinde değil")
 	_check(game.stars.current == 0, "gün yıldızı yanlış")
 	await _frames(40)
 	await _shot("00_harita")
@@ -181,7 +205,7 @@ func _brick_house() -> void:
 	_check(is_zero_approx(b.paint) and game.step < game.steps.size(), "yanlış renk boyadı")
 	await _rub(game._right_tool(), b.roof_center_global(), "07_boya")
 	_check(b.paint >= 1.0, "çatı boyanmadı")
-	await _house_done(b, "08_tugla_bitti")
+	await _work_done(b, "08_tugla_bitti", false)
 
 
 func _door(b: Node2D, order: Dictionary) -> void:
@@ -208,26 +232,138 @@ func _roof(b: Node2D, order: Dictionary, shot: bool) -> void:
 		await _wait_playing()
 
 
-# Ev bitince hayvan içeri girer, ışıklar yanar; harita döner, ev arsasında, gün biter, yeni gün kaydedilir
-func _house_done(b: Node2D, shot: String) -> void:
-	var lot: String = game.order["animal"]
+# İş bitince (ev: ışıklar yanar; kasaba işi: ışıldar) harita döner, iş yerinde; ends_day: günün son işi (gün biter,
+# yeni gün kaydedilir)
+func _work_done(b: Node2D, shot: String, ends_day: bool) -> void:
+	var kind: String = game.work
+	var key: String = game.order.get("job", game.order["animal"])
 	var start_day: int = game.day
-	for k in 300:
+	for k in 400:
 		await process_frame
 		if b.lit >= 1.0:
 			break
-	_check(b.lit >= 1.0, "ev bitince ışıklar yanmadı")
-	await _shot(shot)
+	_check(b.lit >= 1.0, "%s bitince ışıklar yanmadı" % key)
+	if shot != "":
+		await _shot(shot)
+	for k in 700:
+		await process_frame
+		if game.state == game.State.MAP and (game.day == start_day + 1 if ends_day else kind in game.done_works):
+			break
+	var config := _saved()
+	if kind == "job":
+		_check(game.town.has_job(key) and game.jobs.has(key), "iş haritaya eklenmedi: %s" % key)
+		_check(config.has_section_key("kasaba", key), "iş kaydedilmedi: %s" % key)
+	else:
+		_check(game.town.has_house(key) and game.houses.has(key), "ev haritaya eklenmedi: %s" % key)
+		_check(config.has_section_key("evler", key), "ev kaydedilmedi: %s" % key)
+	if ends_day:
+		_check(game.day == start_day + 1 and game.state == game.State.MAP, "günün işleri bitince yeni gün gelmedi")
+		_check(game.stars.is_done(start_day), "gün yıldızı dolmadı")
+		_check(int(config.get_value("ilerleme", "gun", -1)) == start_day + 1, "yeni gün kaydedilmedi")
+	else:
+		_check(game.day == start_day and game.state == game.State.MAP and game.served == 1, "ilk iş bitince gün bitmemeliydi")
+
+
+# --- Kasaba işleri ---
+
+# Yol: silindirle düzle, önce yanlış renkte çizgi, sonra doğrusu; gün biter, haritadaki yol asfalt olur
+func _road() -> void:
+	var b := await _start_job("yol")
+	await _shot("15_yol_baslangic")
+	await _rub("silindir", b.work_global("road"), "16_silindir")
+	_check(b.smooth >= 1.0, "yol düzlenmedi")
+	await _wait_playing()
+	await _paint_wrong_then_right(b, "line", "17_yol_cizgi")
+	await _work_done(b, "18_yol_bitti", true)
+	await _frames(30)
+	await _shot("19_harita_yol")
+
+
+func _paint_wrong_then_right(b: Node2D, part: String, shot: String) -> void:
+	var wrong := _wrong_id()
+	await _rub(wrong, b.work_global(part), "", 80)
+	_check(is_zero_approx(b.paint), "yanlış renk boyadı (%s)" % part)
+	await _rub(game._right_tool(), b.work_global(part), shot)
+	_check(b.paint >= 1.0, "boyanmadı: %s" % part)
+
+
+# Ağaç: kaz, önce yanlış fidan, sonra doğrusu; sula, ağaç büyür
+func _tree() -> void:
+	var b := await _start_job("agac")
+	await _rub("kepce", b.pit_global(), "")
+	_check(b.dig >= 1.0, "ağacın çukuru kazılmadı")
+	await _wait_playing()
+	await _wrong_drop(b.slot_global("tree", 0), func() -> int: return 0 if b.free_slot("tree") == 0 else 1)
+	await _drop(game._right_tool(), b.slot_global("tree", 0))
+	_check(b.slots["tree"][0] == "fidan_" + game.order["tree"], "fidan dikilmedi")
+	await _wait_playing()
+	await _hold_at("kova", b.pit_global() + Vector2(0, -b.unit() * 0.7), "20_sulama")
+	_check(b.found >= 1.0, "ağaç sulanmadı")
+	await _work_done(b, "21_agac_bitti", false)
+
+
+# Yuvaları sırayla doldurur (ids: her yuvaya konacak alet; "" ise raftaki doğru alet)
+func _fill_slots(b: Node2D, part: String, count: int, ids: Array = []) -> void:
+	for k in count:
+		var slot: int = b.free_slot(part)
+		if slot == -1:
+			break
+		var id: String = ids[k] if k < ids.size() else game._right_tool()
+		await _drop(id, b.slot_global(part, slot))
+		for f in 60:
+			await process_frame
+			if b.slots[part][slot] != "":
+				break
+		await _frames(8)
+
+
+func _extra_job(job: String) -> void:
+	await _wait_map()
+	var info: Dictionary = Settings.DAYS[2].duplicate()
+	info["job"] = job
+	game._begin_day(2, false, info)
+	var b := await _start_job(job)
+	match job:
+		"kopru":
+			await _fill_slots(b, "deck", 3)
+			_check(b.free_slot("deck") == -1, "köprü tahtaları konmadı")
+			await _wait_playing()
+			await _tap_nails(b)
+			await _wait_playing()
+			await _paint_wrong_then_right(b, "rail", "22_kopru")
+		"park":
+			await _rub("silindir", b.work_global("lawn"), "")
+			await _wait_playing()
+			_check(game.tray.items.size() == Settings.FREE["park"].size(), "parkın bütün eşyaları rafta değil")
+			await _fill_slots(b, "park", 3, [game.tray.items[3], game.tray.items[0], game.tray.items[3]])
+			_check(b.free_slot("park") == -1, "park eşyaları konmadı")
+		"cesme":
+			await _rub("kepce", b.pit_global(), "")
+			await _wait_playing()
+			await _wrong_drop(b.slot_global("basin", 0), func() -> int: return 0 if b.free_slot("basin") == 0 else 1)
+			await _drop(game._right_tool(), b.slot_global("basin", 0))
+			await _wait_playing()
+			await _hold_at("kova", b.pit_global() + Vector2(0, -b.unit() * 0.9), "23_cesme_su")
+		"cicek":
+			await _rub("kepce", b.pit_global(), "")
+			await _wait_playing()
+			await _fill_slots(b, "flowers", 4, [game.tray.items[1], game.tray.items[1], game.tray.items[2], game.tray.items[0]])
+			await _wait_playing()
+			await _hold_at("kova", b.pit_global() + Vector2(0, -b.unit() * 0.7), "")
+		"lamba":
+			await _rub("kepce", b.pit_global(), "")
+			await _wait_playing()
+			await _drop("lamba_direk", b.slot_global("post", 0))
+			await _wait_playing()
+			await _wrong_drop(b.slot_global("bulb", 0), func() -> int: return 0 if b.free_slot("bulb") == 0 else 1)
+			await _drop(game._right_tool(), b.slot_global("bulb", 0))
+	await _work_done(b, "24_%s_bitti" % job, false)
+	game._dev_finish_day()
 	for k in 600:
 		await process_frame
-		if game.state == game.State.MAP and game.day == start_day + 1:
+		if game.state == game.State.MAP and game.day == 3:
 			break
-	_check(game.day == start_day + 1 and game.state == game.State.MAP, "ev bitince yeni gün gelmedi")
-	_check(game.town.has_house(lot) and game.houses.has(lot), "ev haritaya eklenmedi")
-	_check(game.stars.is_done(start_day), "gün yıldızı dolmadı")
-	var config := _saved()
-	_check(int(config.get_value("ilerleme", "gun", -1)) == start_day + 1, "yeni gün kaydedilmedi")
-	_check(config.has_section_key("evler", lot), "ev kaydedilmedi: %s" % lot)
+	_check(game.day == 3, "%s gününden sonra yeni gün gelmedi" % job)
 
 
 # --- Kütük ev ---
@@ -273,7 +409,7 @@ func _log_house() -> void:
 	await _wait_playing()
 	await _door(b, order)
 	await _roof(b, order, false)
-	await _house_done(b, "11_kutuk_bitti")
+	await _work_done(b, "11_kutuk_bitti", true)
 	# Haritada yapılmış eve dokununca ev zıplar, oyun haritada kalır
 	await _frames(20)
 	await _shot("12_harita_iki_ev")
@@ -293,7 +429,12 @@ func _tap_nails(b: Node2D) -> void:
 
 # --- Ahır ---
 
-func _barn() -> void:
+func _barn_and_fence() -> void:
+	# Çit: iki direkten sonra geri ile haritaya (iş kaldığı yerde bekler)
+	var fence := await _start_job("cit")
+	await _fill_slots(fence, "posts", 2)
+	await _double_tap_back()
+	await _wait_map()
 	var order := await _start("inek")
 	var b: Node2D = game.building
 	_check(b.dig >= 1.0 and game.tray.items.size() == 1 and game.tray.items[0] == "mikser", "ahır çukuru hazır başlamadı")
@@ -323,7 +464,16 @@ func _barn() -> void:
 	_check(b.wall_paint >= 1.0, "ahır boyanmadı")
 	await _wait_playing()
 	await _roof(b, order, false)
-	await _house_done(b, "14_ahir_bitti")
+	await _work_done(b, "14_ahir_bitti", false)
+	# Çit kaldığı yerden: iki direk konmuş, sıradaki direkler, çiviler, boya
+	fence = await _start_job("cit")
+	_check(game.building == fence and fence.free_slot("posts") == 2, "çit kaldığı yerden sürmedi")
+	await _fill_slots(fence, "posts", 2)
+	await _wait_playing()
+	await _tap_nails(fence)
+	await _wait_playing()
+	await _paint_wrong_then_right(fence, "fence", "25_cit")
+	await _work_done(fence, "26_cit_bitti", true)
 
 
 # Son gün F9 ile biter: final ekranı, tamamlanma; sonsuz kasaba (kayıtlı gün değişmez), F9 ile yeni sonsuz gün
@@ -366,6 +516,7 @@ func _finale_and_endless() -> void:
 	_check(game.town.today != first, "sonsuz kasabada aynı hayvan art arda geldi")
 	_check(int(_saved().get_value("ilerleme", "gun", -1)) == saved_day, "sonsuz kasaba kayıtlı günü değiştirdi")
 	_check(_saved().has_section_key("evler", first), "sonsuz kasabanın evi kaydedilmedi")
+	await _shot("27_kasaba")
 
 
 func _double_tap_back() -> void:

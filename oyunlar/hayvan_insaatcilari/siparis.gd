@@ -32,14 +32,30 @@ static func make(animal: String, level: Dictionary) -> Dictionary:
 	}
 
 
+## Kasaba işi siparişi: {"animal": "kunduz" (şantiyede bekleyen usta), "job", "color" (yol çizgisi / çit / korkuluk
+## boyası), "tree", "bulb", "basin", "choices"}
+static func make_job(job: String, level: Dictionary) -> Dictionary:
+	return {
+		"animal": "kunduz",
+		"job": job,
+		"color": Settings.PAINT_ORDER.pick_random(),
+		"tree": Settings.TREES.pick_random(),
+		"bulb": Settings.BULBS.pick_random(),
+		"basin": Settings.BASINS.pick_random(),
+		"choices": int(level.get("choices", 2)),
+	}
+
+
 static func steps(order: Dictionary) -> Array:
-	return Settings.BUILDINGS[order["building"]]["steps"]
+	return Settings.steps_of(order)
 
 
 ## Adımın doğru aleti (tuğlada placed: duvardaki sıra sayısı; sıradaki sıranın rengi)
 static func choice_tool(s: Dictionary, order: Dictionary, placed: int = 0) -> String:
 	if s.has("tool"):
 		return s["tool"]
+	if s.has("free"):
+		return ""
 	if s["choice"] == "pattern":
 		var pattern: Array = order["pattern"]
 		return s["prefix"] + pattern[mini(placed, pattern.size() - 1)]
@@ -50,6 +66,11 @@ static func choice_tool(s: Dictionary, order: Dictionary, placed: int = 0) -> St
 ## karışık sırada
 static func choice_tools(s: Dictionary, order: Dictionary, count: int, placed: int = 0) -> Array[String]:
 	var out: Array[String] = []
+	if s.has("free"):
+		# Serbest adım: bütün seçenekler, sırasıyla
+		for value: String in Settings.FREE[s["free"]]:
+			out.append(s["prefix"] + value)
+		return out
 	if s["choice"] == "pattern":
 		for color: String in order["pattern"]:
 			if not s["prefix"] + color in out:
@@ -70,6 +91,12 @@ static func choice_tools(s: Dictionary, order: Dictionary, count: int, placed: i
 ## Siparişteki hatalar (testler)
 static func problems(order: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
+	if order.has("job"):
+		if not Settings.JOBS.has(order["job"]):
+			out.append("tanımsız kasaba işi: %s" % order["job"])
+		if not order["color"] in Settings.PAINT_ORDER or not order["tree"] in Settings.TREES or not order["bulb"] in Settings.BULBS or not order["basin"] in Settings.BASINS:
+			out.append("bilinmeyen boya / ağaç / ampul / havuz")
+		return out
 	if not order["animal"] in Settings.BUILDING_ANIMALS.get(order["building"], []):
 		out.append("%s %s yapısında oturmaz" % [order["animal"], order["building"]])
 	if order["door"] != Settings.DOOR_SIZES[order["animal"]]:

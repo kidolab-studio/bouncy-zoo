@@ -5,7 +5,8 @@
 # eşitlenir.
 #
 # - Döngüler (parmak hareket ettikçe açılır, durunca susar; sesler.gd döngü yapar): kazi (kepçe toprağı kazıyor),
-#   beton (mikserden akan koyu beton), rulo (rulo çatıyı boyuyor), vinc (vincin motoru).
+#   beton (mikserden akan koyu beton), rulo (rulo çatıyı boyuyor), vinc (vincin motoru), su (kovadan akan su),
+#   silindir (yol silindiri).
 # - Kısa sesler: tugla (tuğla sırası oturunca "tok tok"), pencere (cam "tın"), kapi (tahta kapı "tok" ve menteşe),
 #   cati (çatı ya da kütükler oturunca "güm" ve toz), cekic (çekiç çiviye "tink"), tahta (ahır paneli "tok"), sus (parça oturunca parıltı), ev (ev bitince sevinçli ezgi), hayir (yanlış
 #   seçim), temiz (adım bitince ışıltı), adim, pop, kikir, gun_sonu ve final (Besle'den).
@@ -88,6 +89,27 @@ def crane_loop() -> list:
     return banyo.seamless(lowpass(out, 1500))
 
 
+def water_loop() -> list:
+    # Kovadan akan su: yumuşak şırıltı ve küçük damlalar
+    out = [v * 0.6 for v in bandpass(noise(1.3, 103), 600, 4000)]
+    out = [v * (0.7 + 0.3 * math.sin(2 * math.pi * 3.1 * i / RATE)) for i, v in enumerate(out)]
+    for k in range(10):
+        mix(out, sweep(700 + k * 60, 1200 + k * 40, 0.05, 0.004, 40.0, 0.7), 0.04 + k * 0.12, 0.25)
+    return banyo.seamless(lowpass(out, 5000))
+
+
+def roller_engine_loop() -> list:
+    # Yol silindiri: tok motor gürültüsü ve ağır yuvarlanma
+    s = 1.2
+    out = []
+    for i in range(int(RATE * s)):
+        t = i / RATE
+        v = math.sin(2 * math.pi * 70 * t) * 0.5 + math.sin(2 * math.pi * 140 * t) * 0.25 * (0.6 + 0.4 * math.sin(2 * math.pi * 6 * t))
+        out.append(v)
+    mix(out, [v * 0.4 for v in bandpass(noise(s, 104), 80, 500)], 0.0, 1.0)
+    return banyo.seamless(lowpass(out, 900))
+
+
 # --- Kısa sesler ---
 
 def brick() -> list:
@@ -165,6 +187,8 @@ if __name__ == "__main__":
     save("beton.wav", concrete_loop())
     save("rulo.wav", roller_loop())
     save("vinc.wav", crane_loop())
+    save("su.wav", water_loop())
+    save("silindir.wav", roller_engine_loop())
     save("tugla.wav", brick())
     save("pencere.wav", window())
     save("kapi.wav", door())
