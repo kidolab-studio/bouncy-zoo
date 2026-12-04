@@ -6,7 +6,9 @@
 #
 # - Döngüler (parmak hareket ettikçe açılır, durunca susar; sesler.gd döngü yapar): sunger (köpürtme), su (hortum),
 #   bez (kurulama, far silme ve cila), sprey (boya), zimpara.
-# - Seçimli arızalar: plop (vantuz), tik (çekiç), otur (far yerine oturdu), cam (kırık cam çıktı).
+# - Seçimli arızalar: plop (vantuz), tik (çekiç), otur (far / lastik yerine oturdu), cam (kırık cam çıktı).
+# - Patlak lastik: bijon (anahtar takıldı / bijon fırladı / sıkıştı: metal "tın"), circir (anahtar dönerken), kriko
+#   (kriko kolunun bir vuruşu), boing (eski lastik çıktı).
 # - Kısa sesler: garaj (kapıdan araç girerken kepenk ve kısa korna), motor (araç çalışıp giderken "brrm"), pompa
 #   (bir pompa vuruşu: "pış"), sisti (lastik doldu: kısa tıslama ve çan), korna (test sürüşü: iki neşeli "dıt dıt"),
 #   yapis (çıkartma yapıştı), tamam (araç tamir oldu, müşteri sevindi), hayir (yanlış seçim), temiz (adım bitince
@@ -176,6 +178,44 @@ def glass() -> list:
     return out
 
 
+def nut() -> list:
+    # Bijon: kısa tık ve küçük metal çan
+    out = envelope(bandpass(noise(0.025, 104), 2000, 7000), 0.001, 140.0)
+    mix(out, bell(note("E6"), 0.25, 18.0), 0.0, 0.35)
+    mix(out, bell(note("B6"), 0.2, 22.0), 0.01, 0.2)
+    return out
+
+
+def ratchet() -> list:
+    # Cırcır: art arda üç hızlı, kuru tık
+    out = []
+    for k in range(3):
+        mix(out, envelope(bandpass(noise(0.025, 105 + k), 1500, 5000), 0.002, 180.0), k * 0.035, 1.0 - k * 0.15)
+    return lowpass(out, 5000)
+
+
+def jack_click() -> list:
+    # Kriko: tok, mekanik "klak" (alçak kayan ton ve vuruş)
+    out = sweep(190, 120, 0.1, 0.001, 30.0, 0.8)
+    mix(out, envelope(bandpass(noise(0.05, 108), 400, 3000), 0.001, 80.0), 0.0, 0.6)
+    mix(out, envelope(bandpass(noise(0.03, 109), 1500, 5000), 0.001, 150.0), 0.05, 0.4)
+    return lowpass(out, 4000)
+
+
+def boing() -> list:
+    # Eski lastik çıktı: titreyen, yukarı kayan yay sesi
+    sec = 0.55
+    out = []
+    phase = 0.0
+    for i in range(int(RATE * sec)):
+        t = i / RATE
+        f = 170 + 260 * min(1.0, t / 0.18) + 60 * math.sin(2 * math.pi * 9 * t) * math.exp(-3 * t)
+        phase += 2 * math.pi * f / RATE
+        env = min(1.0, t / 0.005) * math.exp(-5.0 * t)
+        out.append((math.sin(phase) + 0.3 * math.sin(2 * phase)) * env)
+    return lowpass(out, 3000)
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -205,6 +245,10 @@ if __name__ == "__main__":
     save("tik.wav", tap())
     save("otur.wav", snap())
     save("cam.wav", glass())
+    save("bijon.wav", nut())
+    save("circir.wav", ratchet())
+    save("kriko.wav", jack_click())
+    save("boing.wav", boing())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

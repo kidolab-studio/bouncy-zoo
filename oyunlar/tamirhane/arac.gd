@@ -4,11 +4,14 @@ extends Node2D
 # altı koyu, üst kenarı parlak), camlar ve camın arkasında sürücü (surucu_<hayvan>.svg; kırpılarak), kapı çizgisi,
 # far, stop lambası, tamponlar, tekerler (lastik, jant, göbek) ve çamurluk kemerleri. Araçlar: araba, kamyonet,
 # otobüs (yan camlarda yolcular), traktör (arkada büyük teker, dik egzoz), kurtarma aracı (vinç, tepe lambası).
-# Tamir durumları (ayrıca far: light_state; göçük / çizik: patch):
+# Tamir durumları (ayrıca far: light_state; göçük / çizik: patch; patlak lastik: puncture, tire_state, nuts, kriko):
 #   - spots: çamur lekeleri; her lekenin aşaması p: 0 çamur → 1 köpük (süngerle) → 2 ıslak (hortumla) → 3 temiz
 #     (bezle). Aşamalar arasında yumuşak geçiş çizilir.
 #   - wheels: tekerler; flat 1 basık lastik (pompayla 0'a iner). Basık lastikte jant aşağı iner, gövde o yana eğilir.
 #   - stickers: süslemede yapıştırılan çıkartmalar (gövdenin koordinatlarında).
+#   - patlak lastik: tekerde çivi ("nail"), kriko gövdeyi kaldırır (lift; kalkınca gövde düzelir), bijonlar (nuts)
+#     gevşeyip fırlar, lastik çekilir ("off": göbek ve boş yuvanın kesik çizgili gölgesi), yeni lastik takılır
+#     ("new"), bijonlar sıkışır, kriko iner. Fırlayan eski lastik ve bijonlar _flying listesinde uçar.
 # Gövdenin konumu ve eğimi (basık lastik, zıplama, kriko) body_transform() ile hesaplanır; oyun noktaları
 # spot_global / wheel_center_global / to_body ile sorar.
 
@@ -33,6 +36,8 @@ const GLASS_BROKEN := Color("cfe3f2")
 const LIGHT_NEW := Color("fff3c8")
 const PRIMER := Color("c8ccd8")
 const GLOW := Color("ffd23f")
+const JACK := Color("e8505b")
+const JACK_DARK := Color("b8364a")
 ## Dış hattın kalınlığı (piksel)
 const LINE := 6.0
 ## Basık lastikte jantın inişi (yarıçapın oranı)
@@ -45,7 +50,7 @@ var unit: float = 300.0
 var color: String = "kirmizi"
 ## Camdan görünen sürücü (yoksa cam boş)
 var driver: Texture2D
-## Kriko yüksekliği (birim): gövde ve tekerler kalkar
+## Kriko yüksekliği (birim): patlak tekerin tarafı kalkar (patlak yoksa bütün araç)
 var lift: float = 0.0
 ## Gövdenin yaylanması (birim, artı: aşağı)
 var bounce: float = 0.0
@@ -69,12 +74,24 @@ var glass_offset: Vector2 = Vector2.ZERO
 ## Göçük / çizik bölgesi; yoksa boş. {"at", "r", "kind": "dent" / "scratch", "dent" 1 → 0.5 (vantuz) → 0 (çekiç),
 ## "stretch" vantuz çekerken 0..1, "scratch" 1 → 0 (zımpara), "paint" 0 → 1 (boya), "polish" 0 → 1 (cila)}
 var patch: Dictionary = {}
-## Yanlış seçimde ipucu yeri kısa süre parlar: "light" far yuvası, "body" gövde (rengi), "" yok
+## Patlak teker (wheels sırası; yoksa -1) ve durumu: "nail" çivili, "off" lastik çıkmış, "new" yeni takıldı, "" sağlam
+var puncture: int = -1
+var tire_state: String = ""
+## Patlak tekerin bijonları: 1 sıkı, 0.25 gevşek (takılmış ama sıkılmamış), 0 yok
+var nuts: Array[float] = []
+## Eski lastik elle çekilirken yerinden kayar (birim)
+var tire_offset: Vector2 = Vector2.ZERO
+## Kriko aracın altında (patlak lastikte)
+var jack_on: bool = false
+## Yanlış seçimde ipucu yeri kısa süre parlar: "light" far yuvası, "body" gövde (rengi), "wheel" boş lastik yuvası,
+## "tire" çıkarılacak lastik, "" yok
 var hint: String = ""
 var _hint_time: float = 0.0
 var _time: float = 0.0
 
 var _parts: Dictionary = {}
+## Uçan parçalar (eski lastik, bijon): {"kind", "pos", "vel", "rot", "spin", "r", "t"} (araç düğümünde, birim)
+var _flying: Array[Dictionary] = []
 var _sticker_textures: Dictionary = {}
 
 
@@ -106,8 +123,21 @@ func setup(type: String, size: float, order: Dictionary = {}) -> void:
 		places.shuffle()
 		for k in mini(int(order.get("mud", 4)), places.size()):
 			spots.append({"at": places[k], "r": randf_range(0.085, 0.11), "p": 0.0, "seed": randi() % 1000})
-	if "inik" in faults:
+	puncture = -1
+	tire_state = ""
+	nuts.clear()
+	tire_offset = Vector2.ZERO
+	jack_on = false
+	lift = 0.0
+	_flying.clear()
+	if "inik" in faults or "patlak" in faults:
 		wheels[int(order.get("wheel", 0))]["flat"] = 1.0
+	if "patlak" in faults:
+		puncture = int(order.get("wheel", 0))
+		tire_state = "nail"
+		jack_on = true
+		for k in int(order.get("nuts", Settings.NUTS.x)):
+			nuts.append(1.0)
 	shape = order.get("shape", "daire")
 	light_state = "broken" if "far" in faults else "ok"
 	light_shine = 0.0
@@ -127,7 +157,7 @@ func setup(type: String, size: float, order: Dictionary = {}) -> void:
 ## Aracın parçaları (birim): body gövde çokgenleri (renkli, dış hatları birleşik), windows camlar, driver_window
 ## sürücünün göründüğü cam (sırası) ve driver kafasının ortası, light far, tail stop lambası, bumpers tamponlar,
 ## exhaust egzoz borusu ve exhaust_at dumanın çıktığı yer, shine üst kenardaki parlak çizgi, dark_y gövdenin koyu
-## alt kısmının başladığı yükseklik, spots çamur lekelerinin (ve çıkartma testinin) olabileceği yerler (tekerlerin
+## alt kısmının başladığı yükseklik, bottom krikonun dayandığı gövde altı, spots çamur lekelerinin (ve çıkartma testinin) olabileceği yerler (tekerlerin
 ## ve camların dışında), height en üst nokta. İsteğe bağlı: door kapı çizgisi, handle kapı kolu, trim gövde renginin
 ## açığıyla şerit, lines süs çizgileri, metal gövdenin arkasındaki metal parçalar (vinç, dik egzoz), hook vincin
 ## kancasının asıldığı yer, beacon tepe lambası, passengers yolcuların göründüğü camlar (otobüs).
@@ -163,7 +193,7 @@ static func _car() -> Dictionary:
 		"door": [Vector2(-0.08, -0.6), Vector2(-0.08, -0.24)],
 		"handle": Rect2(-0.26, -0.52, 0.1, 0.035),
 		"shine": [Vector2(-0.68, -0.555), Vector2(0.62, -0.555)],
-		"dark_y": -0.34,
+		"dark_y": -0.34, "bottom": -0.18,
 		"spots": [Vector2(-0.6, -0.4), Vector2(-0.34, -0.5), Vector2(-0.2, -0.29), Vector2(0.02, -0.34), Vector2(0.24, -0.5),
 			Vector2(0.38, -0.42), Vector2(0.18, -0.27), Vector2(0.56, -0.52)],
 		"height": 0.99,
@@ -191,7 +221,7 @@ static func _pickup() -> Dictionary:
 		"handle": Rect2(0.05, -0.58, 0.1, 0.035),
 		"lines": [[Vector2(-0.88, -0.6), Vector2(-0.12, -0.6)], [Vector2(-0.9, -0.66), Vector2(-0.9, -0.3)]],
 		"shine": [Vector2(-0.84, -0.635), Vector2(0.8, -0.635)],
-		"dark_y": -0.4,
+		"dark_y": -0.4, "bottom": -0.24,
 		"spots": [Vector2(-0.8, -0.46), Vector2(-0.3, -0.5), Vector2(-0.14, -0.34), Vector2(0.16, -0.46), Vector2(0.22, -0.32),
 			Vector2(0.5, -0.56), Vector2(0.3, -0.58), Vector2(-0.62, -0.62)],
 		"height": 1.04,
@@ -217,7 +247,7 @@ static func _bus() -> Dictionary:
 		"trim": [Rect2(-0.98, -0.66, 1.96, 0.07)],
 		"lines": [[Vector2(0.44, -0.98), Vector2(0.44, -0.3)]],
 		"shine": [Vector2(-0.88, -1.035), Vector2(0.88, -1.035)],
-		"dark_y": -0.42,
+		"dark_y": -0.42, "bottom": -0.24,
 		"spots": [Vector2(-0.84, -0.48), Vector2(-0.56, -0.56), Vector2(-0.2, -0.36), Vector2(0.04, -0.5), Vector2(0.3, -0.42),
 			Vector2(0.62, -0.56), Vector2(-0.36, -0.52), Vector2(0.18, -0.54)],
 		"height": 1.08,
@@ -235,7 +265,7 @@ static func _tractor() -> Dictionary:
 		"bumpers": [Rect2(0.8, -0.4, 0.12, 0.1)],
 		"exhaust": Rect2(0.28, -0.96, 0.07, 0.3), "exhaust_at": Vector2(0.315, -0.96),
 		"shine": [Vector2(-0.1, -0.655), Vector2(0.72, -0.655)],
-		"dark_y": -0.44,
+		"dark_y": -0.44, "bottom": -0.3,
 		"spots": [Vector2(-0.06, -0.58), Vector2(0.16, -0.42), Vector2(0.3, -0.6), Vector2(0.48, -0.46), Vector2(0.56, -0.62),
 			Vector2(0.0, -0.4)],
 		"height": 1.06,
@@ -269,7 +299,7 @@ static func _tow_truck() -> Dictionary:
 		"metal": [round_rect(Rect2(-0.21, -0.98, 0.14, 0.3), 0.03, 2), boom],
 		"hook": tip, "beacon": Vector2(0.33, -1.06),
 		"shine": [Vector2(-0.85, -0.695), Vector2(0.82, -0.695)],
-		"dark_y": -0.5,
+		"dark_y": -0.5, "bottom": -0.36,
 		"spots": [Vector2(-0.88, -0.64), Vector2(-0.12, -0.64), Vector2(-0.04, -0.46), Vector2(0.18, -0.56), Vector2(0.34, -0.68),
 			Vector2(0.58, -0.68)],
 		"height": 1.11,
@@ -336,22 +366,34 @@ static func _bezier(a: Vector2, control: Vector2, b: Vector2, steps: int = 10) -
 
 # --- Gövdenin yeri ---
 
-## Tekerin merkezi (araç düğümünde, birim): basık lastikte jant aşağı iner; kriko hepsini kaldırır
+## Tekerin merkezi (araç düğümünde, birim): basık lastikte jant aşağı iner; kriko hepsini kaldırır (kalkınca basık
+## tekerin jantı da yerine gelir, lastik boşta sarkar)
 func wheel_center(index: int) -> Vector2:
 	var w: Dictionary = wheels[index]
-	return Vector2(w["x"], -float(w["r"]) * (1.0 - SAG * float(w["flat"])) - lift)
+	return Vector2(w["x"], -float(w["r"]) * (1.0 - _sag(w)) - _wheel_lift(index))
+
+
+# Krikonun kaldırdığı yükseklik: patlak lastikte yalnızca o teker kalkar (gövde öbür tekerin üstünde eğilir), yoksa
+# hepsi
+func _wheel_lift(index: int) -> float:
+	return lift if puncture == -1 or index == puncture else 0.0
+
+
+# Basık lastiğin jantı ne kadar indirdiği (yarıçapın oranı); kriko kalktıkça sıfıra iner
+func _sag(w: Dictionary) -> float:
+	return SAG * float(w["flat"]) * (1.0 - clampf(lift / Settings.JACK_LIFT, 0.0, 1.0))
 
 
 ## Gövdenin dönüşümü (birimden araç düğümüne): basık lastik yana eğer, kriko kaldırır, yaylanma bastırır
 func body_transform() -> Transform2D:
 	var rear := wheels[0]
 	var front := wheels[-1]
-	var sag_rear := float(rear["r"]) * SAG * float(rear["flat"])
-	var sag_front := float(front["r"]) * SAG * float(front["flat"])
+	var sag_rear := float(rear["r"]) * _sag(rear) - _wheel_lift(0)
+	var sag_front := float(front["r"]) * _sag(front) - _wheel_lift(wheels.size() - 1)
 	var span := float(front["x"]) - float(rear["x"])
 	var angle := atan2(sag_front - sag_rear, span)
 	var mid := sag_rear + (sag_front - sag_rear) * (0.0 - float(rear["x"])) / span
-	return Transform2D(angle, Vector2(0.0, mid + bounce - lift))
+	return Transform2D(angle, Vector2(0.0, mid + bounce))
 
 
 ## Gövdedeki bir noktanın (birim) ekrandaki yeri
@@ -393,7 +435,64 @@ func light_radius() -> float:
 	return float(_parts["light_r"])
 
 
-## Yanlış seçimde ipucu yeri parlar (what: "light" / "body")
+## Kriko: tekerin gövdenin ortasına doğru yanında; tepesi gövdenin altına dayanır (araç düğümünde, birim)
+func jack_x() -> float:
+	var w: Dictionary = wheels[maxi(puncture, 0)]
+	return float(w["x"]) - signf(float(w["x"])) * (float(w["r"]) + 0.13)
+
+
+func _jack_top() -> float:
+	return (body_transform() * Vector2(jack_x(), float(_parts["bottom"]))).y
+
+
+## Krikonun ortası (kolu buraya takılır; ekranda)
+func jack_global() -> Vector2:
+	return to_global(Vector2(jack_x(), _jack_top() * 0.5) * unit)
+
+
+## Bijonun yeri (ekranda): jantın üstünde, tepeden başlayarak eşit aralıklı
+func nut_global(index: int) -> Vector2:
+	var c := wheel_center(puncture)
+	var a := -PI / 2.0 + TAU * index / nuts.size()
+	return to_global((c + Vector2(cos(a), sin(a)) * float(wheels[puncture]["r"]) * 0.36) * unit)
+
+
+## Sıradaki bijon: sökerken ilk takılı olan, sıkarken ilk sıkılmamış olan; yoksa -1
+func next_nut(loosen: bool) -> int:
+	for k in nuts.size():
+		if (loosen and nuts[k] > 0.0) or (not loosen and nuts[k] < 1.0):
+			return k
+	return -1
+
+
+## Bijon fırlar (sökülünce): araçtan yana sekerek düşer
+func fling_nut(index: int) -> void:
+	var at := to_local(nut_global(index)) / unit
+	nuts[index] = 0.0
+	_flying.append({"kind": "nut", "pos": at, "vel": Vector2(randf_range(-0.6, 0.6), -1.4), "rot": 0.0,
+		"spin": randf_range(-12.0, 12.0), "r": float(wheels[puncture]["r"]) * 0.1, "t": 0.0})
+
+
+## Eski lastik çıktı: çekildiği yöne savrulur, göbek ve boş yuvanın gölgesi kalır
+func remove_tire(direction: Vector2) -> void:
+	var w: Dictionary = wheels[puncture]
+	var at := wheel_center(puncture) + tire_offset
+	tire_offset = Vector2.ZERO
+	tire_state = "off"
+	w["flat"] = 0.0
+	var dir := direction.normalized() if direction.length() > 0.001 else Vector2.LEFT
+	_flying.append({"kind": "tire", "pos": at, "vel": dir * 1.6 + Vector2(0.0, -1.3), "rot": 0.0,
+		"spin": -4.0 * signf(dir.x + 0.001), "r": float(w["r"]), "t": 0.0})
+
+
+## Yeni lastik takıldı: bijonlar gevşek durur (sıkılacak)
+func put_tire() -> void:
+	tire_state = "new"
+	for k in nuts.size():
+		nuts[k] = 0.25
+
+
+## Yanlış seçimde ipucu yeri parlar (what: "light" / "body" / "wheel")
 func flash(what: String) -> void:
 	hint = what
 	_hint_time = 1.6
@@ -473,6 +572,12 @@ func from_dict(data: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	for f: Dictionary in _flying:
+		f["vel"] += Vector2(0.0, 5.0) * delta
+		f["pos"] += f["vel"] * delta
+		f["rot"] += float(f["spin"]) * delta
+		f["t"] += delta
+	_flying = _flying.filter(func(f: Dictionary) -> bool: return float(f["t"]) < 1.8)
 	if _hint_time > 0.0:
 		_hint_time -= delta
 		if _hint_time <= 0.0:
@@ -489,6 +594,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * unit)
 	var half := float(Settings.VEHICLES[vehicle]["length"]) / 2.0
 	_ellipse(Vector2(0.0, 0.0), Vector2(half + 0.08, 0.05), Color(OUT, 0.22))
+	if jack_on:
+		_draw_jack(line)
 	# Gövde (eğik)
 	var t := body_transform()
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * unit, 0.0, Vector2.ZERO) * t)
@@ -577,6 +684,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * unit)
 	for i in wheels.size():
 		_draw_wheel(i, line)
+	for f: Dictionary in _flying:
+		var fade := clampf((1.8 - float(f["t"])) / 0.4, 0.0, 1.0)
+		draw_set_transform(Vector2(f["pos"]) * unit, float(f["rot"]), Vector2.ONE * unit)
+		if f["kind"] == "tire":
+			_draw_tire(Vector2.ZERO, float(f["r"]), Vector2(1.15, 0.7), line, fade)
+		else:
+			_draw_nut(Vector2.ZERO, float(f["r"]), 0.0, line, fade)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -585,27 +699,127 @@ func _draw_wheel(index: int, line: float) -> void:
 	var r: float = w["r"]
 	var flat: float = w["flat"]
 	var c := wheel_center(index)
-	# Lastik: basıkken yere değen alt kısmı yayılır (alt kenarı yerde kalır)
-	var ry := r * (1.0 - SAG * flat)
-	var rx := r * (1.0 + 0.2 * flat)
-	var tire_center := Vector2(c.x, -lift - ry)
-	_ellipse(tire_center, Vector2(rx, ry) + Vector2.ONE * line, OUT)
-	_ellipse(tire_center, Vector2(rx, ry), TIRE)
-	# Lastik dişleri: dönen kısa çizgiler
+	if index == puncture and tire_state == "off":
+		_draw_hub(c, r, line)
+		return
+	if index == puncture:
+		c += tire_offset
+		if hint == "tire":
+			draw_circle(c, r * (1.3 + 0.06 * sin(_time * 10.0)), Color(GLOW, 0.75))
+	# Lastik: basıkken yassılaşır, yanlara yayılır (yerdeyken alt kenarı yerde)
+	_draw_tire(c, r, Vector2(1.0 + 0.2 * flat, 1.0 - SAG * flat), line, 1.0, spin)
+	if index == puncture and tire_state == "nail":
+		# Çivi: lastiğin üst sağına saplanmış
+		var a := -0.75
+		var head := c + Vector2(cos(a) * r * 1.1, sin(a) * r * (1.0 - SAG * flat) * 1.1)
+		var inner := c + Vector2(cos(a) * r * 0.8, sin(a) * r * (1.0 - SAG * flat) * 0.8)
+		_draw_bar(head, inner, r * 0.09, OUT, line * 0.6)
+		_draw_bar(head, inner, r * 0.09, METAL, 0.0)
+		_ellipse(head, Vector2(r * 0.15, r * 0.15) + Vector2.ONE * line * 0.6, OUT)
+		_ellipse(head, Vector2(r * 0.15, r * 0.15), METAL)
+		draw_circle(head + Vector2(-r * 0.04, -r * 0.04), r * 0.05, Color(1, 1, 1, 0.9))
+	_draw_rim(c, r, line, index == puncture)
+
+
+# Lastik (squash: yatay / dikey basıklık); dişler dönüşle döner
+func _draw_tire(c: Vector2, r: float, squash: Vector2, line: float, alpha: float = 1.0, turn: float = 0.0) -> void:
+	var rx := r * squash.x
+	var ry := r * squash.y
+	_ellipse(c, Vector2(rx, ry) + Vector2.ONE * line, Color(OUT, alpha))
+	_ellipse(c, Vector2(rx, ry), Color(TIRE, alpha))
 	for k in 10:
-		var a := spin + TAU * k / 10.0
-		var p := tire_center + Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.86)
-		draw_circle(p, r * 0.06, TIRE_LIGHT)
-	# Jant (hep yuvarlak), göbek, parıltı
+		var a := turn + TAU * k / 10.0
+		draw_circle(c + Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.86), r * 0.06, Color(TIRE_LIGHT, alpha))
+	if alpha < 1.0 or squash != Vector2.ONE:
+		# Uçan / sarkan lastiğin göbeği boş
+		draw_circle(c, r * 0.5 * minf(squash.x, squash.y) + line, Color(OUT, alpha))
+		draw_circle(c, r * 0.5 * minf(squash.x, squash.y), Color(TIRE.darkened(0.3), alpha))
+
+
+# Lastiği çıkmış teker: koyu göbek, bijon saplamaları, boş yuvanın kesik çizgili gölgesi (doğru boy); yanlış lastik
+# denenince gölge sarı parlar
+func _draw_hub(c: Vector2, r: float, line: float) -> void:
+	if hint == "wheel":
+		draw_circle(c, r * (1.25 + 0.06 * sin(_time * 10.0)), Color(GLOW, 0.75))
+	draw_circle(c, r, Color(OUT, 0.18))
+	for k in 24:
+		var a := TAU * k / 24.0
+		draw_arc(c, r, a, a + TAU / 48.0, 4, Color(OUT, 0.8), line * 0.8, true)
+	draw_circle(c, r * 0.42 + line, OUT)
+	draw_circle(c, r * 0.42, RIM_DARK.darkened(0.25))
+	for k in nuts.size():
+		var a := -PI / 2.0 + TAU * k / nuts.size()
+		draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.36, r * 0.05, METAL)
+	draw_circle(c, r * 0.14, BUMPER)
+
+
+# Jant, göbek, parıltı; patlak tekerde bijonlar (gevşek bijon büyük ve dönük çizilir)
+func _draw_rim(c: Vector2, r: float, line: float, with_nuts: bool) -> void:
 	draw_circle(c, r * 0.6 + line, OUT)
 	draw_circle(c, r * 0.6, RIM_DARK)
 	draw_circle(c + Vector2(-r * 0.04, -r * 0.04), r * 0.52, RIM)
-	for k in 5:
+	for k in 0 if with_nuts else 5:
 		var a := spin + TAU * k / 5.0
 		draw_line(c + Vector2(cos(a), sin(a)) * r * 0.2, c + Vector2(cos(a), sin(a)) * r * 0.5, RIM_DARK, r * 0.08, true)
 	draw_circle(c, r * 0.18 + line * 0.6, OUT)
 	draw_circle(c, r * 0.18, BUMPER)
 	draw_circle(c + Vector2(-r * 0.25, -r * 0.3), r * 0.08, Color(1, 1, 1, 0.9))
+	if with_nuts:
+		for k in nuts.size():
+			if nuts[k] <= 0.0:
+				continue
+			var a := -PI / 2.0 + TAU * k / nuts.size()
+			_draw_nut(c + Vector2(cos(a), sin(a)) * r * 0.36, r * 0.09 * (1.0 + 0.6 * (1.0 - nuts[k])), nuts[k] * TAU, line)
+
+
+func _draw_nut(c: Vector2, r: float, turn: float, line: float, alpha: float = 1.0) -> void:
+	var hexagon := PackedVector2Array()
+	for k in 6:
+		var a := turn + TAU * k / 6.0
+		hexagon.append(c + Vector2(cos(a), sin(a)) * r)
+	for grown in Geometry2D.offset_polygon(hexagon, line * 0.6):
+		draw_colored_polygon(grown, Color(OUT, alpha))
+	draw_colored_polygon(hexagon, Color(METAL, alpha))
+	draw_circle(c, r * 0.4, Color(RIM_DARK, alpha))
+
+
+# Makaslı kriko: taban, iki çapraz kol (yükseldikçe daralır), yatay mil ve kol takılan yuva, tepede gövdeye dayanan
+# tabla
+func _draw_jack(line: float) -> void:
+	var x := jack_x()
+	var top := _jack_top()
+	var base := -0.045
+	var arm := (-float(_parts["bottom"]) + Settings.JACK_LIFT) / 2.0 + 0.04
+	var h := base - (top + 0.035)
+	# Kollar dar çizilir (tekerin altına girmesin); mil ve kolun takıldığı yuva aracın ortasına doğru
+	var half := sqrt(maxf(arm * arm - h * h / 4.0, 0.0004)) * 0.55
+	var side := -signf(float(wheels[maxi(puncture, 0)]["x"]))
+	var knob := Vector2(x + side * (half + 0.05), base - h / 2.0)
+	var mid := base - h / 2.0
+	var plate := round_rect(Rect2(x - 0.14, base, 0.28, 0.045), 0.015, 2)
+	var saddle := round_rect(Rect2(x - 0.07, top, 0.14, 0.035), 0.01, 2)
+	var diamond := PackedVector2Array([Vector2(x, base), Vector2(x + half, mid), Vector2(x, top + 0.035), Vector2(x - half, mid)])
+	for k in 4:
+		_draw_bar(diamond[k], diamond[(k + 1) % 4], 0.045, OUT, line)
+	for k in 4:
+		_draw_bar(diamond[k], diamond[(k + 1) % 4], 0.045, JACK, 0.0)
+	var rod_end := Vector2(x - side * (half + 0.02), mid)
+	_draw_bar(rod_end, knob, 0.025, OUT, line)
+	_draw_bar(rod_end, knob, 0.025, METAL, 0.0)
+	for part in [plate, saddle]:
+		for grown in Geometry2D.offset_polygon(part, line):
+			draw_colored_polygon(grown, OUT)
+		draw_colored_polygon(part, JACK_DARK)
+	draw_circle(knob, 0.035 + line, OUT)
+	draw_circle(knob, 0.035, METAL)
+
+
+# Kalın çubuk (uçları yuvarlak; grow: dış hat payı); ölçekli çizimde kenarı keskin kalsın diye çokgenle
+func _draw_bar(a: Vector2, b: Vector2, width: float, fill: Color, grow: float) -> void:
+	var side := (b - a).normalized().orthogonal() * (width / 2.0 + grow)
+	draw_colored_polygon(PackedVector2Array([a + side, b + side, b - side, a - side]), fill)
+	draw_circle(a, width / 2.0 + grow, fill)
+	draw_circle(b, width / 2.0 + grow, fill)
 
 
 # Far: şeklinde çizilir; kırık (çatlak cam, çekilirken kayar), boş (şeklin koyu gölgesi), yeni (tozlu, sönük; bezle

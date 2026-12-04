@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="celik" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#C9D6E8"/><stop offset="1" stop-color="#7F98BE"/></linearGradient>
+  </defs>
+  <rect x="20" y="88" width="160" height="24" rx="12" fill="url(#celik)" transform="rotate(20 100 100)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="20" y="88" width="160" height="24" rx="12" fill="url(#celik)" transform="rotate(110 100 100)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="173.3" cy="126.7" r="15" fill="#8EA8CC" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="173.3" cy="126.7" r="6" fill="#3B2F6B"/>
+  <circle cx="73.3" cy="173.3" r="15" fill="#8EA8CC" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="73.3" cy="173.3" r="6" fill="#3B2F6B"/>
+  <circle cx="26.7" cy="73.3" r="15" fill="#8EA8CC" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="26.7" cy="73.3" r="6" fill="#3B2F6B"/>
+  <circle cx="126.7" cy="26.7" r="15" fill="#8EA8CC" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="126.7" cy="26.7" r="6" fill="#3B2F6B"/>
+  <circle cx="100" cy="100" r="18" fill="#FFD23F" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="92" cy="92" rx="6" ry="3" transform="rotate(-30 92 92)" fill="#FFFFFF" opacity="0.9"/>
+</svg>

@@ -1,7 +1,8 @@
 extends RefCounted
 # İş emri üretici (sahneden bağımsız; oyun ve testler preload eder). İş emri: {"animal", "vehicle", "color" (gövde
 # rengi; boya seçiminde doğrusu), "shape" (far şekli; far seçiminde doğrusu), "faults" (arızalar, sırayla tamir
-# edilir), "wheel" (inik / patlak lastiğin sırası: 0 arka, 1 ön), "mud" (çamur lekesi sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
+# edilir), "wheel" (inik / patlak lastiğin sırası: 0 arka, 1 ön), "size" (o tekerin boyu; lastik seçiminde doğrusu),
+# "nuts" (patlak tekerdeki bijon sayısı), "mud" (çamur lekesi sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
 
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 
@@ -10,12 +11,15 @@ const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 static func make(vehicle: String, animal: String, faults: Array = []) -> Dictionary:
 	var list: Array[String] = []
 	list.assign(faults if not faults.is_empty() else [Settings.FAULT_ORDER.pick_random()])
+	var wheel: int = randi() % Settings.VEHICLES[vehicle]["wheels"].size()
 	return {
 		"animal": animal, "vehicle": vehicle,
 		"color": Settings.COLOR_ORDER.pick_random(),
 		"shape": Settings.SHAPES.pick_random(),
 		"faults": list,
-		"wheel": randi() % Settings.VEHICLES[vehicle]["wheels"].size(),
+		"wheel": wheel,
+		"size": Settings.VEHICLES[vehicle]["wheels"][wheel]["size"],
+		"nuts": randi_range(Settings.NUTS.x, Settings.NUTS.y),
 		"mud": randi_range(Settings.MUD.x, Settings.MUD.y),
 	}
 
@@ -77,6 +81,11 @@ static func problems(order: Dictionary) -> PackedStringArray:
 	var wheel: int = order.get("wheel", -1)
 	if wheel < 0 or wheel >= Settings.VEHICLES[order["vehicle"]]["wheels"].size():
 		out.append("teker sırası geçersiz: %d" % wheel)
+	elif order.get("size", "") != Settings.VEHICLES[order["vehicle"]]["wheels"][wheel]["size"]:
+		out.append("lastik boyu tekerle uyuşmuyor: %s" % order.get("size", ""))
+	var nuts: int = order.get("nuts", 0)
+	if nuts < Settings.NUTS.x or nuts > Settings.NUTS.y:
+		out.append("bijon sayısı geçersiz: %d" % nuts)
 	var mud: int = order.get("mud", 0)
 	if mud < Settings.MUD.x or mud > Settings.MUD.y:
 		out.append("çamur lekesi sayısı geçersiz: %d" % mud)

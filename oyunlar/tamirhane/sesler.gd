@@ -21,10 +21,14 @@ const STREAMS := {
 	"tik": preload(S + "tik.wav"),
 	"otur": preload(S + "otur.wav"),
 	"cam": preload(S + "cam.wav"),
+	"bijon": preload(S + "bijon.wav"),
+	"circir": preload(S + "circir.wav"),
+	"kriko": preload(S + "kriko.wav"),
+	"boing": preload(S + "boing.wav"),
 }
 const VOLUMES := {"garaj": -8.0, "motor": -8.0, "pompa": -10.0, "sisti": -8.0, "korna": -6.0, "yapis": -8.0,
 	"tamam": -6.0, "hayir": -8.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0, "plop": -8.0, "tik": -7.0,
-	"otur": -7.0, "cam": -10.0}
+	"otur": -7.0, "cam": -10.0, "bijon": -9.0, "circir": -11.0, "kriko": -8.0, "boing": -8.0}
 const LOOPS := {"sunger": preload(S + "sunger.wav"), "su": preload(S + "su.wav"), "bez": preload(S + "bez.wav"),
 	"sprey": preload(S + "sprey.wav"), "zimpara": preload(S + "zimpara.wav")}
 const LOOP_VOLUME := {"sunger": -14.0, "su": -15.0, "bez": -14.0, "sprey": -17.0, "zimpara": -16.0}
