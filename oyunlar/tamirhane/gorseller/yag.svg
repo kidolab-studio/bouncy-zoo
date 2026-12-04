@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="200" viewBox="0 0 220 200">
+  <defs>
+    <radialGradient id="kap" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFE7A8"/><stop offset="0.6" stop-color="#FFB23F"/><stop offset="1" stop-color="#E07A1F"/></radialGradient>
+    <linearGradient id="gumus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+  </defs>
+  <path d="M150 96 Q204 92 200 132 Q196 168 152 160" fill="none" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
+  <path d="M150 96 Q204 92 200 132 Q196 168 152 160" fill="none" stroke="#E07A1F" stroke-width="10" stroke-linecap="round"/>
+  <path d="M78 116 L22 46" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
+  <path d="M78 116 L22 46" stroke="url(#gumus)" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="112" cy="140" rx="62" ry="48" fill="url(#kap)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="96" y="80" width="32" height="20" rx="6" fill="url(#gumus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M18 54 Q10 66 18 72 Q26 66 18 54 Z" fill="#FFD23F" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="88" cy="118" rx="16" ry="7" transform="rotate(-30 88 118)" fill="#FFFFFF" opacity="0.75"/>
+</svg>

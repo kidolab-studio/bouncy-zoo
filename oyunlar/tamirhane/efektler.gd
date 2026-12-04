@@ -1,7 +1,7 @@
 extends Node2D
 # Tamirhane efektleri (Hayvan Pastanesi efektler.gd uyarlaması; un tozu ve kırıntı yerine su, köpük, hava ve egzoz
 # dumanı): kalpler, ışıltı, yıldız patlaması, konfeti, final, su damlaları, sabun köpüğü, pompanın havası, test
-# sürüşünde egzozdan çıkan duman. Hepsi tek seferlik CPUParticles2D; bitince kendini siler.
+# sürüşünde egzozdan çıkan duman, dumanlı motorun gri dumanı. Hepsi tek seferlik CPUParticles2D; bitince kendini siler.
 
 const TEX_HEART: Texture2D = preload("res://oyunlar/tamirhane/gorseller/kalp.svg")
 const TEX_STAR: Texture2D = preload("res://oyunlar/tamirhane/gorseller/yildiz.svg")
@@ -257,3 +257,18 @@ func exhaust(pos: Vector2, size: float) -> void:
 	smoke.color_ramp = _fade(Color(0.85, 0.85, 0.92, 0.7))
 	smoke.emitting = true
 	hearts(pos, size, 2)
+
+
+## Dumanlı motor: kaputtan yavaşça yükselen yumuşak gri duman bulutları (ateş, kıvılcım yok)
+func smoke(pos: Vector2, size: float) -> void:
+	var puff := _emitter(_dot_texture, 3, 1.4, pos)
+	puff.explosiveness = 0.2
+	puff.direction = Vector2(0, -1)
+	puff.spread = 20.0
+	puff.gravity = Vector2(0, -40)
+	puff.initial_velocity_min = size * 0.15
+	puff.initial_velocity_max = size * 0.3
+	puff.scale_amount_min = size * 0.14 / 16.0
+	puff.scale_amount_max = size * 0.26 / 16.0
+	puff.color_ramp = _fade(Color(0.72, 0.74, 0.8, 0.75))
+	puff.emitting = true

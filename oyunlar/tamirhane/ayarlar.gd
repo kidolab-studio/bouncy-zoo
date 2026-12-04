@@ -4,9 +4,11 @@ extends RefCounted
 ## Adımın etki türü: SCRUB aleti bölgenin üstünde gezdir (çamur köpürür, ıslak kurur, çizik silinir, cila parlar),
 ## SPRAY püskürt (köpük durulanır, boya kaplar), PUMP aleti lastiğin / krikonun üstünde aşağı yukarı sür (lastik
 ## şişer, araç kalkar), TURN anahtarı tekerin çevresinde döndür (bijon fırlar / sıkışır), PULL
-## noktayı tutup dışarı çek (kırık cam ve eski lastik elle, göçük vantuzla), TAP aleti noktaya birkaç kez vur (çekiç),
-## PLACE parçayı yuvasına bırak (far, lastik), STICK çıkartmayı aracın üstüne bırak (serbest süsleme).
-enum Kind { SCRUB, SPRAY, PUMP, TURN, PULL, TAP, PLACE, STICK }
+## noktayı tutup dışarı çek (kırık cam, eski lastik ve egzoz elle, göçük vantuzla), TAP aleti noktaya birkaç kez vur (çekiç),
+## PLACE parçayı yuvasına bırak (far, lastik, egzoz), POUR kabın ucunu ağzın üstünde tut (gösterge dolar), OPEN kapağa
+## dokun / kaputu yukarı (açmak) ya da aşağı (kapatmak) kaydır, STICK çıkartmayı aracın üstüne bırak (serbest süsleme).
+## TURN cıvatalarda da çalışır (motorun gevşek cıvataları sıkılır).
+enum Kind { SCRUB, SPRAY, PUMP, TURN, PULL, TAP, PLACE, POUR, OPEN, STICK }
 
 ## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -54,6 +56,10 @@ const TOOLS := {
 	"cekic": {"kind": Kind.TAP, "tip": Vector2(0.2762, 0.6857), "width": 0.42},
 	"kriko": {"kind": Kind.PUMP, "tip": Vector2(0.2107, 0.7893), "width": 0.5},
 	"anahtar": {"kind": Kind.TURN, "tip": Vector2(0.5, 0.5), "width": 0.4},
+	"tabanca": {"kind": Kind.POUR, "tip": Vector2(0.0957, 0.66), "width": 0.48, "loop": "dolum"},
+	"yag": {"kind": Kind.POUR, "tip": Vector2(0.1, 0.23), "width": 0.44, "loop": "dolum"},
+	"egzoz": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.36},
+	"firca": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.7765), "width": 0.34, "loop": "zimpara"},
 }
 const STICKER_TOOL := {"kind": Kind.STICK, "tip": Vector2(0.5, 0.5), "width": 0.2}
 ## Seçim aletleri (adlarından bulunur: tool_info): far_<şekil> yuvaya oturur, sprey_<renk> gövdeyi boyar
@@ -74,6 +80,13 @@ const TIRE_ICON := {"kucuk": 0.56, "orta": 0.78, "buyuk": 1.0}
 ##   patlak: krikoyla araç kalkar ("jack"), anahtar tekerin çevresinde döndükçe bijonlar fırlar ("nuts_off"), eski lastik
 ##   elle çekilir ("tire_off"), boş yuvanın boyundaki lastik takılır ("tire_on"), bijonlar sıkıştırılır ("nuts_on");
 ##   sonra kriko kendiliğinden iner.
+##   depo: depo kapağına dokununca açılır ("cap"), yakıt tabancası ağzın üstünde tutulunca gösterge dolar ("fuel"; kapak
+##   kendiliğinden kapanır).
+##   motor: kaput yukarı kaydırılınca açılır ("hood_open"; motordan duman çıkar), gevşek cıvatalar anahtarla sıkılır
+##   ("bolts"), yağdanlık yağ kapağının üstünde tutulur ("oil"), kaput aşağı kaydırılınca kapanır ("hood_close"; duman
+##   kesilir).
+##   egzoz: sarkan eski egzoz elle çekilir ("exhaust_off"), yenisi yerine bırakılır ("exhaust_on"), fırçayla parlatılır
+##   ("exhaust_shine").
 const FAULTS := {
 	"camur": {"steps": [
 		{"kind": Kind.SCRUB, "tool": "sunger", "target": "mud"},
@@ -105,10 +118,30 @@ const FAULTS := {
 		{"kind": Kind.PLACE, "choice": "size", "prefix": "lastik_", "target": "tire_on"},
 		{"kind": Kind.TURN, "tool": "anahtar", "target": "nuts_on"},
 	]},
+	"depo": {"steps": [
+		{"kind": Kind.OPEN, "tool": "", "target": "cap"},
+		{"kind": Kind.POUR, "tool": "tabanca", "target": "fuel"},
+	]},
+	"motor": {"steps": [
+		{"kind": Kind.OPEN, "tool": "", "target": "hood_open"},
+		{"kind": Kind.TURN, "tool": "anahtar", "target": "bolts"},
+		{"kind": Kind.POUR, "tool": "yag", "target": "oil"},
+		{"kind": Kind.OPEN, "tool": "", "target": "hood_close"},
+	]},
+	"egzoz": {"steps": [
+		{"kind": Kind.PULL, "tool": "", "target": "exhaust_off"},
+		{"kind": Kind.PLACE, "tool": "egzoz", "target": "exhaust_on"},
+		{"kind": Kind.SCRUB, "tool": "firca", "target": "exhaust_shine"},
+	]},
 }
-const FAULT_ORDER: Array[String] = ["camur", "inik", "far", "gocuk", "cizik", "patlak"]
-## Bir ziyarette birlikte gelmeyen arızalar (aynı yeri, aynı boyayı ya da aynı lastiği kullanırlar)
-const CLASHES := [["gocuk", "cizik"], ["patlak", "inik"]]
+const FAULT_ORDER: Array[String] = ["camur", "inik", "far", "gocuk", "cizik", "patlak", "depo", "motor", "egzoz"]
+## Bir ziyarette birlikte gelmeyen arızalar (aynı yeri, aynı boyayı ya da aynı lastiği kullanırlar: göçük / çizik
+## bölgesi, kaput ve depo kapağı gövdenin aynı yerlerine, çamur lekelerinin üstüne düşebilir; traktörde ve kurtarma
+## aracında depo kapağı kaputun hemen yanında)
+const CLASHES := [["gocuk", "cizik"], ["patlak", "inik"], ["motor", "camur"], ["motor", "gocuk"], ["motor", "cizik"],
+	["depo", "camur"], ["depo", "gocuk"], ["depo", "cizik"], ["depo", "motor"]]
+## İlk turdan (her arıza bir kez) sonra ziyaret başına arıza sayısı (günler gelince 4. adımda değişecek)
+const LATER_FAULTS := 2
 ## Patlak lastikteki bijon sayısı (sayma: 3-5)
 const NUTS := Vector2i(3, 5)
 ## Kriko: aracın kalkacağı yükseklik (birim) ve bunun için krikonun yanında aşağı yukarı alınacak yol (birimin katı)
@@ -116,11 +149,20 @@ const JACK_LIFT := 0.14
 const JACK_PATH := 2.4
 ## TURN: bir bijon için anahtarın tekerin çevresinde dönmesi gereken açı (radyan)
 const TURN_PER_NUT := TAU * 0.7
+## Motorun gevşek cıvata sayısı (sayma: 2-4)
+const BOLTS := Vector2i(2, 4)
+## POUR: kabın ucu ağzın bu kadar yakınındayken (birim) gösterge POUR_TIME saniyede dolar
+const POUR_REACH := 0.22
+const POUR_TIME := 2.2
+## OPEN: kaputu açmak / kapatmak için parmağın yukarı / aşağı alması gereken yol (birim) ve kaputa dokunma alanı
+const OPEN_DIST := 0.3
+const HOOD_REACH := 0.32
 ## Seçim adımında raftaki seçenek sayısı (doğrusu dahil; günlere göre 4. adımda değişecek)
 const CHOICES := 3
 ## Adım hedefleri (arac.gd ve tamirhane.gd bunları tanır)
 const TARGETS: Array[String] = ["mud", "foam", "wet", "tire", "glass", "light", "shine", "dent", "hammer", "paint", "scratch",
-	"polish", "jack", "nuts_off", "tire_off", "tire_on", "nuts_on"]
+	"polish", "jack", "nuts_off", "tire_off", "tire_on", "nuts_on", "cap", "fuel", "hood_open", "bolts", "oil", "hood_close",
+	"exhaust_off", "exhaust_on", "exhaust_shine"]
 ## Çamur lekesi sayısı (siparişte "mud")
 const MUD := Vector2i(3, 6)
 
@@ -278,7 +320,7 @@ static func problems() -> PackedStringArray:
 					out.append("%s: bilinmeyen seçim: %s" % [name, s["choice"]])
 				elif tool_info(s["prefix"] + values[0])["kind"] != s["kind"]:
 					out.append("%s: %s seçeneklerinin türü adımla uyuşmuyor" % [name, s["prefix"]])
-			elif s["kind"] == Kind.PULL and s.get("tool", "") == "":
+			elif s["kind"] in [Kind.PULL, Kind.OPEN] and s.get("tool", "") == "":
 				pass
 			elif not TOOLS.has(s.get("tool", "")):
 				out.append("%s: alet TOOLS'ta yok: %s" % [name, s.get("tool", "")])

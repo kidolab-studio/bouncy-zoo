@@ -9,6 +9,9 @@
 # - Seçimli arızalar: plop (vantuz), tik (çekiç), otur (far / lastik yerine oturdu), cam (kırık cam çıktı).
 # - Patlak lastik: bijon (anahtar takıldı / bijon fırladı / sıkıştı: metal "tın"), circir (anahtar dönerken), kriko
 #   (kriko kolunun bir vuruşu), boing (eski lastik çıktı).
+# - Boş depo, dumanlı motor, kopuk egzoz: dolum (döngü: yakıt / yağ dökülürken "gluk gluk"), kapak (depo kapağı
+#   açıldı / kapandı: kısa tık), kaput (kaput açıldı / kapandı: yumuşak "vuuş" ve tok oturma), klonk (eski egzoz
+#   çıktı: tok metal).
 # - Kısa sesler: garaj (kapıdan araç girerken kepenk ve kısa korna), motor (araç çalışıp giderken "brrm"), pompa
 #   (bir pompa vuruşu: "pış"), sisti (lastik doldu: kısa tıslama ve çan), korna (test sürüşü: iki neşeli "dıt dıt"),
 #   yapis (çıkartma yapıştı), tamam (araç tamir oldu, müşteri sevindi), hayir (yanlış seçim), temiz (adım bitince
@@ -216,6 +219,39 @@ def boing() -> list:
     return lowpass(out, 3000)
 
 
+def fill_loop() -> list:
+    # Dolum: art arda yumuşak, perdesi kayan "gluk"lar (sıvı dökülüyor); döngü
+    out = []
+    for k in range(6):
+        f0 = 300 + 60 * (k % 3)
+        mix(out, sweep(f0, f0 * 1.8, 0.09, 0.004, 22.0, 0.7), k * 0.17, 0.8 - 0.1 * (k % 2))
+    out = lowpass(out, 2500)
+    return banyo.seamless(out + [0.0] * max(0, int(RATE * 1.02) - len(out)))
+
+
+def cap_click() -> list:
+    # Depo kapağı: kısa, yumuşak plastik tık
+    out = envelope(bandpass(noise(0.03, 110), 1200, 5000), 0.0015, 120.0)
+    mix(out, sweep(700, 500, 0.05, 0.002, 60.0, 0.4), 0.0, 1.0)
+    return lowpass(out, 6000)
+
+
+def hood() -> list:
+    # Kaput: kısa yumuşak hava sesi ve sonunda tok oturma
+    out = envelope(bandpass(noise(0.25, 111), 300, 1500), 0.08, 9.0)
+    mix(out, sweep(160, 110, 0.12, 0.002, 30.0, 0.8), 0.2, 1.0)
+    mix(out, envelope(bandpass(noise(0.05, 112), 300, 2000), 0.001, 70.0), 0.2, 0.5)
+    return lowpass(out, 3500)
+
+
+def clunk() -> list:
+    # Eski egzoz çıktı: tok metal "klonk" (alçak çan ve vuruş)
+    out = sweep(240, 170, 0.15, 0.001, 18.0, 0.7)
+    mix(out, bell(note("D5"), 0.35, 10.0), 0.0, 0.25)
+    mix(out, envelope(bandpass(noise(0.04, 113), 500, 3000), 0.001, 90.0), 0.0, 0.5)
+    return lowpass(out, 3500)
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -249,6 +285,10 @@ if __name__ == "__main__":
     save("circir.wav", ratchet())
     save("kriko.wav", jack_click())
     save("boing.wav", boing())
+    save("dolum.wav", fill_loop())
+    save("kapak.wav", cap_click())
+    save("kaput.wav", hood())
+    save("klonk.wav", clunk())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

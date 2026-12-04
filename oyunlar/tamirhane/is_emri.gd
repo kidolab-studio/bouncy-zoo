@@ -2,7 +2,8 @@ extends RefCounted
 # İş emri üretici (sahneden bağımsız; oyun ve testler preload eder). İş emri: {"animal", "vehicle", "color" (gövde
 # rengi; boya seçiminde doğrusu), "shape" (far şekli; far seçiminde doğrusu), "faults" (arızalar, sırayla tamir
 # edilir), "wheel" (inik / patlak lastiğin sırası: 0 arka, 1 ön), "size" (o tekerin boyu; lastik seçiminde doğrusu),
-# "nuts" (patlak tekerdeki bijon sayısı), "mud" (çamur lekesi sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
+# "nuts" (patlak tekerdeki bijon sayısı), "bolts" (dumanlı motordaki gevşek cıvata sayısı), "mud" (çamur lekesi
+# sayısı)}. Arızanın kullanmadığı alanlar da doldurulur; çizim ve testler hep aynı sözlüğü okur.
 
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 
@@ -20,8 +21,30 @@ static func make(vehicle: String, animal: String, faults: Array = []) -> Diction
 		"wheel": wheel,
 		"size": Settings.VEHICLES[vehicle]["wheels"][wheel]["size"],
 		"nuts": randi_range(Settings.NUTS.x, Settings.NUTS.y),
+		"bolts": randi_range(Settings.BOLTS.x, Settings.BOLTS.y),
 		"mud": randi_range(Settings.MUD.x, Settings.MUD.y),
 	}
+
+
+## count farklı arıza, rastgele; birlikte gelmeyenler (CLASHES) aynı ziyarete düşmez
+static func random_faults(count: int) -> Array[String]:
+	var out: Array[String] = []
+	var pool := Settings.FAULT_ORDER.duplicate()
+	pool.shuffle()
+	for fault: String in pool:
+		if out.size() >= count:
+			break
+		if out.all(func(f: String) -> bool: return not clashes(f, fault)):
+			out.append(fault)
+	return out
+
+
+## İki arıza birlikte gelemez mi
+static func clashes(a: String, b: String) -> bool:
+	for pair: Array in Settings.CLASHES:
+		if (pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a):
+			return true
+	return false
 
 
 ## İş emrinin adımları: arızaların adımları sırayla (her adımda "fault": arızanın adı), en sonda süsleme
@@ -86,6 +109,9 @@ static func problems(order: Dictionary) -> PackedStringArray:
 	var nuts: int = order.get("nuts", 0)
 	if nuts < Settings.NUTS.x or nuts > Settings.NUTS.y:
 		out.append("bijon sayısı geçersiz: %d" % nuts)
+	var bolts: int = order.get("bolts", 0)
+	if bolts < Settings.BOLTS.x or bolts > Settings.BOLTS.y:
+		out.append("cıvata sayısı geçersiz: %d" % bolts)
 	var mud: int = order.get("mud", 0)
 	if mud < Settings.MUD.x or mud > Settings.MUD.y:
 		out.append("çamur lekesi sayısı geçersiz: %d" % mud)

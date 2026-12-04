@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="200" viewBox="0 0 230 200">
+  <defs>
+    <linearGradient id="yesil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B6F0A0"/><stop offset="0.5" stop-color="#5CC95C"/><stop offset="1" stop-color="#2F9E44"/></linearGradient>
+    <linearGradient id="gumus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+  </defs>
+  <path d="M196 96 Q228 124 214 160 Q204 184 176 186" fill="none" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
+  <path d="M196 96 Q228 124 214 160 Q204 184 176 186" fill="none" stroke="#4A4A5E" stroke-width="11" stroke-linecap="round"/>
+  <path d="M62 78 L24 78 Q14 80 16 92 L22 128" fill="none" stroke="#3B2F6B" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M62 78 L24 78 Q14 80 16 92 L22 128" fill="none" stroke="url(#gumus)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M140 104 Q132 130 142 158 L160 156 Q152 132 158 112 Z" fill="#FFD23F" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M150 100 L194 100 Q206 140 198 178 Q192 190 178 188 L166 186 Q158 146 150 112 Z" fill="url(#yesil)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M56 56 Q60 44 84 44 L184 44 Q206 44 206 66 L206 84 Q206 106 184 106 L84 106 Q60 106 56 94 Z" fill="url(#yesil)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M80 60 H190" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="122" cy="76" r="15" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M122 84 Q114 76 122 64 Q130 76 122 84 Z" fill="#5CC95C" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
