@@ -2,10 +2,11 @@ extends RefCounted
 # Tamirhane ayarları (tek yer). Oyunun kendisi ve testler bunu preload eder.
 
 ## Adımın etki türü: SCRUB aleti bölgenin üstünde gezdir (çamur köpürür, ıslak kurur, çizik silinir, cila parlar),
-## SPRAY püskürt (köpük durulanır, boya kaplar), PUMP aleti lastiğin üstünde aşağı yukarı sür (lastik şişer), PULL
-## noktayı tutup dışarı çek (kırık cam elle, göçük vantuzla), TAP aleti noktaya birkaç kez vur (çekiç), PLACE parçayı
-## yuvasına bırak (far), STICK çıkartmayı aracın üstüne bırak (serbest süsleme).
-enum Kind { SCRUB, SPRAY, PUMP, PULL, TAP, PLACE, STICK }
+## SPRAY püskürt (köpük durulanır, boya kaplar), PUMP aleti lastiğin / krikonun üstünde aşağı yukarı sür (lastik
+## şişer, araç kalkar), TURN anahtarı tekerin çevresinde döndür (bijon fırlar / sıkışır), PULL
+## noktayı tutup dışarı çek (kırık cam ve eski lastik elle, göçük vantuzla), TAP aleti noktaya birkaç kez vur (çekiç),
+## PLACE parçayı yuvasına bırak (far, lastik), STICK çıkartmayı aracın üstüne bırak (serbest süsleme).
+enum Kind { SCRUB, SPRAY, PUMP, TURN, PULL, TAP, PLACE, STICK }
 
 ## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -51,11 +52,15 @@ const TOOLS := {
 	"cila": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.6588), "width": 0.42, "loop": "bez"},
 	"vantuz": {"kind": Kind.PULL, "tip": Vector2(0.5, 0.9), "width": 0.34},
 	"cekic": {"kind": Kind.TAP, "tip": Vector2(0.2762, 0.6857), "width": 0.42},
+	"kriko": {"kind": Kind.PUMP, "tip": Vector2(0.2107, 0.7893), "width": 0.5},
+	"anahtar": {"kind": Kind.TURN, "tip": Vector2(0.5, 0.5), "width": 0.4},
 }
 const STICKER_TOOL := {"kind": Kind.STICK, "tip": Vector2(0.5, 0.5), "width": 0.2}
 ## Seçim aletleri (adlarından bulunur: tool_info): far_<şekil> yuvaya oturur, sprey_<renk> gövdeyi boyar
 const LIGHT_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.24}
 const SPRAY_TOOL := {"kind": Kind.SPRAY, "tip": Vector2(0.2235, 0.2261), "width": 0.34, "loop": "sprey", "icon": 1.05}
+## Yedek lastik (lastik_<boy>): parmaktaki lastik tekerin gerçek boyunda; rafta boyları simge büyütmesiyle ayrılır
+const TIRE_ICON := {"kucuk": 0.56, "orta": 0.78, "buyuk": 1.0}
 
 ## Arızalar: her biri sırayla adımlar. Her adım: kind (etki türü), tool (rafta o adımın tek aleti; PULL'da boşsa
 ## parça elle çekilir, raf boş kalır) ya da choice + prefix (seçim: rafta doğrusu ve çeldiriciler; doğrusu iş emrinin
@@ -66,6 +71,9 @@ const SPRAY_TOOL := {"kind": Kind.SPRAY, "tip": Vector2(0.2235, 0.2261), "width"
 ##   far: kırık cam elle çekilir ("glass"), boş yuvaya aynı şekilde far takılır ("light"), bezle silinince yanar ("shine").
 ##   gocuk: göçük vantuzla çekilir ("dent"), çekiçle düzlenir ("hammer"; astarı görünür), aracın renginde boyanır ("paint").
 ##   cizik: çizik zımparalanır ("scratch"; astarı görünür), boyanır ("paint"), cilalanır ("polish").
+##   patlak: krikoyla araç kalkar ("jack"), anahtar tekerin çevresinde döndükçe bijonlar fırlar ("nuts_off"), eski lastik
+##   elle çekilir ("tire_off"), boş yuvanın boyundaki lastik takılır ("tire_on"), bijonlar sıkıştırılır ("nuts_on");
+##   sonra kriko kendiliğinden iner.
 const FAULTS := {
 	"camur": {"steps": [
 		{"kind": Kind.SCRUB, "tool": "sunger", "target": "mud"},
@@ -90,14 +98,29 @@ const FAULTS := {
 		{"kind": Kind.SPRAY, "choice": "color", "prefix": "sprey_", "target": "paint"},
 		{"kind": Kind.SCRUB, "tool": "cila", "target": "polish"},
 	]},
+	"patlak": {"steps": [
+		{"kind": Kind.PUMP, "tool": "kriko", "target": "jack"},
+		{"kind": Kind.TURN, "tool": "anahtar", "target": "nuts_off"},
+		{"kind": Kind.PULL, "tool": "", "target": "tire_off"},
+		{"kind": Kind.PLACE, "choice": "size", "prefix": "lastik_", "target": "tire_on"},
+		{"kind": Kind.TURN, "tool": "anahtar", "target": "nuts_on"},
+	]},
 }
-const FAULT_ORDER: Array[String] = ["camur", "inik", "far", "gocuk", "cizik"]
-## Bir ziyarette birlikte gelmeyen arızalar (aynı yeri ya da aynı boyayı kullanırlar)
-const CLASHES := [["gocuk", "cizik"]]
+const FAULT_ORDER: Array[String] = ["camur", "inik", "far", "gocuk", "cizik", "patlak"]
+## Bir ziyarette birlikte gelmeyen arızalar (aynı yeri, aynı boyayı ya da aynı lastiği kullanırlar)
+const CLASHES := [["gocuk", "cizik"], ["patlak", "inik"]]
+## Patlak lastikteki bijon sayısı (sayma: 3-5)
+const NUTS := Vector2i(3, 5)
+## Kriko: aracın kalkacağı yükseklik (birim) ve bunun için krikonun yanında aşağı yukarı alınacak yol (birimin katı)
+const JACK_LIFT := 0.14
+const JACK_PATH := 2.4
+## TURN: bir bijon için anahtarın tekerin çevresinde dönmesi gereken açı (radyan)
+const TURN_PER_NUT := TAU * 0.7
 ## Seçim adımında raftaki seçenek sayısı (doğrusu dahil; günlere göre 4. adımda değişecek)
 const CHOICES := 3
 ## Adım hedefleri (arac.gd ve tamirhane.gd bunları tanır)
-const TARGETS: Array[String] = ["mud", "foam", "wet", "tire", "glass", "light", "shine", "dent", "hammer", "paint", "scratch", "polish"]
+const TARGETS: Array[String] = ["mud", "foam", "wet", "tire", "glass", "light", "shine", "dent", "hammer", "paint", "scratch",
+	"polish", "jack", "nuts_off", "tire_off", "tire_on", "nuts_on"]
 ## Çamur lekesi sayısı (siparişte "mud")
 const MUD := Vector2i(3, 6)
 
@@ -194,6 +217,9 @@ static func tool_info(id: String) -> Dictionary:
 		return LIGHT_TOOL
 	if id.begins_with("sprey_"):
 		return SPRAY_TOOL
+	if id.begins_with("lastik_"):
+		var size := id.trim_prefix("lastik_")
+		return {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": float(WHEELS[size]) * 2.1, "icon": TIRE_ICON[size]}
 	return TOOLS[id]
 
 
@@ -204,6 +230,8 @@ static func choice_values(choice: String) -> Array[String]:
 			return SHAPES
 		"color":
 			return COLOR_ORDER
+		"size":
+			return ["kucuk", "orta", "buyuk"]
 	return []
 
 
@@ -222,6 +250,8 @@ static func problems() -> PackedStringArray:
 		images.append("far_" + shape)
 	for color in COLOR_ORDER:
 		images.append("sprey_" + color)
+	for size in WHEELS:
+		images.append("lastik_" + size)
 	for fault in FAULT_ORDER:
 		images.append("ariza_" + fault)
 	for id in images:

@@ -11,8 +11,9 @@
 #   genişlik / yüksekliğine oranı) ayarlar.gd TOOLS "tip" ile aynı: çalıştırınca yazdırılır.
 # - Çıkartmalar (rafta ve aracın üstünde aynı görsel; beyaz kesim kenarlı): cikartma_<yildiz/kalp/simsek/cicek/
 #   gokkusagi>.
-# - Arıza simgeleri (müşterinin balonunda): ariza_<camur/inik/far/gocuk/cizik>.
-# - Seçimli arızaların aletleri: zimpara, cila, vantuz, cekic, far_<şekil> (SHAPES), sprey_<renk> (COLORS).
+# - Arıza simgeleri (müşterinin balonunda): ariza_<camur/inik/far/gocuk/cizik/patlak>.
+# - Seçimli arızaların aletleri: zimpara, cila, vantuz, cekic, far_<şekil> (SHAPES), sprey_<renk> (COLORS); patlak
+#   lastik: kriko (kol), anahtar (bijon anahtarı), lastik_<kucuk/orta/buyuk>.
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -426,6 +427,66 @@ def fault_scratch() -> None:
     write("ariza_cizik.svg", 200, 200, body, defs)
 
 
+# --- Patlak lastik (2c) ---
+
+def jack_lever() -> None:
+    # Kriko kolu (çapraz çizilir): uzun kırmızı çubuk, sapında siyah tutamak, ucunda gümüş başlık; uç solda
+    defs = linear("kol", [(0, "#FF9AA8"), (0.5, "#FF4D6A"), (1, "#C92442")]) + linear("gumus", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    g = f'    <rect x="18" y="98" width="34" height="24" rx="6" fill="url(#gumus)" {st(6)}/>\n'
+    g += f'    <rect x="48" y="102" width="120" height="16" rx="8" fill="url(#kol)" {st(6)}/>\n'
+    g += f'    <rect x="160" y="94" width="48" height="32" rx="14" fill="#4A4A5E" {st(6)}/>\n'
+    g += '    <path d="M60 106 H156" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.5"/>\n'
+    diagonal("kriko", g, 20, defs)
+
+
+def lug_wrench() -> None:
+    # Bijon anahtarı (200x200): artı biçiminde gümüş çubuklar, uçlarında lokma, ortası parlak göbek; uç ortada
+    # (oyun anahtarı ucunun çevresinde döndürür)
+    defs = linear("celik", [(0, "#FFFFFF"), (0.5, "#C9D6E8"), (1, "#7F98BE")])
+    body = ""
+    for a in (0, 90):
+        body += f'  <rect x="20" y="88" width="160" height="24" rx="12" fill="url(#celik)" transform="rotate({a + 20} 100 100)" {st()}/>\n'
+    for k in range(4):
+        ang = math.radians(20 + k * 90)
+        x, y = 100 + 78 * math.cos(ang), 100 + 78 * math.sin(ang)
+        body += f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="15" fill="#8EA8CC" {st(6)}/>\n'
+        body += f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{OUT}"/>\n'
+    body += f'  <circle cx="100" cy="100" r="18" fill="#FFD23F" {st(6)}/>\n'
+    body += shine(92, 92, 6, 3, -30, 0.9)
+    TIPS["anahtar"] = (0.5, 0.5)
+    write("anahtar.svg", 200, 200, body, defs)
+
+
+def spare_tires() -> None:
+    # Yedek lastikler (200x200): aynı çizim; boyları raftaki simge büyütmesiyle (ayarlar.gd) ayrılır
+    defs = linear("jant", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    for size in ("kucuk", "orta", "buyuk"):
+        body = f'  <circle cx="100" cy="100" r="90" fill="#3A3A4E" {st()}/>\n'
+        for k in range(12):
+            a = math.tau * k / 12
+            body += f'  <circle cx="{100 + 76 * math.cos(a):.1f}" cy="{100 + 76 * math.sin(a):.1f}" r="6" fill="#5A5A72"/>\n'
+        body += f'  <circle cx="100" cy="100" r="54" fill="url(#jant)" {st(6)}/>\n'
+        for k in range(5):
+            a = math.tau * k / 5 - math.pi / 2
+            body += f'  <circle cx="{100 + 30 * math.cos(a):.1f}" cy="{100 + 30 * math.sin(a):.1f}" r="7" fill="{OUT}"/>\n'
+        body += f'  <circle cx="100" cy="100" r="14" fill="#C9D3E2" {st(5)}/>\n'
+        body += shine(70, 62, 14, 6, -40, 0.8)
+        TIPS["lastik_" + size] = (0.5, 0.5)
+        write(f"lastik_{size}.svg", 200, 200, body, defs)
+
+
+def fault_puncture() -> None:
+    # Patlak lastik: basık lastik, içine batmış çivi ve kaçan hava ("pısss" çizgileri)
+    defs = linear("jant", [(0, "#FFFFFF"), (0.5, "#D3E2F2"), (1, "#8EA8CC")])
+    body = tire(100, 110, 70, 1.0)
+    body += f'  <path d="M40 150 L62 132" stroke="{OUT}" stroke-width="12" stroke-linecap="round"/>\n'
+    body += '  <path d="M40 150 L62 132" stroke="#C9D3E2" stroke-width="6" stroke-linecap="round"/>\n'
+    body += f'  <circle cx="38" cy="152" r="10" fill="#C9D3E2" {st(5)}/>\n'
+    for k, (x, y) in enumerate(((150, 40), (170, 62), (176, 90))):
+        body += f'  <path d="M{x} {y} q12 -6 24 0" fill="none" stroke="#7CC8FF" stroke-width="7" stroke-linecap="round"/>\n'
+    write("ariza_patlak.svg", 200, 200, body, defs)
+
+
 if __name__ == "__main__":
     animals()
     drivers()
@@ -445,6 +506,10 @@ if __name__ == "__main__":
     fault_light()
     fault_dent()
     fault_scratch()
+    jack_lever()
+    lug_wrench()
+    spare_tires()
+    fault_puncture()
     for name, (x, y) in TIPS.items():
         print(f"  tip {name}: Vector2({x:.4f}, {y:.4f})")
     copy("hayvan_besle/gorseller/yildiz.svg", "yildiz.svg")

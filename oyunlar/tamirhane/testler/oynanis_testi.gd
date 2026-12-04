@@ -17,6 +17,10 @@ extends SceneTree
 #   - göçük: vantuz yapışıp çekilince göçük yarıya iner; çekiçle TAP_HITS vuruşta düzelir; yanlış renkteki sprey
 #     boyamaz (gövde parlar); doğru renk boyar;
 #   - çizik: zımpara → doğru renk boya → cila;
+#   - patlak lastik: kriko kolu krikonun yanında aşağı yukarı sürülünce araç kalkar; anahtar tekerin çevresinde
+#     döndükçe bijonlar tek tek fırlar; eski lastik az çekilip bırakılırsa yerine döner, yeterince çekilince çıkar;
+#     rafta 3 lastik boyu (parlamaz); yanlış boy oturmaz (boş yuva parlar); doğrusu oturur; bijonlar sıkılınca kriko
+#     iner; her araçta ve her tekerde kriko tekerlerle çakışmaz, gövdenin altına dayanır;
 #   - araçlar sırayla gelir (her turda bir kayar); her biri (araba, kamyonet, otobüs, traktör, kurtarma aracı) bir
 #     kez gelir; her aracın leke yerleri gövdenin üstünde, tekerlerin, camların ve farın dışında;
 #   - çift dokunuşlu geri: ana menü.
@@ -55,11 +59,11 @@ func _initialize() -> void:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _mud_car()
 		await _flat_tire()
-		# Kalan arızalar: kırık far (otobüs), göçük (traktör), çizik (kurtarma aracı); sonra yeni turda çamurlu kamyonet
+		# Kalan arızalar: kırık far (otobüs), göçük (traktör), çizik (kurtarma aracı), patlak lastik (yeniden araba)
 		await _light_fault("20")
 		await _dent_fault("30")
 		await _scratch_fault("40")
-		await _mud_again("50")
+		await _tire_fault("50")
 		await _back_to_menu()
 	_finish()
 
@@ -117,6 +121,14 @@ func _check_parts() -> void:
 		_check(v.body_contains(v.body_global(patch)), "%s: göçük / çizik yeri gövdenin dışında" % type)
 		for i in v.wheels.size():
 			_check(patch.distance_to(v.wheel_center(i)) > float(v.wheels[i]["r"]) + Settings.PATCH_R, "%s: göçük / çizik yeri tekerin altında" % type)
+		# Kriko (her teker için): tekerlerle çakışmaz, tepesi gövdenin altına dayanır
+		for i in v.wheels.size():
+			v.puncture = i
+			var jx: float = v.jack_x()
+			for j in v.wheels.size():
+				_check(absf(jx - float(v.wheels[j]["x"])) > float(v.wheels[j]["r"]) + 0.1, "%s: kriko (teker %d) tekerle çakışıyor" % [type, i])
+			_check(v.body_contains(v.body_global(Vector2(jx, float(parts["bottom"]) - 0.02))), "%s: kriko (teker %d) gövdenin altında değil" % [type, i])
+		v.puncture = -1
 		v.free()
 
 
@@ -293,6 +305,113 @@ func _scratch_fault(prefix: String) -> void:
 	_check(game.bubble.done == 1, "çizik bitince balonda tik çıkmadı")
 	await _decorate(prefix + "_susleme")
 	await _drive_away(prefix + "_sevinc", prefix + "_surus")
+
+
+# --- Patlak lastik ---
+
+func _tire_fault(prefix: String) -> void:
+	await _wait_playing()
+	_check_order()
+	_check(game.order["faults"] == ["patlak"], "%s: lastiği patlak değil: %s" % [game.order["vehicle"], game.order["faults"]])
+	var v: Vehicle = game.vehicle
+	var wheel: int = game.order["wheel"]
+	_check(v.puncture == wheel and v.tire_state == "nail" and v.jack_on, "patlak lastik çizilmiyor")
+	_check(v.nuts.size() == int(game.order["nuts"]), "bijon sayısı iş emriyle uyuşmuyor")
+	await _frames(20)
+	await _shot(prefix + "_" + game.order["vehicle"])
+	await _do_step(0, func() -> void: await _jack(prefix + "_kriko"), "kriko")
+	_check(is_equal_approx(v.lift, Settings.JACK_LIFT), "araç kalkmadı")
+	await _do_step(1, func() -> void: await _turn_nuts(prefix + "_bijon_sok"), "bijon sökme")
+	_check(v.nuts.all(func(n: float) -> bool: return n == 0.0), "bijonlar sökülmedi")
+	# Eski lastik: az çekilip bırakılınca yerine döner, yeterince çekilince çıkar
+	await _wait_playing()
+	_check(not game.tray.shown, "lastik çekmede raf açık")
+	_check_hint("lastik çekme")
+	var c: Vector2 = v.wheel_center_global(wheel)
+	var ug: float = v.unit_global()
+	var dir: Vector2 = game._hand_direction(game._current())
+	await _drag_path(c, c + dir * ug * 0.12, 10, true)
+	await _frames(30)
+	_check(game.step == 2 and v.tire_state == "nail", "az çekilen lastik çıktı")
+	_check(v.tire_offset.length() < 0.01, "bırakılan lastik yerine dönmedi")
+	await _drag_path(c, c + dir * ug * 0.7, 24, true, prefix + "_lastik_cek")
+	await _frames(10)
+	_check(game.step == 3 and v.tire_state == "off", "lastik çekilince çıkmadı")
+	await _frames(20)
+	await _shot(prefix + "_bos_yuva")
+	# Lastik seçimi: üç boy, doğrusu var, parlamaz; yanlışı oturmaz, boş yuva parlar
+	await _wait_playing()
+	var right: String = "lastik_" + String(game.order["size"])
+	_check(game.tray.items.size() == Settings.CHOICES and right in game.tray.items and not game.tray.glow, "lastik seçenekleri yanlış: %s" % [game.tray.items])
+	_check_hint("lastik seçimi")
+	await _shot(prefix + "_secim")
+	var wrong: String = game.tray.items.filter(func(i: String) -> bool: return i != right)[0]
+	await _grab_to(wrong, c)
+	_touch(c + Vector2(0, game.tool.lift), false, 0)
+	await _frames(8)
+	_check(v.hint == "wheel", "yanlış lastikte yuva parlamadı")
+	await _shot(prefix + "_yanlis")
+	await _frames(30)
+	_check(game.step == 3 and v.tire_state == "off" and not game.tool.active, "yanlış lastik oturdu / rafa dönmedi")
+	await _grab_to(right, c)
+	await _shot(prefix + "_lastik_tak")
+	_touch(c + Vector2(0, game.tool.lift), false, 0)
+	await _frames(20)
+	_check(game.step == 4 and v.tire_state == "new", "doğru lastik oturmadı")
+	_check(v.nuts.all(func(n: float) -> bool: return n == 0.25), "yeni lastikte bijonlar gevşek durmuyor")
+	await _do_step(4, func() -> void: await _turn_nuts(prefix + "_bijon_sik"), "bijon sıkma")
+	await _frames(50)
+	_check(v.lift == 0.0 and not v.jack_on and v.tire_state == "", "kriko inmedi")
+	_check(v.wheels[wheel]["flat"] == 0.0, "yeni lastik basık")
+	_check(game.bubble.done == 1, "lastik bitince balonda tik çıkmadı")
+	await _shot(prefix + "_bitti")
+	await _decorate(prefix + "_susleme")
+	await _drive_away(prefix + "_sevinc", prefix + "_surus")
+
+
+# Kriko kolu: krikodan uzakta işe yaramaz; krikonun yanında aşağı yukarı sürülünce araç kalkar
+func _jack(shot: String) -> void:
+	var at: Vector2 = game.vehicle.jack_global()
+	var start: int = game.step
+	var away: Vector2 = game.vehicle.body_global(Vector2(0.0, -0.8))
+	await _grab_to("kriko", away)
+	var lift := Vector2(0, game.tool.lift)
+	for k in 40:
+		_drag_event(away + lift + Vector2(0.0, sin(k * 0.4) * 50.0), 0)
+		await _frames(1)
+	_check(game.vehicle.lift == 0.0, "kriko kolu krikodan uzakta etki etti")
+	var last := at + lift
+	for k in 600:
+		last = at + Vector2(0.0, sin(k * 0.35) * 40.0) + lift
+		_drag_event(last, 0)
+		await _frames(1)
+		if k == 50:
+			await _shot(shot)
+		if game.step != start:
+			break
+	_touch(last, false, 0)
+	await _frames(10)
+
+
+# Anahtar: sıradaki bijona götürülür, sonra parmak tekerin çevresinde döner (adım bitene dek)
+func _turn_nuts(shot: String) -> void:
+	var v: Vehicle = game.vehicle
+	var start: int = game.step
+	var center: Vector2 = v.wheel_center_global(v.puncture)
+	var around: float = float(v.wheels[v.puncture]["r"]) * v.unit_global() * 1.4
+	await _grab_to("anahtar", game._target_global(game._current()))
+	var last := center
+	for k in 1200:
+		var a := k * 0.12
+		last = center + Vector2(cos(a), sin(a)) * around
+		_drag_event(last, 0)
+		await _frames(1)
+		if k == 60:
+			await _shot(shot)
+		if game.step != start:
+			break
+	_touch(last, false, 0)
+	await _frames(10)
 
 
 # Aleti tutar, ucunu noktanın çevresinde zikzakla gezdirir; adım bitince (ya da frames kare sonra) bırakır

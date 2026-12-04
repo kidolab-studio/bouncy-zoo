@@ -22,6 +22,8 @@ var _time: float = 0.0
 var _tween: Tween
 var _on_returned: Callable          # rafa dönüş bitince (yarıda kesilirse hemen) çağrılır
 var _kick: float = 0.0              # çekiç vuruşunda kısa savrulma
+## Anahtarın dönüşü (TURN; oyun bijonu çevirirken verir)
+var twist: float = 0.0
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func set_tool(tool_id: String, base: float) -> void:
 	_sprite.texture = texture
 	_sprite.scale = Vector2.ONE * width / texture.get_width()
 	_sprite.rotation = 0.0
+	twist = 0.0
 	# Görselin uç noktası parmağın lift kadar üstünde
 	var tip: Vector2 = info["tip"]
 	_sprite.offset = texture.get_size() * (Vector2(0.5, 0.5) - tip)
@@ -149,5 +152,7 @@ func _process(delta: float) -> void:
 		Settings.Kind.TAP:
 			_kick = move_toward(_kick, 0.0, delta * 3.0)
 			_sprite.rotation = -_kick
+		Settings.Kind.TURN:
+			_sprite.rotation = twist
 		_:
 			_sprite.rotation = lerpf(_sprite.rotation, sin(_time * 3.0) * 0.04, k)
