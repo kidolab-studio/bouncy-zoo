@@ -30,11 +30,14 @@ const STREAMS := {
 	"klonk": preload(S + "klonk.wav"),
 	"gun_sonu": preload(S + "gun_sonu.wav"),
 	"final": preload(S + "final.wav"),
+	"sayfa": preload(S + "sayfa.wav"),
+	"cikartma": preload(S + "cikartma.wav"),
+	"foto": preload(S + "foto.wav"),
 }
 const VOLUMES := {"garaj": -8.0, "motor": -8.0, "pompa": -10.0, "sisti": -8.0, "korna": -6.0, "yapis": -8.0,
 	"tamam": -6.0, "hayir": -8.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0, "plop": -8.0, "tik": -7.0,
 	"otur": -7.0, "cam": -10.0, "bijon": -9.0, "circir": -11.0, "kriko": -8.0, "boing": -8.0, "kapak": -8.0,
-	"kaput": -8.0, "klonk": -9.0, "gun_sonu": -6.0, "final": -5.0}
+	"kaput": -8.0, "klonk": -9.0, "gun_sonu": -6.0, "final": -5.0, "sayfa": -9.0, "cikartma": -7.0, "foto": -8.0}
 const LOOPS := {"sunger": preload(S + "sunger.wav"), "su": preload(S + "su.wav"), "bez": preload(S + "bez.wav"),
 	"sprey": preload(S + "sprey.wav"), "zimpara": preload(S + "zimpara.wav"), "dolum": preload(S + "dolum.wav")}
 const LOOP_VOLUME := {"sunger": -14.0, "su": -15.0, "bez": -14.0, "sprey": -17.0, "zimpara": -16.0, "dolum": -15.0}

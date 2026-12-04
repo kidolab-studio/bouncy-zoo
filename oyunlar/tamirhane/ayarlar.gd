@@ -216,6 +216,9 @@ const MAX_STEP := 90.0
 
 ## En uzun aracın yarı boyu (tamponlarıyla; birim): korna ve raf bunun dışında durur
 const HALF_LENGTH := 1.1
+## Fotoğraf panosu: son tamir edilen araçlardan kaç fotoğraf durur; en çok bu kadar yüksek (piksel)
+const BOARD_SLOTS := 8
+const PHOTOS_HEIGHT := 200.0
 
 ## Hiç dokunulmazsa sırası gelen alet kıpırdar / balon parlar (sn)
 const HINT_DELAY := 6.0
@@ -241,8 +244,11 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var ground_y := floor_y - unit * 0.07
 	var customer := clampf(area.size.y * 0.44, 260.0, 330.0)
 	var r := clampf(unit * 0.24, 58.0, 70.0)
-	# Raf sağda: geri düğmesi solda olduğundan alanın tepesinden başlar, alanın ortasında durur
-	var tray_top := area.position.y + 30.0
+	# Raf sağda: albüm düğmesinin altından alanın altına kadar
+	# Albüm düğmesi sağ üstte (geri düğmesinin hizasında); raf onun altından başlar
+	var album_r := back.size.x * 0.56
+	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)
+	var tray_top := maxf(area.position.y + 30.0, album_at.y + album_r + 16.0)
 	var tray_x := screen.x - right_pad - r - 14.0
 	# Araç ortadan biraz sağda; dar ekranda (geniş güvenli alanla) raf yaklaşırsa sola kayar
 	var tray_left := tray_x - r - 26.0
@@ -251,16 +257,23 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	# Askı panosu aracın üstünde duvarda (en uzun aracın tavanından yukarıda)
 	var roof := ground_y - unit * 1.12
 	var board_h := clampf(roof - 20.0 - (top + 30.0), 70.0, 120.0)
+	var board := Rect2(center_x - unit * 0.4, roof - 20.0 - board_h, unit * 0.8, board_h)
+	# Fotoğraf panosu askı panosunun sağında: sağ kapının ve rafın solunda, yıldız şeridinin altında, araçların tavanının
+	# üstünde (en çok PHOTOS_HEIGHT yüksek)
+	var door_w := clampf(area.size.x * 0.17, 180.0, 240.0)
+	var photos_right := minf(area.end.x - door_w * 0.65 - 12.0, tray_left) - 16.0
+	var photos_bottom := roof - 8.0
+	var photos_top := maxf(top - 8.0, photos_bottom - PHOTOS_HEIGHT)
+	var photos := Rect2(board.end.x + 24.0, photos_top, photos_right - board.end.x - 24.0, photos_bottom - photos_top)
 	# Gün yıldızları üstte, geri düğmesiyle sağ üstteki albüm düğmesinin (5. adım) arasında
-	var album_r := back.size.x * 0.56
-	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)
 	var stars_left := back.end.x + 40.0
 	var stars_width := minf(album_at.x - album_r - stars_left - 60.0, 560.0)
 	var stars_x := clampf(screen.x / 2.0, stars_left + stars_width / 2.0, album_at.x - album_r - 30.0 - stars_width / 2.0)
 	return {
 		"album_at": album_at, "album_radius": album_r,
 		"stars_center": Vector2(stars_x, back.get_center().y), "stars_width": stars_width,
-		"board": Rect2(center_x - unit * 0.55, roof - 20.0 - board_h, unit * 1.1, board_h),
+		"board": board,
+		"photos": photos,
 		"unit": unit,
 		"floor_y": floor_y,
 		"ground_y": ground_y,
@@ -270,8 +283,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"customer_at": Vector2(area.position.x + 50.0 + customer * 0.4, floor_y + customer * 0.02),
 		"horn": Vector2(center_x + unit * HALF_LENGTH + horn_r + 8.0, floor_y - horn_r - 16.0),
 		"horn_radius": horn_r,
-		"tray_center": Vector2(tray_x, area.get_center().y), "tray_radius": r,
-		"tray_height": area.size.y - 60.0,
+		"tray_center": Vector2(tray_x, (tray_top + area.end.y - 30.0) / 2.0), "tray_radius": r,
+		"tray_height": area.end.y - 30.0 - tray_top,
 		"door_left": area.position.x,
 	}
 

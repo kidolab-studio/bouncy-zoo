@@ -15,7 +15,8 @@
 # - Kısa sesler: garaj (kapıdan araç girerken kepenk ve kısa korna), motor (araç çalışıp giderken "brrm"), pompa
 #   (bir pompa vuruşu: "pış"), sisti (lastik doldu: kısa tıslama ve çan), korna (test sürüşü: iki neşeli "dıt dıt"),
 #   yapis (çıkartma yapıştı), tamam (araç tamir oldu, müşteri sevindi), hayir (yanlış seçim), temiz (adım bitince
-#   ışıltı), adim, pop, kikir, gun_sonu (üç müşteri bitince), final (son gün).
+#   ışıltı), adim, pop, kikir, gun_sonu (üç müşteri bitince), final (son gün), sayfa (albüm sayfası), cikartma
+#   (albüme çıkartma geldi), foto (test sürüşünde aracın fotoğrafı çekildi: deklanşör).
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -252,6 +253,31 @@ def clunk() -> list:
     return lowpass(out, 3500)
 
 
+def page_turn() -> list:
+    # Albüm sayfası çevrildi: kısa kağıt hışırtısı (Hayvan Doktoru'ndaki gibi)
+    out = envelope(bandpass(noise(0.25, 114), 1200, 6000), 0.03, 12.0)
+    out = [v * (1.0 - i / len(out)) for i, v in enumerate(out)]
+    return lowpass(out, 7000)
+
+
+def sticker() -> list:
+    # Çıkartma kazanıldı: yukarı süzülen "fıııt" ve iki parlak çan (Hayvan Doktoru'ndaki gibi)
+    out = sweep(600, 1800, 0.18, 0.004, 10.0, 0.6)
+    mix(out, bell(note("G6"), 0.4, 8.0), 0.12, 0.4)
+    mix(out, bell(note("C7"), 0.4, 8.0), 0.2, 0.35)
+    return out
+
+
+def shutter() -> list:
+    # Fotoğraf çekildi: iki kısa "çık" (deklanşör açılıp kapanır) ve arkasından küçük bir çan
+    out = [0.0] * int(RATE * 0.45)
+    click = envelope(bandpass(noise(0.03, 115), 1800, 7000), 0.001, 90.0)
+    mix(out, click, 0.0, 1.0)
+    mix(out, envelope(bandpass(noise(0.03, 116), 1200, 5000), 0.001, 90.0), 0.07, 0.8)
+    mix(out, bell(note("E6"), 0.3, 10.0), 0.12, 0.25)
+    return out
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -291,6 +317,9 @@ if __name__ == "__main__":
     save("klonk.wav", clunk())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())
+    save("sayfa.wav", page_turn())
+    save("cikartma.wav", sticker())
+    save("foto.wav", shutter())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

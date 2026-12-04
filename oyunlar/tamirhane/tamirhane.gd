@@ -18,6 +18,8 @@ extends Control
 # Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS: araçlar, arızalar, seçenek / bijon / cıvata sayıları; üstte gün
 # yıldızları ve günün müşteri noktaları). 12. günden sonra büyük kutlama ve ortak final ekranı (OyunBitti; sonsuz
 # tamirhane: rastgele araçlar ve arızalar). Gün user://tamirhane.cfg'ye kaydedilir.
+# Test sürüşünde aracın fotoğrafı çekilir, duvardaki fotoğraf panosuna asılır (son 8 araç; pano.gd); müşterinin
+# başından bir çıkartma çıkıp sağ üstteki albüm düğmesine uçar (hayvan x araç; album.gd). Albüm ve pano kaydedilir.
 # Seçim adımında rafta doğrusu ve çeldiriciler durur, hiçbiri parlamaz; yanlışı araca gelince müşteri nazikçe başını
 # sallar, aracın ipucu yeri (far yuvası, gövde) parlar, alet rafa döner.
 # Sonra serbest süsleme: rafta çıkartmalar, çocuk istediği yere yapıştırır; ilk çıkartmadan sonra korna parlar.
@@ -38,6 +40,9 @@ const Effects := preload("res://oyunlar/tamirhane/efektler.gd")
 const Sounds := preload("res://oyunlar/tamirhane/sesler.gd")
 const Settings := preload("res://oyunlar/tamirhane/ayarlar.gd")
 const Order := preload("res://oyunlar/tamirhane/is_emri.gd")
+const Album := preload("res://oyunlar/tamirhane/album.gd")
+const Sticker := preload("res://oyunlar/tamirhane/cikartma.gd")
+const PhotoBoard := preload("res://oyunlar/tamirhane/pano.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 const Stars := preload("res://oyunlar/tamirhane/yildizlar.gd")
 const SAVE_PATH := "user://tamirhane.cfg"
@@ -55,6 +60,8 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var effects: Effects = $Effects
 @onready var tray: Shelf = $Tray
 @onready var stars: Stars = $Stars
+@onready var album: Album = $Album
+@onready var photos: PhotoBoard = $Photos
 @onready var tool: Tool = $Tool
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
@@ -105,6 +112,9 @@ func _ready() -> void:
 		push_error("Tamirhane ayarları: " + problem)
 	_load_progress()
 	back_button.completed.connect(_on_back)
+	album.sticker_tapped.connect(_on_sticker_tapped)
+	album.page_turned.connect(func() -> void: sounds.play("sayfa", randf_range(0.95, 1.1)))
+	album.show_button = true
 	stars.setup(Settings.DAYS.size())
 	_layout()
 	EkranYardimcisi.degisince(_layout)
@@ -116,8 +126,49 @@ func _ready() -> void:
 		_oyun_bitti(true)
 
 
+func _exit_tree() -> void:
+	_set_back_capture(false)
+
+
 func _on_back() -> void:
-	SahneGecis.ana_menuye_don()
+	if album.shown:
+		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
+		_close_album()
+	else:
+		SahneGecis.ana_menuye_don()
+
+
+# Albüm açıkken Android geri tuşu / Escape albümü kapatır
+func _set_back_capture(on: bool) -> void:
+	if on:
+		SahneGecis.geri_yakalayici = _close_album
+	elif SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
+		SahneGecis.geri_yakalayici = Callable()
+
+
+func _open_album() -> void:
+	if _finger != -1:
+		_release_tool()
+	album.open()
+	sounds.play("sayfa")
+	_set_back_capture(true)
+
+
+func _close_album() -> void:
+	album.close()
+	_finger = -1
+	idle_time = 0.0
+	sounds.play("pop", 0.9)
+	_set_back_capture(false)
+
+
+# Albümde dolu çıkartmaya dokunuldu: hayvanın sesi ve korna
+func _on_sticker_tapped(animal: String) -> void:
+	sounds.set_voice(Settings.animal(animal))
+	sounds.play("ses", randf_range(0.98, 1.06))
+	sounds.play("korna", randf_range(1.05, 1.15))
+	if is_instance_valid(customer):
+		sounds.set_voice(customer.data)
 
 
 func _current() -> Dictionary:
@@ -138,7 +189,7 @@ func _oyun_bitti(kisa: bool) -> void:
 # biraz altına iner); sürtülen aletlerde sonra ileri geri gezdir, pompada aşağı yukarı; süslemede bir çıkartmayı
 # araca, çıkartma konduysa kornaya dokun.
 func _ipucu() -> Dictionary:
-	if state != State.PLAYING or _step_busy or _finger != -1 or vehicle == null:
+	if album.shown or state != State.PLAYING or _step_busy or _finger != -1 or vehicle == null:
 		return {}
 	var s := _current()
 	var below := Vector2(0.0, Tool.lift_for(unit))
@@ -299,6 +350,8 @@ func _layout() -> void:
 	horn.radius = plan["horn_radius"]
 	tray.layout(plan["tray_center"], plan["tray_radius"], plan["tray_height"])
 	stars.layout(plan["stars_center"], plan["stars_width"])
+	photos.layout(plan["photos"])
+	album.layout(screen, area, plan["album_at"], plan["album_radius"])
 	if is_instance_valid(customer):
 		customer.position = plan["customer_at"]
 		customer.scale = Vector2.ONE * customer_size / customer.size
@@ -324,6 +377,15 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if back_button.handle_touch(touch):
 			return
+		if album.shown:
+			# Albüm açıkken dokunuşlar albüme gider (kaydırma, oklar, çıkartmalar)
+			if touch.pressed and _finger == -1:
+				_finger = touch.index
+				album.press(touch.position)
+			elif not touch.pressed and touch.index == _finger:
+				_finger = -1
+				album.release(touch.position)
+			return
 		if touch.pressed:
 			if _finger == -1:
 				_touch_down(touch.index, touch.position)
@@ -331,13 +393,16 @@ func _input(event: InputEvent) -> void:
 			_touch_up()
 		return
 	var drag := event as InputEventScreenDrag
-	if drag and drag.index == _finger:
+	if drag and drag.index == _finger and not album.shown:
 		_touch_move(drag.position)
 
 
 # Raftaki alet tutulur; süslemede çıkartma konduysa kornaya dokununca test sürüşü
 func _touch_down(index: int, point: Vector2) -> void:
 	idle_time = 0.0
+	if album.button_contains(point):
+		_open_album()
+		return
 	if state != State.PLAYING or _step_busy:
 		var busy_slot := tray.slot_at(point)
 		if busy_slot != -1:
@@ -982,6 +1047,8 @@ func _test_drive() -> void:
 	sounds.play("tamam")
 	effects.hearts(customer.head_top_global(), customer_size)
 	effects.stars(vehicle.body_global(Vector2(0.0, -0.6)), unit * 0.6)
+	_take_photo()
+	_give_sticker(String(order["animal"]), String(order["vehicle"]), customer.head_top_global())
 	await get_tree().create_timer(Settings.CELEBRATION_TIME).timeout
 	if my_run != run_id:
 		return
@@ -1019,6 +1086,54 @@ func _test_drive() -> void:
 		_finish_day()
 	else:
 		_next_customer()
+
+
+# Aracın fotoğrafı: deklanşör, araç bembeyaz parlar, kopyası küçülerek panoya uçar, sol üste asılır; kaydedilir
+func _take_photo() -> void:
+	var item := vehicle.to_dict()
+	sounds.play("foto")
+	var copy := Vehicle.new()
+	copy.z_index = 6
+	add_child(copy)
+	copy.unit = vehicle.unit
+	copy.from_dict(item)
+	copy.position = vehicle.position
+	copy.scale = vehicle.scale
+	copy.modulate = Color(3.0, 3.0, 3.0, 0.0)
+	var target := photos.slot_position(0) + photos.vehicle_offset()
+	var size := Vector2.ONE * photos.vehicle_unit(vehicle.vehicle) / copy.unit
+	var tween := copy.create_tween()
+	tween.tween_property(copy, "modulate", Color(3.0, 3.0, 3.0, 1.0), 0.08)
+	tween.tween_property(copy, "modulate", Color.WHITE, 0.3)
+	tween.tween_interval(0.25)
+	tween.tween_property(copy, "position", target, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(copy, "scale", size, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func() -> void:
+		photos.add(item)
+		_save_collection()
+		effects.sparkle(photos.slot_position(0), unit * 0.35)
+		sounds.play("pop", 1.2)
+		copy.queue_free())
+
+
+# Çıkartma kazanıldı: müşterinin başından büyüyerek çıkar, albüm düğmesine uçup küçülür; kaydedilir
+func _give_sticker(animal: String, type: String, from: Vector2) -> void:
+	album.add(animal, type)
+	_save_collection()
+	var sticker := Sticker.new()
+	sticker.z_index = 25
+	add_child(sticker)
+	sticker.setup(animal, type, customer_size * 0.45, true)
+	sticker.position = from + Vector2(0.0, -customer_size * 0.1)
+	sticker.scale = Vector2.ZERO
+	var tween := sticker.create_tween()
+	tween.tween_interval(0.5)
+	tween.tween_callback(sounds.play.bind("cikartma"))
+	tween.tween_property(sticker, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.5)
+	tween.tween_property(sticker, "position", album.button_center, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(sticker, "scale", Vector2.ONE * 0.3, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(sticker.queue_free)
 
 
 # --- Gün akışı ---
@@ -1098,6 +1213,22 @@ func _load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+	if config.has_section("album"):
+		for key in config.get_section_keys("album"):
+			if config.get_value("album", key, false):
+				album.stickers[key] = true
+	var saved = config.get_value("pano", "araclar", [])
+	photos.set_items(saved if saved is Array else [])
+
+
+# Albüm ve pano sonsuz tamirhanede de kaydedilir
+func _save_collection() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for key: String in album.stickers:
+		config.set_value("album", key, true)
+	config.set_value("pano", "araclar", photos.items)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 func _save_progress() -> void:
@@ -1154,7 +1285,7 @@ func _process(delta: float) -> void:
 	_working = false
 	sounds.set_loop(loop if level > 0.0 else "", level, delta)
 	# Uzun süre dokunulmazsa: sırası gelen alet kıpırdar, balon parlar, korna öter
-	if state == State.PLAYING and _finger == -1 and not _step_busy:
+	if state == State.PLAYING and _finger == -1 and not _step_busy and not album.shown:
 		idle_time += delta
 		if idle_time >= Settings.HINT_DELAY:
 			idle_time = 0.0
