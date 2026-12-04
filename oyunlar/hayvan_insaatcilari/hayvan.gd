@@ -180,6 +180,11 @@ func take_off_helmet() -> void:
 	tween.parallel().tween_property(_helmet, "modulate:a", 0.0, 0.3)
 
 
+## Baretsiz (evinin içinde)
+func remove_helmet() -> void:
+	_helmet.visible = false
+
+
 ## Zıplayarak (yerel konumda) x'e gider
 func walk_to(x: float, time: float) -> Tween:
 	if _move_tween:

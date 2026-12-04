@@ -23,6 +23,8 @@
 #   kopru_parca (köprü tahtası), kova (sulama kovası), fidan_<ağaç> (yuvarlak, cam, elma), lamba_direk (sokak lambası
 #   direği), ampul_<renk> (sari, mavi, pembe), oyun_<eşya> (kaydirak, salincak, kum, bank), cesme_<havuz> (kase, kare,
 #   kat), cicek_<renk> (kirmizi, sari, mor, pembe).
+# - İç döşeme: mobilya_<eşya> (yatak, kanepe, masa, sandalye, abajur, hali, resim, bitki, kitaplik, akvaryum, top,
+#   saat; altı tuvalin 0.97'sinde, resim ve saat ortadan asılır), sayfa (raftaki sayfa çevirme oku).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -550,6 +552,108 @@ def flower(name: str, color: str) -> None:
     write(f"cicek_{name}.svg", 70, 120, body)
 
 
+# --- İç döşeme ---
+
+def furniture() -> None:
+    # Mobilyalar: tuvallerin altı 0.97'de (resim ve saat ortadan); renkler pastel, kalın mor hat
+    def save(name: str, w: float, h: float, body: str, defs: str = "") -> None:
+        write(f"mobilya_{name}.svg", w, h, body, defs)
+
+    b = 116  # 120 yüksekliğin 0.97'si
+    body = rrect(8, 18, 26, 98, 10, "#C98B4E")
+    body += rrect(30, 56, 162, 40, 12, "#FFFFFF")
+    body += rrect(30, 70, 162, 30, 10, "#7CC8FF")
+    body += f'  <path d="M60 70 Q110 60 192 72" stroke="#4C9FE0" stroke-width="4" fill="none"/>\n'
+    body += rrect(38, 44, 50, 22, 10, "#FFE7F0", 5)
+    for x in (34, 182):
+        body += rrect(x, 96, 10, 20, 3, "#C98B4E", 4)
+    save("yatak", 200, 120, body)
+
+    body = rrect(14, 30, 172, 48, 18, "#FF9FC0")
+    body += rrect(6, 54, 34, 50, 14, "#FF8FB0")
+    body += rrect(160, 54, 34, 50, 14, "#FF8FB0")
+    body += rrect(36, 64, 128, 34, 10, "#FFB3CF")
+    body += f'  <path d="M100 66 V96" stroke="#E2659F" stroke-width="3"/>\n'
+    for x in (24, 168):
+        body += rrect(x, 100, 10, 12, 3, "#8F5A2C", 4)
+    save("kanepe", 200, 116, body)
+
+    body = rrect(6, 30, 148, 18, 8, "#E8B679")
+    for x in (18, 130):
+        body += rrect(x, 46, 12, 52, 4, "#C98B4E", 5)
+    body += f'  <path d="M66 30 Q70 12 80 12 Q90 12 94 30 Z" fill="#FFFFFF" {st(4)}/>\n'
+    body += f'  <circle cx="80" cy="8" r="6" fill="#FF7A7A" {st(3)}/>\n'
+    save("masa", 160, 100, body)
+
+    body = rrect(14, 6, 52, 60, 12, "#7FD06A")
+    body += rrect(8, 62, 64, 16, 6, "#5CC24A")
+    for x in (12, 60):
+        body += rrect(x, 76, 8, 40, 3, "#8F5A2C", 4)
+    save("sandalye", 80, 120, body)
+
+    body = f'  <path d="M14 56 L24 10 L56 10 L66 56 Z" fill="#FFE27A" {st(5)}/>\n'
+    body += f'  <path d="M40 56 V120" stroke="{OUT}" stroke-width="9" stroke-linecap="round"/>\n'
+    body += '  <path d="M40 56 V120" stroke="#B8C0D2" stroke-width="4" stroke-linecap="round"/>\n'
+    body += rrect(18, 118, 44, 16, 6, "#A274F0", 4)
+    save("abajur", 80, 140, body)
+
+    body = f'  <ellipse cx="100" cy="28" rx="94" ry="20" fill="#FF9A3D" {st(5)}/>\n'
+    body += '  <ellipse cx="100" cy="28" rx="70" ry="13" fill="#FFDCB4"/>\n'
+    body += '  <ellipse cx="100" cy="28" rx="40" ry="7" fill="#FF7A7A"/>\n'
+    save("hali", 200, 56, body)
+
+    body = rrect(5, 5, 110, 80, 6, "#E8B679")
+    body += f'  <rect x="17" y="17" width="86" height="56" fill="#CFEAFF" {st(4)}/>\n'
+    body += f'  <path d="M19 71 L48 40 L66 58 L80 46 L101 71 Z" fill="#7FD06A" {st(3)}/>\n'
+    body += f'  <circle cx="84" cy="30" r="8" fill="#FFD23F" {st(3)}/>\n'
+    save("resim", 120, 90, body)
+
+    body = f'  <path d="M20 78 L60 78 L54 126 L26 126 Z" fill="#FF9A3D" {st(5)}/>\n'
+    for d in ("M40 78 Q14 54 18 22 Q38 44 40 78", "M40 78 Q66 50 62 14 Q44 40 40 78", "M40 78 Q40 40 42 8 Q50 44 40 78"):
+        body += f'  <path d="{d} Z" fill="#5CC24A" {st(4)}/>\n'
+    save("bitki", 80, 130, body)
+
+    body = rrect(6, 6, 108, 158, 8, "#C98B4E")
+    colors = ["#F05A5A", "#4F9DF0", "#FFCC4D", "#7FD06A", "#A274F0", "#FF9A3D"]
+    for row in range(3):
+        y = 14 + row * 50
+        body += f'  <rect x="14" y="{y + 40}" width="92" height="6" fill="#8F5A2C"/>\n'
+        for k in range(5):
+            h = 30 + (k * 7 + row * 5) % 10
+            body += f'  <rect x="{16 + k * 17}" y="{y + 40 - h}" width="14" height="{h}" rx="2" fill="{colors[(k + row) % 6]}" {st(2.5)}/>\n'
+    save("kitaplik", 120, 170, body)
+
+    body = rrect(6, 10, 128, 76, 10, "#CFEAFF")
+    body += f'  <rect x="10" y="30" width="120" height="52" fill="#7CC8FF" opacity="0.7"/>\n'
+    for x, y, c in ((46, 52, "#FF9A3D"), (92, 64, "#FFCC4D")):
+        body += f'  <path d="M{x - 14} {y} Q{x} {y - 10} {x + 12} {y} Q{x} {y + 10} {x - 14} {y} Z M{x + 12} {y} L{x + 20} {y - 7} L{x + 20} {y + 7} Z" fill="{c}" {st(3)}/>\n'
+        body += f'  <circle cx="{x - 6}" cy="{y - 2}" r="2" fill="{OUT}"/>\n'
+    body += f'  <path d="M30 82 Q34 66 30 56 M110 82 Q106 70 112 60" stroke="#5CC24A" stroke-width="4" fill="none"/>\n'
+    body += rrect(2, 84, 136, 14, 5, "#4A4566", 4)
+    save("akvaryum", 140, 100, body)
+
+    body = f'  <circle cx="35" cy="35" r="30" fill="#FFFFFF" {st(5)}/>\n'
+    body += f'  <path d="M35 5 Q15 35 35 65 Q22 35 35 5 Z" fill="#F05A5A"/>\n'
+    body += f'  <path d="M35 5 Q55 35 35 65 Q48 35 35 5 Z" fill="#4F9DF0"/>\n'
+    body += f'  <path d="M5 35 Q35 22 65 35 Q35 30 5 35 Z" fill="#FFCC4D"/>\n'
+    body += f'  <circle cx="35" cy="35" r="30" fill="none" {st(5)}/>\n'
+    write("mobilya_top.svg", 70, 72, body)
+
+    body = f'  <circle cx="40" cy="40" r="34" fill="#FFFFFF" {st(6)}/>\n'
+    for k in range(12):
+        a = math.tau * k / 12
+        body += f'  <circle cx="{40 + 26 * math.cos(a):.1f}" cy="{40 + 26 * math.sin(a):.1f}" r="2.5" fill="{OUT}"/>\n'
+    body += f'  <path d="M40 40 L40 20 M40 40 L54 46" stroke="{OUT}" stroke-width="5" stroke-linecap="round"/>\n'
+    write("mobilya_saat.svg", 80, 80, body)
+
+
+def page_arrow() -> None:
+    # Raftaki sayfa çevirme oku (100x100): mor daire, beyaz sağ ok
+    body = f'  <circle cx="50" cy="50" r="44" fill="#A274F0" {st(6)}/>\n'
+    body += '  <path d="M34 50 H66 M52 34 L68 50 L52 66" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>\n'
+    write("sayfa.svg", 100, 100, body)
+
+
 if __name__ == "__main__":
     animals()
     beaver()
@@ -569,6 +673,8 @@ if __name__ == "__main__":
         fountain(kind)
     for name, color in (("kirmizi", "#F05A5A"), ("sari", "#FFCC4D"), ("mor", "#A274F0"), ("pembe", "#FF8FC0")):
         flower(name, color)
+    furniture()
+    page_arrow()
     bucket()
     mixer()
     for color, value in BRICKS.items():
