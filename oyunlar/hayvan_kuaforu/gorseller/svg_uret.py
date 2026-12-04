@@ -11,6 +11,8 @@
 # - Aksesuarlar (serbest süsleme; rafta ve müşterinin başında aynı görsel): aksesuar_<fiyonk/sapka/gozluk/tac/cicek>.
 # - Hizmet simgeleri (müşterinin balonunda): hizmet_<yikama/dugum/kesim/boya/toka/tirnak>.
 # - Seçimli hizmetlerin aletleri: boya_<renk> (boya fırçası; HAIR), toka_<yildiz/kalp/cicek/kelebek>, oje_<renk> (NAIL).
+# - Fön ve bukle (3. adım): fon (saç kurutma makinesi; ağzı sol altta), masa (bukle maşası; ucu sol altta), hizmet
+#   simgeleri hizmet_<fon/bukle>.
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den, album.svg Hayvan Doktoru'ndan (Tamirhane'den kopya).
 
 import importlib.util
@@ -331,6 +333,63 @@ def service_icons_2() -> None:
     write("hizmet_tirnak.svg", 200, 200, body)
 
 
+# --- Fön ve bukle (3. adım) ---
+
+def dryer() -> None:
+    # Fön makinesi: yatay çizilir (ağzı solda), tombul gövde, arkada ızgaralı kapak, aşağı inen sap; ağızdan sıcak
+    # olmayan hava çizgileri (mavi)
+    defs = linear("govde", [(0, "#C9F0FF"), (0.5, "#7FD0F5"), (1, "#3FA0D8")]) + linear("sap", [(0, "#FFB3D1"), (1, "#E8609A")])
+    g = f'    <path d="M150 120 L166 188 Q168 200 156 202 L144 202 Q132 202 130 190 L120 128 Z" fill="url(#sap)" {st()}/>\n'
+    g += f'    <rect x="148" y="160" width="16" height="10" rx="4" fill="#FFFFFF" {st(4)}/>\n'
+    g += f'    <path d="M44 86 L84 76 L84 144 L44 134 Z" fill="#5BA6E8" {st()}/>\n'
+    g += f'    <rect x="76" y="62" width="104" height="96" rx="46" fill="url(#govde)" {st()}/>\n'
+    g += f'    <circle cx="170" cy="110" r="34" fill="#FFFFFF" {st()}/>\n'
+    for k in range(3):
+        y = 96 + k * 14
+        g += f'    <path d="M156 {y} H184" stroke="{OUT}" stroke-width="5" stroke-linecap="round"/>\n'
+    g += '    <path d="M92 80 Q120 70 148 76" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.8"/>\n'
+    for y, w in ((90, 22), (110, 28), (130, 22)):
+        g += f'    <path d="M{36 - w} {y} H30" stroke="#9AD3FF" stroke-width="7" stroke-linecap="round"/>\n'
+    diagonal("fon", g, 30, defs)
+
+
+def curler() -> None:
+    # Bukle maşası: yatay çizilir (yuvarlak uçlu uzun silindir solda, üstünde kıskaç), pembe sap sağda; ucunda
+    # küçük yıldız parıltı (sıcaklık çağrışımı yok)
+    defs = linear("namlu", [(0, "#FFFFFF"), (0.5, "#D9DEF0"), (1, "#9AA6C8")]) + linear("sap", [(0, "#FFC6DE"), (1, "#E8609A")])
+    g = f'    <rect x="30" y="94" width="112" height="32" rx="16" fill="url(#namlu)" {st()}/>\n'
+    g += f'    <path d="M48 90 Q60 74 140 80 L184 70 Q194 68 194 78 L194 84 Q194 90 186 90 L140 94 Q70 90 48 98 Z" fill="#C4CCE6" {st(6)}/>\n'
+    g += f'    <rect x="132" y="92" width="78" height="38" rx="18" fill="url(#sap)" {st()}/>\n'
+    g += f'    <circle cx="150" cy="111" r="7" fill="#FFD23F" {st(4)}/>\n'
+    g += '    <path d="M162 102 H200" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.7"/>\n'
+    g += '    <path d="M46 104 H126" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>\n'
+    diagonal("masa", g, 36, defs)
+
+
+def service_icons_3() -> None:
+    # Fön: kabarık saç tutamları ve sağda fön makinesi, aralarında hava çizgileri
+    body = ""
+    for d in ("M40 170 Q20 120 46 80 Q56 60 50 36", "M76 172 Q64 120 86 76 Q96 56 92 30", "M112 172 Q108 130 122 96"):
+        body += f'  <path d="{d}" fill="none" stroke="{OUT}" stroke-width="28" stroke-linecap="round"/>\n'
+        body += f'  <path d="{d}" fill="none" stroke="#E8A040" stroke-width="16" stroke-linecap="round"/>\n'
+    body += f'  <rect x="134" y="40" width="58" height="46" rx="20" fill="#7FD0F5" {st(6)}/>\n'
+    body += f'  <path d="M122 50 L138 46 L138 80 L122 76 Z" fill="#5BA6E8" {st(5)}/>\n'
+    body += f'  <path d="M170 82 L176 120 L162 120 L156 84 Z" fill="#FF8FC0" {st(5)}/>\n'
+    for y in (52, 64, 76):
+        body += f'  <path d="M114 {y} H100" stroke="#9AD3FF" stroke-width="6" stroke-linecap="round"/>\n'
+    write("hizmet_fon.svg", 200, 200, body)
+    # Bukle: kıvırcık iki tutam ve düz bir tutam (desen)
+    body = ""
+    for x, curly in ((46, True), (100, False), (154, True)):
+        if curly:
+            d = f"M{x} 24 " + " ".join(f"Q{x + (22 if k % 2 == 0 else -22)} {40 + k * 30} {x} {54 + k * 30}" for k in range(5))
+        else:
+            d = f"M{x} 24 Q{x - 8} 100 {x + 2} 176"
+        body += f'  <path d="{d}" fill="none" stroke="{OUT}" stroke-width="26" stroke-linecap="round"/>\n'
+        body += f'  <path d="{d}" fill="none" stroke="#FF7AB0" stroke-width="14" stroke-linecap="round"/>\n'
+    write("hizmet_bukle.svg", 200, 200, body)
+
+
 # Tırnak simgesindeki parmakların yerleri (200x200; tırnak = (x, y - 6): istek_balonu.gd NAIL_SPOTS tırnakları yazar)
 NAIL_SPOTS = ((52, 72), (100, 56), (148, 72))
 
@@ -348,5 +407,8 @@ if __name__ == "__main__":
     clips()
     nail_polish()
     service_icons_2()
+    dryer()
+    curler()
+    service_icons_3()
     for name, (x, y) in sorted(TIPS.items()):
         print(f"{name}: Vector2({x:.4f}, {y:.4f})")

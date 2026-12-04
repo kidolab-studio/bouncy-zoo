@@ -8,6 +8,9 @@ extends Control
 #   Düğümlü saç: tarağı düğümlerin üstünde gezdir (düğümler tek tek çözülür).
 #   Kesim: saçta kesik çizgi çıkar; makası çizginin dışındaki saçın üstünden geçir, her tutam çizgiden kesilir ve
 #   kesilen parça yere düşer (makas çizginin altını kesmez).
+#   Fön: duşla saçı ıslat (tutamlar sarkar) → fönü saçın üstünde gezdir (tutamlar kurur ve kabarır).
+#   Bukle: dibinde işaret olan tutamlara maşayı tut (gösterge dolunca tutam kıvrılır); desen balonda da görünür.
+#   İşaretsiz tutama tutunca müşteri nazikçe başını sallar, işaretler parlar.
 # Seçimli hizmetlerde rafta doğrusu ve 1-2 çeldirici durur (hiçbiri parlamaz); çocuk balondaki resme bakıp seçer.
 # Yanlış seçimde ceza yok: müşteri gülümseyerek başını sallar, balon zıplar, alet rafa döner.
 #   Boya: balondaki renkteki fırçayı tutamların üstünde gezdir (tutamlar o renge döner) → duşla durula → havluyla kurula.
@@ -72,6 +75,7 @@ var _fx_wait: float = 0.0              # su efektinin aralığı
 var _seated: bool = false              # müşteri koltukta (koltuk kalkınca onunla kalkar)
 var _pedal: int = 0                    # pedala basma sayısı
 var _recent: Array[String] = []        # son gelen hayvanlar (art arda aynısı gelmesin)
+var _wrong_hold: float = 0.0           # maşa işaretsiz tutamda bekliyor
 
 
 func _ready() -> void:
@@ -112,7 +116,7 @@ func _ipucu() -> Dictionary:
 	var at := _target_global(s)
 	if at == Vector2.INF:
 		return {}
-	if s["kind"] in [Settings.Kind.PLACE, Settings.Kind.DAB]:
+	if s["kind"] in [Settings.Kind.PLACE, Settings.Kind.DAB, Settings.Kind.HOLD]:
 		return IpucuEli.surukle(slot, at + below)
 	return IpucuEli.sira([IpucuEli.surukle(slot, at + below), IpucuEli.kaydir_yatay(at + below, customer_size * 0.22)])
 
@@ -130,6 +134,15 @@ func _target_global(s: Dictionary) -> Vector2:
 		"cut":
 			var strand := hair.first_long()
 			return customer.from_hair(hair.long_part_center(strand)) if strand != -1 else Vector2.INF
+		"soak":
+			var dry := hair.first_dry()
+			return customer.from_hair(hair.damp_position(dry)) if dry != -1 else Vector2.INF
+		"dry":
+			var damp := hair.first_damp()
+			return customer.from_hair(hair.damp_position(damp)) if damp != -1 else Vector2.INF
+		"curls":
+			var curl := hair.first_curl_target()
+			return customer.from_hair(hair.curl_position(curl)) if curl != -1 else Vector2.INF
 		"dye":
 			var undyed := hair.first_undyed()
 			return customer.from_hair(hair.dye_position(undyed)) if undyed != -1 else Vector2.INF
@@ -272,6 +285,8 @@ func _touch_move(point: Vector2) -> void:
 			_cut()
 		Settings.Kind.DAB:
 			_dab()
+		Settings.Kind.BLOW:
+			_blow(distance)
 
 
 # Parmak kalktı: aksesuar başın üstündeyse yapışır, toka tepedeyse takılır; yoksa alet rafa döner
@@ -287,6 +302,9 @@ func _touch_up() -> void:
 
 func _release_tool() -> void:
 	_finger = -1
+	_wrong_hold = 0.0
+	if is_instance_valid(customer):
+		customer.hair.hold_strand = -1
 	if not tool.active:
 		return
 	var slot := tray.items.find(tool.id)
@@ -327,6 +345,9 @@ func _rub(distance: float) -> void:
 		if _fx_wait <= 0.0:
 			_fx_wait = customer_size * 0.06
 			effects.water(tip, customer_size * 0.35, Vector2(-0.4, 1.0))
+	if s["target"] == "soak":
+		_soak(distance)
+		return
 	var stage := _stage(s)
 	var index := hair.spot_near(customer.to_hair(tip), stage)
 	if index == -1:
@@ -365,6 +386,66 @@ func _dye(distance: float) -> void:
 	hair.finish_dye()
 	sounds.play("temiz", 1.1)
 	effects.stars(customer.head_top_global(), customer_size * 0.35)
+	_finish_step()
+
+
+# Duş tutamların üstünde gezdikçe tutamlar ıslanıp sarkar; hepsi ıslanınca sıra föne gelir
+func _soak(distance: float) -> void:
+	var hair := customer.hair
+	if hair.soak_at(customer.to_hair(tool.tip_global()), distance / customer.hair_scale() / Settings.SOAK_PATH) == 0:
+		return
+	_working = true
+	if hair.first_dry() != -1:
+		return
+	sounds.play("temiz", 0.95)
+	_finish_step()
+
+
+# Fön ıslak tutamların üstünde gezdikçe tutamlar kurur ve kabarır; ağzından hava çıkar
+func _blow(distance: float) -> void:
+	var hair := customer.hair
+	var tip := tool.tip_global()
+	_fx_wait -= distance
+	if _fx_wait <= 0.0:
+		_fx_wait = customer_size * 0.08
+		effects.air(tip, customer_size * 0.4)
+	if hair.dry_at(customer.to_hair(tip), distance / customer.hair_scale() / Settings.DRY_PATH) == 0:
+		return
+	_working = true
+	if hair.first_damp() != -1:
+		return
+	sounds.play("temiz", 1.15)
+	effects.stars(customer.head_top_global(), customer_size * 0.35)
+	_finish_step()
+
+
+# Maşa tutamın üstünde tutuldukça gösterge dolar; dolunca tutam kıvrılır. İşaretsiz tutamda biraz durunca nazik "hayır"
+func _hold_curl(delta: float) -> void:
+	var hair := customer.hair
+	var index := hair.curl_near(customer.to_hair(tool.tip_global()))
+	if index != -1 and not index in hair.curl_marks:
+		hair.hold_strand = -1
+		_wrong_hold += delta
+		if _wrong_hold >= 0.35:
+			hair.flash()
+			_wrong()
+		return
+	_wrong_hold = 0.0
+	if index != hair.hold_strand:
+		hair.hold_strand = index
+		hair.hold_progress = 0.0
+	if index == -1:
+		return
+	hair.hold_progress += delta / Settings.CURL_HOLD
+	if hair.hold_progress < 1.0:
+		return
+	hair.hold_strand = -1
+	hair.set_curl(index)
+	sounds.play("fis", randf_range(0.95, 1.1))
+	effects.sparkle(customer.from_hair(hair.curl_position(index)), customer_size * 0.25)
+	if hair.first_curl_target() != -1:
+		return
+	sounds.play("kikir")
 	_finish_step()
 
 
@@ -491,6 +572,9 @@ func _start_step() -> void:
 					customer.hair.flash()
 				"dye":
 					customer.hair.dye_color = order["dye"]
+				"curls":
+					customer.hair.curl_marks = order["curls"].duplicate()
+					customer.hair.flash()
 				"nails":
 					customer.show_paw(order["nails"])
 					sounds.play("pop", 1.2)
@@ -518,6 +602,8 @@ func _finish_step() -> void:
 			chair.active = false
 		"cut":
 			customer.hair.guide = 0.0
+		"curls":
+			customer.hair.curl_marks.clear()
 	var service: String = finished.get("service", "")
 	if service != "" and _current().get("service", "") != service:
 		bubble.set_done(order["services"].find(service) + 1)
@@ -619,6 +705,8 @@ func _process(delta: float) -> void:
 		customer.position = chair.seat_global()
 		if bubble.shown and state == State.PLAYING:
 			bubble.position = _bubble_anchor()
+	if _can_work() and tool.kind == Settings.Kind.HOLD:
+		_hold_curl(delta)
 	if _can_work() and tool.kind in [Settings.Kind.STICK, Settings.Kind.PLACE]:
 		if _over_head() if tool.kind == Settings.Kind.STICK else _over_clip():
 			_hold_time += delta

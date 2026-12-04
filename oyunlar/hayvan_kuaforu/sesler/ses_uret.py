@@ -5,9 +5,9 @@
 # (oradan içe aktarılır, o dosyalara dokunulmaz). Hepsi save_loudness() ile eşitlenir.
 #
 # - Döngüler (parmak hareket ettikçe açılır, durunca susar; sesler.gd döngü yapar): sunger (şampuan köpürtme), su
-#   (duş), bez (havlu), tarak (taranırken yumuşak "hışır hışır").
+#   (duş), bez (havlu ve boya fırçası), tarak (taranırken yumuşak "hışır hışır"), fon (fön: boğuk hava uğultusu).
 # - Kısa sesler: zil (kapı zili: müşteri girdi), pedal (koltuk pedalı: kısa mekanik tık), makas (kesim: iki hızlı
-#   metal "çıt"), cozuldu (düğüm çözüldü: yukarı kayan "fiyuv"), ayna (aynaya bakıldı: parlak arpej), yapis
+#   metal "çıt"), fis (maşa: tutam kıvrıldı, "fıs" ve küçük "boing"), cozuldu (düğüm çözüldü: yukarı kayan "fiyuv"), ayna (aynaya bakıldı: parlak arpej), yapis
 #   (aksesuar başa kondu), tamam (hizmet bitti), hayir, temiz, adim, pop, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -50,6 +50,23 @@ def comb_loop() -> list:
     out = bandpass(noise(sec, 201), 1800, 7000)
     out = [v * (0.35 + 0.65 * abs(math.sin(2 * math.pi * 3.0 * i / RATE)) ** 2) for i, v in enumerate(out)]
     return banyo.seamless(lowpass(out, 8000))
+
+
+def dryer_loop() -> list:
+    # Fön: yumuşak, boğuk hava uğultusu ve hafif motor vızıltısı (yüksek ve sert değil)
+    sec = 1.5
+    out = lowpass(bandpass(noise(sec, 204), 300, 4000), 3500)
+    hum = [0.12 * math.sin(2 * math.pi * 180 * i / RATE) + 0.05 * math.sin(2 * math.pi * 360 * i / RATE) for i in range(len(out))]
+    out = [v + h for v, h in zip(out, hum)]
+    return banyo.seamless(out)
+
+
+def curl_puff() -> list:
+    # Maşa: kısa, yumuşak "fıs" ve tutam kıvrılınca küçük yay gibi "boing" çanı
+    out = envelope(bandpass(noise(0.35, 205), 2500, 8000), 0.03, 8.0)
+    mix(out, sweep(700, 1200, 0.18, 0.01, 10.0, 0.5), 0.12, 0.6)
+    mix(out, bell(note("A6"), 0.3, 9.0), 0.22, 0.25)
+    return out
 
 
 def door_bell() -> list:
@@ -101,6 +118,8 @@ if __name__ == "__main__":
     save("su.wav", banyo.shower_loop())
     save("bez.wav", banyo.towel_loop())
     save("tarak.wav", comb_loop())
+    save("fon.wav", dryer_loop())
+    save("fis.wav", curl_puff())
     save("zil.wav", door_bell())
     save("pedal.wav", pedal())
     save("makas.wav", snip())

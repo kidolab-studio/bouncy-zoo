@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="namlu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D9DEF0"/><stop offset="1" stop-color="#9AA6C8"/></linearGradient>
+    <linearGradient id="sap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC6DE"/><stop offset="1" stop-color="#E8609A"/></linearGradient>
+  </defs>
+  <g transform="rotate(-45 110 110)">
+    <rect x="30" y="94" width="112" height="32" rx="16" fill="url(#namlu)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M48 90 Q60 74 140 80 L184 70 Q194 68 194 78 L194 84 Q194 90 186 90 L140 94 Q70 90 48 98 Z" fill="#C4CCE6" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="132" y="92" width="78" height="38" rx="18" fill="url(#sap)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="150" cy="111" r="7" fill="#FFD23F" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M162 102 H200" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+    <path d="M46 104 H126" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

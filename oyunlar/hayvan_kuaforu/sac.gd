@@ -6,6 +6,8 @@ extends Node2D
 #   düğümler (strands[i]["knot"] 1 → 0; tarama),
 #   kesik çizgi (guide: tutamların kesileceği uzaklık; kesim),
 #   boya (strands[i]["dye"] 0 → 1, dye_color rengine; bitince saçın rengi olur ve boya köpüğü kalır),
+#   ıslaklık ve kabarma (strands[i]["damp"] duşla 0 → 1, fönle 1 → 0; kuruyan tutam kabarır: "fluff"; fön),
+#   bukle (strands[i]["curl"] 0 → 1: tutam dalgalanır; curl_marks kıvrılacak tutamların dibindeki işaretler; bukle),
 #   toka (clip: saç tepede topuz olur, tokası üstünde),
 #   başa konan aksesuarlar (accessories; serbest süsleme).
 # Oyun aletin ucunu bu tuvale çevirip (to_local) sorgular. Balondaki hedef resim de bu düğümle çizilir.
@@ -25,9 +27,17 @@ const WIDTH := 30.0
 ## Birim boyda aşağı kıvrılma (radyan); ıslak saçta eklenen
 const DROOP := 0.015
 const WET_DROOP := 0.018
-## Lekenin ve düğümün tutam boyunca yeri (0 kök, 1 uç)
+## Lekenin, düğümün ve buklenin tutam boyunca yeri (0 kök, 1 uç)
 const SPOT_AT := 0.55
 const KNOT_AT := 0.62
+const CURL_AT := 0.6
+## Kabarık tutam daha az sarkar ve kalınlaşır (oran)
+const FLUFF_LIFT := 0.3
+const FLUFF_WIDTH := 0.22
+## Bukle: kıvırcık tutam boyunca dizilmiş yuvarlak toplar (aralık ve yarıçap: tutam kalınlığına oran)
+const CURL_GAP := 0.62
+const CURL_BALL := 0.5
+const MARK := Color("ff7ab0")
 
 var center: Vector2 = Vector2(128, 134)
 var radius: float = 64.0
@@ -49,6 +59,11 @@ var clip: String = ""
 var clip_amount: float = 0.0
 # Tokanın görseli (çizimde her kare yüklenirse çizilmeden serbest kalır; burada tutulur)
 var _clip_texture: Texture2D
+## Kıvrılacak tutamlar (dibinde işaret durur; bukle adımında oyun verir)
+var curl_marks: Array = []
+## Maşanın tutulduğu tutam ve göstergenin doluluğu (0..1); -1 yok
+var hold_strand: int = -1
+var hold_progress: float = 0.0
 ## Hareket: tutamlar hafifçe sallanır (balondaki resimde kapalı)
 var animate: bool = true
 
@@ -68,7 +83,8 @@ func setup(animal: String, state: Dictionary) -> void:
 	for i in count:
 		var a := deg_to_rad(lerpf(span.x, span.y, i / float(count - 1)))
 		var side := -1.0 if i * 2 <= count - 1 else 1.0
-		strands.append({"angle": a, "side": side, "length": 0.0, "knot": 0.0, "dye": 0.0, "sway": randf() * TAU})
+		strands.append({"angle": a, "side": side, "length": 0.0, "knot": 0.0, "dye": 0.0, "damp": 0.0, "fluff": 0.0,
+			"curl": 0.0, "curl_to": 0.0, "sway": randf() * TAU})
 	for i in count:
 		strands[i]["length"] = length_to_reach(i, float(state["reach"]) * radius)
 	for i: int in state.get("knots", []):
@@ -82,6 +98,15 @@ func setup(animal: String, state: Dictionary) -> void:
 	clip = state.get("clip", "")
 	clip_amount = 1.0 if clip != "" else 0.0
 	_clip_texture = Settings.texture("toka_" + clip) if clip != "" else null
+	for i: int in state.get("curls", []):
+		strands[i]["curl"] = 1.0
+		strands[i]["curl_to"] = 1.0
+	if state.get("fluff", false):
+		for st in strands:
+			st["fluff"] = 1.0
+	curl_marks.clear()
+	hold_strand = -1
+	hold_progress = 0.0
 	queue_redraw()
 
 
@@ -95,7 +120,7 @@ func points(i: int, length: float = -1.0) -> PackedVector2Array:
 	var p := center + Vector2.from_angle(dir) * radius * ROOT
 	var out := PackedVector2Array([p])
 	var down := PI / 2.0 if float(s["side"]) > 0.0 else -1.5 * PI
-	var bend := DROOP + WET_DROOP * wetness()
+	var bend := DROOP * (1.0 - FLUFF_LIFT * float(s["fluff"])) + WET_DROOP * minf(1.0, wetness() + float(s["damp"]))
 	if animate:
 		bend += sin(_time * 1.7 + float(s["sway"])) * 0.0012
 	var walked := 0.0
@@ -310,6 +335,80 @@ func finish_dye() -> void:
 	queue_redraw()
 
 
+## Duş: ucuna (point) yakın, ıslanmamış tutamlar amount kadar ıslanır (sarkar). Islanan tutam sayısı döner.
+func soak_at(point: Vector2, amount: float) -> int:
+	var count := 0
+	for i in strands.size():
+		if float(strands[i]["damp"]) >= 1.0 or not _near_strand(i, point, Settings.SPOT_REACH):
+			continue
+		strands[i]["damp"] = minf(1.0, float(strands[i]["damp"]) + amount)
+		count += 1
+	return count
+
+
+## Fön: ucuna yakın ıslak tutamlar amount kadar kurur, kuruyan tutam kabarır. Kuruyan tutam sayısı döner.
+func dry_at(point: Vector2, amount: float) -> int:
+	var count := 0
+	for i in strands.size():
+		if float(strands[i]["damp"]) <= 0.0 or not _near_strand(i, point, Settings.SPOT_REACH):
+			continue
+		strands[i]["damp"] = maxf(0.0, float(strands[i]["damp"]) - amount)
+		strands[i]["fluff"] = maxf(float(strands[i]["fluff"]), 1.0 - float(strands[i]["damp"]))
+		count += 1
+	return count
+
+
+## Islanmamış ilk tutam (duş); yoksa -1
+func first_dry() -> int:
+	for i in strands.size():
+		if float(strands[i]["damp"]) < 1.0:
+			return i
+	return -1
+
+
+## Islak ilk tutam (fön); yoksa -1
+func first_damp() -> int:
+	for i in strands.size():
+		if float(strands[i]["damp"]) > 0.0:
+			return i
+	return -1
+
+
+func damp_position(i: int) -> Vector2:
+	return point_along(i, SPOT_AT)
+
+
+func curl_position(i: int) -> Vector2:
+	return point_along(i, CURL_AT)
+
+
+## Noktaya en yakın, kıvrılmamış tutam (işaretli ya da değil; CURL_REACH içinde); yoksa -1
+func curl_near(point: Vector2) -> int:
+	var best := -1
+	var best_d := Settings.CURL_REACH
+	for i in strands.size():
+		if float(strands[i]["curl_to"]) >= 1.0:
+			continue
+		var d := point.distance_to(curl_position(i))
+		if d <= best_d:
+			best = i
+			best_d = d
+	return best
+
+
+## Kıvrılmayı bekleyen ilk işaretli tutam; yoksa -1
+func first_curl_target() -> int:
+	for i: int in curl_marks:
+		if float(strands[i]["curl_to"]) < 1.0:
+			return i
+	return -1
+
+
+## Tutam kıvrılır (dalga yumuşakça açılır)
+func set_curl(i: int) -> void:
+	strands[i]["curl_to"] = 1.0
+
+
 ## Topuzun ortası (toka buraya takılır)
 func clip_position() -> Vector2:
 	return center + Vector2(0.0, -radius * 1.3)
@@ -346,20 +445,22 @@ func _process(delta: float) -> void:
 	_time += delta
 	_flash = move_toward(_flash, 0.0, delta * 0.8)
 	clip_amount = move_toward(clip_amount, 1.0, delta * 3.0)
+	for st in strands:
+		st["curl"] = move_toward(float(st["curl"]), float(st["curl_to"]), delta * 2.5)
 	queue_redraw()
 
 
 # --- Çizim ---
 
 ## Saçın renkleri (açık, ana, koyu): dye kadar boyanın rengine dönmüş, tozlu ve ıslak hali
-func shades(dye: float = 0.0) -> Array[Color]:
+func shades(dye: float = 0.0, damp: float = 0.0) -> Array[Color]:
 	var colors: Array = Settings.HAIR_COLORS.get(color, Settings.HAIR_COLORS["kahve"])
 	var out: Array[Color] = [colors[0], colors[1], colors[2]]
 	if dye > 0.0 and Settings.HAIR_COLORS.has(dye_color):
 		for k in 3:
 			out[k] = out[k].lerp(Settings.HAIR_COLORS[dye_color][k], dye)
 	var dull := _dirtiness()
-	var wet := wetness()
+	var wet := minf(1.0, wetness() + damp)
 	out[0] = out[0].lerp(DIRT, 0.35 * dull).darkened(0.18 * wet)
 	out[1] = out[1].lerp(DIRT, 0.35 * dull).darkened(0.18 * wet)
 	out[2] = out[2].darkened(0.15 * wet)
@@ -379,17 +480,23 @@ func _draw() -> void:
 	draw_colored_polygon(_grow(cap, 3.0), OUT)
 	if bun:
 		draw_circle(clip_position(), _bun_radius() + 3.0, OUT)
-	for pts in all:
-		_draw_strand(pts, OUT, 6.0)
+	for i in strands.size():
+		_draw_hair_strand(i, all[i], OUT, 6.0)
 	draw_colored_polygon(cap, base[1])
 	for i in strands.size():
-		_draw_strand(all[i], shades(float(strands[i]["dye"]))[1], 0.0)
-	# Işık: her tutamın kökünden ortasına açık çizgi
+		_draw_hair_strand(i, all[i], _shade(i)[1], 0.0)
+	# Işık: düz tutamın kökünden ortasına açık çizgi, kıvırcık tutamın her topunda parıltı
 	for i in strands.size():
 		var pts := all[i]
+		var curl := float(strands[i]["curl"])
+		if curl > 0.0:
+			for ball in _curl_balls(pts, _width(i)):
+				var r := ball.z * curl
+				draw_arc(Vector2(ball.x, ball.y), r * 0.55, deg_to_rad(200.0), deg_to_rad(290.0), 6, Color(_shade(i)[0], 0.95), maxf(2.0, r * 0.25), true)
+			continue
 		var n := maxi(2, int(pts.size() * 0.6))
 		if pts.size() >= 3:
-			draw_polyline(pts.slice(1, n), Color(shades(float(strands[i]["dye"]))[0], 0.9), WIDTH * 0.22, true)
+			draw_polyline(pts.slice(1, n), Color(_shade(i)[0], 0.9), WIDTH * 0.22, true)
 	_draw_cap_shine(base[0])
 	if bun:
 		draw_circle(clip_position(), _bun_radius() + 4.0, OUT)
@@ -400,10 +507,71 @@ func _draw() -> void:
 			_draw_knot(knot_position(i), float(strands[i]["knot"]), base[2])
 	for i in spots.size():
 		_draw_spot(spot_position(i), float(spots[i]["p"]))
+	for i: int in curl_marks:
+		if float(strands[i]["curl_to"]) < 1.0:
+			_draw_mark(point_along(i, 0.2))
+	if hold_strand != -1:
+		_draw_gauge(curl_position(hold_strand), hold_progress)
 	if guide > 0.0:
 		_draw_guide()
 	for item in accessories:
 		_draw_accessory(item)
+
+
+func _shade(i: int) -> Array[Color]:
+	return shades(float(strands[i]["dye"]), float(strands[i]["damp"]))
+
+
+func _width(i: int) -> float:
+	return WIDTH * (1.0 + FLUFF_WIDTH * float(strands[i]["fluff"]))
+
+
+# Tutam: düzse incelen şerit; kıvırcıksa (curl) şerit incelir, boyunca yuvarlak toplar büyür
+func _draw_hair_strand(i: int, pts: PackedVector2Array, fill: Color, extra: float) -> void:
+	var curl := float(strands[i]["curl"])
+	var width := _width(i)
+	_draw_strand(pts, fill, extra, width * (1.0 - 0.45 * curl))
+	if curl <= 0.0:
+		return
+	for ball in _curl_balls(pts, width):
+		draw_circle(Vector2(ball.x, ball.y), ball.z * curl + extra / 2.0, fill)
+
+
+# Kıvırcık tutamın topları (x, y, yarıçap): kökten uca eşit aralıkla, uca doğru biraz küçülür
+func _curl_balls(pts: PackedVector2Array, width: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var gap := width * CURL_GAP
+	var total := (pts.size() - 1) * SEG
+	var d := gap * 0.6
+	while d <= total:
+		var k := d / SEG
+		var a := mini(int(k), pts.size() - 1)
+		var b := mini(a + 1, pts.size() - 1)
+		var at := pts[a].lerp(pts[b], k - a)
+		out.append(Vector3(at.x, at.y, width * CURL_BALL * (1.0 - 0.3 * d / maxf(total, 1.0))))
+		d += gap
+	return out
+
+
+# Bukle işareti: tutamın dibinde beyaz yuvarlak içinde pembe kıvrım (ipucunda parlar)
+func _draw_mark(at: Vector2) -> void:
+	if _flash > 0.0:
+		draw_circle(at, 16.0 + 8.0 * _flash, Color(GLOW, 0.6 * _flash))
+	draw_circle(at, 13.0, OUT)
+	draw_circle(at, 10.0, Color.WHITE)
+	var spiral := PackedVector2Array()
+	for k in 18:
+		var t := k / 17.0
+		spiral.append(at + Vector2.from_angle(t * TAU * 1.6) * (1.5 + 6.0 * t))
+	draw_polyline(spiral, MARK, 3.0, true)
+
+
+# Maşanın göstergesi: tutamın üstünde beyaz halka, doldukça pembe yay
+func _draw_gauge(at: Vector2, amount: float) -> void:
+	draw_arc(at, 22.0, 0.0, TAU, 32, OUT, 10.0, true)
+	draw_arc(at, 22.0, 0.0, TAU, 32, Color.WHITE, 6.0, true)
+	if amount > 0.0:
+		draw_arc(at, 22.0, -PI / 2.0, -PI / 2.0 + TAU * amount, 32, MARK, 6.0, true)
 
 
 func _bun_radius() -> float:
@@ -465,7 +633,7 @@ func _grow(polygon: PackedVector2Array, amount: float) -> PackedVector2Array:
 
 
 # Tutam: kökte kalın, uca doğru incelen şerit ve yuvarlak uç; extra dış hat payı
-func _draw_strand(pts: PackedVector2Array, fill: Color, extra: float) -> void:
+func _draw_strand(pts: PackedVector2Array, fill: Color, extra: float, width: float = WIDTH) -> void:
 	if pts.size() < 2:
 		return
 	var left := PackedVector2Array()
@@ -475,17 +643,17 @@ func _draw_strand(pts: PackedVector2Array, fill: Color, extra: float) -> void:
 		var a := pts[maxi(k - 1, 0)]
 		var b := pts[mini(k + 1, n - 1)]
 		var normal := (b - a).orthogonal().normalized()
-		var w := (WIDTH * (1.0 - 0.45 * k / float(n - 1)) + extra) / 2.0
+		var w := (width * (1.0 - 0.45 * k / float(n - 1)) + extra) / 2.0
 		left.append(pts[k] + normal * w)
 		right.append(pts[k] - normal * w)
 	right.reverse()
 	left.append_array(right)
 	if Geometry2D.triangulate_polygon(left).is_empty():
-		draw_polyline(pts, fill, WIDTH * 0.8 + extra, true)
+		draw_polyline(pts, fill, width * 0.8 + extra, true)
 	else:
 		draw_colored_polygon(left, fill)
-	draw_circle(pts[0], (WIDTH + extra) / 2.0, fill)
-	draw_circle(pts[n - 1], (WIDTH * 0.55 + extra) / 2.0, fill)
+	draw_circle(pts[0], (width + extra) / 2.0, fill)
+	draw_circle(pts[n - 1], (width * 0.55 + extra) / 2.0, fill)
 
 
 # Düğüm: tutamın üstünde karmakarışık küçük yumak (çözüldükçe küçülür)

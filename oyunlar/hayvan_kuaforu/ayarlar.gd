@@ -5,8 +5,10 @@ extends RefCounted
 ## Adımın etki türü: SCRUB aleti saçın üstünde gezdir (şampuan köpürtür, havlu kurular, boya fırçası boyar), SPRAY
 ## püskürt (duş köpüğü durular), COMB tarağı düğümün üstünde gezdir (düğüm çözülür), CUT makası kesik çizginin
 ## dışındaki saçın üstünden geçir (tutam çizgiden kesilir), TAP yere dokun (koltuğun pedalı), PLACE parçayı başın
-## tepesine bırak (toka), DAB aletin ucunu noktaya değdir (oje tırnağa), STICK aksesuarı başa bırak (serbest süsleme).
-enum Kind { SCRUB, SPRAY, COMB, CUT, TAP, PLACE, DAB, STICK }
+## tepesine bırak (toka), DAB aletin ucunu noktaya değdir (oje tırnağa), BLOW fönü saçın üstünde gezdir (ıslak tutamlar
+## kurur ve kabarır), HOLD aleti tutamın üstünde tut (maşa: gösterge dolunca tutam kıvrılır), STICK aksesuarı başa bırak
+## (serbest süsleme).
+enum Kind { SCRUB, SPRAY, COMB, CUT, TAP, PLACE, DAB, BLOW, HOLD, STICK }
 
 ## Müşteriler bu hayvanlar arasından seçilir; hayvan verisi hayvanlar/<ad>.tres
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -74,6 +76,8 @@ const TOOLS := {
 	"havlu": {"kind": Kind.SCRUB, "tip": Vector2(0.5, 0.5), "width": 0.34, "loop": "bez"},
 	"tarak": {"kind": Kind.COMB, "tip": Vector2(0.5, 0.6), "width": 0.38, "loop": "tarak"},
 	"makas": {"kind": Kind.CUT, "tip": Vector2(0.2557, 0.7443), "width": 0.38, "icon": 1.1},
+	"fon": {"kind": Kind.BLOW, "tip": Vector2(0.2429, 0.7571), "width": 0.42, "loop": "fon", "icon": 1.1},
+	"masa": {"kind": Kind.HOLD, "tip": Vector2(0.2622, 0.7378), "width": 0.42, "icon": 1.1},
 }
 const ACCESSORY_TOOL := {"kind": Kind.STICK, "tip": Vector2(0.5, 0.5), "width": 0.22}
 ## Seçim aletleri (adlarından bulunur: tool_info): boya_<renk> saçı boyar, toka_<şekil> tepeye takılır, oje_<renk>
@@ -89,6 +93,8 @@ const NAIL_TOOL := {"kind": Kind.DAB, "tip": Vector2(0.2429, 0.7571), "width": 0
 ##   yikama: saçtaki toz lekeleri şampuanla köpürür ("dirt"), duşla durulanır ("foam"), havluyla kurulanır ("wet").
 ##   dugum: düğümlü tutamlar tarakla çözülür ("knots").
 ##   kesim: uzun tutamlar makasla kesik çizgiden kesilir ("cut").
+##   fon: duşla tutamlar ıslanır ve sarkar ("soak"), fönle kurur ve kabarır ("dry").
+##   bukle: işaretli tutamlara maşa tutulur, tutam kıvrılır ("curls"; desen PATTERNS, işaretsize tutunca nazik "hayır").
 ##   boya: tutamlar balondaki renkteki fırçayla boyanır ("dye"; renk köpüğü kalır), duşla durulanır, havluyla kurulanır.
 ##   toka: balondaki şekildeki toka başın tepesine takılır ("clip"; saç topuz olur).
 ##   tirnak: patideki her tırnağa balondaki renkteki oje değdirilir ("nails"; sayma: NAILS).
@@ -104,6 +110,13 @@ const SERVICES := {
 	"kesim": {"steps": [
 		{"kind": Kind.CUT, "tool": "makas", "target": "cut"},
 	]},
+	"fon": {"steps": [
+		{"kind": Kind.SPRAY, "tool": "dus", "target": "soak"},
+		{"kind": Kind.BLOW, "tool": "fon", "target": "dry"},
+	]},
+	"bukle": {"steps": [
+		{"kind": Kind.HOLD, "tool": "masa", "target": "curls"},
+	]},
 	"boya": {"steps": [
 		{"kind": Kind.SCRUB, "choice": "dye", "prefix": "boya_", "target": "dye"},
 		{"kind": Kind.SPRAY, "tool": "dus", "target": "foam"},
@@ -116,11 +129,11 @@ const SERVICES := {
 		{"kind": Kind.DAB, "choice": "nail", "prefix": "oje_", "target": "nails"},
 	]},
 }
-const SERVICE_ORDER: Array[String] = ["yikama", "dugum", "kesim", "boya", "toka", "tirnak"]
+const SERVICE_ORDER: Array[String] = ["yikama", "dugum", "kesim", "boya", "fon", "bukle", "toka", "tirnak"]
 const CHAIR_STEP := {"kind": Kind.TAP, "tool": "", "target": "chair"}
-const TARGETS: Array[String] = ["dirt", "foam", "wet", "knots", "cut", "dye", "clip", "nails", "chair", "style"]
-## Bir ziyarette en çok bu kadar hizmet (günler gelene kadar rastgele 1-2); seçim adımında raftaki seçenek sayısı
-const VISIT_SERVICES := Vector2i(1, 2)
+const TARGETS: Array[String] = ["dirt", "foam", "wet", "knots", "cut", "dye", "soak", "dry", "curls", "clip", "nails", "chair", "style"]
+## Bir ziyarette bu kadar hizmet (günler gelene kadar rastgele 2-3); seçim adımında raftaki seçenek sayısı
+const VISIT_SERVICES := Vector2i(2, 3)
 const CHOICES := Vector2i(2, 3)
 
 ## Saçtaki toz lekesi sayısı (yıkama) ve düğüm sayısı (sayma: 2-5)
@@ -128,6 +141,9 @@ const DIRT := Vector2i(3, 5)
 const KNOTS := Vector2i(2, 5)
 ## Patideki tırnak sayısı (sayma: 3-5)
 const NAILS := Vector2i(3, 5)
+## Bukle desenleri: tutam i'nin harfi desen[i % boy]; "B" kıvrılır, "A" düz kalır (balonda ve tutamların dibindeki
+## işaretlerde görünür)
+const PATTERNS: Array[String] = ["AB", "BA", "AAB", "ABB", "BAA"]
 
 ## SCRUB / SPRAY: bir lekenin bir aşamayı bitirmesi için aletin onun üstünde alması gereken yol ve aletin lekeyi
 ## etkilediği uzaklık (tuval birimi; cömert)
@@ -138,6 +154,12 @@ const KNOT_PATH := 260.0
 const KNOT_REACH := 44.0
 ## Boya: bir tutamın boyanması için fırçanın onun üstünde alması gereken yol (tuval birimi)
 const DYE_PATH := 150.0
+## Fön: duşla bir tutamın ıslanması ve fönle kuruması için aletin onun üstünde alması gereken yol (tuval birimi)
+const SOAK_PATH := 90.0
+const DRY_PATH := 130.0
+## HOLD: maşa tutamın kıvrılacağı yere bu kadar yakın tutulur (tuval birimi), bu kadar sürede tutam kıvrılır (sn)
+const CURL_REACH := 34.0
+const CURL_HOLD := 0.8
 ## PLACE: toka başın tepesine bu uzaklıkta bırakılırsa takılır (kafa yarıçapının katı)
 const CLIP_REACH := 0.95
 ## DAB: ojenin ucu tırnağa bu kadar yakınsa tırnak boyanır (müşteri boyunun katı)
@@ -260,6 +282,9 @@ static func problems() -> PackedStringArray:
 		images.append("oje_" + color)
 		if not NAIL_COLORS.has(color):
 			out.append("NAIL_ORDER: tanımsız oje: %s" % color)
+	for pattern in PATTERNS:
+		if not ("A" in pattern and "B" in pattern) or pattern.replace("A", "").replace("B", "") != "":
+			out.append("bukle deseni geçersiz: %s" % pattern)
 	for id in ANIMALS:
 		if not PAW_COLORS.has(id):
 			out.append("patinin rengi yok: %s" % id)
