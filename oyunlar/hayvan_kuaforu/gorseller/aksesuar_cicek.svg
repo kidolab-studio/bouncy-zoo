@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140">
+  <defs>
+    <radialGradient id="cicek" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFE0EC"/><stop offset="0.55" stop-color="#FF8FB8"/><stop offset="1" stop-color="#E85A8F"/></radialGradient>
+  </defs>
+  <ellipse cx="115.6" cy="45.1" rx="24" ry="12" transform="rotate(-29 115.6 45.1)" fill="#5CC95C" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="23.4" cy="47.0" rx="24" ry="12" transform="rotate(206 23.4 47.0)" fill="#5CC95C" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g fill="#3B2F6B" stroke="#3B2F6B" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="100.0" cy="70.0" rx="20" ry="14" transform="rotate(0 100.0 70.0)"/><ellipse cx="91.2" cy="91.2" rx="20" ry="14" transform="rotate(45 91.2 91.2)"/><ellipse cx="70.0" cy="100.0" rx="20" ry="14" transform="rotate(90 70.0 100.0)"/><ellipse cx="48.8" cy="91.2" rx="20" ry="14" transform="rotate(135 48.8 91.2)"/><ellipse cx="40.0" cy="70.0" rx="20" ry="14" transform="rotate(180 40.0 70.0)"/><ellipse cx="48.8" cy="48.8" rx="20" ry="14" transform="rotate(225 48.8 48.8)"/><ellipse cx="70.0" cy="40.0" rx="20" ry="14" transform="rotate(270 70.0 40.0)"/><ellipse cx="91.2" cy="48.8" rx="20" ry="14" transform="rotate(315 91.2 48.8)"/></g>
+  <g fill="url(#cicek)"><ellipse cx="100.0" cy="70.0" rx="20" ry="14" transform="rotate(0 100.0 70.0)"/><ellipse cx="91.2" cy="91.2" rx="20" ry="14" transform="rotate(45 91.2 91.2)"/><ellipse cx="70.0" cy="100.0" rx="20" ry="14" transform="rotate(90 70.0 100.0)"/><ellipse cx="48.8" cy="91.2" rx="20" ry="14" transform="rotate(135 48.8 91.2)"/><ellipse cx="40.0" cy="70.0" rx="20" ry="14" transform="rotate(180 40.0 70.0)"/><ellipse cx="48.8" cy="48.8" rx="20" ry="14" transform="rotate(225 48.8 48.8)"/><ellipse cx="70.0" cy="40.0" rx="20" ry="14" transform="rotate(270 70.0 40.0)"/><ellipse cx="91.2" cy="48.8" rx="20" ry="14" transform="rotate(315 91.2 48.8)"/></g>
+  <circle cx="70" cy="70" r="18" fill="#FFD23F" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="6" fill="#FFF6B0"/>
+</svg>

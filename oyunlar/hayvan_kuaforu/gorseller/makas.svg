@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="agiz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#D3E2F2"/><stop offset="1" stop-color="#8EA8CC"/></linearGradient>
+    <linearGradient id="sap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FF9F40"/></linearGradient>
+  </defs>
+  <g transform="rotate(-45 110 110)">
+    <path d="M120 108 L120 84 Q74 78 40 86 Q28 92 36 102 Q74 106 120 108 Z" fill="url(#agiz)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M50 97 L108 96" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <path d="M120 112 L120 136 Q74 142 40 134 Q28 128 36 118 Q74 114 120 112 Z" fill="url(#agiz)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M50 123 L108 124" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <path d="M114 110 L150 80" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
+    <path d="M114 110 L150 80" stroke="#FFB347" stroke-width="12" stroke-linecap="round"/>
+    <ellipse cx="174" cy="80" rx="30" ry="22" fill="url(#sap)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="176" cy="80" rx="15" ry="9" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M114 110 L150 140" stroke="#3B2F6B" stroke-width="22" stroke-linecap="round"/>
+    <path d="M114 110 L150 140" stroke="#FF7AA8" stroke-width="12" stroke-linecap="round"/>
+    <ellipse cx="174" cy="140" rx="30" ry="22" fill="#FF7AA8" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="176" cy="140" rx="15" ry="9" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="116" cy="110" r="9" fill="#FFD23F" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

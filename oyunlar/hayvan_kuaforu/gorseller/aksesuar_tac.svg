@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="120" viewBox="0 0 170 120">
+  <defs>
+    <linearGradient id="tac" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6B0"/><stop offset="0.5" stop-color="#FFD23F"/><stop offset="1" stop-color="#E8A21E"/></linearGradient>
+  </defs>
+  <path d="M20.0 104.0 L16.0 34.0 L52.0 66.0 L85.0 18.0 L118.0 66.0 L154.0 34.0 L150.0 104.0 Z" fill="url(#tac)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="18" y="86" width="134" height="20" rx="6" fill="#FFC21A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="16" cy="30" r="9" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="85" cy="14" r="9" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="154" cy="30" r="9" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="85" cy="70" r="12" fill="#FF4D6A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="45" cy="96" r="6" fill="#4FA8FF" stroke="#3B2F6B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="125" cy="96" r="6" fill="#4FA8FF" stroke="#3B2F6B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="80" cy="64" rx="4" ry="2.5" transform="rotate(-20 80 64)" fill="#FFFFFF" opacity="0.9"/>
+</svg>

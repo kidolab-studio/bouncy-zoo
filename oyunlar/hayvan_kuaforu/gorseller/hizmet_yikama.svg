@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="kopuk" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#F4FAFF"/><stop offset="1" stop-color="#C4DDF5"/></radialGradient>
+  </defs>
+  <circle cx="70" cy="120" r="46" fill="url(#kopuk)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="53.9" cy="101.6" rx="11.5" ry="5.52" transform="rotate(-30 53.9 101.6)" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="128" cy="112" r="40" fill="url(#kopuk)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="114" cy="96" rx="10" ry="4.8" transform="rotate(-30 114 96)" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="104" cy="70" r="34" fill="url(#kopuk)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="92.1" cy="56.4" rx="8.5" ry="4.08" transform="rotate(-30 92.1 56.4)" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="150" cy="156" r="26" fill="url(#kopuk)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="140.9" cy="145.6" rx="6.5" ry="3.12" transform="rotate(-30 140.9 145.6)" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="50" cy="162" r="22" fill="url(#kopuk)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="42.3" cy="153.2" rx="5.5" ry="2.64" transform="rotate(-30 42.3 153.2)" fill="#FFFFFF" opacity="0.9"/>
+  <path d="M160 22 Q178 50 178 62 A18 18 0 0 1 142 62 Q142 50 160 22 Z" fill="#7CC8FF" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
