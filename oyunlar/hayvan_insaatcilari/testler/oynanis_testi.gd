@@ -24,6 +24,7 @@ extends SceneTree
 #     saat kulesi (kunduz: kaz, temel, üç taş kat, kapı, çatı, saat); her birinde gün biter;
 #   - son gün F9 (geliştirici kısayolu) ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz"
 #     sonsuz kasabayı başlatır (kayıtlı gün değişmez), F9 ile yeni sonsuz gün gelir; evler ve işler kayıtta;
+#   - ipucu eli: ilk açılışta görünür; haritada, şantiyede her adımın başında ve odada bir hareket gösterir;
 #   - haritada çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır.
 
@@ -150,6 +151,7 @@ func _first_map() -> void:
 	_check(game.town.today == Settings.DAYS[0]["animal"], "1. günün hayvanı arsasında değil")
 	_check(game.town.today_job == Settings.DAYS[0]["job"], "1. günün işi yerinde değil")
 	_check(game.stars.current == 0, "gün yıldızı yanlış")
+	await _wait_hint("00a_ipucu")
 	await _frames(40)
 	await _shot("00_harita")
 	_tap(game.town.lot_center("okul"))
@@ -258,6 +260,7 @@ func _work_done(b: Node2D, shot: String, ends_day: bool, interior: bool = false)
 			if game.state == game.State.ROOM:
 				break
 		_check(game.state == game.State.ROOM and game.room.visible and game.room.lot == key, "ev bitince evin içi açılmadı")
+		_check_hint("oda")
 		if interior:
 			await _interior()
 		var button: Vector2 = game.room.button_center
@@ -791,6 +794,7 @@ func _regrab(id: String, target: Vector2) -> void:
 func _wait_map() -> void:
 	for k in 900:
 		if game.state == game.State.MAP:
+			_check_hint("harita")
 			return
 		await process_frame
 	_check(false, "harita açılmadı (durum %d)" % game.state)
@@ -799,9 +803,34 @@ func _wait_map() -> void:
 func _wait_playing() -> void:
 	for k in 900:
 		if game.state == game.State.PLAYING and not game._step_busy:
+			if game.tray.shown:
+				_check_hint("%s adım %d" % [game.order.get("job", game.order.get("lot", "")), game.step])
 			return
 		await process_frame
 	_check(false, "oyun oynanır duruma gelmedi (durum %d)" % game.state)
+
+
+# İlk açılışta ipucu eli görünür (oyun başına bir kez; kaydı test başında silindi)
+func _wait_hint(shot: String) -> void:
+	var hand: IpucuEli = null
+	for child in game.get_children():
+		if child is IpucuEli:
+			hand = child
+	_check(hand != null, "ipucu eli eklenmemiş")
+	if hand == null:
+		return
+	for k in 600:
+		await process_frame
+		if hand._gosteriyor:
+			break
+	_check(hand._gosteriyor, "ilk açılışta ipucu eli görünmedi")
+	await _frames(70)
+	await _shot(shot)
+
+
+# Şu an ipucu eli bir hareket gösterebilir
+func _check_hint(name: String) -> void:
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % name)
 
 
 func _touch(pos: Vector2, pressed: bool, index: int) -> void:

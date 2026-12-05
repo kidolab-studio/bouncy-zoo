@@ -312,7 +312,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var animal_x := area.position.x + 50.0 + animal * 0.42
 	# Yapı ortadan biraz solda; dar ekranda raf yaklaşırsa sola kayar (vinç kulesi aralarına sığsın)
 	var center_x := minf(area.get_center().x - 50.0, tray_left - u * 1.55 - 70.0)
-	center_x = maxf(center_x, animal_x + animal * 0.45 + u * 1.0)
+	# Sipariş balonu (hayvanın sağ üstünde) çatının köşesine binmesin
+	center_x = maxf(center_x, animal_x + animal * 0.8 + u * 1.0)
 	return {
 		"building": building,
 		"ground_y": ground_y,

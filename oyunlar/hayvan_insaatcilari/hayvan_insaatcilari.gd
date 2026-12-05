@@ -134,6 +134,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_start_day(day, false)
 	OyunBitti.kisayol(self, _dev_finish_day)
+	IpucuEli.ekle(self, "hayvan_insaatcilari", _ipucu)
 	if OyunBitti.tamamlandi_mi("hayvan_insaatcilari"):
 		_oyun_bitti(true)
 
@@ -177,6 +178,87 @@ func _oyun_bitti(kisa: bool) -> void:
 		"bastan": func() -> void: _start_day(0, false),
 		"sonsuz": func() -> void: _start_day(0, true),
 	})
+
+
+# Başlangıç ipucu eli (durumu yalnızca okur): haritada bugünün arsasına / iş yerine dokun; şantiyede sırası gelen aleti
+# raftan hedefe sürükle (aletin ucu parmağın üstünde durduğu için el hedefin biraz altına iner; kazma, düzleme ve boyada
+# sonra ileri geri gezdir), çivide çiviye dokun; odada bir mobilyayı odaya sürükle, eşya varsa tamam düğmesine dokun.
+func _ipucu() -> Dictionary:
+	if _finger != -1:
+		return {}
+	match state:
+		State.MAP:
+			if not "house" in done_works:
+				return IpucuEli.dokun(town.lot_center(day_info["animal"]))
+			if _works.has("job") and not "job" in done_works:
+				return IpucuEli.dokun(town.job_center(day_info["job"]))
+			return {}
+		State.ROOM:
+			if not room.items.is_empty():
+				return IpucuEli.dokun(room.button_center)
+			var target: Vector2 = room.rect.position + room.rect.size * Vector2(0.5, 0.92)
+			return IpucuEli.surukle(room_tray.slot_position(0), target + Vector2(0.0, room_tool.lift_for(room.rect.size.y)))
+		State.PLAYING:
+			if _step_busy or building == null or not tray.shown:
+				return {}
+			return _site_hint()
+	return {}
+
+
+func _site_hint() -> Dictionary:
+	var s := _current()
+	var below := Vector2(0.0, Tool.lift_for(building_size))
+	var right := _right_tool()
+	var slot := maxi(tray.items.find(right), 0)
+	var from := tray.slot_position(slot)
+	var part: String = s.get("part", "")
+	match s["kind"]:
+		Settings.Kind.DIG:
+			return _rub_hint(from, building.pit_global() + below)
+		Settings.Kind.POUR:
+			return IpucuEli.surukle(from, building.pit_global() + Vector2(0.0, -building.unit() * 0.6) + below)
+		Settings.Kind.SMOOTH:
+			return _rub_hint(from, building.work_global(part) + below)
+		Settings.Kind.PAINT:
+			var target := building.roof_center_global()
+			if part == "wall_paint":
+				target = building.wall_center_global()
+			elif part == "box_paint":
+				target = building.slot_global("hole", 0)
+			elif building is Job:
+				target = building.work_global(part)
+			return _rub_hint(from, target + below)
+		Settings.Kind.HAMMER:
+			var nail := building.free_nail()
+			return IpucuEli.dokun(building.nail_global(nail)) if nail != -1 else {}
+	var target := _place_target(part)
+	return IpucuEli.surukle(from, target + below) if target != Vector2.INF else {}
+
+
+# Parçanın sıradaki yeri (ekranda; yoksa INF)
+func _place_target(part: String) -> Vector2:
+	match part:
+		"wall":
+			return building.next_row_global()
+		"windows":
+			var w := building.free_window()
+			return building.window_global(w) if w != -1 else Vector2.INF
+		"door":
+			return building.door_base_global()
+		"roof":
+			return building.roof_global()
+		"logs":
+			return building.base_global()
+		"panels":
+			var p := building.free_panel()
+			return building.panel_global(p) if p != -1 else Vector2.INF
+	var free := building.free_slot(part)
+	return building.slot_global(part, free) if free != -1 else Vector2.INF
+
+
+# Sürtülen aletler için: aleti hedefe götür, sonra ileri geri gezdir
+func _rub_hint(from: Vector2, target: Vector2) -> Dictionary:
+	return IpucuEli.sira([IpucuEli.surukle(from, target), IpucuEli.kaydir_yatay(target, building_size * 0.6)])
 
 
 func _current() -> Dictionary:
