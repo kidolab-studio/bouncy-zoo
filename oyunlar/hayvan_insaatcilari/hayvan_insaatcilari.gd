@@ -353,25 +353,23 @@ func _input(event: InputEvent) -> void:
 # sesini çıkarır
 func _map_tap(point: Vector2) -> void:
 	idle_time = 0.0
+	# Önce bugünün işleri, sonra yapılmış evler, en son yapılmış işler: yolun dokunma alanı (yolda bekleyen kunduz için
+	# yüksek) arka sıradaki arsaların altına taşar, arsayı örtmesin
 	var spot := town.job_at(point)
-	if spot != "" and spot == town.today_job:
-		_enter_site("job")
-		return
-	if spot != "" and town.has_job(spot):
-		town.hop_job(spot)
-		sounds.play("pop", randf_range(0.95, 1.1))
-		return
 	var lot := town.lot_at(point)
-	if lot == "":
-		return
-	if lot == town.today:
+	if lot != "" and lot == town.today:
 		_enter_site("house")
-	elif town.has_house(lot):
+	elif spot != "" and spot == town.today_job:
+		_enter_site("job")
+	elif lot != "" and town.has_house(lot):
 		town.hop_house(lot)
 		if lot in Settings.ANIMALS:
 			sounds.set_voice(Settings.animal(lot))
 			sounds.play("ses", randf_range(0.98, 1.06))
 			_open_room(lot, houses[lot])
+	elif spot != "" and town.has_job(spot):
+		town.hop_job(spot)
+		sounds.play("pop", randf_range(0.95, 1.1))
 
 
 # Raftaki alet tutulur
