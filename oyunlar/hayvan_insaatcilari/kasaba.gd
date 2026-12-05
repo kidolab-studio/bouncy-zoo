@@ -224,7 +224,7 @@ func _refresh_today() -> void:
 	_waiting = Animal.new()
 	add_child(_waiting)
 	_waiting.z_index = 2 if Settings.LOTS.find(today) < Settings.LOT_ROW else 4
-	_waiting.setup(Settings.animal(today), 256.0)
+	_waiting.setup(Settings.animal(Settings.owner_of(today)), 256.0)
 	_waiting.position = plan["lots"][today]
 	_waiting.scale = Vector2.ONE * plan["animal"] / _waiting.size
 	_waiting.appear(0.2)

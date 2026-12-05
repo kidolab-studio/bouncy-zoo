@@ -5,11 +5,12 @@ extends RefCounted
 const Settings := preload("res://oyunlar/hayvan_insaatcilari/ayarlar.gd")
 
 
-## Yeni sipariş. level: zorluk ({"choices", "pattern": "AB" / "mixed", "windows": en çok pencere}; ayarlar.gd
-## DAYS / day_info). Dönen: {"animal", "building", "pattern" (tuğla sıralarının renkleri, alttan üste), "prefill" (hazır gelen
+## Yeni sipariş (lot: arsa; hayvanın evi ya da okul / kule). level: zorluk ({"choices", "pattern": "AB" / "mixed", "windows": en çok pencere}; ayarlar.gd
+## DAYS / day_info). Dönen: {"animal" (şantiyede bekleyen), "lot", "building", "pattern" (tuğla sıralarının renkleri, alttan üste), "prefill" (hazır gelen
 ## sıra sayısı: desenin ilk birimi), "window", "windows", "door" (hayvanın boyuna göre), "roof", "color" (çatının ya da
 ## ahır duvarının boyası), "logs" (kütük ev kat sayısı), "choices"}. Yapının kullanmadığı alanlar da doludur.
-static func make(animal: String, level: Dictionary) -> Dictionary:
+static func make(lot: String, level: Dictionary) -> Dictionary:
+	var animal := Settings.owner_of(lot)
 	var keys: Array = ["AB"] if level.get("pattern", "AB") == "AB" else Settings.PATTERNS.keys()
 	var unit: Array = Settings.PATTERNS[keys.pick_random()]
 	var colors := Settings.BRICK_ORDER.duplicate()
@@ -17,14 +18,18 @@ static func make(animal: String, level: Dictionary) -> Dictionary:
 	var pattern: Array[String] = []
 	for k in Settings.WALL_ROWS:
 		pattern.append(colors[unit[k % unit.size()]])
+	var building := Settings.building_of(lot)
 	return {
 		"animal": animal,
-		"building": Settings.building_of(animal),
+		"lot": lot,
+		"building": building,
 		"pattern": pattern,
 		"prefill": unit.size(),
 		"window": Settings.WINDOWS.pick_random(),
-		"windows": randi_range(Settings.WINDOW_RANGE.x, mini(int(level.get("windows", 2)), Settings.WINDOW_RANGE.y)),
-		"door": Settings.DOOR_SIZES[animal],
+		"windows": Settings.WINDOW_RANGE.y if building == "okul" else randi_range(Settings.WINDOW_RANGE.x, mini(int(level.get("windows", 2)), Settings.WINDOW_RANGE.y)),
+		"door": Settings.DOOR_SIZES[lot],
+		"rungs": randi_range(Settings.RUNG_RANGE.x, Settings.RUNG_RANGE.y),
+		"hole": Settings.HOLE_SHAPES.pick_random(),
 		"roof": Settings.ROOFS.pick_random(),
 		"color": Settings.PAINT_ORDER.pick_random(),
 		"logs": randi_range(Settings.LOG_RANGE.x, Settings.LOG_RANGE.y),
@@ -97,9 +102,11 @@ static func problems(order: Dictionary) -> PackedStringArray:
 		if not order["color"] in Settings.PAINT_ORDER or not order["tree"] in Settings.TREES or not order["bulb"] in Settings.BULBS or not order["basin"] in Settings.BASINS:
 			out.append("bilinmeyen boya / ağaç / ampul / havuz")
 		return out
-	if not order["animal"] in Settings.BUILDING_ANIMALS.get(order["building"], []):
-		out.append("%s %s yapısında oturmaz" % [order["animal"], order["building"]])
-	if order["door"] != Settings.DOOR_SIZES[order["animal"]]:
+	if not order["lot"] in Settings.BUILDING_ANIMALS.get(order["building"], []):
+		out.append("%s arsasında %s yapılmaz" % [order["lot"], order["building"]])
+	if order["animal"] != Settings.owner_of(order["lot"]):
+		out.append("şantiyede bekleyen yanlış: %s" % order["animal"])
+	if order["door"] != Settings.DOOR_SIZES[order["lot"]]:
 		out.append("kapı boyu hayvana uymuyor")
 	var pattern: Array = order["pattern"]
 	if pattern.size() != Settings.WALL_ROWS:

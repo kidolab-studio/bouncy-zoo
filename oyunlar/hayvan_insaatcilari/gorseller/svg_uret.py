@@ -25,6 +25,9 @@
 #   kat), cicek_<renk> (kirmizi, sari, mor, pembe).
 # - İç döşeme: mobilya_<eşya> (yatak, kanepe, masa, sandalye, abajur, hali, resim, bitki, kitaplik, akvaryum, top,
 #   saat; altı tuvalin 0.97'sinde, resim ve saat ortadan asılır), sayfa (raftaki sayfa çevirme oku).
+# - Yeni yapılar (yapi.gd ölçüleriyle; u = 200 px): platform (ağaç evin tahta platformu), agac_duvar (ağaç evin duvar
+#   kutusu, yuvarlak pencereli), basamak (merdiven basamağı), kus_direk, kus_kutu (kuş evinin kutusu ve çatısı,
+#   boyanmamış), delik_<şekil> (daire, kalp, yildiz), tas_kat (saat kulesinin taş katı), saat_kadran, zil (okulun zili).
 # yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 
 import importlib.util
@@ -654,6 +657,93 @@ def page_arrow() -> None:
     write("sayfa.svg", 100, 100, body)
 
 
+# --- Yeni yapılar ---
+
+def new_buildings() -> None:
+    wood, wood_dark = "#E8B679", "#B98245"
+    # Platform (340x24 = 1.7u x 0.12u)
+    body = rrect(2, 2, 336, 20, 5, wood, 4)
+    for x in range(30, 340, 34):
+        body += f'  <path d="M{x} 4 V20" stroke="{wood_dark}" stroke-width="3"/>\n'
+    TIPS["platform"] = (0.5, 0.5)
+    write("platform.svg", 340, 24, body)
+
+    # Ağaç evin duvar kutusu (248x150 = 1.24u x 0.75u): dikey tahtalar, sağda yuvarlak pencere
+    body = rrect(3, 3, 242, 144, 10, wood, 5)
+    for x in range(34, 246, 31):
+        body += f'  <path d="M{x} 6 V144" stroke="{wood_dark}" stroke-width="3"/>\n'
+    body += f'  <circle cx="196" cy="62" r="26" fill="#E8F6FF" {st(5)}/>\n'
+    body += '  <path d="M196 38 V86 M172 62 H220" stroke="#FFFFFF" stroke-width="5"/>\n'
+    body += f'  <circle cx="50" cy="56" r="16" fill="#FFE27A" {st(4)}/>\n'
+    TIPS["agac_duvar"] = (0.5, 0.5)
+    write("agac_duvar.svg", 248, 150, body)
+
+    # Merdiven basamağı (64x14 = 0.32u x 0.07u)
+    body = rrect(2, 2, 60, 10, 5, wood, 3)
+    TIPS["basamak"] = (0.5, 0.5)
+    write("basamak.svg", 64, 14, body)
+
+    # Kuş evinin direği (24x200 = 0.12u x 1.0u): altı tuvalin 0.98'inde
+    body = rrect(3, 2, 18, 194, 6, wood, 4)
+    body += '  <path d="M9 12 V186" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>\n'
+    TIPS["kus_direk"] = (0.5, 0.98)
+    write("kus_direk.svg", 24, 200, body)
+
+    # Kuş evinin kutusu ve çatısı (200x172 = 1.0u x 0.86u): kutunun altı tuvalin 168'inde (yapi.gd BOX_HALF, BOX_H,
+    # BOX_ROOF ile aynı)
+    body = rrect(20, 68, 160, 100, 8, wood, 4)
+    body += f'  <path d="M0 72 L100 4 L200 72 Z" fill="#C2603A" {st(4)}/>\n'
+    body += f'  <rect x="88" y="144" width="24" height="20" fill="{wood_dark}"/>\n'
+    TIPS["kus_kutu"] = (0.5, 168 / 172)
+    write("kus_kutu.svg", 200, 172, body)
+
+    # Delik (60x60): açık tahta yuvarlak plaka, ortada koyu delik
+    for shape in ("daire", "kalp", "yildiz"):
+        body = f'  <circle cx="30" cy="30" r="26" fill="#FFE7C2" {st(4)}/>\n'
+        if shape == "daire":
+            hole = '<circle cx="30" cy="30" r="14"/>'
+        elif shape == "kalp":
+            hole = '<path d="M30 44 Q14 32 16 22 Q18 14 26 16 Q30 18 30 22 Q30 18 34 16 Q42 14 44 22 Q46 32 30 44 Z"/>'
+        else:
+            pts = []
+            for k in range(10):
+                a = -math.pi / 2 + math.pi * k / 5
+                r = 16 if k % 2 == 0 else 7
+                pts.append((30 + r * math.cos(a), 31 + r * math.sin(a)))
+            hole = f'<path d="{path(pts)}"/>'
+        body += f'  <g fill="#3B2F6B">{hole}</g>\n'
+        TIPS[f"delik_{shape}"] = (0.5, 0.5)
+        write(f"delik_{shape}.svg", 60, 60, body)
+
+    # Saat kulesinin taş katı (300x84 = 1.5u x 0.42u): iki sıra gri taş
+    body = '  <rect x="0" y="0" width="300" height="84" fill="#9AA4BC"/>\n'
+    for r, n in ((0, 3), (1, 4)):
+        w = 300 / n
+        for k in range(n):
+            body += rrect(k * w + 3, r * 42 + 3, w - 6, 36, 6, "#CFD5E3", 3)
+    body += f'  <rect x="2" y="2" width="296" height="80" fill="none" {st(4)}/>\n'
+    TIPS["tas_kat"] = (0.5, 0.5)
+    write("tas_kat.svg", 300, 84, body)
+
+    # Saat (84x84)
+    body = f'  <circle cx="42" cy="42" r="38" fill="#FFF6DC" {st(6)}/>\n'
+    for k in range(12):
+        a = math.tau * k / 12
+        body += f'  <circle cx="{42 + 29 * math.cos(a):.1f}" cy="{42 + 29 * math.sin(a):.1f}" r="2.8" fill="{OUT}"/>\n'
+    body += f'  <path d="M42 42 L42 20 M42 42 L58 50" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+    TIPS["saat_kadran"] = (0.5, 0.5)
+    write("saat_kadran.svg", 84, 84, body)
+
+    # Okulun zili (72x80): küçük çatılı askı, sarı çan; altı tuvalin 0.97'sinde
+    body = f'  <path d="M10 77 V18 M62 77 V18" stroke="{OUT}" stroke-width="7" stroke-linecap="round"/>\n'
+    body += f'  <path d="M4 22 L36 4 L68 22 Z" fill="#C2603A" {st(4)}/>\n'
+    body += f'  <path d="M22 60 Q22 30 36 28 Q50 30 50 60 Z" fill="#FFCF3D" {st(4)}/>\n'
+    body += f'  <circle cx="36" cy="64" r="5" fill="#E8A51E" {st(3)}/>\n'
+    body += f'  <path d="M6 77 H66" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+    TIPS["zil"] = (0.5, 0.97)
+    write("zil.svg", 72, 80, body)
+
+
 if __name__ == "__main__":
     animals()
     beaver()
@@ -675,6 +765,7 @@ if __name__ == "__main__":
         flower(name, color)
     furniture()
     page_arrow()
+    new_buildings()
     bucket()
     mixer()
     for color, value in BRICKS.items():

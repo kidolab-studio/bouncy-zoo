@@ -13,7 +13,9 @@ enum Kind { DIG, POUR, SMOOTH, PLACE, CRANE, HAMMER, PAINT, PLANT, DECORATE }
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
 ## Kapı boyu hayvanın boyuna uyar (yapi.gd DOORS)
 const DOOR_SIZES := {"fare": "kucuk", "kus": "kucuk", "sincap": "kucuk", "tavsan": "orta", "kedi": "orta",
-	"kopek": "orta", "maymun": "orta", "panda": "buyuk", "ayi": "buyuk", "inek": "buyuk"}
+	"kopek": "orta", "maymun": "orta", "panda": "buyuk", "ayi": "buyuk", "inek": "buyuk", "okul": "buyuk", "kule": "orta"}
+## Kasaba yapılarının (okul, saat kulesi) şantiyesinde ve arsasında kunduz usta bekler
+const LOT_OWNERS := {"okul": "kunduz", "kule": "kunduz"}
 
 ## Tuğla renkleri: açık, ana, koyu (gorseller/svg_uret.py BRICKS ile aynı; görseller tugla_<renk>.svg)
 const BRICKS := {
@@ -53,6 +55,14 @@ const TOOLS := {
 	"kova": {"kind": Kind.POUR, "tip": Vector2(0.1, 0.325), "width": 0.4, "time": 1.6},
 	"lamba_direk": {"kind": Kind.PLACE, "tip": Vector2(0.3, 0.98), "width": 0.3, "icon": 1.2},
 	"sayfa": {"kind": Kind.DECORATE, "tip": Vector2(0.5, 0.5), "width": 0.1, "icon": 0.85},
+	"platform": {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.5), "width": 0.85},
+	"agac_duvar": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.62},
+	"basamak": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.16, "icon": 1.4},
+	"kus_direk": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.98), "width": 0.06, "icon": 1.3},
+	"kus_kutu": {"kind": Kind.CRANE, "tip": Vector2(0.5, 0.9767), "width": 0.5},
+	"tas_kat": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.75},
+	"saat_kadran": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.21},
+	"zil": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.18, "icon": 1.1},
 }
 ## Tuğla sırası duvarın genişliğinde (yapi.gd WALL_HALF); uç ortada
 const BRICK_TOOL := {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.75}
@@ -72,6 +82,7 @@ const PREFIX_TOOLS := {
 	"oyun_": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.4},
 	"cesme_": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.97), "width": 0.7},
 	"cicek_": {"kind": Kind.PLANT, "tip": Vector2(0.5, 0.97), "width": 0.175, "icon": 1.2},
+	"delik_": {"kind": Kind.PLACE, "tip": Vector2(0.5, 0.5), "width": 0.15},
 }
 
 ## Yapılar. Her adım: kind (etki türü) ve tool (o adımın tek aleti) ya da part + prefix + choice (raftaki alet: prefix +
@@ -102,6 +113,38 @@ const BUILDINGS := {
 		{"kind": Kind.PLACE, "part": "door", "prefix": "kapi_", "choice": "door"},
 		{"kind": Kind.PAINT, "part": "wall_paint", "prefix": "rulo_", "choice": "color"},
 		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
+	]},
+	"agac_ev": {"steps": [
+		{"kind": Kind.CRANE, "part": "platform", "tool": "platform"},
+		{"kind": Kind.HAMMER, "part": "nails", "tool": "cekic"},
+		{"kind": Kind.PLACE, "part": "treewall", "tool": "agac_duvar"},
+		{"kind": Kind.PLACE, "part": "door", "prefix": "kapi_", "choice": "door"},
+		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
+		{"kind": Kind.PLACE, "part": "rungs", "tool": "basamak"},
+	]},
+	"kus_evi": {"steps": [
+		{"kind": Kind.PLACE, "part": "pole", "tool": "kus_direk"},
+		{"kind": Kind.CRANE, "part": "box", "tool": "kus_kutu"},
+		{"kind": Kind.PLACE, "part": "hole", "prefix": "delik_", "choice": "hole"},
+		{"kind": Kind.PAINT, "part": "box_paint", "prefix": "rulo_", "choice": "color"},
+	]},
+	"okul": {"steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.POUR, "tool": "mikser"},
+		{"kind": Kind.PLACE, "part": "wall", "prefix": "tugla_", "choice": "pattern"},
+		{"kind": Kind.PLACE, "part": "windows", "prefix": "pencere_", "choice": "window"},
+		{"kind": Kind.PLACE, "part": "door", "prefix": "kapi_", "choice": "door"},
+		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
+		{"kind": Kind.PAINT, "part": "paint", "prefix": "rulo_", "choice": "color"},
+		{"kind": Kind.PLACE, "part": "bell", "tool": "zil"},
+	]},
+	"kule": {"steps": [
+		{"kind": Kind.DIG, "tool": "kepce"},
+		{"kind": Kind.POUR, "tool": "mikser"},
+		{"kind": Kind.PLACE, "part": "tiers", "tool": "tas_kat"},
+		{"kind": Kind.PLACE, "part": "door", "prefix": "kapi_", "choice": "door"},
+		{"kind": Kind.CRANE, "part": "roof", "prefix": "cati_", "choice": "roof"},
+		{"kind": Kind.PLACE, "part": "clock", "tool": "saat_kadran"},
 	]},
 }
 ## Kasaba işleri (şantiyede kunduz usta bekler; is_yeri.gd çizer). ground: şantiyenin zemini ("cimen", "nehir"); adımlar
@@ -151,6 +194,9 @@ const JOB_ORDER: Array[String] = ["yol", "cit", "kopru", "agac", "lamba", "park"
 const TREES: Array[String] = ["yuvarlak", "cam", "elma"]
 const BULBS: Array[String] = ["sari", "mavi", "pembe"]
 const BASINS: Array[String] = ["kase", "kare", "kat"]
+## Kuş evinin deliği (görseller delik_<şekil>.svg) ve ağaç evin merdiven basamağı sayısı
+const HOLE_SHAPES: Array[String] = ["daire", "kalp", "yildiz"]
+const RUNG_RANGE := Vector2i(3, 5)
 const FREE := {"park": ["kaydirak", "salincak", "kum", "bank"], "flowers": ["kirmizi", "sari", "mor", "pembe"]}
 ## Haritada kasaba işlerinin yeri: yol iki arsa sırasının arasındaki yoldur; ötekiler öndeki sıranın altındaki şeritte
 ## soldan sağa
@@ -170,11 +216,12 @@ const FURNITURE_ORDER: Array[String] = ["yatak", "kanepe", "masa", "sandalye", "
 const ROOM_PAGE := 4
 const MAX_FURNITURE := 15
 
-## Hangi hayvan hangi yapıda oturur (ağaç ev ve kuş evi 6. adımda)
-const BUILDING_ANIMALS := {"tugla": ["kedi", "kopek", "tavsan", "panda", "fare"], "kutuk": ["ayi"], "ahir": ["inek"]}
+## Hangi arsada hangi yapı yapılır (hayvanların evleri; okul ve saat kulesi kasabanın)
+const BUILDING_ANIMALS := {"tugla": ["kedi", "kopek", "tavsan", "panda", "fare"], "kutuk": ["ayi"], "ahir": ["inek"],
+	"agac_ev": ["maymun", "sincap"], "kus_evi": ["kus"], "okul": ["okul"], "kule": ["kule"]}
 ## Seçimlerin değerleri (siparişte; raftaki alet: adımın prefix'i + değer)
 const CHOICES := {"pattern": BRICK_ORDER, "window": WINDOWS, "door": DOORS, "roof": ROOFS, "color": PAINT_ORDER, "logs": [3, 4, 5],
-	"tree": TREES, "bulb": BULBS, "basin": BASINS}
+	"tree": TREES, "bulb": BULBS, "basin": BASINS, "hole": HOLE_SHAPES}
 ## Tuğla duvarı: sıra sayısı ve desenler (alttan üste tekrar eder; desenin ilk birimi hazır gelir, çocuk sıradakileri
 ## koyar). "AB" kolay günlerde, ötekiler de "mixed" günlerde.
 const WALL_ROWS := 5
@@ -186,18 +233,36 @@ const LOG_RANGE := Vector2i(4, 5)
 const PANELS := 3
 const HAMMER_HITS := 3
 
-## Günler (bölümler): her gün bir hayvanın evi ve bir kasaba işi (DAY_JOBS iş; sıra serbest).
-## animal: evi yapılan hayvan (yapı tipi hayvandan: building_of); job: kasaba işi (JOBS); choices: seçim adımında raftaki seçenek sayısı
+## Günler (bölümler): her gün bir arsanın yapısı ve bir kasaba işi (sıra serbest); son iki günde kasaba yapıları
+## (okul, saat kulesi) tek başına. animal: arsa (hayvanın evi ya da okul / kule; yapı tipi building_of); job: kasaba işi
+## (JOBS; yoksa günün tek işi yapı); choices: seçim adımında raftaki seçenek sayısı
 ## (doğrusu + çeldiriciler; seçimin değer sayısını geçmez); pattern: tuğla deseni ("AB" ya da "mixed"); windows: en çok
-## pencere. Şimdilik 4 günlük geçici tablo (6. adımda 12 güne tamamlanacak).
+## pencere. Yeni yapı tipi ilk geldiği gün kolay bir işle gelir; seçenekler, pencereler ve desen yavaş yavaş zorlaşır.
+## Bazı kasaba işleri ikinci kez gelir (yeniden yapılır).
 const DAYS: Array[Dictionary] = [
 	{"animal": "kedi", "job": "yol", "choices": 2, "pattern": "AB", "windows": 2},
 	{"animal": "ayi", "job": "agac", "choices": 2, "pattern": "AB", "windows": 2},
-	{"animal": "inek", "job": "cit", "choices": 3, "pattern": "AB", "windows": 3},
-	{"animal": "kopek", "job": "lamba", "choices": 3, "pattern": "mixed", "windows": 4},
+	{"animal": "inek", "job": "cit", "choices": 2, "pattern": "AB", "windows": 2},
+	{"animal": "kopek", "job": "lamba", "choices": 3, "pattern": "AB", "windows": 3},
+	{"animal": "maymun", "job": "cicek", "choices": 3, "pattern": "AB", "windows": 3},
+	{"animal": "tavsan", "job": "kopru", "choices": 3, "pattern": "mixed", "windows": 3},
+	{"animal": "kus", "job": "park", "choices": 3, "pattern": "mixed", "windows": 3},
+	{"animal": "panda", "job": "cesme", "choices": 3, "pattern": "mixed", "windows": 4},
+	{"animal": "sincap", "job": "agac", "choices": 3, "pattern": "mixed", "windows": 4},
+	{"animal": "fare", "job": "cicek", "choices": 4, "pattern": "mixed", "windows": 4},
+	{"animal": "okul", "choices": 4, "pattern": "mixed", "windows": 4},
+	{"animal": "kule", "choices": 4, "pattern": "mixed", "windows": 4},
 ]
-## Bir günün iş sayısı (yıldızların yanındaki noktalar): ev ve kasaba işi
-const DAY_JOBS := 2
+## Bir günün iş sayısı (yıldızların yanındaki noktalar): yapı ve (varsa) kasaba işi
+static func day_jobs(day: Dictionary) -> int:
+	return 2 if day.get("job", "") != "" else 1
+
+
+## Arsanın şantiyesinde bekleyen (hayvanın kendisi; okul ve saat kulesinde kunduz usta)
+static func owner_of(lot: String) -> String:
+	return LOT_OWNERS.get(lot, lot)
+
+
 ## Sonsuz kasaba (oyun bitince): her gün rastgele bir hayvan evini yeniletir ve rastgele bir kasaba işi yeniden yapılır
 ## (art arda aynısı gelmez); seçenekler 3-4
 const ENDLESS_CHOICES := Vector2i(3, 4)
@@ -446,8 +511,8 @@ static func problems() -> PackedStringArray:
 			out.append("%d. gün: hayvanın yapısı yok: %s" % [i + 1, day.get("animal", "")])
 		if not day.get("animal", "") in LOTS:
 			out.append("%d. gün: hayvanın arsası yok" % (i + 1))
-		if not JOBS.has(day.get("job", "")):
-			out.append("%d. gün: tanımsız kasaba işi: %s" % [i + 1, day.get("job", "")])
+		if day.get("job", "") != "" and not JOBS.has(day["job"]):
+			out.append("%d. gün: tanımsız kasaba işi: %s" % [i + 1, day["job"]])
 		if int(day.get("choices", 0)) < 2:
 			out.append("%d. gün: en az 2 seçenek olmalı" % (i + 1))
 		if not day.get("pattern", "") in ["AB", "mixed"]:
@@ -457,6 +522,18 @@ static func problems() -> PackedStringArray:
 	for a in ANIMALS:
 		if not a in LOTS:
 			out.append("hayvanın arsası yok: %s" % a)
+		if building_of(a) == "":
+			out.append("hayvanın yapısı yok: %s" % a)
+	var seen := {}
+	for day: Dictionary in DAYS:
+		seen[day["animal"]] = true
+		seen[day.get("job", "")] = true
+	for lot in LOTS:
+		if not seen.has(lot):
+			out.append("hiçbir günde yok: %s" % lot)
+	for job in JOB_ORDER:
+		if not seen.has(job):
+			out.append("hiçbir günde yok: %s" % job)
 	for n in range(LOG_RANGE.x, LOG_RANGE.y + 1):
 		if not n in CHOICES["logs"]:
 			out.append("kütük sayısı seçeneklerde yok: %d" % n)
@@ -464,8 +541,8 @@ static func problems() -> PackedStringArray:
 		if not BUILDING_ANIMALS.has(name):
 			out.append("%s: hayvanları yok" % name)
 		for a: String in BUILDING_ANIMALS.get(name, []):
-			if not a in ANIMALS:
-				out.append("%s: tanımsız hayvan: %s" % [name, a])
+			if not a in LOTS:
+				out.append("%s: tanımsız arsa: %s" % [name, a])
 		for s: Dictionary in BUILDINGS[name]["steps"]:
 			if s.has("tool") and not TOOLS.has(s["tool"]):
 				out.append("%s: alet TOOLS'ta yok: %s" % [name, s["tool"]])
