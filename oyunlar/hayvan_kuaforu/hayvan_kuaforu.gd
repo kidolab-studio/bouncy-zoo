@@ -282,7 +282,7 @@ func _layout() -> void:
 
 # İstek balonu müşterinin başının solunda (uzun saçın ucunun dışında)
 func _bubble_anchor() -> Vector2:
-	return customer.head_global() + Vector2(-customer_size * 0.62, -customer_size * 0.02)
+	return customer.head_global() + Vector2(-customer_size * 0.62, customer_size * 0.01)
 
 
 # Kapının önü (müşteri buradan girer) ve çıkış (ekranın sağ dışı)
