@@ -243,12 +243,12 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	# Fotoğraf duvarı: duvar aynasının çerçevesinin sağında, rafın solunda; ayna düğmesinin ve lambrinin üstünde
 	var mirror_pos := Vector2(chair_x + customer * 0.36 + mirror_r + 24.0, floor_y - mirror_r - 18.0)
 	var wainscot := floor_y - clampf((floor_y - area.position.y) * 0.2, 80.0, 120.0)
-	var wall_left := chair_x + clampf(area.size.x * 0.27, 300.0, 360.0) / 2.0 + 16.0 + 20.0
+	var wall_left := chair_x + clampf(area.size.x * 0.27, 300.0, 360.0) / 2.0 + 16.0 + 8.0
 	var wall_top := back.end.y + 30.0
 	var wall_bottom := minf(wainscot - 16.0, mirror_pos.y - mirror_r - 24.0)
 	return {
 		"album_at": album_at, "album_radius": album_r,
-		"wall": Rect2(wall_left, wall_top, tray_left - 16.0 - wall_left, wall_bottom - wall_top),
+		"wall": Rect2(wall_left, wall_top, tray_left - 10.0 - wall_left, wall_bottom - wall_top),
 		"stars_center": Vector2(stars_x, back.get_center().y), "stars_width": stars_width,
 		"floor_y": floor_y,
 		"customer": customer,
