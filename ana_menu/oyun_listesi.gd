@@ -121,6 +121,9 @@ const OYUNLAR := [
 	{"ad": "Tamirhane", "klasor": "tamirhane", "sahne": "res://oyunlar/tamirhane/tamirhane.tscn", "kart": "tamirhane.svg",
 		"renk": "gok", "kategori": "yaratici", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Hayvan Kuaförü", "klasor": "hayvan_kuaforu", "sahne": "res://oyunlar/hayvan_kuaforu/hayvan_kuaforu.tscn", "kart": "hayvan_kuaforu.svg",
+		"renk": "pembe", "kategori": "yaratici", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 
