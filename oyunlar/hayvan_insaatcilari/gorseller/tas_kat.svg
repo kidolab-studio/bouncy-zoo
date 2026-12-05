@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="84" viewBox="0 0 300 84">
+  <rect x="0" y="0" width="300" height="84" fill="#9AA4BC"/>
+  <rect x="3.0" y="3.0" width="94.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="103.0" y="3.0" width="94.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="203.0" y="3.0" width="94.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="3.0" y="45.0" width="69.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="78.0" y="45.0" width="69.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="153.0" y="45.0" width="69.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="228.0" y="45.0" width="69.0" height="36.0" rx="6.0" fill="#CFD5E3" fill-opacity="1" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="2" y="2" width="296" height="80" fill="none" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -162,7 +162,7 @@ func _draw() -> void:
 func _draw_wall() -> void:
 	var wall := Rect2(rect.position, Vector2(rect.size.x, floor_y - rect.position.y))
 	var building: String = house.get("building", "tugla")
-	if building == "kutuk":
+	if building in ["kutuk", "agac_ev"]:
 		draw_rect(wall, LOG)
 		var h := wall.size.y / 6.0
 		for k in 6:

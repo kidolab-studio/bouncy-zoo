@@ -11,6 +11,10 @@ extends Control
 #   Kütük ev (ayı): kaz → temel → balondaki kadar katlı kütük yığınını seç, vinçle indir → çekiçle çivileri çak → kapı →
 #   çatı.
 #   Ahır (inek): çukur hazır; temel → üç tahta paneli koy → çivileri çak → kapı → duvarı boya → çatı.
+#   Ağaç ev (maymun, sincap): platformu vinçle ağaca → çivileri çak → duvar kutusu → kapı → çatı → merdiven basamakları.
+#   Kuş evi (kuş): direk → kutuyu vinçle → deliğin şeklini seç → kutuyu boya.
+#   Okul ve saat kulesi (son iki gün, kunduz usta bekler): okul tuğla ev gibi, sonunda zil; kule üç taş kat → kapı → çatı
+#   → saat.
 #   Kasaba işleri (is_yeri.gd): yol (silindirle düzle → çizgiyi boya), çit (direkler → çiviler → boya), köprü (tahtaları
 #   vinçle → çiviler → korkuluğu boya), ağaç (kaz → fidan → sula), sokak lambası (kaz → direk → ampul), oyun parkı
 #   (çimeni düzle → eşyalar, serbest), çeşme (kaz → havuz → su doldur), çiçek bahçesi (kaz → çiçekler, serbest → sula).
@@ -711,7 +715,8 @@ func _place_slot(s: Dictionary, done: Callable) -> void:
 	if s["kind"] != Settings.Kind.CRANE:
 		building.fill_slot(part, index, id)
 		tool.stick_to(target, done)
-		sounds.play({"posts": "tahta", "bulb": "pencere", "basin": "cati"}.get(part, "pop"), randf_range(0.95, 1.1))
+		sounds.play({"posts": "tahta", "bulb": "pencere", "basin": "cati", "tiers": "tugla", "rungs": "tahta", "treewall": "tahta",
+			"pole": "tahta", "clock": "pencere", "bell": "pencere"}.get(part, "pop"), randf_range(0.95, 1.1))
 		effects.puff(target, building_size * 0.4, 6)
 		if building.free_slot(part) == -1:
 			_finish_step()
@@ -760,7 +765,7 @@ func _start_step() -> void:
 	_step_busy = false
 	var s := _current()
 	building.ghost = {Settings.Kind.DIG: "pit"}.get(s["kind"], s.get("part", ""))
-	if building.ghost in ["paint", "wall_paint", "line", "fence", "rail", "road", "lawn"]:
+	if building.ghost in ["paint", "wall_paint", "box_paint", "line", "fence", "rail", "road", "lawn"]:
 		building.ghost = ""
 	if s["kind"] == Settings.Kind.HAMMER:
 		# Çiviler belirir (biraz dışarıda)
@@ -956,10 +961,10 @@ func _work_built() -> void:
 	if work == "job":
 		jobs[order["job"]] = item
 	else:
-		houses[order["animal"]] = item
+		houses[order["lot"]] = item
 	_save_town()
-	if finished == "house":
-		await _open_room(item_order["animal"], item, {"order": item_order, "item": item})
+	if finished == "house" and item_order["lot"] in Settings.ANIMALS:
+		await _open_room(item_order["lot"], item, {"order": item_order, "item": item})
 		_clear_site()
 		return
 	await _fade_to("map")
@@ -971,8 +976,8 @@ func _complete_work(finished: String, item_order: Dictionary, item: Dictionary) 
 	_add_to_town(finished, item_order, item)
 	served += 1
 	done_works.append(finished)
-	stars.set_served(served, Settings.DAY_JOBS)
-	if served >= Settings.DAY_JOBS:
+	stars.set_served(served, Settings.day_jobs(day_info))
+	if served >= Settings.day_jobs(day_info):
 		_finish_day()
 	else:
 		state = State.MAP
@@ -985,7 +990,7 @@ func _add_to_town(kind: String, item_order: Dictionary, item: Dictionary) -> voi
 		town.add_job(id, item)
 		effects.stars(town.job_center(id), map_plan["job"])
 	else:
-		var lot: String = item_order["animal"]
+		var lot: String = item_order["lot"]
 		town.set_today("")
 		town.add_house(lot, item)
 		effects.stars(town.lot_center(lot), map_plan["house"])
@@ -1063,7 +1068,9 @@ func _begin_day(index: int, endless_mode: bool, info: Dictionary) -> void:
 	served = 0
 	done_works.clear()
 	day_info = info
-	_works = {"job": {"order": Order.make_job(day_info["job"], day_info)}}
+	_works = {}
+	if day_info.get("job", "") != "":
+		_works["job"] = {"order": Order.make_job(day_info["job"], day_info)}
 	work = "house"
 	order = Order.make(day_info["animal"], day_info)
 	steps = []
@@ -1073,9 +1080,9 @@ func _begin_day(index: int, endless_mode: bool, info: Dictionary) -> void:
 	else:
 		stars.set_current(day)
 		_save_progress()
-	stars.set_served(0, Settings.DAY_JOBS)
+	stars.set_served(0, Settings.day_jobs(day_info))
 	town.set_today(day_info["animal"])
-	town.set_job(day_info["job"])
+	town.set_job(day_info.get("job", ""))
 	_show("map")
 	fade.color.a = 0.0
 	state = State.MAP
@@ -1118,7 +1125,7 @@ func _dev_finish_day() -> void:
 	run_id += 1
 	_stash()
 	for kind in ["house", "job"]:
-		if kind in done_works:
+		if kind in done_works or not _works.has(kind):
 			continue
 		var item_order: Dictionary = _works[kind]["order"]
 		var finished: Building = Job.new() if kind == "job" else Building.new()
@@ -1128,7 +1135,7 @@ func _dev_finish_day() -> void:
 		if kind == "job":
 			jobs[item_order["job"]] = item
 		else:
-			houses[item_order["animal"]] = item
+			houses[item_order["lot"]] = item
 		_add_to_town(kind, item_order, item)
 	_save_town()
 	_clear_all()
@@ -1136,8 +1143,8 @@ func _dev_finish_day() -> void:
 	animal = null
 	_show("map")
 	fade.color.a = 0.0
-	served = Settings.DAY_JOBS
-	stars.set_served(served, Settings.DAY_JOBS)
+	served = Settings.day_jobs(day_info)
+	stars.set_served(served, served)
 	_finish_day()
 
 

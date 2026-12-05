@@ -6,6 +6,13 @@ extends Node2D
 #          çatı (vinçle iner) → çatı boyası (paint: soldan sağa, renk paint_color)
 #   kutuk  kütük ev: kütük yığını (logs: log_count kat, vinçle iner) → çiviler (nail_hits) → kapı → çatı
 #   ahir   ahır: tahta paneller (panels: soldan sağa yuvalar) → çiviler → kapı → duvar boyası (wall_paint) → çatı
+#   okul   tuğla ev gibi (dört pencere, büyük kapı) + çatının tepesine zil
+#   kule   saat kulesi: üç taş kat (alttan üste) → kapı → çatı → saat
+#   agac_ev ağaç ev (temel yok; ağaç hazır): platform vinçle → çiviler → duvar kutusu → kapı (platformda) → çatı →
+#          merdiven basamakları (alttan üste)
+#   kus_evi kuş evi (temel yok): direk → kutu vinçle (çatısıyla) → delik (şekli seçilir) → kutu boyanır
+# Yeni yapıların parçaları genel yuvalardadır (slots: parça → konanlar; slot_points); kasaba işi is_yeri.gd de aynı
+# yuvaları kullanır.
 # ghost: sırası gelen parçanın yeri yarı saydam beyaz görünür (çocuk nereye koyacağını görsün; seçimi belli etmez).
 # Bitince pencereler yanar (lit), hayvan girerken kapı açılır (door_open). Sipariş balonu da bunu kullanır:
 # show_finished(sipariş). Pencere ve kapı görselleri raftaki aletlerle aynı SVG'ler; tuğla sırası, kütük, panel ve çatı
@@ -56,6 +63,28 @@ const DOOR_SIZES := {"kucuk": Vector2(0.3, 0.46), "orta": Vector2(0.42, 0.68), "
 const ROOF_HALF := 0.98
 const ROOF_CANVAS_H := 0.8
 const ROOF_BASE := 0.94
+## Ağaç ev: platformun üstü, duvar kutusunun yarım genişliği ve yüksekliği, merdivenin yeri
+const PLATFORM_Y := -0.55
+const PLATFORM_HALF := 0.85
+const TREE_WALL_HALF := 0.62
+const TREE_WALL_H := 0.75
+const LADDER_X := -1.0
+## Kuş evi: direğin tepesi, kutunun yarım genişliği ve yüksekliği, kutunun çatısının yüksekliği
+const POLE_TOP := -1.0
+const BOX_HALF := 0.4
+const BOX_H := 0.5
+const BOX_ROOF := 0.32
+## Saat kulesi: taş katların yüksekliği ve sayısı
+const TIER_H := 0.42
+const TIERS := 3
+## Temeli (çukur ve beton) olan yapılar
+const FOUNDATION: Array[String] = ["tugla", "kutuk", "ahir", "okul", "kule"]
+const TRUNK := Color("a8723f")
+const LEAF := Color("6fcf5a")
+const LEAF_DARK := Color("4e9e3e")
+const STONE := Color("cfd5e3")
+const STONE_DARK := Color("9aa4bc")
+const BOX_ROOF_COLOR := Color("c2603a")
 ## Çivi başının yarıçapı ve dışarıda kalan çivinin uzunluğu (vurulmamışken)
 const NAIL_R := 0.055
 const NAIL_LEN := 0.16
@@ -80,6 +109,9 @@ var wall_paint: float = 0.0
 var paint_color: String = "kirmizi"
 var lit: float = 0.0
 var door_open: float = 0.0
+## Genel yuvalar: parça → konan aletlerin adları ("" boş); ağaç evin basamak sayısı
+var slots: Dictionary = {}
+var rung_count: int = 4
 ## Düzleme (SMOOTH; evlerde kullanılmaz, kasaba işleri is_yeri.gd)
 var smooth: float = 0.0
 ## Toprak altı (çukurdaki beton) çizilsin mi (haritada ve balonda çizilmez)
@@ -101,11 +133,11 @@ func setup(building_size: float) -> void:
 ## Siparişin yapısı boş arsadan başlar (ahırda çukur kazılmış)
 func begin(order: Dictionary) -> void:
 	building = order["building"]
-	dig = 1.0 if Settings.BUILDINGS[building].get("dug", false) else 0.0
+	dig = 1.0 if Settings.BUILDINGS[building].get("dug", false) or not building in FOUNDATION else 0.0
 	found = 0.0
 	rows.clear()
 	window_shape = order["window"]
-	window_count = int(order["windows"]) if building == "tugla" else 0
+	window_count = int(order["windows"]) if building in ["tugla", "okul"] else 0
 	window_slots.clear()
 	log_count = int(order["logs"])
 	logs = 0
@@ -122,7 +154,22 @@ func begin(order: Dictionary) -> void:
 	lit = 0.0
 	door_open = 0.0
 	ghost = ""
+	rung_count = int(order.get("rungs", 4))
+	_init_slots()
 	queue_redraw()
+
+
+# Yapının adımlarındaki genel yuvaları boşaltır
+func _init_slots() -> void:
+	slots.clear()
+	for st: Dictionary in Settings.BUILDINGS[building]["steps"]:
+		var part: String = st.get("part", "")
+		var points := slot_points(part)
+		if not points.is_empty():
+			var empty: Array[String] = []
+			for k in points.size():
+				empty.append("")
+			slots[part] = empty
 
 
 ## Bitmiş hali (sipariş balonu)
@@ -146,6 +193,20 @@ func show_finished(order: Dictionary) -> void:
 				panels.append(i)
 			_finish_nails()
 			wall_paint = 1.0
+		"okul":
+			rows.assign(order["pattern"])
+			for i in window_count:
+				window_slots.append(i)
+			paint = 1.0
+		"agac_ev":
+			_finish_nails()
+		"kus_evi":
+			paint = 1.0
+	for st: Dictionary in Settings.BUILDINGS[building]["steps"]:
+		var part: String = st.get("part", "")
+		if slots.has(part):
+			for k in slots[part].size():
+				slots[part][k] = st["tool"] if st.has("tool") else st["prefix"] + str(order[st["choice"]])
 
 
 func _finish_nails() -> void:
@@ -157,7 +218,8 @@ func _finish_nails() -> void:
 ## Haritada ve kayıtta yapının hali
 func to_dict() -> Dictionary:
 	return {"building": building, "rows": rows.duplicate(), "window": window_shape, "slots": window_slots.duplicate(),
-		"logs": logs, "door": door, "roof": roof, "color": paint_color, "paint": paint, "wall_paint": wall_paint}
+		"logs": logs, "door": door, "roof": roof, "color": paint_color, "paint": paint, "wall_paint": wall_paint,
+		"parts": slots.duplicate(true), "rungs": rung_count}
 
 
 func from_dict(item: Dictionary) -> void:
@@ -174,6 +236,13 @@ func from_dict(item: Dictionary) -> void:
 	if building == "ahir":
 		for i in Settings.PANELS:
 			panels.append(i)
+	rung_count = int(item.get("rungs", 4))
+	slots.clear()
+	var parts: Dictionary = item.get("parts", {})
+	for part: String in parts:
+		var ids: Array[String] = []
+		ids.assign(parts[part])
+		slots[part] = ids
 	nail_hits.clear()
 	for k in nail_points().size():
 		nail_hits.append(0)
@@ -214,7 +283,18 @@ func wall_top() -> float:
 			return SLAB_TOP - log_count * LOG_H
 		"ahir":
 			return SLAB_TOP - BARN_H
+		"agac_ev":
+			return PLATFORM_Y - TREE_WALL_H
+		"kus_evi":
+			return POLE_TOP - BOX_H
+		"kule":
+			return SLAB_TOP - TIERS * TIER_H
 	return SLAB_TOP - Settings.WALL_ROWS * ROW_H
+
+
+## Kapının durduğu zemin (ağaç evde platform)
+func floor_y() -> float:
+	return PLATFORM_Y if building == "agac_ev" else SLAB_TOP
 
 
 func pit_global() -> Vector2:
@@ -307,6 +387,9 @@ func nail_points() -> Array[Vector2]:
 			for y in [SLAB_TOP - BARN_H + 0.1, SLAB_TOP - 0.1]:
 				out.append(Vector2(-WALL_HALF + PANEL_W * 0.5, y))
 				out.append(Vector2(WALL_HALF - PANEL_W * 0.5, y))
+		"agac_ev":
+			for x in [-0.62, -0.21, 0.21, 0.62]:
+				out.append(Vector2(x, PLATFORM_Y + 0.06))
 	return out
 
 
@@ -338,17 +421,17 @@ func free_nail() -> int:
 
 func door_global(door_size: String = "") -> Vector2:
 	var s: Vector2 = DOOR_SIZES.get(door if door_size == "" else door_size, DOOR_SIZES["orta"])
-	return _u(Vector2(0.0, SLAB_TOP - s.y / 2.0))
+	return _u(Vector2(0.0, floor_y() - s.y / 2.0))
 
 
 ## Kapının alt kenarının ortası (kapı görselinin uç noktası buraya oturur)
 func door_base_global() -> Vector2:
-	return _u(Vector2(0.0, SLAB_TOP))
+	return _u(Vector2(0.0, floor_y()))
 
 
 ## Kapının yerine yakın mı (cömert: kapı yerinin çevresi)
 func near_door(point: Vector2, reach: float) -> bool:
-	return point.distance_to(_u(Vector2(0.0, SLAB_TOP - 0.3))) <= reach * unit()
+	return point.distance_to(_u(Vector2(0.0, floor_y() - 0.3))) <= reach * unit()
 
 
 ## Çatının oturduğu yer (duvarın tepesinin ortası)
@@ -380,8 +463,11 @@ func over_smooth(_point: Vector2) -> bool:
 	return false
 
 
-## Nokta boyanacak parçanın üstünde mi (evde çatı ya da ahırın duvarı)
+## Nokta boyanacak parçanın üstünde mi (evde çatı, ahırın duvarı ya da kuş evinin kutusu)
 func over_paint(part: String, point: Vector2) -> bool:
+	if part == "box_paint":
+		var p := _local(point)
+		return absf(p.x) <= BOX_HALF + 0.2 and p.y >= POLE_TOP - BOX_H - BOX_ROOF - 0.1 and p.y <= POLE_TOP + 0.15
 	return over_wall(point) if part == "wall_paint" else over_roof(point)
 
 
@@ -397,22 +483,83 @@ func add_paint(part: String, amount: float) -> void:
 		paint = minf(1.0, paint + amount)
 
 
-## Genel yuvalar (kasaba işlerinin parçaları; evin parçaları oyunda ayrı ele alınır): noktaya en yakın boş yuva (-1:
-## yok), yuvanın yeri, yuvaya konan, ilk boş yuva
-func nearest_free_slot(_part: String, _point: Vector2, _reach: float) -> int:
+## Genel yuvaların yerleri (u biriminde; aletin uç noktası buraya oturur): yeni yapıların parçaları (evin eski parçaları
+## oyunda ayrı ele alınır; kasaba işi is_yeri.gd kendi yuvalarıyla ezer)
+func slot_points(part: String) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	match part:
+		"platform":
+			out.append(Vector2(0.0, PLATFORM_Y + 0.06))
+		"treewall":
+			out.append(Vector2(0.0, PLATFORM_Y - TREE_WALL_H / 2.0))
+		"rungs":
+			for k in rung_count:
+				out.append(Vector2(LADDER_X, PLATFORM_Y * (k + 1) / (rung_count + 1)))
+		"pole":
+			out.append(Vector2(0.0, 0.0))
+		"box":
+			out.append(Vector2(0.0, POLE_TOP))
+		"hole":
+			out.append(Vector2(0.0, POLE_TOP - BOX_H * 0.5))
+		"tiers":
+			for k in TIERS:
+				out.append(Vector2(0.0, SLAB_TOP - (k + 0.5) * TIER_H))
+		"clock":
+			out.append(Vector2(0.0, SLAB_TOP - (TIERS - 0.5) * TIER_H))
+		"bell":
+			out.append(Vector2(0.0, wall_top() - roof_height(roof) + 0.02))
+	return out
+
+
+## Noktaya en yakın boş (sırası gelmiş) yuva (reach x u uzaklıkta değilse -1)
+func nearest_free_slot(part: String, point: Vector2, reach: float) -> int:
+	if not slots.has(part):
+		return -1
+	var best := -1
+	var best_d := reach * unit()
+	for i in slots[part].size():
+		if slots[part][i] != "" or not _slot_open(part, i):
+			continue
+		var d := point.distance_to(slot_global(part, i))
+		if d <= best_d:
+			best = i
+			best_d = d
+	return best
+
+
+# Basamaklar ve taş katlar alttan üste sırayla
+func _slot_open(part: String, index: int) -> bool:
+	if part in ["rungs", "tiers"]:
+		return index == 0 or slots[part][index - 1] != ""
+	return true
+
+
+func slot_global(part: String, index: int) -> Vector2:
+	return _u(slot_points(part)[index])
+
+
+func fill_slot(part: String, index: int, id: String) -> void:
+	slots[part][index] = id
+
+
+func free_slot(part: String) -> int:
+	if not slots.has(part):
+		return -1
+	for i in slots[part].size():
+		if slots[part][i] == "" and _slot_open(part, i):
+			return i
 	return -1
 
 
-func slot_global(_part: String, _index: int) -> Vector2:
-	return global_position
+func _slot_id(part: String, index: int) -> String:
+	if not slots.has(part) or index >= slots[part].size():
+		return ""
+	return slots[part][index]
 
 
-func fill_slot(_part: String, _index: int, _id: String) -> void:
-	pass
-
-
-func free_slot(_part: String) -> int:
-	return -1
+## Çatının tepesinin yüksekliği (zil çatının tepesine oturur)
+static func roof_height(shape: String) -> float:
+	return {"ucgen": 0.72, "kubbe": 0.66}.get(shape, 0.24)
 
 
 ## Kutlamada ışıltıların çıktığı yer
@@ -444,11 +591,21 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var u := size / 2.0
-	_draw_pile(u)
-	if found < 1.0:
-		_draw_pit(u)
-	_draw_concrete(u)
-	_draw_stream(u)
+	if building in FOUNDATION:
+		_draw_pile(u)
+		if found < 1.0:
+			_draw_pit(u)
+		_draw_concrete(u)
+		_draw_stream(u)
+	match building:
+		"agac_ev":
+			_draw_tree_house(u)
+		"kus_evi":
+			_draw_bird_house(u)
+		"kule":
+			for i in TIERS:
+				if _slot_id("tiers", i) != "":
+					_draw_tier(u, i)
 	for i in rows.size():
 		_draw_row(u, i, rows[i])
 	for i in logs:
@@ -464,9 +621,92 @@ func _draw() -> void:
 		_draw_window(u, slot)
 	if door != "":
 		_draw_door(u)
+	if _slot_id("clock", 0) != "":
+		_draw_item(u, _slot_id("clock", 0), slot_points("clock")[0])
 	if roof != "":
 		_draw_roof(u)
+	if _slot_id("bell", 0) != "":
+		_draw_item(u, _slot_id("bell", 0), slot_points("bell")[0])
 	_draw_ghost(u)
+
+
+# Yuvadaki parçanın görseli: aletin uç noktası yuvaya gelir (scale_by: büyüme, tint: boya)
+func _draw_item(u: float, id: String, at: Vector2, scale_by: float = 1.0, tint: Color = Color.WHITE) -> void:
+	var info := Settings.tool_info(id)
+	var texture := _texture(id)
+	var w := float(info["width"]) * 2.0 * u * scale_by
+	var item_size := Vector2(w, w * texture.get_height() / texture.get_width())
+	var tip: Vector2 = info["tip"]
+	draw_texture_rect(texture, Rect2(at * u - item_size * tip, item_size), false, tint)
+
+
+# Ağaç ev: gövde ve iki yanda yapraklar (hep); platform, nail sonrası duvar kutusu, merdiven (rayları platformla gelir)
+func _draw_tree_house(u: float) -> void:
+	var sway := sin(_time * 1.6) * 0.015
+	for p in [[Vector2(-1.0, PLATFORM_Y - 0.35), 0.42], [Vector2(1.0, PLATFORM_Y - 0.25), 0.46], [Vector2(-0.75, PLATFORM_Y - 0.95), 0.38], [Vector2(0.85, PLATFORM_Y - 0.95), 0.34]]:
+		draw_circle((p[0] + Vector2(sway, 0.0)) * u, p[1] * u + 4.0, OUT)
+		draw_circle((p[0] + Vector2(sway, 0.0)) * u, p[1] * u, LEAF)
+		draw_circle((p[0] + Vector2(sway - 0.1, -0.1)) * u, p[1] * 0.4 * u, Color(1, 1, 1, 0.25))
+	var trunk := PackedVector2Array([Vector2(-0.2, 0.0) * u, Vector2(0.2, 0.0) * u, Vector2(0.14, PLATFORM_Y) * u, Vector2(-0.14, PLATFORM_Y) * u])
+	draw_colored_polygon(trunk, TRUNK)
+	trunk.append(trunk[0])
+	draw_polyline(trunk, OUT, 4.0, true)
+	draw_line(Vector2(0.05, -0.15) * u, Vector2(0.02, -0.4) * u, Color(OUT, 0.35), 3.0, true)
+	if _slot_id("platform", 0) != "":
+		# Merdivenin rayları
+		for x in [LADDER_X - 0.14, LADDER_X + 0.14]:
+			draw_line(Vector2(x, 0.0) * u, Vector2(x, PLATFORM_Y) * u, OUT, u * 0.07, true)
+			draw_line(Vector2(x, 0.0) * u, Vector2(x, PLATFORM_Y) * u, BOARD, u * 0.04, true)
+		_draw_item(u, _slot_id("platform", 0), slot_points("platform")[0])
+	if slots.has("rungs"):
+		for i in slots["rungs"].size():
+			if slots["rungs"][i] != "":
+				_draw_item(u, slots["rungs"][i], slot_points("rungs")[i])
+	if _slot_id("treewall", 0) != "":
+		_draw_item(u, _slot_id("treewall", 0), slot_points("treewall")[0])
+
+
+# Kuş evi: direk (dibinde toprak tümseği), kutu ve çatısı (boya soldan sağa), delik
+func _draw_bird_house(u: float) -> void:
+	if _slot_id("pole", 0) != "":
+		var mound := PackedVector2Array()
+		for k in 13:
+			var a := PI + PI * k / 12.0
+			mound.append(Vector2(cos(a) * 0.3, 0.02 + sin(a) * 0.07) * u)
+		draw_colored_polygon(mound, DIRT)
+		_draw_item(u, _slot_id("pole", 0), slot_points("pole")[0])
+	if _slot_id("box", 0) == "":
+		return
+	var box := Rect2(Vector2(-BOX_HALF, POLE_TOP - BOX_H) * u, Vector2(BOX_HALF * 2.0, BOX_H) * u)
+	_box(box, BOARD, OUT, 4.0, u * 0.04)
+	if paint > 0.0:
+		var colors: Array = Settings.PAINTS[paint_color]
+		_box(Rect2(box.position, Vector2(box.size.x * paint, box.size.y)).grow(-2.0), colors[1], Color(0, 0, 0, 0), 0.0, u * 0.04)
+	var roof_pts := PackedVector2Array([Vector2(-BOX_HALF - 0.1, POLE_TOP - BOX_H + 0.02) * u, Vector2(0.0, POLE_TOP - BOX_H - BOX_ROOF) * u,
+		Vector2(BOX_HALF + 0.1, POLE_TOP - BOX_H + 0.02) * u])
+	draw_colored_polygon(roof_pts, BOX_ROOF_COLOR)
+	roof_pts.append(roof_pts[0])
+	draw_polyline(roof_pts, OUT, 4.0, true)
+	draw_rect(Rect2(Vector2(-0.06, POLE_TOP - 0.12) * u, Vector2(0.12, 0.1) * u), BOARD_DARK)
+	if _slot_id("hole", 0) != "":
+		_draw_item(u, _slot_id("hole", 0), slot_points("hole")[0])
+
+
+# Saat kulesinin taş katı (alttan sayılır): gri taşlar
+func _draw_tier(u: float, index: int) -> void:
+	var y := SLAB_TOP - (index + 1) * TIER_H
+	var rect := Rect2(Vector2(-WALL_HALF, y) * u, Vector2(WALL_HALF * 2.0, TIER_H) * u)
+	draw_rect(rect, STONE_DARK)
+	var rows_n := 2
+	var h := rect.size.y / rows_n
+	for r in rows_n:
+		var w := rect.size.x / (3 if (r + index) % 2 == 0 else 4)
+		var x := rect.position.x
+		while x < rect.end.x - 1.0:
+			var stone := Rect2(Vector2(x, rect.position.y + r * h), Vector2(minf(w, rect.end.x - x), h)).grow(-u * 0.015)
+			_box(stone, STONE, OUT, 3.0, u * 0.03)
+			x += w
+	draw_rect(rect, OUT, false, 3.5, true)
 
 
 # Kazılan toprak solda yığılır; beton dökülürken kaybolur (ahırda çukur hazır geldiği için yığın yok)
@@ -628,15 +868,15 @@ func _draw_window(u: float, slot: int) -> void:
 
 
 func _draw_door(u: float) -> void:
-	var canvas := Rect2(Vector2(-DOOR_CANVAS.x / 2.0, SLAB_TOP - DOOR_CANVAS.y * DOOR_BOTTOM) * u, DOOR_CANVAS * u)
+	var canvas := Rect2(Vector2(-DOOR_CANVAS.x / 2.0, floor_y() - DOOR_CANVAS.y * DOOR_BOTTOM) * u, DOOR_CANVAS * u)
 	var s: Vector2 = DOOR_SIZES[door]
 	var left := -s.x / 2.0 * u
 	if lit > 0.0 and window_count == 0:
 		# Penceresiz yapıda kapının çevresi ışıldar
-		draw_circle(Vector2(0.0, (SLAB_TOP - s.y / 2.0) * u), s.y * 0.7 * u, Color(GLOW, 0.3 * lit))
+		draw_circle(Vector2(0.0, (floor_y() - s.y / 2.0) * u), s.y * 0.7 * u, Color(GLOW, 0.3 * lit))
 	if door_open > 0.0:
 		# İçerisi: sıcak ışık; kapı sol menteşesinde açılır (daralır)
-		var inside := Rect2(Vector2(-s.x / 2.0, SLAB_TOP - s.y) * u, s * u).grow(-u * 0.02)
+		var inside := Rect2(Vector2(-s.x / 2.0, floor_y() - s.y) * u, s * u).grow(-u * 0.02)
 		draw_rect(inside, Color("ffd98a"))
 		var sx := 1.0 - 0.85 * door_open
 		canvas = Rect2(Vector2(left + (canvas.position.x - left) * sx, canvas.position.y), Vector2(canvas.size.x * sx, canvas.size.y))
@@ -714,11 +954,35 @@ func _draw_ghost(u: float) -> void:
 					draw_arc(nail_points()[i] * u, (0.14 + 0.02 * sin(_time * 5.0)) * u, 0.0, TAU, 24, Color(GLOW, 0.9), 5.0, true)
 		"door":
 			var s: Vector2 = DOOR_SIZES["orta"]
-			_ghost_rect(Rect2(Vector2(-s.x / 2.0, SLAB_TOP - s.y) * u, s * u), fill, line)
+			_ghost_rect(Rect2(Vector2(-s.x / 2.0, floor_y() - s.y) * u, s * u), fill, line)
 		"logs":
 			_ghost_rect(Rect2(Vector2(-LOG_HALF, SLAB_TOP - 0.16) * u, Vector2(LOG_HALF * 2.0, 0.16) * u), fill, line)
 		"roof":
+			# Şekli belli etmeden: çatının oturacağı şerit
 			_ghost_rect(Rect2(Vector2(-ROOF_HALF, wall_top() - 0.16) * u, Vector2(ROOF_HALF * 2.0, 0.16) * u), fill, line)
+		_:
+			_ghost_slots(u, fill, line)
+
+
+# Genel yuvaların hayaleti: parçanın görselinin kaplayacağı yer (seçimde ilk seçeneğin boyunda; sırası gelenler)
+func _ghost_slots(u: float, fill: Color, line: Color) -> void:
+	if not slots.has(ghost):
+		return
+	var st := {}
+	for step_def: Dictionary in Settings.steps_of({"building": building}) if building != "is" else []:
+		if step_def.get("part", "") == ghost:
+			st = step_def
+	if st.is_empty():
+		return
+	var id: String = st["tool"] if st.has("tool") else st["prefix"] + str(Settings.CHOICES[st["choice"]][0])
+	var info := Settings.tool_info(id)
+	var texture := _texture(id)
+	var w := float(info["width"]) * 2.0 * u
+	var item_size := Vector2(w, w * texture.get_height() / texture.get_width())
+	var points := slot_points(ghost)
+	for i in slots[ghost].size():
+		if slots[ghost][i] == "" and _slot_open(ghost, i):
+			_ghost_rect(Rect2(points[i] * u - item_size * Vector2(info["tip"]), item_size).grow(-u * 0.02), fill, line)
 
 
 func _ghost_rect(rect: Rect2, fill: Color, line: Color) -> void:

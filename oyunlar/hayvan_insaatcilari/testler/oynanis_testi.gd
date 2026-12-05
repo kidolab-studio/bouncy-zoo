@@ -19,6 +19,9 @@ extends SceneTree
 #     renk), çatı; sonra çit kaldığı yerden sürer (direkler, çiviler, boya);
 #   - öteki kasaba işleri (köprü, oyun parkı, çeşme, çiçek bahçesi, sokak lambası) belirli bir günle başlatılıp
 #     bitirilir; evi F9 ile biter;
+#   - yeni yapılar işsiz bir günle: ağaç ev (maymun: platform vinçle, çiviler, duvar kutusu, kapı, çatı, basamaklar),
+#     kuş evi (kuş: direk, kutu vinçle, önce yanlış delik, boya), okul (kunduz: tuğla ev gibi + zil; oda açılmaz),
+#     saat kulesi (kunduz: kaz, temel, üç taş kat, kapı, çatı, saat); her birinde gün biter;
 #   - son gün F9 (geliştirici kısayolu) ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz"
 #     sonsuz kasabayı başlatır (kayıtlı gün değişmez), F9 ile yeni sonsuz gün gelir; evler ve işler kayıtta;
 #   - haritada çift dokunuşlu geri: ana menü.
@@ -65,6 +68,8 @@ func _initialize() -> void:
 		await _barn_and_fence()
 		for job in ["kopru", "park", "cesme", "cicek", "lamba"]:
 			await _extra_job(job)
+		for lot in ["maymun", "kus", "okul", "kule"]:
+			await _new_building(lot)
 		await _finale_and_endless()
 		await _back_to_menu()
 	_finish()
@@ -116,7 +121,7 @@ func _start(who: String) -> Dictionary:
 	await _wait_playing()
 	_check(game.site.visible and not game.town.visible, "şantiye açılmadı")
 	var order: Dictionary = game.order
-	_check(order["animal"] == who and order["building"] == Settings.building_of(who), "%s evi başlamadı" % who)
+	_check(order["lot"] == who and order["building"] == Settings.building_of(who) and order["animal"] == Settings.owner_of(who), "%s evi başlamadı" % who)
 	_check(Order.problems(order).is_empty(), "sipariş: %s" % ", ".join(Order.problems(order)))
 	if not game.endless:
 		_check(int(order["choices"]) == int(Settings.DAYS[game.day]["choices"]), "seçenek sayısı günün tanımına uymuyor")
@@ -210,7 +215,7 @@ func _brick_house() -> void:
 
 
 func _door(b: Node2D, order: Dictionary) -> void:
-	_check(game.tray.items.has("kapi_" + Settings.DOOR_SIZES[order["animal"]]), "hayvanın kapısı rafta yok")
+	_check(game.tray.items.has("kapi_" + Settings.DOOR_SIZES[order["lot"]]), "arsanın kapısı rafta yok")
 	await _wrong_drop(b.door_base_global(), func() -> int: return 0 if b.door == "" else 1)
 	await _drop(game._right_tool(), b.door_base_global())
 	_check(b.door == order["door"], "kapı takılmadı")
@@ -237,7 +242,7 @@ func _roof(b: Node2D, order: Dictionary, shot: bool) -> void:
 # yeni gün kaydedilir)
 func _work_done(b: Node2D, shot: String, ends_day: bool, interior: bool = false) -> void:
 	var kind: String = game.work
-	var key: String = game.order.get("job", game.order["animal"])
+	var key: String = game.order.get("job", game.order.get("lot", ""))
 	var start_day: int = game.day
 	for k in 400:
 		await process_frame
@@ -246,7 +251,7 @@ func _work_done(b: Node2D, shot: String, ends_day: bool, interior: bool = false)
 	_check(b.lit >= 1.0, "%s bitince ışıklar yanmadı" % key)
 	if shot != "":
 		await _shot(shot)
-	if kind == "house":
+	if kind == "house" and key in Settings.ANIMALS:
 		# Evin içi açılır; tamam düğmesiyle kapanır
 		for k in 400:
 			await process_frame
@@ -318,6 +323,85 @@ func _room_drag(from: Vector2, to: Vector2, from_tray: bool = true) -> void:
 	await _frames(14)
 	_touch(finger, false, 0)
 	await _frames(20)
+
+
+# --- Yeni yapılar (işsiz gün: yapı bitince gün biter) ---
+
+func _new_building(lot: String) -> void:
+	await _wait_map()
+	var info: Dictionary = Settings.DAYS[2].duplicate()
+	info["animal"] = lot
+	info.erase("job")
+	game._begin_day(2, false, info)
+	await _wait_map()
+	_check(game.town.today_job == "" and game.stars.customers == 1, "işsiz günde iş noktası olmamalı")
+	var order := await _start(lot)
+	var b: Node2D = game.building
+	match order["building"]:
+		"agac_ev":
+			_check(game.tray.items.size() == 1 and game.tray.items[0] == "platform", "ağaç ev platformla başlamadı")
+			await _fill_slots(b, "platform", 1)
+			_check(b.free_slot("platform") == -1, "platform oturmadı")
+			await _wait_playing()
+			await _tap_nails(b)
+			await _wait_playing()
+			await _fill_slots(b, "treewall", 1)
+			await _wait_playing()
+			await _door(b, order)
+			await _roof(b, order, false)
+			_check(b.slots["rungs"].size() == int(order["rungs"]), "basamak sayısı siparişe uymuyor")
+			await _fill_slots(b, "rungs", int(order["rungs"]))
+			await _frames(5)
+			await _shot("30_agac_ev")
+		"kus_evi":
+			await _fill_slots(b, "pole", 1)
+			await _wait_playing()
+			await _fill_slots(b, "box", 1)
+			_check(b.free_slot("box") == -1, "kuş kutusu oturmadı")
+			await _wait_playing()
+			await _wrong_drop(b.slot_global("hole", 0), func() -> int: return 0 if b.free_slot("hole") == 0 else 1)
+			await _drop(game._right_tool(), b.slot_global("hole", 0))
+			_check(b.slots["hole"][0] == "delik_" + order["hole"], "delik takılmadı")
+			await _wait_playing()
+			var target: Vector2 = b.slot_global("hole", 0)
+			await _rub(_wrong_id(), target, "", 80)
+			_check(is_zero_approx(b.paint), "yanlış renk kuş evini boyadı")
+			await _rub(game._right_tool(), target, "31_kus_evi")
+		"okul":
+			await _rub("kepce", b.pit_global(), "")
+			await _wait_playing()
+			await _hold_at("mikser", b.pit_global() + Vector2(0, -b.unit() * 0.6), "")
+			await _wait_playing()
+			for k in range(int(order["prefill"]), Settings.WALL_ROWS):
+				await _drop(game._right_tool(), b.next_row_global())
+				await _frames(10)
+			await _wait_playing()
+			_check(b.window_count == 4, "okulun dört penceresi yok")
+			for k in 4:
+				await _drop(game._right_tool(), b.window_global(b.free_window()))
+				await _frames(10)
+			await _wait_playing()
+			await _door(b, order)
+			await _roof(b, order, false)
+			await _rub(game._right_tool(), b.roof_center_global(), "")
+			await _wait_playing()
+			await _fill_slots(b, "bell", 1)
+			await _frames(5)
+			await _shot("32_okul")
+		"kule":
+			await _rub("kepce", b.pit_global(), "")
+			await _wait_playing()
+			await _hold_at("mikser", b.pit_global() + Vector2(0, -b.unit() * 0.6), "")
+			await _wait_playing()
+			await _fill_slots(b, "tiers", 3)
+			_check(b.free_slot("tiers") == -1, "taş katlar konmadı")
+			await _wait_playing()
+			await _door(b, order)
+			await _roof(b, order, false)
+			await _fill_slots(b, "clock", 1)
+			await _frames(5)
+			await _shot("33_kule")
+	await _work_done(b, "", true)
 
 
 # --- Kasaba işleri ---

@@ -23,9 +23,6 @@ const WATER := Color("7cc8ff")
 const WATER_DARK := Color("4c9fe0")
 const SOIL := Color("8a5a36")
 const WOOD_RAIL := Color("e8b679")
-const TRUNK := Color("a8723f")
-const LEAF := Color("6fcf5a")
-const LEAF_DARK := Color("4e9e3e")
 const PINE := Color("3fae5a")
 const APPLE := Color("f05a5a")
 const BULB_LIGHT := {"sari": Color("ffe27a"), "mavi": Color("9ed6ff"), "pembe": Color("ffb0d0")}
@@ -59,8 +56,6 @@ const BASIN_WATER := {"kase": [-0.43, 0.6], "kare": [-0.4, 0.56], "kat": [-0.29,
 const BASIN_SPOUT := {"kase": -0.5, "kare": -0.48, "kat": -0.8}
 
 var job: String = "yol"
-## Yuvalara konanlar: parça → aletlerin adları ("" boş)
-var slots: Dictionary = {}
 
 
 # --- Kurulum ---
@@ -217,6 +212,12 @@ func _slot_open(part: String, index: int) -> bool:
 	return true
 
 
+func slot_points(part: String) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	out.assign(SLOTS.get(part, []))
+	return out
+
+
 func slot_global(part: String, index: int) -> Vector2:
 	return _u(SLOTS[part][index])
 
@@ -293,16 +294,6 @@ func _draw() -> void:
 			_draw_nail(u, i)
 
 
-# Yuvadaki parçanın görseli: aletin uç noktası yuvaya gelir (scale: büyüme)
-func _draw_item(u: float, id: String, at: Vector2, scale_by: float = 1.0, tint: Color = Color.WHITE) -> void:
-	var info := Settings.tool_info(id)
-	var texture := _texture(id)
-	var w := float(info["width"]) * 2.0 * u * scale_by
-	var item_size := Vector2(w, w * texture.get_height() / texture.get_width())
-	var tip: Vector2 = info["tip"]
-	draw_texture_rect(texture, Rect2(at * u - item_size * tip, item_size), false, tint)
-
-
 func _draw_slot_items(u: float, part: String, scale_by: float) -> void:
 	if not slots.has(part):
 		return
@@ -360,12 +351,6 @@ func _draw_job_stream(u: float) -> void:
 	for k in 3:
 		var drop := Vector2(from.x + (k - 1) * u * 0.06, level - fmod(_time * 2.0 + k * 0.33, 1.0) * u * 0.08)
 		draw_circle(drop, u * 0.025, WATER)
-
-
-func _slot_id(part: String, index: int) -> String:
-	if not slots.has(part) or index >= slots[part].size():
-		return ""
-	return slots[part][index]
 
 
 # Yol: önce çakıl; silindirle düzlendikçe soldan sağa asfalt; sonra ortadaki kesik çizgi boyanır
