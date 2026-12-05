@@ -9,7 +9,8 @@
 # - Kısa sesler: zil (kapı zili: müşteri girdi), pedal (koltuk pedalı: kısa mekanik tık), makas (kesim: iki hızlı
 #   metal "çıt"), fis (maşa: tutam kıvrıldı, "fıs" ve küçük "boing"), cozuldu (düğüm çözüldü: yukarı kayan "fiyuv"), ayna (aynaya bakıldı: parlak arpej), yapis
 #   (aksesuar başa kondu), tamam (hizmet bitti), hayir, temiz, adim, pop, kikir, gun_sonu (üç müşteri bitince),
-#   final (son gün; ikisi Hayvanları Besle'nin).
+#   final (son gün; ikisi Hayvanları Besle'nin), sayfa (albüm sayfası), cikartma (albüme çıkartma geldi), foto (aynadan
+#   sonra müşterinin fotoğrafı çekildi: deklanşör; üçü Tamirhane'nin).
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -135,6 +136,9 @@ if __name__ == "__main__":
     save("kikir.wav", besle.giggle())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())
+    save("sayfa.wav", tamir.page_turn())
+    save("cikartma.wav", tamir.sticker())
+    save("foto.wav", tamir.shutter())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

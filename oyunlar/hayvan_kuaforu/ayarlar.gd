@@ -209,6 +209,8 @@ const HINT_DELAY := 6.0
 const WALK_IN_TIME := 1.3
 const CELEBRATION_TIME := 2.0
 const WALK_OUT_TIME := 1.4
+## Fotoğraf duvarında bu kadar portre (son müşteriler; aynanın sağında alt alta)
+const WALL_SLOTS := 3
 ## Gün sonu kutlaması (sonra yeni gün)
 const DAY_END_TIME := 2.6
 ## Son günden sonraki büyük kutlama (sonra OyunBitti)
@@ -217,12 +219,15 @@ const FINALE_TIME := 5.0
 
 ## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),
 ## right_pad: sağ kenar payı (güvenli alan), back: geri düğmesinin yeri. Zemin ekranın altında boydan boya; koltuk
-## ortanın biraz solunda (balon müşterinin solunda, raf sağ kenarda); ayna düğmesi koltuğun sağ altında.
+## ortanın biraz solunda (balon müşterinin solunda, raf sağ kenarda, albüm düğmesinin altından); ayna düğmesi koltuğun
+## sağ altında; fotoğraf duvarı duvar aynasıyla raf arasında (arka_plan.gd'deki ayna ve lambri hesabıyla aynı).
 static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
 	var floor_y := area.end.y - clampf(area.size.y * 0.11, 64.0, 84.0)
 	var customer := clampf(area.size.y * 0.56, 340.0, 420.0)
 	var r := clampf(area.size.y * 0.092, 58.0, 70.0)
-	var tray_top := maxf(area.position.y + 30.0, back.end.y + 10.0)
+	var album_r := back.size.x * 0.56
+	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)
+	var tray_top := maxf(area.position.y + 30.0, album_at.y + album_r + 16.0)
 	var tray_x := screen.x - right_pad - r - 14.0
 	var tray_left := tray_x - r - 26.0
 	var mirror_r := clampf(area.size.y * 0.085, 56.0, 64.0)
@@ -232,17 +237,25 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var seat_y := floor_y - customer * 0.42
 	# Gün yıldızları: üstte, geri düğmesinin hizasında, ekranın ortasında (geri düğmesine ve sağ kenara değmez)
 	var stars_left := back.end.x + 40.0
-	var stars_right := screen.x - right_pad - 40.0
-	var stars_width := minf(stars_right - stars_left, 560.0)
+	var stars_right := album_at.x - album_r - 30.0
+	var stars_width := minf(stars_right - stars_left - 30.0, 560.0)
 	var stars_x := clampf(screen.x / 2.0, stars_left + stars_width / 2.0, stars_right - stars_width / 2.0)
+	# Fotoğraf duvarı: duvar aynasının çerçevesinin sağında, rafın solunda; ayna düğmesinin ve lambrinin üstünde
+	var mirror_pos := Vector2(chair_x + customer * 0.36 + mirror_r + 24.0, floor_y - mirror_r - 18.0)
+	var wainscot := floor_y - clampf((floor_y - area.position.y) * 0.2, 80.0, 120.0)
+	var wall_left := chair_x + clampf(area.size.x * 0.27, 300.0, 360.0) / 2.0 + 16.0 + 20.0
+	var wall_top := back.end.y + 30.0
+	var wall_bottom := minf(wainscot - 16.0, mirror_pos.y - mirror_r - 24.0)
 	return {
+		"album_at": album_at, "album_radius": album_r,
+		"wall": Rect2(wall_left, wall_top, tray_left - 16.0 - wall_left, wall_bottom - wall_top),
 		"stars_center": Vector2(stars_x, back.get_center().y), "stars_width": stars_width,
 		"floor_y": floor_y,
 		"customer": customer,
 		"chair_x": chair_x,
 		"seat_y": seat_y,
 		"chair_lift": customer * CHAIR_LIFT,
-		"mirror": Vector2(chair_x + customer * 0.36 + mirror_r + 24.0, floor_y - mirror_r - 18.0),
+		"mirror": mirror_pos,
 		"mirror_radius": mirror_r,
 		"tray_center": Vector2(tray_x, (tray_top + area.end.y - 30.0) / 2.0), "tray_radius": r,
 		"tray_height": area.end.y - 30.0 - tray_top,

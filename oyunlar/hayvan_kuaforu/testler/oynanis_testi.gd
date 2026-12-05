@@ -22,6 +22,9 @@ extends SceneTree
 #     kısayoluyla günler hızla geçilir); günün randevuları tablodaki hizmet, seçenek ve desenlerle gelir;
 #   - son gün bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" rastgele hizmetlerle sonsuz
 #     kuaförü başlatır (kayıt değişmez), bir sonsuz ziyaret oynanır;
+#   - aynadan sonra müşterinin portresi fotoğraf duvarına asılır (saçının to_dict'i), saçının son rengindeki çıkartması
+#     albüme girer; albüm düğmeyle açılır, çıkartma dolu, kaydırınca sayfa çevrilir, çıkartma dokununca sallanır, ipucu
+#     eli gösterilmez, çift dokunuşlu geri albümü kapatır (oyunda kalır); 1. gün sonunda albüm ve duvar kayıtta;
 #   - çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -62,6 +65,7 @@ func _initialize() -> void:
 		game._next_customer(["yikama", "dugum", "kesim"])
 		await _wait_hint("01_ipucu")
 		await _play_visit("1", true)
+		await _album_test()
 		game._next_customer(["dugum"])
 		await _play_visit("2", false)
 		game._next_customer(["kesim"])
@@ -71,6 +75,7 @@ func _initialize() -> void:
 		game._next_customer(["kesim", "fon", "bukle"])
 		await _play_visit("5", false)
 		_check(game.day == 1 and game.stars.is_done(0) and _saved_day() == 1, "üç müşteriden sonra 1. gün bitmedi / kaydedilmedi")
+		_check_collection(5)
 		for i in range(1, Settings.DAYS.size() - 1):
 			await _skip_day(i)
 		await _finale_and_endless()
@@ -330,6 +335,8 @@ func _decorate(prefix: String, full: bool) -> void:
 # Ayna: müşteri sevinir, gider; koltuk iner; sıradaki müşteri gelir
 func _mirror(prefix: String) -> void:
 	var served: int = game.served
+	var look: Dictionary = game.customer.hair.to_dict()
+	var key := "%s_%s" % [look["animal"], look["color"]]
 	_tap(game.mirror.global_position)
 	await _frames(40)
 	_check(game.state == game.State.CELEBRATING, "aynaya dokununca kutlama başlamadı")
@@ -341,8 +348,66 @@ func _mirror(prefix: String) -> void:
 			break
 		await process_frame
 	_check(game.served == served + 1, "müşteri gitmedi")
+	_check(game.album.stickers.has(key), "çıkartma albüme girmedi: %s" % key)
+	_check(not game.wall.items.is_empty() and game.wall.items[0] == look, "portre duvara asılmadı / saçı farklı")
 	await _wait_playing()
 	_check(is_zero_approx(game.chair.lift) and game._current()["target"] == "chair", "sıradaki müşteri gelmedi / koltuk inmedi")
+
+
+# Albüm ve duvar kayıtta (repaired: şu ana kadar gelen müşteri)
+func _check_collection(served: int) -> void:
+	var config := ConfigFile.new()
+	config.load("user://hayvan_kuaforu.cfg")
+	var saved: int = config.get_section_keys("album").size() if config.has_section("album") else 0
+	_check(saved > 0 and saved == game.album.stickers.size(), "albüm kaydı tutmuyor (%d / %d)" % [saved, game.album.stickers.size()])
+	var items: Array = config.get_value("duvar", "portreler", [])
+	var expected := mini(served, Settings.WALL_SLOTS)
+	_check(game.wall.items.size() == expected and items.size() == expected, "duvarda %d portre bekleniyordu (%d, kayıtta %d)" % [expected, game.wall.items.size(), items.size()])
+
+
+# Albüm: düğmeyle açılır, ilk müşterinin çıkartması dolu, kaydırınca sayfa çevrilir, çıkartmaya dokunulunca sallanır,
+# ipucu eli gösterilmez, geri düğmesi albümü kapatır
+func _album_test() -> void:
+	await _wait_playing()
+	_check(game.album.show_button and game.album.has_new, "albüm düğmesinde yeni çıkartma işareti yok")
+	_check(game.wall.items.size() == 1, "portre duvara asılmadı")
+	var first: Dictionary = game.wall.items[0]
+	await _shot("1_11_duvar")
+	_tap(game.album.button_center)
+	await _frames(30)
+	_check(game.album.shown and not game.album.has_new, "albüm açılmadı")
+	_check(game._ipucu().is_empty(), "albüm açıkken ipucu eli gösteriliyor")
+	var page: int = Settings.COLOR_ORDER.find(first["color"])
+	game.album.page = page
+	game.album.open()
+	await _frames(20)
+	var index: int = Settings.ANIMALS.find(first["animal"])
+	_check(index != -1 and game.album.slot(index).filled, "ilk müşterinin çıkartması albümde dolu değil")
+	await _shot("1_12_album")
+	# Kaydırma sayfayı çevirir (son sayfada geri, değilse ileri)
+	var direction := -1 if page < Settings.COLOR_ORDER.size() - 1 else 1
+	var center := Vector2(640, 360)
+	_touch(center, true, 0)
+	for k in 8:
+		_drag_event(center + Vector2(direction * 25.0 * (k + 1), 0), 0)
+		await process_frame
+	_touch(center + Vector2(direction * 200.0, 0), false, 0)
+	await _frames(20)
+	_check(game.album.page == page - direction, "albüm sayfası kaydırmayla çevrilmedi")
+	await _shot("1_13_album_sayfa")
+	game.album.turn(direction)
+	await _frames(20)
+	_tap(game.album.slot_point(index))
+	await _frames(5)
+	_check(game.album.slot(index)._wiggle > 0.0, "çıkartma dokununca sallanmadı")
+	await _frames(30)
+	var button: Control = game.back_button
+	var at := button.global_position + button.size / 2.0
+	_tap(at)
+	await _frames(25)
+	_tap(at)
+	await _frames(30)
+	_check(not game.album.shown and current_scene == game, "geri düğmesi albümü kapatmadı")
 
 
 # Günün kalanı F9 kısayoluyla biter; sonraki gün başlar ve kaydedilir
