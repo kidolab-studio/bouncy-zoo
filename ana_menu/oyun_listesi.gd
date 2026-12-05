@@ -124,6 +124,9 @@ const OYUNLAR := [
 	{"ad": "Hayvan Kuaförü", "klasor": "hayvan_kuaforu", "sahne": "res://oyunlar/hayvan_kuaforu/hayvan_kuaforu.tscn", "kart": "hayvan_kuaforu.svg",
 		"renk": "pembe", "kategori": "yaratici", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Hayvan İnşaatçıları", "klasor": "hayvan_insaatcilari", "sahne": "res://oyunlar/hayvan_insaatcilari/hayvan_insaatcilari.tscn", "kart": "hayvan_insaatcilari.svg",
+		"renk": "limon", "kategori": "bulmaca", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 
