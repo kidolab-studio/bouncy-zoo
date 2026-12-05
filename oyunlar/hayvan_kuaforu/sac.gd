@@ -10,7 +10,9 @@ extends Node2D
 #   bukle (strands[i]["curl"] 0 → 1: tutam dalgalanır; curl_marks kıvrılacak tutamların dibindeki işaretler; bukle),
 #   toka (clip: saç tepede topuz olur, tokası üstünde),
 #   başa konan aksesuarlar (accessories; serbest süsleme).
-# Oyun aletin ucunu bu tuvale çevirip (to_local) sorgular. Balondaki hedef resim de bu düğümle çizilir.
+# Oyun aletin ucunu bu tuvale çevirip (to_local) sorgular. Balondaki hedef resim de bu düğümle çizilir. Bitmiş saç
+# to_dict ile kaydedilir (renk, tutam boyları, bukleler, kabarma, toka, aksesuarlar); from_dict onu geri kurar (portre.gd:
+# fotoğraf duvarı).
 
 const Settings := preload("res://oyunlar/hayvan_kuaforu/ayarlar.gd")
 const OUT := Color("3b2f6b")
@@ -39,6 +41,7 @@ const CURL_GAP := 0.62
 const CURL_BALL := 0.5
 const MARK := Color("ff7ab0")
 
+var animal_id: String = ""
 var center: Vector2 = Vector2(128, 134)
 var radius: float = 64.0
 var span: Vector2 = Vector2(-158, -22)
@@ -74,6 +77,7 @@ var _flash: float = 0.0
 ## Saçı kurar: animal hayvanın adı (saç yeri), state randevu.gd start_hair / goal_hair
 func setup(animal: String, state: Dictionary) -> void:
 	var info := Settings.hair_info(animal)
+	animal_id = animal
 	center = info["center"]
 	radius = info["radius"]
 	span = info["span"]
@@ -111,6 +115,51 @@ func setup(animal: String, state: Dictionary) -> void:
 
 
 # --- Biçim ---
+
+## Saçın görünümü (fotoğraf duvarı ve kayıt): hayvan, renk, tutam boyları, bukleler, kabarma, toka, aksesuarlar
+func to_dict() -> Dictionary:
+	var lengths: Array[float] = []
+	var curls: Array[int] = []
+	for i in strands.size():
+		lengths.append(snappedf(float(strands[i]["length"]), 0.1))
+		if float(strands[i]["curl_to"]) >= 1.0:
+			curls.append(i)
+	var items: Array[Dictionary] = []
+	for item in accessories:
+		items.append({"id": item["id"], "at": item["at"], "rot": item["rot"]})
+	var fluffy := strands.any(func(st: Dictionary) -> bool: return float(st["fluff"]) > 0.5)
+	return {"animal": animal_id, "color": color, "lengths": lengths, "curls": curls, "fluff": fluffy, "clip": clip,
+		"accessories": items}
+
+
+## to_dict ile kaydedilen saçı kurar (bilinmeyen değerler atlanır; eski kayıt bozuk olsa da çizim bozulmaz)
+func from_dict(data: Dictionary) -> void:
+	var animal := String(data.get("animal", "kedi"))
+	if not animal in Settings.ANIMALS:
+		animal = "kedi"
+	var hair_color := String(data.get("color", "kahve"))
+	var shape := String(data.get("clip", ""))
+	setup(animal, {"color": hair_color if Settings.HAIR_COLORS.has(hair_color) else "kahve",
+		"reach": float(Settings.LENGTHS["orta"]), "fluff": bool(data.get("fluff", false)),
+		"clip": shape if shape in Settings.CLIP_SHAPES else ""})
+	var lengths = data.get("lengths", [])
+	if lengths is Array and lengths.size() == strands.size():
+		for i in strands.size():
+			strands[i]["length"] = clampf(float(lengths[i]), 0.0, 1000.0)
+	var curls = data.get("curls", [])
+	if curls is Array:
+		for i in curls:
+			if int(i) >= 0 and int(i) < strands.size():
+				strands[int(i)]["curl"] = 1.0
+				strands[int(i)]["curl_to"] = 1.0
+	var items = data.get("accessories", [])
+	if items is Array:
+		for item in items:
+			if item is Dictionary and Settings.ACCESSORIES.has(String(item.get("id", ""))) and item.get("at") is Vector2:
+				accessories.append({"id": String(item["id"]), "at": item["at"], "rot": float(item.get("rot", 0.0)),
+					"texture": Settings.texture(String(item["id"]))})
+	queue_redraw()
+
 
 ## Tutamın noktaları (kökten uca; length verilmezse tutamın boyu)
 func points(i: int, length: float = -1.0) -> PackedVector2Array:
