@@ -118,7 +118,8 @@ func _saved() -> ConfigFile:
 func _start(who: String) -> Dictionary:
 	await _wait_map()
 	_check(game.town.today == who, "bugünün hayvanı %s olmalıydı: %s" % [who, game.town.today])
-	_tap(game.town.lot_center(who))
+	# Bekleyen hayvanın alt gövdesine dokunulur (ortadaki arsalarda yolun dokunma alanı da buraya taşar; arsa açılmalı)
+	_tap(game.town.plan["lots"][who] - Vector2(0.0, game.town.plan["animal"] * 0.2))
 	await _wait_playing()
 	_check(game.site.visible and not game.town.visible, "şantiye açılmadı")
 	var order: Dictionary = game.order
