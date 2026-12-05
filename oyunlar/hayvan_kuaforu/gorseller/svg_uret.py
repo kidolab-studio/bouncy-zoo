@@ -441,6 +441,42 @@ def card_stylist() -> None:
     write("kart_kuafor.svg", 256, 256, b + apron + feet + h + happy_face("tavsan") + bow + comb, defs)
 
 
+# Menü kapağının müşterileri: hayvan (Besle'nin çizimi), mutlu yüz, başında kıvırcık renkli saç (iki sıra yuvarlak
+# bukle, ayarlar.gd HAIR yerinde); saç renkleri ayarlar.gd HAIR_COLORS ile aynı (açık, ana, koyu)
+CARD_CUSTOMERS = {
+    "kedi": ("#FFD0E4", "#FF7AB0", "#D94C86"),
+    "kopek": ("#BFE4FF", "#4FA8FF", "#2A6FC0"),
+    "ayi": ("#FFF0A0", "#FFCC33", "#D99A16"),
+    "panda": ("#DCC8FF", "#A070F0", "#7448C8"),
+}
+# Saçın kafadaki yeri (ayarlar.gd HAIR_DEFAULT; bu dört hayvanda ayrı değer yok)
+HAIR_CENTER = (128, 134)
+HAIR_RADIUS = 64
+
+
+def card_customers() -> None:
+    cx, cy = HAIR_CENTER
+    for name, (light, main, dark) in CARD_CUSTOMERS.items():
+        bd, b, hd, h = besle.ANIMALS[name]()
+        head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+        defs = bd + head_defs + besle.EYE_DEFS
+        balls = []
+        # Dış sıra başın kenarında, iç sıra tepede (gözlere inmez)
+        for k in range(9):
+            a = math.radians(-160 + k * 140 / 8)
+            balls.append((cx + math.cos(a) * HAIR_RADIUS, cy + math.sin(a) * HAIR_RADIUS - 6, HAIR_RADIUS * 0.28))
+        for k in range(4):
+            a = math.radians(-128 + k * 76 / 3)
+            balls.append((cx + math.cos(a) * HAIR_RADIUS * 0.72, cy + math.sin(a) * HAIR_RADIUS * 0.72 - 14, HAIR_RADIUS * 0.27))
+        hair = "".join(f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="{r + 6:.1f}" fill="{OUT}"/>\n' for x, y, r in balls)
+        hair += "".join(f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{main}"/>\n' for x, y, r in balls)
+        for x, y, r in balls:
+            hair += (f'  <path d="M{x - r * 0.55:.1f} {y + r * 0.05:.1f} A{r * 0.6:.1f} {r * 0.6:.1f} 0 0 1 {x + r * 0.1:.1f} {y - r * 0.55:.1f}" '
+                     f'fill="none" stroke="{light}" stroke-width="5" stroke-linecap="round"/>\n')
+            hair += f'  <path d="M{x + r * 0.2:.1f} {y + r * 0.75:.1f} Q{x + r * 0.7:.1f} {y + r * 0.6:.1f} {x + r * 0.8:.1f} {y + r * 0.1:.1f}" fill="none" stroke="{dark}" stroke-width="4" stroke-linecap="round" opacity="0.7"/>\n'
+        write(f"kart_musteri_{name}.svg", 256, 256, b + h + happy_face(name) + hair, defs)
+
+
 # Tırnak simgesindeki parmakların yerleri (200x200; tırnak = (x, y - 6): istek_balonu.gd NAIL_SPOTS tırnakları yazar)
 NAIL_SPOTS = ((52, 72), (100, 56), (148, 72))
 
@@ -462,5 +498,6 @@ if __name__ == "__main__":
     curler()
     service_icons_3()
     card_stylist()
+    card_customers()
     for name, (x, y) in sorted(TIPS.items()):
         print(f"{name}: Vector2({x:.4f}, {y:.4f})")

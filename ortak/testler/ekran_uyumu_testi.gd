@@ -70,6 +70,8 @@ const ADIMLAR := {
 	"hayvan_pastanesi": [120, Vector2(0.92, 0.085), 60, "cek", "back_button", 25, "back_button", 60],
 	# Tamirhane: araç gelince albüm düğmesi (sağ üst) → albüm; geri düğmesine çift dokunuş albümü kapatır
 	"tamirhane": [150, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
+	# Hayvan Kuaförü: müşteri koltuğa oturunca albüm düğmesi (sağ üst) → albüm; geri düğmesine çift dokunuş albümü kapatır
+	"hayvan_kuaforu": [150, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
 }
 
 var gecis: Node
