@@ -588,8 +588,8 @@ def hayvan_kuaforu():
         parca(g + "kalp.svg", 28, (118, 8), 0.3),
         parca(g + "yildiz.svg", 28, (-520, 40), -0.3),
         parca(g + "yildiz.svg", 30, (520, 42), 0.3),
-        parca(g + "isilti.svg", 26, (-300, 32)),
-        parca(g + "isilti.svg", 26, (300, 34)),
+        parca(g + "isilti.svg", 26, (-470, 36)),
+        parca(g + "isilti.svg", 26, (470, 38)),
         parca(g + "kart_musteri_kedi.svg", 160, (-444, yer), merkez=ayak),
         parca(g + "kart_musteri_kopek.svg", 166, (-252, yer), merkez=ayak),
         parca(g + "kart_musteri_ayi.svg", 166, (252, yer), merkez=ayak),
@@ -598,8 +598,36 @@ def hayvan_kuaforu():
     ]
 
 
+def hayvan_insaatcilari():
+    # Hayvan İnşaatçıları: ortada baretli kunduz usta; iki yanında baretli inşaatçılar (kedi, tavşan, köpek, panda);
+    # uçlarda yol silindiri ve beton mikseri; yukarıda tuğla, çekiç, boya rulosu ve pencere; kalpler, yıldızlar, ışıltılar
+    g = "hayvan_insaatcilari/gorseller/"
+    yer = 84
+    ayak = (128, 246)
+    return [
+        '<ellipse cx="0" cy="86" rx="560" ry="14" fill="#FFFFFF" opacity="0.6"/>\n',
+        parca(g + "silindir.svg", 128, (-524, yer), merkez=(130, 166)),
+        parca(g + "mikser.svg", 132, (522, yer), ayna=True, merkez=(130, 166)),
+        parca(g + "tugla_kirmizi_ikon.svg", 70, (-306, -54), -0.15),
+        parca(g + "cekic.svg", 80, (-124, -50), -0.2),
+        parca(g + "rulo_mavi.svg", 80, (124, -50), 0.2),
+        parca(g + "pencere_kemer.svg", 60, (306, -54), 0.15),
+        parca(g + "kalp.svg", 30, (-118, 26), -0.25),
+        parca(g + "kalp.svg", 28, (120, 24), 0.3),
+        parca(g + "yildiz.svg", 28, (-470, -56), -0.3),
+        parca(g + "yildiz.svg", 30, (470, -56), 0.3),
+        parca(g + "isilti.svg", 26, (-300, 32)),
+        parca(g + "isilti.svg", 26, (300, 34)),
+        parca(g + "kart_kedi.svg", 160, (-392, yer), merkez=ayak),
+        parca(g + "kart_tavsan.svg", 160, (-218, yer), merkez=ayak),
+        parca(g + "kart_kopek.svg", 166, (218, yer), merkez=ayak),
+        parca(g + "kart_panda.svg", 160, (392, yer), merkez=ayak),
+        parca(g + "kart_usta.svg", 184, (0, yer + 4), merkez=ayak),
+    ]
+
+
 GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi, "tamirhane": tamirhane,
-                 "hayvan_kuaforu": hayvan_kuaforu}
+                 "hayvan_kuaforu": hayvan_kuaforu, "hayvan_insaatcilari": hayvan_insaatcilari}
 
 
 KARTLAR = {

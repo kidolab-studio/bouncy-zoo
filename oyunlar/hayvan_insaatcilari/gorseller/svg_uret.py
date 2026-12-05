@@ -19,6 +19,7 @@
 #   kahverengiye boyanır, kulakları küçülür, arkasına yassı kuyruk, ağzına iki ön diş eklenir).
 # - hayvanlar/kunduz_govde.svg, kunduz_kafa.svg: kasaba işlerinde şantiyede bekleyen kunduz usta (kart_usta ile aynı
 #   çizim, yüzsüz; yüzü hayvan_yuzu.gd çizer, iki ön dişiyle).
+# - kart_<hayvan>.svg (kedi, tavsan, kopek, panda): yalnızca menü kapağı (baretli, mutlu inşaatçılar).
 # - Kasaba işlerinin aletleri ve parçaları (is_yeri.gd ölçüleriyle): silindir (yol silindiri), direk (çit direği),
 #   kopru_parca (köprü tahtası), kova (sulama kovası), fidan_<ağaç> (yuvarlak, cam, elma), lamba_direk (sokak lambası
 #   direği), ampul_<renk> (sari, mavi, pembe), oyun_<eşya> (kaydirak, salincak, kum, bank), cesme_<havuz> (kase, kare,
@@ -394,6 +395,13 @@ def card_builder() -> None:
     write("kart_usta.svg", 256, 256, tail + b + h + happy_face("ayi") + teeth + helmet(128, 86), defs)
 
 
+def card_animal(name: str) -> None:
+    # Menü kapağındaki baretli inşaatçı (256 tuval): Besle çizimi + mutlu yüz + baret (oyundaki yerinde)
+    bd, b, hd, h = besle.ANIMALS[name]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    write(f"kart_{name}.svg", 256, 256, b + h + happy_face(name) + helmet(128, 84), bd + head_defs + besle.EYE_DEFS)
+
+
 # --- Kasaba işleri (ölçüler is_yeri.gd ile aynı; u = 200 px) ---
 
 def road_roller() -> None:
@@ -748,6 +756,8 @@ if __name__ == "__main__":
     animals()
     beaver()
     card_builder()
+    for card in ("kedi", "tavsan", "kopek", "panda"):
+        card_animal(card)
     road_roller()
     fence_post()
     bridge_piece()

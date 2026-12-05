@@ -72,6 +72,9 @@ const ADIMLAR := {
 	"tamirhane": [150, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
 	# Hayvan Kuaförü: müşteri koltuğa oturunca albüm düğmesi (sağ üst) → albüm; geri düğmesine çift dokunuş albümü kapatır
 	"hayvan_kuaforu": [150, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
+	# Hayvan İnşaatçıları: haritada bekleyen hayvana dokununca şantiye; geri düğmesine çift dokunuş haritaya döndürür;
+	# kunduz ustaya dokununca kasaba işinin şantiyesi
+	"hayvan_insaatcilari": ["town._waiting", 150, "cek", "back_button", 25, "back_button", 90, "town._foreman", 150, "cek"],
 }
 
 var gecis: Node
