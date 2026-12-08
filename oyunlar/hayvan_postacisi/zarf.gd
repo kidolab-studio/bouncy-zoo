@@ -2,7 +2,7 @@ extends Node2D
 # Mektup (Letter): kodla çizilen zarf; düğümün merkezi zarfın ortası. Üstünde o günün anahtarı görünür:
 #   color  zarf evin renginde
 #   shape  pulda evin kapısındaki şekil
-#   animal zarfın üstünde alıcının renkli yüzü (gözde siluet)
+#   animal zarfın üstünde alıcının gülen yüzü (gorseller/yuz_<ad>.svg; gözde siluet)
 #   number zarfın üstünde yan yana 1-5 nokta (gözdeki zar düzeninden farklı; çocuk sayar)
 # Anahtarı olmayan alanlar sade kalır (krem zarf, boş pul).
 
@@ -70,20 +70,28 @@ func _draw() -> void:
 		var data: Dictionary = Settings.HOUSES[house]
 		Ev.draw_shape(self, data["shape"], stamp.get_center(), stamp.size.x * 0.34, Color("ff8fc0"), OUT, line * 0.6)
 	else:
-		draw_circle(stamp.get_center(), stamp.size.x * 0.22, Color("ffcc4d"))
+		# Şekilsiz pul: mavi gök ve yeşil tepe (şekil anahtarıyla karışmasın)
+		var inner := stamp.grow(-stamp.size.x * 0.14)
+		draw_rect(inner, Color("bfe4ff"))
+		var hill := PackedVector2Array()
+		for k in 9:
+			var x := inner.position.x + inner.size.x * k / 8.0
+			hill.append(Vector2(x, inner.end.y - inner.size.y * (0.25 + 0.2 * sin(PI * k / 8.0))))
+		hill.append(inner.end)
+		hill.append(Vector2(inner.position.x, inner.end.y))
+		draw_colored_polygon(hill, Color("7fd06a"))
 	# Alıcının yüzü ya da noktalar (zarfın sol ortası)
 	var spot := Vector2(r.position.x + width * 0.3, r.position.y + height() * 0.58)
 	if key == "animal":
-		var head := Ev.head_texture(house)
-		var s := width * 0.42
-		draw_texture_rect(head, Rect2(spot - Vector2(s, s * 1.05) / 2.0, Vector2(s, s)), false)
+		var s := width * 0.56
+		draw_texture_rect(Ev.face_texture(house), Rect2(spot - Vector2(s, s * 1.12) / 2.0, Vector2(s, s)), false)
 	elif key == "number":
 		var n := int(Settings.HOUSES[house]["number"])
-		var gap := width * 0.13
-		var start := Vector2(-gap * (n - 1) / 2.0, height() * 0.2)
+		var gap := width * 0.15
+		var start := Vector2(-gap * (n - 1) / 2.0 - width * 0.06, height() * 0.16)
 		for k in n:
-			draw_circle(start + Vector2(k * gap, 0.0), width * 0.05 + line * 0.5, OUT)
-			draw_circle(start + Vector2(k * gap, 0.0), width * 0.05, Color("ff5a6e"))
+			draw_circle(start + Vector2(k * gap, 0.0), width * 0.062 + line * 0.6, OUT)
+			draw_circle(start + Vector2(k * gap, 0.0), width * 0.062, Color("ff5a6e"))
 
 
 ## Zarfın rengi (göze girince ağızdan görünen ucu)

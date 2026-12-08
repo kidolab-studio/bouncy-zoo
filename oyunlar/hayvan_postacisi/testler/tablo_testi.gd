@@ -3,9 +3,12 @@ extends SceneTree
 #   godot --headless --path . -s res://oyunlar/hayvan_postacisi/testler/tablo_testi.gd
 # Denetler: ayarlar.gd problems() boş; yol ağı bağlı (her düğüm postaneden ulaşılabilir); her evin durma noktası bir
 # yolun üstünde; rastgele yol noktaları arasındaki rota bitişik parçalardan oluşur, her parça kendi yolunun üstündedir
-# ve rota boyunca ilerleyen araba hedefe varır; evlerin dokunma alanları üst üste binmez.
+# ve rota boyunca ilerleyen araba hedefe varır; evlerin dokunma alanları üst üste binmez; her gün için 200 kez üretilen
+# posta (posta.gd) günün tanımına uyar: ev ve mektup sayısı, evler günün anahtarlarında ayırt edilir, her eve mektup,
+# her anahtar kullanılır.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
+const Post := preload("res://oyunlar/hayvan_postacisi/posta.gd")
 const RoadNet := preload("res://oyunlar/hayvan_postacisi/yol_agi.gd")
 const MailMap := preload("res://oyunlar/hayvan_postacisi/harita.gd")
 
@@ -38,6 +41,14 @@ func _initialize() -> void:
 			var y := Settings.ANIMALS[j]
 			_check(not map.house_rect(x).intersects(map.house_rect(y)), "%s ve %s evleri üst üste" % [x, y])
 	map.free()
+	for i in Settings.DAYS.size():
+		var info: Dictionary = Settings.DAYS[i]
+		var reported := false
+		for k in 200:
+			var problems := Post.problems(Post.make_day(info), info)
+			if not problems.is_empty() and not reported:
+				reported = true
+				_check(false, "%d. gün postası: %s" % [i + 1, ", ".join(problems)])
 	if _fails == 0:
 		print("Tablo testi: hepsi tamam")
 	else:

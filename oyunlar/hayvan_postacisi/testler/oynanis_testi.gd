@@ -9,6 +9,8 @@ extends SceneTree
 #     çıkar; boşluğa bırakılan mektup arabaya döner; posta kutusuna bırakılan teslim edilir, ev sahibi kapıdan çıkar;
 #   - geri ile postaneye, yola çıkma düğmesiyle yine haritaya (araba yerinde, kalan mektuplar arabada);
 #   - bütün mektuplar teslim edilince araba postaneye döner, gün yıldızı dolar, 2. gün postanede başlar;
+#   - şekil, hayvan, numara ve karışık anahtarlı günlerde postane: mektuplar günün anahtarlarını taşır, gözler günün
+#     evleri; her günde önce yanlış göz (doğru gözde anahtarın yeri parlar), sonra bütün mektuplar doğru gözlere;
 #   - postanede çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder.
 
@@ -35,6 +37,8 @@ func _initialize() -> void:
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _first_day()
+		for i in [2, 4, 5, 10]:
+			await _sort_day(i)
 		await _back_to_menu()
 	if _fails == 0:
 		print("Oynanış testi: hepsi tamam")
@@ -62,9 +66,9 @@ func _open() -> void:
 
 func _first_day() -> void:
 	await _wait_letter()
-	var houses: Array = Settings.DAYS[0]["houses"]
+	var houses: Array = game.office.houses
 	_check(game.office.visible and not game.mail_map.visible, "postane açılmadı")
-	_check(game.office.houses == houses, "gözler günün evleri değil: %s" % [game.office.houses])
+	_check(houses.size() == int(Settings.DAYS[0]["houses"]), "göz sayısı günün tanımına uymuyor: %d" % houses.size())
 	await _shot("01_postane")
 	# Boşluğa bırakılan mektup banda döner
 	var rest: Vector2 = game.office_plan["letter"]
@@ -94,10 +98,9 @@ func _first_day() -> void:
 	await _wait_state(game.State.MAP)
 	_check(game.mail_map.visible, "harita açılmadı")
 	await _shot("04_harita")
-	# İlk ev: araba gider, durur; mektup önce boşluğa, sonra posta kutusuna
-	var first: String = houses[0]
-	await _drive_to(first)
-	_check(game.state == game.State.DELIVER and game._stop_house == first, "araba %s evinde durmadı" % first)
+	# İlk ev: araba gider, durur (yolda mektup bekleyen başka bir ev varsa önce orada); mektup önce boşluğa, sonra
+	# posta kutusuna
+	var first := await _drive_to(houses[0])
 	await _wait_letter()
 	await _shot("05_evde")
 	var above: Vector2 = game.letter.position
@@ -116,10 +119,11 @@ func _first_day() -> void:
 	_tap(game.office_plan["go"])
 	await _wait_state(game.State.MAP)
 	_check(game.van_at["point"].distance_to(at) < 1.0, "araba yerinde kalmadı")
-	for id: String in houses.slice(1):
-		await _drive_to(id)
-		_check(game.state == game.State.DELIVER and game._stop_house == id, "araba %s evinde durmadı" % id)
-		await _deliver_all(id)
+	for attempt in 12:
+		var waiting: Array = houses.filter(func(h: String) -> bool: return not game.bag.get(h, []).is_empty())
+		if waiting.is_empty():
+			break
+		await _deliver_all(await _drive_to(waiting[0]))
 	_check(game.delivered == total, "mektupların hepsi teslim edilmedi")
 	await _wait_state(game.State.CELEBRATING, 900)
 	await _shot("07_gun_sonu")
@@ -129,8 +133,34 @@ func _first_day() -> void:
 	await _shot("08_ikinci_gun")
 
 
-# Parmak evin önünde basılı tutulur; araba durana kadar beklenir
-func _drive_to(id: String) -> void:
+# Belirli bir günün postanesi: mektuplar günün anahtarlarını taşır; önce yanlış göz, sonra hepsi doğru gözlere
+func _sort_day(index: int) -> void:
+	game._start_day(index)
+	await _wait_letter()
+	var info: Dictionary = Settings.DAYS[index]
+	var houses: Array = game.office.houses
+	_check(houses.size() == int(info["houses"]), "%d. gün: göz sayısı %d" % [index + 1, houses.size()])
+	for m: Dictionary in game.mail:
+		_check(m["key"] in info["keys"] and m["to"] in houses, "%d. gün: mektup günün tanımına uymuyor: %s" % [index + 1, m])
+	var rest: Vector2 = game.office_plan["letter"]
+	var right: int = houses.find(game.letter.house)
+	await _drag(rest, game.office.cell((right + 1) % houses.size()).get_center())
+	await _frames(8)
+	await _shot("10_gun%d_yanlis" % (index + 1))
+	await _wait_letter()
+	_check(game.sorted_count == 0, "%d. gün: yanlış göze mektup girdi" % [index + 1])
+	for k in game.mail.size():
+		await _wait_letter()
+		if k == 1:
+			await _shot("11_gun%d" % (index + 1))
+		await _drag(rest, game.office.cell(houses.find(game.letter.house)).get_center())
+	await _frames(40)
+	_check(game.sorted_count == game.mail.size() and game.office.go_visible, "%d. gün: mektuplar ayrılmadı" % [index + 1])
+
+
+# Parmak evin önünde basılı tutulur; araba durana kadar beklenir. Durduğu ev (yolda mektup bekleyen bir evde de
+# durabilir; durduğu evin mektubu olmalı)
+func _drive_to(id: String) -> String:
 	var stop: Vector2 = game.mail_map.to_global(Settings.house_stop(id))
 	_touch(stop, true, 0)
 	for k in 600:
@@ -139,12 +169,15 @@ func _drive_to(id: String) -> void:
 			break
 	_touch(stop, false, 0)
 	await _frames(2)
+	var at: String = game._stop_house if game.state == game.State.DELIVER else ""
+	_check(at != "" and not game.bag.get(at, []).is_empty(), "araba %s yolunda mektup bekleyen bir evde durmadı" % id)
+	return at
 
 
 # Evin bütün mektupları posta kutusuna
 func _deliver_all(id: String) -> void:
 	for attempt in 8:
-		if game.bag.get(id, 0) <= 0:
+		if game.bag.get(id, []).is_empty():
 			return
 		await _wait_letter()
 		if game.state != game.State.DELIVER:

@@ -2,8 +2,9 @@ extends Control
 # Hayvan Postacısı (MailGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 13. bölüm).
 # Bir gün iki ekrandır:
 #   Postane (postane.gd): mektuplar soldaki banttan tek tek gelir; çocuk mektubu sağdaki dolabın doğru gözüne sürükler.
-#   Gözün üstünde evi görünür (renk, kapıdaki şekil, numara noktaları, sahibinin silueti), mektupta o günün anahtarı
-#   (ayarlar.gd DAYS "key"; 1. adımda yalnızca renk). Yanlış gözde göz sallanır, doğru göz parlar, mektup banda döner.
+#   Gözün üstünde evi görünür (renk, kapıdaki şekil, numara noktaları, sahibinin silueti), mektupta bir anahtar: renk,
+#   şekil, alıcının yüzü ya da noktalar (ayarlar.gd DAYS "keys"; günün postasını posta.gd üretir). Yanlış gözde göz
+#   sallanır, doğru gözde mektubun anahtarı parlar (ör. kapıdaki şekil), mektup banda döner.
 #   Bütün mektuplar ayrılınca yazısız yola çıkma düğmesi belirir.
 #   Kasaba haritası (harita.gd): parmak ekrandayken posta arabası yol ağı (yol_agi.gd) üstünden parmağa en yakın yol
 #   noktasına gider (sürükleme de basılı tutma da çalışır; yoldan çıkmaz). Mektup bekleyen evin önünden geçerken durur,
@@ -17,6 +18,7 @@ extends Control
 # düşen dokunuş düğmeye gider.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
+const Post := preload("res://oyunlar/hayvan_postacisi/posta.gd")
 const RoadNet := preload("res://oyunlar/hayvan_postacisi/yol_agi.gd")
 const Letter := preload("res://oyunlar/hayvan_postacisi/zarf.gd")
 const Animal := preload("res://oyunlar/hayvan_postacisi/hayvan.gd")
@@ -45,10 +47,10 @@ enum State { OFFICE, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
 var state: State = State.TRANSITION
 var day: int = 0                       # gün, 0'dan
 var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd DAYS)
-## Bugünün mektupları (alıcılar, geliş sırasıyla) ve kaçının ayrıldığı
-var mail: Array[String] = []
+## Bugünün mektupları ({"to": alıcı, "key": anahtar}, geliş sırasıyla) ve kaçının ayrıldığı
+var mail: Array[Dictionary] = []
 var sorted_count: int = 0
-## Arabadaki mektuplar: hayvan → kalan sayı; teslim edilen
+## Arabadaki mektuplar: hayvan → kalan mektupların anahtarları; teslim edilen
 var bag: Dictionary = {}
 var delivered: int = 0
 var net: RoadNet = RoadNet.new()
@@ -238,7 +240,7 @@ func _next_letter() -> void:
 		office.set_go(true)
 		sounds.play("temiz")
 		return
-	letter.setup(mail[sorted_count], day_info["key"], office_plan["letter_width"])
+	letter.setup(mail[sorted_count]["to"], mail[sorted_count]["key"], office_plan["letter_width"])
 	letter.scale = Vector2.ONE
 	letter.z_index = 30
 	letter.visible = true
@@ -261,7 +263,7 @@ func _drop_in_office() -> void:
 		return
 	if office.houses[i] != letter.house:
 		office.wiggle(i)
-		office.pulse(office.houses.find(letter.house))
+		office.pulse(office.houses.find(letter.house), letter.key)
 		sounds.play("hayir")
 		_return_letter()
 		return
@@ -293,10 +295,12 @@ func _go_to_map() -> void:
 	if not _on_road:
 		_on_road = true
 		bag.clear()
-		for id in mail:
-			bag[id] = bag.get(id, 0) + 1
+		for m: Dictionary in mail:
+			if not bag.has(m["to"]):
+				bag[m["to"]] = []
+			bag[m["to"]].append(m["key"])
 		delivered = 0
-		mail_map.set_pending(bag)
+		_update_pending()
 		van_at = net.at_node(Settings.OFFICE_NODE)
 		van.position = van_at["point"]
 		van.facing = 1.0
@@ -345,7 +349,7 @@ func _check_stop(from: Vector2, to: Vector2) -> void:
 	if _last_stop != "" and to.distance_to(Settings.house_stop(_last_stop)) > Settings.LEAVE_RADIUS:
 		_last_stop = ""
 	for id: String in bag:
-		if bag[id] <= 0 or id == _last_stop:
+		if bag[id].is_empty() or id == _last_stop:
 			continue
 		var stop := Settings.house_stop(id)
 		if Geometry2D.get_closest_point_to_segment(stop, from, to).distance_to(stop) <= Settings.STOP_RADIUS:
@@ -366,7 +370,7 @@ func _arrive(id: String) -> void:
 
 
 func _pop_letter() -> void:
-	letter.setup(_stop_house, day_info["key"], Settings.LETTER_WIDTH * 0.8)
+	letter.setup(_stop_house, bag[_stop_house][0], Settings.LETTER_WIDTH * 0.8)
 	letter.z_index = 30
 	letter.visible = true
 	letter.position = mail_map.to_global(van_at["point"])
@@ -403,9 +407,9 @@ func _drop_at_house() -> void:
 # Mektup posta kutusuna girer; hayvan kapıdan çıkar, sevinir, içeri girer. Evin mektubu kaldıysa sıradaki çıkar.
 func _deliver(id: String) -> void:
 	_letter_busy = true
-	bag[id] -= 1
+	bag[id].pop_front()
 	delivered += 1
-	mail_map.set_pending(bag)
+	_update_pending()
 	stars.set_served(delivered, mail.size())
 	var box := mail_map.mailbox_global(id)
 	var tween := letter.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -418,7 +422,7 @@ func _deliver(id: String) -> void:
 	await get_tree().create_timer(0.45).timeout
 	if my_run != run_id:
 		return
-	if bag[id] > 0:
+	if not bag[id].is_empty():
 		_pop_letter()
 		return
 	state = State.MAP
@@ -426,6 +430,13 @@ func _deliver(id: String) -> void:
 	_letter_busy = false
 	if delivered >= mail.size():
 		_return_to_office()
+
+
+func _update_pending() -> void:
+	var counts := {}
+	for id: String in bag:
+		counts[id] = bag[id].size()
+	mail_map.set_pending(counts)
 
 
 # Ev sahibi kapıdan çıkar, sesini çıkarır, kalpler uçar; biraz sonra içeri girer
@@ -486,28 +497,18 @@ func _start_day(index: int) -> void:
 	run_id += 1
 	day = index
 	day_info = Settings.DAYS[day]
-	mail = _make_mail(day_info)
+	var made := Post.make_day(day_info)
+	mail = made["letters"]
 	sorted_count = 0
 	bag.clear()
 	delivered = 0
 	_on_road = false
-	office.setup(day_info["houses"])
+	office.setup(made["houses"])
 	_layout()
 	stars.set_current(day)
 	_show("office")
 	state = State.OFFICE
 	_next_letter()
-
-
-# Günün mektupları: her eve en az bir mektup, kalanlar rastgele evlere; karışık sırayla
-func _make_mail(info: Dictionary) -> Array[String]:
-	var out: Array[String] = []
-	for id: String in info["houses"]:
-		out.append(id)
-	while out.size() < int(info["letters"]):
-		out.append(info["houses"].pick_random())
-	out.shuffle()
-	return out
 
 
 # Gün bitti: gün yıldızı dolar, konfeti; sonra yeni gün postanede başlar
@@ -528,7 +529,7 @@ func _next_day() -> void:
 	_clear_animals()
 	mail_map.glow_house = ""
 	await _fade_to("office")
-	# 1. adım: geçici gün tablosu başa döner (5. adımda 12 gün ve final ekranı)
+	# Şimdilik son günden sonra başa döner (5. adımda kayıt, final ekranı ve sonsuz posta)
 	_start_day((day + 1) % Settings.DAYS.size())
 
 
