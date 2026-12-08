@@ -5,12 +5,14 @@ extends Node2D
 # şekil, numara noktaları, sahibinin silueti), altında ağzı; giren mektupların uçları ağızdan görünür. Yanlış göz
 # sallanır (wiggle), doğru göz parlar ve mektubun anahtarının yeri halkayla gösterilir (pulse). Bütün mektuplar ayrılınca altta yazısız büyük yola çıkma düğmesi belirir
 # (yeşil daire içinde posta arabası). Gişe günlerinde paket hazırlanmadıysa düğmede gişe zili olur (gişeyi açar);
-# hazırlanan paket dolabın yanında yerde durur.
+# hazırlanan paket dolabın yanında yerde durur. Sağ altta postacı pelikan durur, hafifçe sallanır; mektup doğru göze
+# girince zıplar (cheer).
 
 const Ev := preload("res://oyunlar/hayvan_postacisi/ev.gd")
 const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
 const Paket := preload("res://oyunlar/hayvan_postacisi/paket.gd")
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
+const TEX_PELICAN: Texture2D = preload("res://oyunlar/hayvan_postacisi/gorseller/kart_postaci.svg")
 
 const OUT := Color("3b2f6b")
 const WALL := [Color("fff1dc"), Color("ffe4c2")]
@@ -36,9 +38,16 @@ var _roll: float = 0.0
 var _time: float = 0.0
 var _go_scale: float = 0.0
 var _van: Van
+var _pelican: Sprite2D
+var _pelican_base: Vector2
+var _hop: float = 0.0
 
 
 func _ready() -> void:
+	_pelican = Sprite2D.new()
+	_pelican.texture = TEX_PELICAN
+	_pelican.offset = Vector2(0.0, -TEX_PELICAN.get_height() * 0.48)
+	add_child(_pelican)
 	_van = Van.new()
 	add_child(_van)
 	_van.visible = false
@@ -49,6 +58,9 @@ func layout(screen_size: Vector2, office_plan: Dictionary) -> void:
 	plan = office_plan
 	_van.position = plan["go"] + Vector2(0.0, -plan["go_radius"] * 0.05)
 	_van.setup(plan["go_radius"] * 1.2)
+	_pelican_base = plan["pelican"]
+	_pelican.scale = Vector2.ONE * plan["pelican_size"] / TEX_PELICAN.get_height()
+	_pelican.flip_h = true
 	queue_redraw()
 
 
@@ -93,6 +105,12 @@ func add_letter(i: int, color: Color) -> void:
 	queue_redraw()
 
 
+## Pelikan sevinçle zıplar
+func cheer() -> void:
+	var tween := create_tween()
+	tween.tween_property(self, "_hop", 1.0, 0.45).from(0.0)
+
+
 func wiggle(i: int) -> void:
 	var tween := create_tween()
 	for k in 4:
@@ -127,6 +145,10 @@ func go_contains(point: Vector2) -> bool:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _pelican:
+		var jump := -sin(_hop * PI) * 50.0
+		_pelican.position = _pelican_base + Vector2(0.0, jump)
+		_pelican.rotation = sin(_time * 2.0) * 0.04 + sin(_hop * TAU) * 0.08
 	if visible:
 		var s := _go_scale * (1.0 + 0.06 * sin(_time * 5.0))
 		_van.scale = Vector2.ONE * maxf(s, 0.01)

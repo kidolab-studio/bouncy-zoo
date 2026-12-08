@@ -298,7 +298,10 @@ static func office_layout(screen: Vector2, area: Rect2, right_pad: float, back: 
 		cells.append(Rect2(cx - total / 2.0 + i * (cell_w + gap), top, cell_w, cell_h))
 	var go_r := 70.0
 	var go := Vector2(cx, minf(top + cell_h + 40.0 + go_r, screen.y - EkranYardimcisi.kenar_payi(SIDE_BOTTOM, 30.0) - go_r))
+	var pelican_size := 190.0
+	var pelican := Vector2(minf(area.end.x, screen.x - right_pad) - 110.0, minf(area.end.y, screen.y) - 20.0)
 	return {
+		"pelican": pelican, "pelican_size": pelican_size,
 		"floor_y": floor_y, "belt_y": belt_y, "belt_end": area.position.x + 400.0, "letter": letter,
 		"letter_width": LETTER_WIDTH, "cells": cells, "cabinet": Rect2(cx - total / 2.0 - 24.0, top - 60.0, total + 48.0, cell_h + 84.0),
 		"go": go, "go_radius": go_r, "stars_center": _stars_center(screen, right_pad, back), "stars_width": _stars_width(screen, right_pad, back),

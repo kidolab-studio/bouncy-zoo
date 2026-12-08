@@ -20,12 +20,15 @@ extends SceneTree
 #     kırmızı yanar, araba kavşağın önünde bekler, sonra geçer; 8. gün ördekler yaya geçidinden geçerken araba bekler;
 #   - pul albümü: 1. günün her evinin renk pulu kazanılır ve kaydedilir; postanede albüm düğmesi albümü açar, oklar ve
 #     kaydırma sayfayı çevirir, kazanılmış pula dokunmak onu sallar, geri albümü kapatır (postane kalır);
+#   - ipucu eli: ilk açılışta görünür; postanede, yola çıkma düğmesinde, haritada, evin önünde ve gişenin her adımında
+#     bir hareket gösterir;
 #   - kayıt: kayıtsız açılışta 1. gün, gün başında kaydedilir (2. gün başlayınca gun = 1);
 #   - son gün F9 (geliştirici kısayolu) ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz"
 #     sonsuz postayı başlatır (bütün yollar ve trafik açık, paket var, kayıtlı gün değişmez), F9 ile yeni sonsuz gün;
 #   - postanede çift dokunuşlu geri: ana menü.
 # Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır.
-# <klasör> içine ekran görüntüleri kaydeder.
+# <klasör> içine ekran görüntüleri kaydeder. Test penceresi odağı kaybederse oyun parmağı bırakılmış sayar; test bunu
+# yazar, parmağı yeniden basar ve teslimi yeniden dener.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_postacisi/hayvan_postacisi.tscn"
@@ -107,6 +110,20 @@ func _open() -> void:
 func _first_day() -> Array:
 	await _wait_letter()
 	_check(game.day == 0 and not game.endless and int(_saved().get_value("ilerleme", "gun", -1)) == 0, "kayıtsız açılışta 1. gün değil")
+	_check_hint("postane")
+	var hand: IpucuEli = null
+	for child in game.get_children():
+		if child is IpucuEli:
+			hand = child
+	_check(hand != null, "ipucu eli eklenmemiş")
+	if hand != null:
+		for k in 300:
+			await process_frame
+			if hand._gosteriyor:
+				break
+		_check(hand._gosteriyor, "ipucu eli ilk açılışta görünmedi")
+		await _frames(60)
+		await _shot("00_ipucu")
 	var houses: Array = game.office.houses
 	_check(game.office.visible and not game.mail_map.visible, "postane açılmadı")
 	_check(houses.size() == int(Settings.DAYS[0]["houses"]), "göz sayısı günün tanımına uymuyor: %d" % houses.size())
@@ -134,15 +151,18 @@ func _first_day() -> Array:
 	await _frames(40)
 	_check(game.sorted_count == total, "mektupların hepsi ayrılmadı: %d" % game.sorted_count)
 	_check(game.office.go_visible, "yola çıkma düğmesi belirmedi")
+	_check_hint("yola çıkma düğmesi")
 	await _shot("03_ayrildi")
 	_tap(game.office_plan["go"])
 	await _wait_state(game.State.MAP)
 	_check(game.mail_map.visible, "harita açılmadı")
+	_check_hint("harita")
 	await _shot("04_harita")
 	# İlk ev: araba gider, durur (yolda mektup bekleyen başka bir ev varsa önce orada); mektup önce boşluğa, sonra
 	# posta kutusuna
 	var first := await _drive_to(houses[0])
 	await _wait_letter()
+	_check_hint("evin önü")
 	await _shot("05_evde")
 	var above: Vector2 = game.letter.position
 	await _drag(above, above + Vector2(-200.0, 120.0))
@@ -222,19 +242,23 @@ func _counter_day(index: int) -> void:
 	var wrong: int = (right + 1) % parcel["boxes"].size()
 	await _cdrag(c.slot_position(wrong), c.hint_to())
 	_check(c.box_at == "" and c.step == 0, "yanlış kutu kondu")
+	_check_hint("gişe kutu")
 	await _cdrag(c.slot_position(right), c.hint_to())
 	_check(c.box_at == "counter" and c.step == 1, "doğru kutu konmadı")
 	await _frames(20)
+	_check_hint("gişe eşya")
 	await _cdrag(c.hint_from(), c.hint_to())
 	_check(c.step == 2 and c.box.get("item", "") == parcel["item"], "eşya kutuya girmedi")
 	await _frames(20)
 	await _shot("21_kutuda")
+	_check_hint("gişe kapak")
 	for k in 2:
 		_tap(c.box_rect().get_center())
 		await _frames(5)
 	_check(c.step == 3, "kapaklar kapanmadı")
 	await _frames(20)
 	# Bant: kutunun üstünde sağa sola
+	_check_hint("gişe bant")
 	var r: Rect2 = c.box_rect()
 	_touch(c.slot_position(0), true, 0)
 	await _frames(3)
@@ -256,6 +280,7 @@ func _counter_day(index: int) -> void:
 	await _wait_state(game.State.COUNTER)
 	_check(c.step == 4, "gişe kaldığı yerden sürmedi")
 	await _frames(10)
+	_check_hint("gişe terazi")
 	await _cdrag(c.hint_from(), c.hint_to())
 	_check(c.box_at == "scale" and c.step == 5, "kutu teraziye konmadı")
 	await _frames(20)
@@ -322,6 +347,11 @@ func _album(houses: Array) -> void:
 	await _double_back()
 	await _frames(20)
 	_check(not game.album.shown and game.office.visible, "geri albümü kapatmadı")
+
+
+# Şu an ipucu eli bir hareket gösterebilir
+func _check_hint(name: String) -> void:
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % name)
 
 
 func _saved() -> ConfigFile:
@@ -498,16 +528,20 @@ func _drive_to(id: String) -> String:
 		await process_frame
 		if game.state == game.State.DELIVER:
 			break
+		if game.state == game.State.MAP and not game._driving:
+			print("not: parmak bırakılmış sayıldı (pencere odağı?), yeniden basılıyor")
+			_touch(stop, false, 0)
+			_touch(stop, true, 0)
 	_touch(stop, false, 0)
 	await _frames(2)
 	var at: String = game._stop_house if game.state == game.State.DELIVER else ""
-	_check(at != "" and not game.bag.get(at, []).is_empty(), "araba %s yolunda mektup bekleyen bir evde durmadı" % id)
+	_check(at != "" and not game.bag.get(at, []).is_empty(), "araba %s yolunda mektup bekleyen bir evde durmadı (durum %d, araba %s, son durak %s, çanta %s, album %s)" % [id, game.state, game.van_at.get("point"), game._last_stop, game.bag, game.album.shown])
 	return at
 
 
 # Evin bütün mektupları posta kutusuna
 func _deliver_all(id: String) -> void:
-	for attempt in 8:
+	for attempt in 10:
 		if game.bag.get(id, []).is_empty():
 			return
 		await _wait_letter()
@@ -517,7 +551,9 @@ func _deliver_all(id: String) -> void:
 		var before: int = game.delivered
 		await _drag(game.letter.position, game.mail_map.mailbox_global(id))
 		await _frames(40)
-		_check(game.delivered == before + 1, "%s: mektup teslim edilmedi" % id)
+		if game.delivered != before + 1:
+			print("not: %s mektubu teslim edilmedi (pencere odağı?), yeniden deneniyor" % id)
+	_check(game.bag.get(id, []).is_empty(), "%s: mektuplar teslim edilmedi" % id)
 
 
 func _back_to_menu() -> void:

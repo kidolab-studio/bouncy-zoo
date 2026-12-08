@@ -120,6 +120,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_start_day(day, false)
 	OyunBitti.kisayol(self, _dev_finish_day)
+	IpucuEli.ekle(self, "hayvan_postacisi", _ipucu)
 	if OyunBitti.tamamlandi_mi("hayvan_postacisi"):
 		_oyun_bitti(true)
 
@@ -138,6 +139,42 @@ func _on_back() -> void:
 		return
 	back_button.reset()                    # sahne değişmiyor: düğme yeniden çalışsın
 	_go_back()
+
+
+# Başlangıç ipucu eli (durumu yalnızca okur): postanede mektubu doğru göze sürükle, hepsi ayrıldıysa yola çıkma
+# düğmesine dokun; gişede sırası gelen şeyi yerine sürükle (kapakta dokun, bantta kutunun üstünde gezdir); haritada
+# mektup bekleyen eve basılı tut (araba gider); evin önünde mektubu posta kutusuna sürükle.
+func _ipucu() -> Dictionary:
+	if _finger != -1 or album.shown:
+		return {}
+	var lift := Vector2(0.0, Settings.LETTER_LIFT)
+	match state:
+		State.OFFICE:
+			if office.go_visible:
+				return IpucuEli.dokun(office_plan["go"])
+			if letter.visible and not _letter_busy:
+				var i := office.houses.find(letter.house)
+				return IpucuEli.surukle(letter.position, office.cell(i).get_center() + lift)
+		State.COUNTER:
+			if counter.busy or counter.done():
+				return {}
+			var hold := Vector2(0.0, Settings.HOLD_LIFT)
+			match counter.kind():
+				Settings.Kind.FOLD:
+					return IpucuEli.dokun(counter.hint_from())
+				Settings.Kind.TAPE:
+					var r: Rect2 = counter.box_rect()
+					return IpucuEli.sira([IpucuEli.surukle(counter.hint_from(), r.get_center() + hold),
+						IpucuEli.kaydir_yatay(r.get_center() + hold, r.size.x * 0.8)])
+			return IpucuEli.surukle(counter.hint_from(), counter.hint_to() + hold)
+		State.MAP:
+			for id: String in bag:
+				if not bag[id].is_empty():
+					return IpucuEli.basili_tut(mail_map.to_global(Settings.house_stop(id)))
+		State.DELIVER:
+			if letter.visible and not _letter_busy:
+				return IpucuEli.surukle(letter.position, mail_map.mailbox_global(_stop_house) + lift)
+	return {}
 
 
 # Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
@@ -382,6 +419,7 @@ func _drop_in_office() -> void:
 		letter.visible = false
 		office.add_letter(i, color)
 		effects.sparkle(mouth.get_center(), 120.0)
+		office.cheer()
 		sounds.play("goz", randf_range(0.95, 1.08))
 		sorted_count += 1
 		_next_letter())

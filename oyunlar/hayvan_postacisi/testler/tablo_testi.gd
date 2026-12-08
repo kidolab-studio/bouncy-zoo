@@ -6,7 +6,10 @@ extends SceneTree
 # ve rota boyunca ilerleyen araba hedefe varır; evlerin dokunma alanları üst üste binmez; her gün için 200 kez üretilen
 # posta (posta.gd) günün tanımına uyar: ev ve mektup sayısı, evler günün anahtarlarında ayırt edilir, her eve mektup,
 # her anahtar kullanılır; her gün açık yollardaki evler postaneden ulaşılabilir ve günün postası yalnızca onlara gider;
-# trafik ışığı yaklaşan arabayı kavşağın önünde durdurur, sonra geçirir; ördekler geçerken araba geçide giremez.
+# trafik ışığı yaklaşan arabayı kavşağın önünde durdurur, sonra geçirir; ördekler geçerken araba geçide giremez;
+# 7 ekran oranı × (çentiksiz / çentikli) için yerleşim: postanenin gözleri, yola çıkma düğmesi ve pelikan ekranda ve
+# birbirine, albüm düğmesine, gün yıldızlarına değmez; gişenin rafı, kutu yeri, terazi ve balonu ekranda ve çakışmaz;
+# haritanın evleri albüm düğmesine ve yıldızlara değmez.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
 const Post := preload("res://oyunlar/hayvan_postacisi/posta.gd")
@@ -66,6 +69,10 @@ func _initialize() -> void:
 				reported = true
 				_check(false, "%d. gün postası: %s" % [i + 1, ", ".join(problems)])
 	_check_traffic()
+	for size in [Vector2(1280, 720), Vector2(1440, 720), Vector2(1560, 720), Vector2(1600, 720), Vector2(1680, 720),
+			Vector2(1280, 960), Vector2(1280, 800)]:
+		for notch in [0.0, 90.0]:
+			_check_layout(size, notch)
 	if _fails == 0:
 		print("Tablo testi: hepsi tamam")
 	else:
@@ -110,6 +117,46 @@ func _check_traffic() -> void:
 		if walk.x > Settings.CROSSING.x + 80.0:
 			break
 	_check(waited and walk.x > Settings.CROSSING.x + 80.0, "ördekler geçerken araba beklemedi ya da sonra geçemedi")
+
+
+# Bir ekran boyu ve çentik payı için yerleşim
+func _check_layout(screen: Vector2, notch: float) -> void:
+	var name := "%dx%d%s" % [screen.x, screen.y, " çentik" if notch > 0.0 else ""]
+	var area := Rect2((screen - Vector2(1280, 720)) / 2.0, Vector2(1280, 720))
+	var right := maxf(40.0, notch)
+	var back := Rect2(Vector2(36.0 + notch, 20.0), Vector2(100, 100))
+	var full := Rect2(Vector2.ZERO, screen)
+	var button := Settings.album_button(screen, right, back)
+	var album := Rect2(button["center"] - Vector2.ONE * button["radius"], Vector2.ONE * button["radius"] * 2.0)
+	var office := Settings.office_layout(screen, area, right, back, Settings.MAX_HOUSES)
+	var stars := Rect2(office["stars_center"] - Vector2(office["stars_width"] / 2.0 + 30.0, 30.0), Vector2(office["stars_width"] + 60.0, 60.0))
+	_check(not stars.intersects(album) and not stars.intersects(back), "%s: gün yıldızları albüm / geri düğmesine değiyor" % name)
+	_check(full.encloses(album), "%s: albüm düğmesi ekranın dışında" % name)
+	var cab: Rect2 = office["cabinet"]
+	_check(full.encloses(cab) and not cab.intersects(album) and not cab.intersects(stars), "%s: dolap ekrana sığmıyor ya da üstteki düğmelere değiyor" % name)
+	var go := Rect2(office["go"] - Vector2.ONE * office["go_radius"], Vector2.ONE * office["go_radius"] * 2.0)
+	_check(full.encloses(go) and not go.intersects(cab), "%s: yola çıkma düğmesi" % name)
+	var ps: float = office["pelican_size"]
+	var pelican := Rect2(office["pelican"] - Vector2(ps * 0.5, ps), Vector2(ps, ps))
+	_check(full.grow(4.0).encloses(pelican) and not pelican.intersects(go) and not pelican.intersects(cab), "%s: pelikan ekrandan taşıyor ya da düğmeye / dolaba değiyor" % name)
+	var letter := Rect2(office["letter"] - Vector2(Settings.LETTER_WIDTH, Settings.LETTER_WIDTH * 0.66) / 2.0, Vector2(Settings.LETTER_WIDTH, Settings.LETTER_WIDTH * 0.66))
+	_check(full.encloses(letter) and not letter.intersects(cab), "%s: bandın ucundaki mektup" % name)
+	var counter := Settings.counter_layout(screen, area, right, back)
+	var shelf: Rect2 = counter["shelf"]
+	_check(full.encloses(shelf) and not shelf.intersects(album), "%s: gişenin rafı" % name)
+	var bubble := Rect2(counter["bubble"] - Vector2(135, 68), Vector2(270, 136))
+	_check(not bubble.intersects(stars) and full.encloses(bubble), "%s: gişe balonu yıldızlara değiyor" % name)
+	var big: float = Settings.BOX_WIDTH["buyuk"]
+	var box := Rect2(counter["box"] - Vector2(big / 2.0, big), Vector2(big, big))
+	var scale := Rect2(counter["scale"] - Vector2(115, 20), Vector2(230, 100))
+	_check(not box.intersects(scale) and not box.intersects(shelf) and not box.intersects(bubble), "%s: büyük kutu teraziye / rafa / balona değiyor" % name)
+	_check(not scale.intersects(shelf), "%s: terazi rafa değiyor" % name)
+	var map := MailMap.new()
+	for id in Settings.ANIMALS:
+		var r := map.house_rect(id)
+		r.position += area.position
+		_check(full.encloses(r) and not r.intersects(album) and not r.intersects(stars), "%s: %s evi ekrandan taşıyor ya da düğmelere değiyor" % [name, id])
+	map.free()
 
 
 func _check_route(net: RoadNet, a: Dictionary, b: Dictionary) -> void:
