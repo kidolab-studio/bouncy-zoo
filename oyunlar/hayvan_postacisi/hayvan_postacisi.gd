@@ -1,0 +1,573 @@
+extends Control
+# Hayvan Postacısı (MailGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 13. bölüm).
+# Bir gün iki ekrandır:
+#   Postane (postane.gd): mektuplar soldaki banttan tek tek gelir; çocuk mektubu sağdaki dolabın doğru gözüne sürükler.
+#   Gözün üstünde evi görünür (renk, kapıdaki şekil, numara noktaları, sahibinin silueti), mektupta o günün anahtarı
+#   (ayarlar.gd DAYS "key"; 1. adımda yalnızca renk). Yanlış gözde göz sallanır, doğru göz parlar, mektup banda döner.
+#   Bütün mektuplar ayrılınca yazısız yola çıkma düğmesi belirir.
+#   Kasaba haritası (harita.gd): parmak ekrandayken posta arabası yol ağı (yol_agi.gd) üstünden parmağa en yakın yol
+#   noktasına gider (sürükleme de basılı tutma da çalışır; yoldan çıkmaz). Mektup bekleyen evin önünden geçerken durur,
+#   mektup arabanın üstüne çıkar; çocuk onu posta kutusuna (ya da eve) sürükler. Hayvan kapıdan çıkar, sevinir, sesini
+#   çıkarır, kalpler uçar, içeri girer. Bütün mektuplar teslim edilince araba kendiliğinden postaneye döner, gün yıldızı
+#   dolar, yeni gün postanede başlar.
+# Skor, süre, can, para yok. Geri: haritadan postaneye (teslim edilmemiş mektuplar arabada kalır; Android geri tuşu /
+# Escape da), postaneden ana menüye.
+#
+# Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
+# düşen dokunuş düğmeye gider.
+
+const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
+const RoadNet := preload("res://oyunlar/hayvan_postacisi/yol_agi.gd")
+const Letter := preload("res://oyunlar/hayvan_postacisi/zarf.gd")
+const Animal := preload("res://oyunlar/hayvan_postacisi/hayvan.gd")
+const Office := preload("res://oyunlar/hayvan_postacisi/postane.gd")
+const MailMap := preload("res://oyunlar/hayvan_postacisi/harita.gd")
+const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
+const Stars := preload("res://oyunlar/hayvan_postacisi/yildizlar.gd")
+const Effects := preload("res://oyunlar/hayvan_postacisi/efektler.gd")
+const Sounds := preload("res://oyunlar/hayvan_postacisi/sesler.gd")
+const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+
+enum State { OFFICE, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
+
+@export_enum("dikey", "yatay") var ekran_yonu: String = "yatay"
+
+@onready var office: Office = $Office
+@onready var mail_map: MailMap = $Map
+@onready var van: Van = $Map/Van
+@onready var letter: Letter = $Letter
+@onready var stars: Stars = $Stars
+@onready var effects: Effects = $Effects
+@onready var fade: ColorRect = $Fade
+@onready var back_button: HoldButton = $BackButton
+@onready var sounds: Sounds = $Sounds
+
+var state: State = State.TRANSITION
+var day: int = 0                       # gün, 0'dan
+var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd DAYS)
+## Bugünün mektupları (alıcılar, geliş sırasıyla) ve kaçının ayrıldığı
+var mail: Array[String] = []
+var sorted_count: int = 0
+## Arabadaki mektuplar: hayvan → kalan sayı; teslim edilen
+var bag: Dictionary = {}
+var delivered: int = 0
+var net: RoadNet = RoadNet.new()
+var van_at: Dictionary = {}            # arabanın yol üstündeki yeri (yol_agi.gd)
+var office_plan: Dictionary = {}
+var map_plan: Dictionary = {}
+var idle_time: float = 0.0
+var run_id: int = 0                    # ekran değişince eski beklemeler devam etmesin
+
+var _finger: int = -1
+var _driving: bool = false             # parmak arabayı sürüyor
+var _drive_point: Vector2              # parmağın yeri (ekranda)
+var _dragging: bool = false            # parmak mektubu tutuyor
+var _letter_target: Vector2
+var _letter_busy: bool = true          # mektup kayıyor / uçuyor: tutulamaz
+var _stop_house: String = ""           # arabanın önünde durduğu ev (DELIVER)
+var _last_stop: String = ""            # araba bu evde durdu; uzaklaşmadan yeniden durmaz
+var _return_target: Dictionary = {}  # dönüşte postanenin önü
+var _animals: Array[Node2D] = []       # kapıdan çıkmış hayvanlar
+var _on_road: bool = false             # bugün yola çıkıldı (geri ile postaneye dönülünce araba yerinde kalır)
+
+
+func _ready() -> void:
+	for problem in Settings.problems():
+		push_error("Hayvan Postacısı ayarları: " + problem)
+	net.setup(Settings.ROAD_NODES, Settings.ROAD_EDGES)
+	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
+	letter.visible = false
+	fade.color.a = 0.0
+	_layout()
+	EkranYardimcisi.degisince(_layout)
+	get_viewport().size_changed.connect(_layout)
+	_start_day(0)
+
+
+func _exit_tree() -> void:
+	_set_back_capture(false)
+
+
+func _on_back() -> void:
+	if office.visible:
+		SahneGecis.ana_menuye_don()
+		return
+	back_button.reset()                    # sahne değişmiyor: düğme yeniden çalışsın
+	_go_back()
+
+
+# Haritada Android geri tuşu / Escape geri düğmesi gibi postaneye döner
+func _set_back_capture(on: bool) -> void:
+	if on:
+		SahneGecis.geri_yakalayici = _go_back
+	elif SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
+		SahneGecis.geri_yakalayici = Callable()
+
+
+func _go_back() -> void:
+	if state == State.CELEBRATING:
+		run_id += 1
+		_next_day()
+	elif state != State.TRANSITION:
+		_leave_map()
+
+
+# --- Yerleşim ---
+
+func _layout() -> void:
+	var screen := get_viewport_rect().size
+	var area := EkranYardimcisi.tasarim_alani()
+	var right := EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0)
+	var back := Rect2(back_button.position, back_button.size)
+	office_plan = Settings.office_layout(screen, area, right, back, maxi(office.houses.size(), 1))
+	office.layout(screen, office_plan)
+	map_plan = Settings.map_layout(screen, area, right, back)
+	mail_map.layout(screen, map_plan)
+	stars.layout(map_plan["stars_center"], map_plan["stars_width"])
+	van.setup(Settings.VAN_WIDTH)
+	for a in _animals:
+		a.scale = Vector2.ONE * map_plan["animal"] / a.size
+	if letter.visible and not _dragging and not _letter_busy:
+		letter.position = _letter_rest()
+
+
+# Mektubun durduğu yer: postanede bandın ucu, haritada arabanın üstü
+func _letter_rest() -> Vector2:
+	if office.visible:
+		return office_plan["letter"]
+	return mail_map.to_global(van_at["point"] + Vector2(0.0, -Settings.VAN_WIDTH * 0.85))
+
+
+# --- Dokunma ---
+
+func _input(event: InputEvent) -> void:
+	if SahneGecis.gecis_suruyor:
+		return
+	var touch := event as InputEventScreenTouch
+	if touch:
+		if back_button.handle_touch(touch):
+			return
+		if touch.pressed:
+			if _finger == -1:
+				_touch_down(touch.index, touch.position)
+		elif touch.index == _finger:
+			_touch_up()
+		return
+	var drag := event as InputEventScreenDrag
+	if drag and drag.index == _finger:
+		idle_time = 0.0
+		if _dragging:
+			_letter_target = drag.position + Vector2(0.0, -Settings.LETTER_LIFT)
+		elif _driving:
+			_drive_point = drag.position
+
+
+func _touch_down(index: int, point: Vector2) -> void:
+	idle_time = 0.0
+	match state:
+		State.OFFICE:
+			if office.go_contains(point):
+				_go_to_map()
+			elif letter.visible and not _letter_busy and letter.contains(point):
+				_grab_letter(index, point)
+		State.MAP:
+			_finger = index
+			_driving = true
+			_drive_point = point
+		State.DELIVER:
+			if letter.visible and not _letter_busy and letter.contains(point):
+				_grab_letter(index, point)
+			elif not _letter_busy:
+				# Mektubu bırakıp sürmeye devam: mektup arabaya geri girer
+				_tuck_letter()
+				_finger = index
+				_driving = true
+				_drive_point = point
+
+
+func _touch_up() -> void:
+	_finger = -1
+	_driving = false
+	if not _dragging:
+		return
+	_dragging = false
+	if state == State.OFFICE:
+		_drop_in_office()
+	elif state == State.DELIVER:
+		_drop_at_house()
+
+
+func _grab_letter(index: int, point: Vector2) -> void:
+	_finger = index
+	_dragging = true
+	_letter_target = point + Vector2(0.0, -Settings.LETTER_LIFT)
+	letter.z_index = 31
+	var tween := letter.create_tween()
+	tween.tween_property(letter, "scale", Vector2.ONE * 1.12, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	sounds.play("zarf", randf_range(0.95, 1.08))
+
+
+# Mektup yerine (bandın ucu / arabanın üstü) kayarak döner
+func _return_letter() -> void:
+	_letter_busy = true
+	var tween := letter.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(letter, "position", _letter_rest(), 0.3)
+	tween.parallel().tween_property(letter, "scale", Vector2.ONE, 0.3)
+	tween.tween_callback(func() -> void: _letter_busy = false)
+
+
+# Uygulama arka plana giderse ya da pencere odağı kaybolursa parmak bırakılmış sayılır
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		if _finger != -1:
+			_finger = -1
+			_driving = false
+			if _dragging:
+				_dragging = false
+				_return_letter()
+
+
+# --- Postane ---
+
+# Sıradaki mektup soldan bantla gelir; hepsi ayrıldıysa yola çıkma düğmesi belirir
+func _next_letter() -> void:
+	stars.set_served(sorted_count, mail.size())
+	if sorted_count >= mail.size():
+		letter.visible = false
+		office.set_go(true)
+		sounds.play("temiz")
+		return
+	letter.setup(mail[sorted_count], day_info["key"], office_plan["letter_width"])
+	letter.scale = Vector2.ONE
+	letter.z_index = 30
+	letter.visible = true
+	letter.position = Vector2(-Settings.LETTER_WIDTH, office_plan["letter"].y)
+	_letter_busy = true
+	office.roll(0.6)
+	sounds.play("bant")
+	var my_run := run_id
+	var tween := letter.create_tween()
+	tween.tween_property(letter, "position", office_plan["letter"], 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void:
+		if my_run == run_id:
+			_letter_busy = false)
+
+
+func _drop_in_office() -> void:
+	var i := office.cell_at(letter.position, Settings.SLOT_TOLERANCE)
+	if i == -1:
+		_return_letter()
+		return
+	if office.houses[i] != letter.house:
+		office.wiggle(i)
+		office.pulse(office.houses.find(letter.house))
+		sounds.play("hayir")
+		_return_letter()
+		return
+	# Doğru göz: mektup ağızdan içeri kayar
+	_letter_busy = true
+	var mouth := office.mouth(i)
+	var color := letter.fill_color()
+	var my_run := run_id
+	var tween := letter.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_property(letter, "position", mouth.get_center(), 0.22)
+	tween.parallel().tween_property(letter, "scale", Vector2.ONE * mouth.size.x / Settings.LETTER_WIDTH, 0.22)
+	tween.tween_callback(func() -> void:
+		if my_run != run_id:
+			return
+		letter.visible = false
+		office.add_letter(i, color)
+		effects.sparkle(mouth.get_center(), 120.0)
+		sounds.play("goz", randf_range(0.95, 1.08))
+		sorted_count += 1
+		_next_letter())
+
+
+# --- Harita ---
+
+# Yola çık: gün yeni başladıysa arabaya her evin mektupları konur, araba postanenin önünde; geri ile dönüldüyse araba
+# yerinde, kalan mektuplar arabada
+func _go_to_map() -> void:
+	sounds.play("korna")
+	if not _on_road:
+		_on_road = true
+		bag.clear()
+		for id in mail:
+			bag[id] = bag.get(id, 0) + 1
+		delivered = 0
+		mail_map.set_pending(bag)
+		van_at = net.at_node(Settings.OFFICE_NODE)
+		van.position = van_at["point"]
+		van.facing = 1.0
+	await _fade_to("map")
+	_enter_map()
+
+
+# Haritaya girildi (yola çıkınca ya da postaneden geri dönünce)
+func _enter_map() -> void:
+	stars.set_served(delivered, mail.size())
+	_last_stop = ""
+	state = State.MAP
+	_check_stop(van_at["point"], van_at["point"])
+
+
+func _leave_map() -> void:
+	_driving = false
+	_dragging = false
+	_finger = -1
+	letter.visible = false
+	mail_map.glow_house = ""
+	_clear_animals()
+	await _fade_to("office")
+	stars.set_served(sorted_count, mail.size())
+	state = State.OFFICE
+
+
+# Araba her karede parmağa doğru (ya da dönüşte postaneye) ilerler; mektup bekleyen evin önünden geçerken durur
+func _drive(delta: float) -> void:
+	var before: Vector2 = van_at["point"]
+	var target := _return_target if state == State.RETURN else net.nearest(mail_map.to_local(_drive_point))
+	var path := net.route(van_at, target)
+	if path.size() < 2:
+		sounds.set_loop("", 0.0, delta)
+		return
+	van_at = net.advance(path, Settings.VAN_SPEED * minf(delta, 0.05))
+	van.move_to(van_at["point"])
+	sounds.set_loop("motor" if before.distance_to(van_at["point"]) > 0.5 else "", 1.0, delta)
+	if state == State.MAP:
+		_check_stop(before, van_at["point"])
+	elif van_at["point"].distance_to(target["point"]) < 1.0:
+		_arrive_office()
+
+
+func _check_stop(from: Vector2, to: Vector2) -> void:
+	if _last_stop != "" and to.distance_to(Settings.house_stop(_last_stop)) > Settings.LEAVE_RADIUS:
+		_last_stop = ""
+	for id: String in bag:
+		if bag[id] <= 0 or id == _last_stop:
+			continue
+		var stop := Settings.house_stop(id)
+		if Geometry2D.get_closest_point_to_segment(stop, from, to).distance_to(stop) <= Settings.STOP_RADIUS:
+			van_at = net.nearest(stop)
+			van.move_to(van_at["point"])
+			_arrive(id)
+			return
+
+
+# Araba evin önünde durdu: posta kutusu parlar, mektup arabanın üstüne çıkar
+func _arrive(id: String) -> void:
+	state = State.DELIVER
+	_driving = false
+	_stop_house = id
+	_last_stop = id
+	mail_map.glow_house = id
+	_pop_letter()
+
+
+func _pop_letter() -> void:
+	letter.setup(_stop_house, day_info["key"], Settings.LETTER_WIDTH * 0.8)
+	letter.z_index = 30
+	letter.visible = true
+	letter.position = mail_map.to_global(van_at["point"])
+	letter.scale = Vector2.ONE * 0.2
+	_letter_busy = true
+	sounds.play("pop", randf_range(0.95, 1.1))
+	var my_run := run_id
+	var tween := letter.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(letter, "position", _letter_rest(), 0.35)
+	tween.parallel().tween_property(letter, "scale", Vector2.ONE, 0.35)
+	tween.tween_callback(func() -> void:
+		if my_run == run_id:
+			_letter_busy = false)
+
+
+# Çocuk mektubu almadan sürmeye devam etti: mektup arabaya geri girer
+func _tuck_letter() -> void:
+	state = State.MAP
+	mail_map.glow_house = ""
+	var tween := letter.create_tween()
+	tween.tween_property(letter, "scale", Vector2.ONE * 0.1, 0.15)
+	tween.tween_callback(func() -> void: letter.visible = false)
+
+
+func _drop_at_house() -> void:
+	var local := mail_map.to_local(letter.position)
+	var near_box := letter.position.distance_to(mail_map.mailbox_global(_stop_house)) <= Settings.DELIVER_REACH
+	if not near_box and not mail_map.house_rect(_stop_house).has_point(local):
+		_return_letter()
+		return
+	_deliver(_stop_house)
+
+
+# Mektup posta kutusuna girer; hayvan kapıdan çıkar, sevinir, içeri girer. Evin mektubu kaldıysa sıradaki çıkar.
+func _deliver(id: String) -> void:
+	_letter_busy = true
+	bag[id] -= 1
+	delivered += 1
+	mail_map.set_pending(bag)
+	stars.set_served(delivered, mail.size())
+	var box := mail_map.mailbox_global(id)
+	var tween := letter.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_property(letter, "position", box, 0.25)
+	tween.parallel().tween_property(letter, "scale", Vector2.ONE * 0.25, 0.25)
+	tween.tween_callback(func() -> void: letter.visible = false)
+	sounds.play("kutu")
+	_greet(id)
+	var my_run := run_id
+	await get_tree().create_timer(0.45).timeout
+	if my_run != run_id:
+		return
+	if bag[id] > 0:
+		_pop_letter()
+		return
+	state = State.MAP
+	mail_map.glow_house = ""
+	_letter_busy = false
+	if delivered >= mail.size():
+		_return_to_office()
+
+
+# Ev sahibi kapıdan çıkar, sesini çıkarır, kalpler uçar; biraz sonra içeri girer
+func _greet(id: String) -> void:
+	var who := Animal.new()
+	mail_map.add_child(who)
+	who.z_index = 4
+	who.setup(Settings.animal(id), 256.0)
+	who.scale = Vector2.ONE * map_plan["animal"] / who.size
+	who.position = Settings.house_base(id) + Vector2(-Settings.HOUSE_WIDTH * 0.21, 6.0)
+	_animals.append(who)
+	mail_map.open_doors[id] = true
+	who.come_out(0.35)
+	who.set_happy()
+	who.watch(mail_map.to_global(van_at["point"]))
+	sounds.set_voice(Settings.animal(id))
+	sounds.play("ses", randf_range(0.98, 1.06))
+	var my_run := run_id
+	await get_tree().create_timer(0.35).timeout
+	if my_run != run_id or not is_instance_valid(who):
+		return
+	who.dance(0.0, 2)
+	effects.hearts(who.global_position + Vector2(0.0, -60.0), 140.0)
+	await get_tree().create_timer(Settings.DELIVER_TIME).timeout
+	if my_run != run_id or not is_instance_valid(who):
+		return
+	await who.enter(0.35).finished
+	if not is_instance_valid(who):
+		return
+	_animals.erase(who)
+	who.queue_free()
+	mail_map.open_doors.erase(id)
+
+
+func _clear_animals() -> void:
+	for a in _animals:
+		if is_instance_valid(a):
+			a.queue_free()
+	_animals.clear()
+	mail_map.open_doors.clear()
+
+
+# Bütün mektuplar teslim edildi: araba kendiliğinden postaneye döner
+func _return_to_office() -> void:
+	state = State.RETURN
+	_return_target = net.at_node(Settings.OFFICE_NODE)
+	sounds.play("korna")
+
+
+func _arrive_office() -> void:
+	sounds.play("korna")
+	_finish_day()
+
+
+# --- Gün akışı ---
+
+func _start_day(index: int) -> void:
+	run_id += 1
+	day = index
+	day_info = Settings.DAYS[day]
+	mail = _make_mail(day_info)
+	sorted_count = 0
+	bag.clear()
+	delivered = 0
+	_on_road = false
+	office.setup(day_info["houses"])
+	_layout()
+	stars.set_current(day)
+	_show("office")
+	state = State.OFFICE
+	_next_letter()
+
+
+# Günün mektupları: her eve en az bir mektup, kalanlar rastgele evlere; karışık sırayla
+func _make_mail(info: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in info["houses"]:
+		out.append(id)
+	while out.size() < int(info["letters"]):
+		out.append(info["houses"].pick_random())
+	out.shuffle()
+	return out
+
+
+# Gün bitti: gün yıldızı dolar, konfeti; sonra yeni gün postanede başlar
+func _finish_day() -> void:
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
+	if my_run != run_id:
+		return
+	_next_day()
+
+
+func _next_day() -> void:
+	_clear_animals()
+	mail_map.glow_house = ""
+	await _fade_to("office")
+	# 1. adım: geçici gün tablosu başa döner (5. adımda 12 gün ve final ekranı)
+	_start_day((day + 1) % Settings.DAYS.size())
+
+
+func _fade_to(view: String) -> void:
+	state = State.TRANSITION
+	run_id += 1
+	var tween := create_tween()
+	tween.tween_property(fade, "color:a", 1.0, Settings.FADE_TIME / 2.0)
+	await tween.finished
+	_show(view)
+	tween = create_tween()
+	tween.tween_property(fade, "color:a", 0.0, Settings.FADE_TIME / 2.0)
+
+
+func _show(view: String) -> void:
+	office.visible = view == "office"
+	mail_map.visible = view == "map"
+	_set_back_capture(view == "map")
+
+
+# --- Her kare: mektubun parmağı izlemesi, arabanın sürüşü, motor sesi, boşta ipucu ---
+
+func _process(delta: float) -> void:
+	if _dragging:
+		letter.position = letter.position.lerp(_letter_target, 1.0 - exp(-28.0 * delta))
+	if (state == State.MAP and _driving) or state == State.RETURN:
+		_drive(delta)
+	else:
+		sounds.set_loop("", 0.0, delta)
+	if (state == State.OFFICE or state == State.MAP or state == State.DELIVER) and _finger == -1:
+		idle_time += delta
+		if idle_time >= Settings.HINT_DELAY:
+			idle_time = 0.0
+			_idle_hint()
+
+
+# Uzun süre dokunulmazsa: postanede mektup zıplar, teslimde mektup zıplar
+func _idle_hint() -> void:
+	if letter.visible and not _letter_busy and not _dragging:
+		var tween := letter.create_tween()
+		tween.tween_property(letter, "position:y", letter.position.y - 24.0, 0.15).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(letter, "position:y", letter.position.y, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
