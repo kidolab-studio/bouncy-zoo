@@ -4,10 +4,13 @@ extends Node2D
 # kayarken silindirleri döner: roll). Sağda dolap: günün her evi için bir göz. Gözün üstünde ev (ev.gd: renk, kapıdaki
 # şekil, numara noktaları, sahibinin silueti), altında ağzı; giren mektupların uçları ağızdan görünür. Yanlış göz
 # sallanır (wiggle), doğru göz parlar ve mektubun anahtarının yeri halkayla gösterilir (pulse). Bütün mektuplar ayrılınca altta yazısız büyük yola çıkma düğmesi belirir
-# (yeşil daire içinde posta arabası).
+# (yeşil daire içinde posta arabası). Gişe günlerinde paket hazırlanmadıysa düğmede gişe zili olur (gişeyi açar);
+# hazırlanan paket dolabın yanında yerde durur.
 
 const Ev := preload("res://oyunlar/hayvan_postacisi/ev.gd")
 const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
+const Paket := preload("res://oyunlar/hayvan_postacisi/paket.gd")
+const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
 
 const OUT := Color("3b2f6b")
 const WALL := [Color("fff1dc"), Color("ffe4c2")]
@@ -22,6 +25,9 @@ var screen: Vector2 = Vector2(1280, 720)
 var houses: Array = []
 var letters: Array = []
 var go_visible: bool = false
+var go_icon: String = "van"           # "van" (haritaya) ya da "bell" (gişeye)
+## Hazırlanan paket (posta.gd parcel; yoksa boş): dolabın yanında yerde durur
+var parcel_ready: Dictionary = {}
 
 var _shift: Array[float] = []         # gözlerin sallanması (x kayması)
 var _glow: Array[float] = []          # gözlerin parlaması
@@ -58,6 +64,7 @@ func setup(day_houses: Array) -> void:
 	_mark.resize(houses.size())
 	_mark.fill("")
 	set_go(false)
+	parcel_ready = {}
 	queue_redraw()
 
 
@@ -106,9 +113,10 @@ func roll(time: float) -> void:
 	tween.tween_property(self, "_roll", _roll + 1.0, time)
 
 
-func set_go(on: bool) -> void:
+func set_go(on: bool, icon: String = "van") -> void:
 	go_visible = on
-	_van.visible = on
+	go_icon = icon
+	_van.visible = on and icon == "van"
 	var tween := create_tween()
 	tween.tween_property(self, "_go_scale", 1.0 if on else 0.0, 0.35 if on else 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -147,6 +155,28 @@ func _draw() -> void:
 		draw_circle(plan["go"], r + 6.0, OUT)
 		draw_circle(plan["go"], r, GO[1])
 		draw_circle(plan["go"] + Vector2(0.0, -r * 0.08), r * 0.88, GO[0])
+		if go_icon == "bell":
+			_draw_bell(plan["go"], r)
+	if not parcel_ready.is_empty():
+		var at: Vector2 = Vector2(plan["go"].x - plan["go_radius"] - 130.0, plan["floor_y"] + 40.0)
+		Paket.draw_box(self, at, Settings.BOX_WIDTH[parcel_ready["size"]] * 0.8,
+			{"flaps": 2, "tape": 1.0, "stamps": parcel_ready["weight"], "mark": true, "to": parcel_ready["to"]})
+
+
+# Gişe zili: sarı çan, tepesinde düğme
+func _draw_bell(c: Vector2, r: float) -> void:
+	var bell := PackedVector2Array()
+	for k in 13:
+		var a := PI + PI * k / 12.0
+		bell.append(c + Vector2(cos(a) * r * 0.5, sin(a) * r * 0.42 + r * 0.12))
+	bell.append(c + Vector2(r * 0.62, r * 0.22))
+	bell.append(c + Vector2(-r * 0.62, r * 0.22))
+	draw_colored_polygon(bell, Color("ffd23f"))
+	bell.append(bell[0])
+	draw_polyline(bell, OUT, 5.0, true)
+	draw_rect(Rect2(c.x - r * 0.66, c.y + r * 0.22, r * 1.32, r * 0.12), Color("e8a51e"))
+	draw_circle(c + Vector2(0.0, -r * 0.36), r * 0.1, OUT)
+	draw_circle(c + Vector2(-r * 0.18, -r * 0.08), r * 0.08, Color(1, 1, 1, 0.7))
 
 
 func _draw_belt() -> void:

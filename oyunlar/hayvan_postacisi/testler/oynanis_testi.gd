@@ -11,6 +11,10 @@ extends SceneTree
 #   - bütün mektuplar teslim edilince araba postaneye döner, gün yıldızı dolar, 2. gün postanede başlar;
 #   - şekil, hayvan, numara ve karışık anahtarlı günlerde postane: mektuplar günün anahtarlarını taşır, gözler günün
 #     evleri; her günde önce yanlış göz (doğru gözde anahtarın yeri parlar), sonra bütün mektuplar doğru gözlere;
+#   - gişe (3. gün): mektuplar ayrılınca gişe açılır; önce yanlış kutu (hayvan başını sallar, kutu konmaz), doğru
+#     kutu, eşya kutuya, iki kapak, bant, geri ile postaneye (düğmede zil) ve zil ile gişeye (kaldığı yerden), teraziye,
+#     terazinin gösterdiği kadar pul, mühür; paket postanede yerde durur; haritada paket alıcının kapısına bırakılır,
+#     bütün gönderiler teslim edilince gün biter;
 #   - postanede çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder.
 
@@ -39,6 +43,7 @@ func _initialize() -> void:
 		await _first_day()
 		for i in [2, 4, 5, 10]:
 			await _sort_day(i)
+		await _counter_day(2)
 		await _back_to_menu()
 	if _fails == 0:
 		print("Oynanış testi: hepsi tamam")
@@ -156,6 +161,106 @@ func _sort_day(index: int) -> void:
 		await _drag(rest, game.office.cell(houses.find(game.letter.house)).get_center())
 	await _frames(40)
 	_check(game.sorted_count == game.mail.size() and game.office.go_visible, "%d. gün: mektuplar ayrılmadı" % [index + 1])
+
+
+# Gişe günü: mektuplar ayrılır, gişede paket hazırlanır, hepsi teslim edilir
+func _counter_day(index: int) -> void:
+	game._start_day(index)
+	var parcel: Dictionary = game.parcel
+	_check(not parcel.is_empty(), "%d. günde paket yok" % [index + 1])
+	if parcel.is_empty():
+		return
+	var houses: Array = game.office.houses
+	var rest: Vector2 = game.office_plan["letter"]
+	for k in game.mail.size():
+		await _wait_letter()
+		await _drag(rest, game.office.cell(houses.find(game.letter.house)).get_center())
+	await _wait_state(game.State.COUNTER, 400)
+	var c: Node2D = game.counter
+	await _frames(30)
+	await _shot("20_gise")
+	# Yanlış kutu
+	var right: int = parcel["boxes"].find(parcel["size"])
+	var wrong: int = (right + 1) % parcel["boxes"].size()
+	await _cdrag(c.slot_position(wrong), c.hint_to())
+	_check(c.box_at == "" and c.step == 0, "yanlış kutu kondu")
+	await _cdrag(c.slot_position(right), c.hint_to())
+	_check(c.box_at == "counter" and c.step == 1, "doğru kutu konmadı")
+	await _frames(20)
+	await _cdrag(c.hint_from(), c.hint_to())
+	_check(c.step == 2 and c.box.get("item", "") == parcel["item"], "eşya kutuya girmedi")
+	await _frames(20)
+	await _shot("21_kutuda")
+	for k in 2:
+		_tap(c.box_rect().get_center())
+		await _frames(5)
+	_check(c.step == 3, "kapaklar kapanmadı")
+	await _frames(20)
+	# Bant: kutunun üstünde sağa sola
+	var r: Rect2 = c.box_rect()
+	_touch(c.slot_position(0), true, 0)
+	await _frames(3)
+	for k in 40:
+		var x: float = r.position.x + r.size.x * (0.5 + 0.45 * sin(k * 0.5))
+		_drag_event(Vector2(x, r.position.y + r.size.y * 0.5) + Vector2(0.0, Settings.HOLD_LIFT), 0)
+		await process_frame
+		if c.step != 3:
+			break
+	_touch(r.get_center(), false, 0)
+	await _frames(20)
+	_check(c.step == 4, "bant bitmedi")
+	# Geri: postanede zil; zil ile gişeye, kaldığı yerden
+	await _double_back()
+	await _wait_state(game.State.OFFICE)
+	_check(game.office.go_visible and game.office.go_icon == "bell", "postanede gişe zili yok")
+	await _shot("22_zil")
+	_tap(game.office_plan["go"])
+	await _wait_state(game.State.COUNTER)
+	_check(c.step == 4, "gişe kaldığı yerden sürmedi")
+	await _frames(10)
+	await _cdrag(c.hint_from(), c.hint_to())
+	_check(c.box_at == "scale" and c.step == 5, "kutu teraziye konmadı")
+	await _frames(20)
+	for k in int(parcel["weight"]):
+		await _cdrag(c.slot_position(0), c.box_rect().get_center())
+		await _frames(5)
+	_check(int(c.box.get("stamps", 0)) == int(parcel["weight"]) and c.step == 6, "pullar yapışmadı: %s" % c.box.get("stamps", 0))
+	await _frames(20)
+	await _shot("23_pullar")
+	await _cdrag(c.slot_position(0), c.box_rect().get_center())
+	await _frames(40)
+	await _shot("24_hazir")
+	await _wait_state(game.State.OFFICE, 600)
+	_check(game.parcel_done and game.office.parcel_ready == parcel and game.office.go_icon == "van", "paket postaneye gelmedi")
+	await _shot("25_postane_paket")
+	_tap(game.office_plan["go"])
+	await _wait_state(game.State.MAP)
+	_check(game.bag[parcel["to"]].has("parcel"), "paket arabada değil")
+	var all_houses: Array = houses
+	for attempt in 14:
+		var waiting: Array = all_houses.filter(func(h: String) -> bool: return not game.bag.get(h, []).is_empty())
+		if waiting.is_empty():
+			break
+		var at: String = await _drive_to(waiting[0])
+		if at == parcel["to"]:
+			await _wait_letter()
+			await _shot("26_paket_teslim")
+		await _deliver_all(at)
+	_check(game.delivered == game._total(), "paket günü teslimleri bitmedi")
+	await _wait_state(game.State.CELEBRATING, 900)
+	await _wait_state(game.State.OFFICE, 600)
+
+
+# Gişede sürükle (raftaki şey parmağın HOLD_LIFT üstünde durur)
+func _cdrag(from: Vector2, to: Vector2) -> void:
+	_touch(from, true, 0)
+	await _frames(3)
+	for k in 12:
+		_drag_event(from.lerp(to, (k + 1) / 12.0) + Vector2(0.0, Settings.HOLD_LIFT), 0)
+		await process_frame
+	await _frames(3)
+	_touch(to + Vector2(0.0, Settings.HOLD_LIFT), false, 0)
+	await _frames(12)
 
 
 # Parmak evin önünde basılı tutulur; araba durana kadar beklenir. Durduğu ev (yolda mektup bekleyen bir evde de

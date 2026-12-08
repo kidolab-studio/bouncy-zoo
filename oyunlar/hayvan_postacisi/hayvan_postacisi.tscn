@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://oyunlar/hayvan_postacisi/efektler.gd" id="7_efekt"]
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="8_geri"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_postacisi/sesler.gd" id="9_sesler"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_postacisi/gise.gd" id="10_gise"]
 
 [node name="HayvanPostacisi" type="Control"]
 texture_filter = 4
@@ -23,6 +24,10 @@ script = ExtResource("1_oyun")
 
 [node name="Office" type="Node2D" parent="."]
 script = ExtResource("2_postane")
+
+[node name="Counter" type="Node2D" parent="."]
+visible = false
+script = ExtResource("10_gise")
 
 [node name="Map" type="Node2D" parent="."]
 visible = false

@@ -6,7 +6,10 @@ extends RefCounted
 #     (SILHOUETTE_CLASHES) aynı gün gelmez; numara anahtarında evlerin numarası en çok "numbers";
 #   - her eve en az bir mektup, kalanlar rastgele evlere; günün her anahtarı en az bir mektupta;
 #   - mektuplar karışık sırayla gelir, art arda aynı eve giden iki mektup olabildiğince gelmez.
-# Sonuç: {"houses": [hayvan...] (gözlerin sırası), "letters": [{"to": hayvan, "key": anahtar}...]}.
+#   - gişe günlerinde bir paket: alıcı günün evlerinden biri, gönderen başka bir hayvan, eşyanın ağırlığı en çok
+#     "stamps", raftaki kutular doğru boy + çeldiriciler (karışık).
+# Sonuç: {"houses": [hayvan...] (gözlerin sırası), "letters": [{"to": hayvan, "key": anahtar}...],
+#   "parcel": {"to", "from", "item", "size", "weight", "boxes": [boy...]} ya da {}}.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
 
@@ -27,7 +30,26 @@ static func make_day(info: Dictionary, pool: Array = Settings.ANIMALS) -> Dictio
 	var letters: Array[Dictionary] = []
 	for i in to.size():
 		letters.append({"to": to[i], "key": letter_keys[i]})
-	return {"houses": houses, "letters": letters}
+	return {"houses": houses, "letters": letters, "parcel": make_parcel(info.get("parcel", {}), houses)}
+
+
+static func make_parcel(spec: Dictionary, houses: Array) -> Dictionary:
+	if spec.is_empty() or houses.is_empty():
+		return {}
+	var to: String = houses.pick_random()
+	var senders := Settings.ANIMALS.filter(func(a: String) -> bool: return a != to)
+	var items := Settings.ITEMS.keys().filter(func(i: String) -> bool: return int(Settings.ITEMS[i]["weight"]) <= int(spec["stamps"]))
+	var item: String = items.pick_random()
+	var size: String = Settings.ITEMS[item]["size"]
+	var boxes: Array[String] = [size]
+	var others := Settings.BOX_ORDER.filter(func(s: String) -> bool: return s != size)
+	others.shuffle()
+	for s: String in others:
+		if boxes.size() < int(spec["boxes"]):
+			boxes.append(s)
+	boxes.shuffle()
+	return {"to": to, "from": senders.pick_random(), "item": item, "size": size,
+		"weight": int(Settings.ITEMS[item]["weight"]), "boxes": boxes}
 
 
 ## Günün evleri: rastgele sırayla, günün anahtarlarında birbirinden ayırt edilenler
@@ -122,4 +144,19 @@ static func problems(day: Dictionary, info: Dictionary) -> Array[String]:
 	for id: String in houses:
 		if not got.has(id):
 			out.append("eve mektup yok: %s" % id)
+	var spec: Dictionary = info.get("parcel", {})
+	var parcel: Dictionary = day.get("parcel", {})
+	if spec.is_empty() != parcel.is_empty():
+		out.append("paket günün tanımına uymuyor")
+	elif not parcel.is_empty():
+		if not parcel["to"] in houses or parcel["from"] == parcel["to"]:
+			out.append("paketin alıcısı / göndereni yanlış")
+		if int(parcel["weight"]) > int(spec["stamps"]) or parcel["size"] != Settings.ITEMS[parcel["item"]]["size"]:
+			out.append("paketin eşyası günün tanımına uymuyor: %s" % parcel["item"])
+		var boxes: Array = parcel["boxes"]
+		var unique := {}
+		for b: String in boxes:
+			unique[b] = true
+		if boxes.size() != int(spec["boxes"]) or not parcel["size"] in boxes or unique.size() != boxes.size():
+			out.append("raftaki kutular yanlış: %s" % [boxes])
 	return out

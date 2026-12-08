@@ -4,10 +4,12 @@
 # adim ve seamless Hayvan Banyosu'nun ses_uret.py'sinden (oradan içe aktarılır, o dosyalara dokunulmaz). Hepsi
 # save_loudness() ile eşitlenir.
 #
-# - Döngü: motor (posta arabası sürülürken; sesler.gd döngü yapar, araba durunca susar).
+# - Döngüler: motor (posta arabası sürülürken), cirt (bant kutuya çekilirken; ikisini de sesler.gd döngü yapar,
+#   hareket durunca susar).
 # - Kısa sesler: zarf (mektup banttan alınınca kâğıt hışırtısı), goz (mektup göze girince tahta "tık"), kutu (mektup
 #   posta kutusuna girince metal kapak "tın-tak"), korna (araba yola çıkınca ve postaneye dönünce iki kısa "düt düt"),
-#   bant (mektup bantta kayarken kısa uğultu), hayir, temiz, adim, pop, kikir, gun_sonu, final.
+#   bant (mektup bantta kayarken kısa uğultu), karton (kutu tezgaha konunca tok karton sesi), kapak (kutunun kapağı
+#   kapanınca "pof"), terazi (kutu teraziye konunca "ding"), pul (pul yapışınca "pıt"), muhur (mühür "küt"), hayir, temiz, adim, pop, kikir, gun_sonu, final.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -105,6 +107,49 @@ def belt() -> list:
     return envelope(lowpass(out, 1500), 0.06, 4.0)
 
 
+def tape_loop() -> list:
+    # Koli bandı çekiliyor: cızırtılı, yapışkan "cırrrt"
+    s = 1.0
+    out = bandpass(noise(s, 209), 1500, 7000)
+    out = [v * (0.55 + 0.45 * abs(math.sin(2 * math.pi * 23 * i / RATE))) for i, v in enumerate(out)]
+    return banyo.seamless(lowpass(out, 8000))
+
+
+def cardboard() -> list:
+    # Kutu tezgaha kondu: boş kartonun tok "donk"u
+    out = sweep(200, 120, 0.18, 0.002, 20.0, 0.6)
+    mix(out, envelope(bandpass(noise(0.12, 210), 250, 1600), 0.002, 30.0), 0.0, 0.8)
+    return lowpass(out, 3000)
+
+
+def flap() -> list:
+    # Kapak kapandı: yumuşak "pof"
+    out = envelope(bandpass(noise(0.15, 211), 300, 2000), 0.004, 22.0)
+    mix(out, sweep(260, 160, 0.1, 0.002, 30.0, 0.6), 0.0, 0.5)
+    return lowpass(out, 2500)
+
+
+def scale_ding() -> list:
+    # Kutu teraziye kondu: yay "boing"ciği ve küçük çan
+    out = sweep(300, 520, 0.12, 0.002, 18.0, 0.6)
+    mix(out, bell(note("A6"), 0.5, 7.0), 0.1, 0.5)
+    return out
+
+
+def stamp_stick() -> list:
+    # Pul yapıştı: minik "pıt" ve parıltı
+    out = sweep(900, 1500, 0.05, 0.001, 50.0, 0.5)
+    mix(out, bell(note("D7"), 0.22, 14.0), 0.03, 0.25)
+    return out
+
+
+def rubber_stamp() -> list:
+    # Mühür basıldı: tok "küt"
+    out = sweep(140, 70, 0.16, 0.001, 28.0, 0.6)
+    mix(out, envelope(bandpass(noise(0.1, 212), 200, 1200), 0.001, 40.0), 0.0, 0.9)
+    return lowpass(out, 2200)
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -119,6 +164,12 @@ if __name__ == "__main__":
     save("kutu.wav", mailbox())
     save("korna.wav", horn())
     save("bant.wav", belt())
+    save("cirt.wav", tape_loop())
+    save("karton.wav", cardboard())
+    save("kapak.wav", flap())
+    save("terazi.wav", scale_ding())
+    save("pul.wav", stamp_stick())
+    save("muhur.wav", rubber_stamp())
     save("hayir.wav", besle.refuse())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())
