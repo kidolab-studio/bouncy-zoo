@@ -626,8 +626,37 @@ def hayvan_insaatcilari():
     ]
 
 
+def hayvan_postacisi():
+    # Hayvan Postacısı: ortada postacı pelikan; iki yanında göğsünde pembe zarf tutan mutlu hayvanlar (kedi, tavşan,
+    # köpek, panda); uçlarda bayrağı kalkık posta kutuları; yukarıda uçuşan zarflar ve koliler; kalpler, yıldızlar
+    g = "hayvan_postacisi/gorseller/"
+    yer = 84
+    ayak = (128, 246)
+    return [
+        '<ellipse cx="0" cy="86" rx="560" ry="14" fill="#FFFFFF" opacity="0.6"/>\n',
+        parca(g + "kart_posta_kutusu.svg", 92, (-526, yer), merkez=(60, 186)),
+        parca(g + "kart_posta_kutusu.svg", 92, (526, yer), ayna=True, merkez=(60, 186)),
+        parca(g + "kart_zarf.svg", 74, (-306, -54), -0.2),
+        parca(g + "kart_koli.svg", 70, (-124, -52), -0.12),
+        parca(g + "kart_koli.svg", 70, (124, -52), 0.12),
+        parca(g + "kart_zarf.svg", 74, (306, -54), 0.2),
+        parca(g + "kalp.svg", 30, (-118, 26), -0.25),
+        parca(g + "kalp.svg", 28, (120, 24), 0.3),
+        parca(g + "yildiz.svg", 28, (-470, -56), -0.3),
+        parca(g + "yildiz.svg", 30, (470, -56), 0.3),
+        parca(g + "isilti.svg", 26, (-300, 32)),
+        parca(g + "isilti.svg", 26, (300, 34)),
+        parca(g + "kart_kedi.svg", 160, (-392, yer), merkez=ayak),
+        parca(g + "kart_tavsan.svg", 160, (-218, yer), merkez=ayak),
+        parca(g + "kart_kopek.svg", 166, (218, yer), merkez=ayak),
+        parca(g + "kart_panda.svg", 160, (392, yer), merkez=ayak),
+        parca(g + "kart_postaci.svg", 188, (0, yer + 4), merkez=ayak),
+    ]
+
+
 GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi, "tamirhane": tamirhane,
-                 "hayvan_kuaforu": hayvan_kuaforu, "hayvan_insaatcilari": hayvan_insaatcilari}
+                 "hayvan_kuaforu": hayvan_kuaforu, "hayvan_insaatcilari": hayvan_insaatcilari,
+                 "hayvan_postacisi": hayvan_postacisi}
 
 
 KARTLAR = {

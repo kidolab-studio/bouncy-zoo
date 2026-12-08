@@ -11,6 +11,8 @@
 #   abajur, sandalye, akvaryum) ve Hayvanları Besle'nin bal kavanozundan kopya (ITEMS; ayarlar.gd ITEMS ile aynı adlar).
 # - kart_postaci.svg: final ekranı karakteri ve menü kapağının ortası (postacı pelikan: beyaz gövde, turuncu gaga ve
 #   kesesi, nane yeşili şapka ve omzunda mektup çantası; gerçek bir posta şirketinin rengi ya da amblemi değil).
+# - Menü kapağının parçaları (yalnızca ana_menu/svg_uret.py kullanır): kart_<hayvan>.svg (kedi, tavsan, kopek, panda:
+#   Besle çizimi + mutlu yüz, göğsünde pembe zarf tutar), kart_zarf.svg, kart_koli.svg, kart_posta_kutusu.svg.
 # - yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 # Evler, zarflar, posta kutuları, araba, postane ve harita kodla çizilir (ev.gd, zarf.gd, posta_arabasi.gd, postane.gd,
 # harita.gd).
@@ -110,6 +112,41 @@ def pelican() -> None:
     write("kart_postaci.svg", 256, 256, b, defs)
 
 
+def card_animal(name: str) -> None:
+    # Menü kapağındaki mutlu hayvan (256 tuval): Besle çizimi + mutlu yüz + göğsünde tuttuğu pembe zarf
+    bd, b, hd, h = besle.ANIMALS[name]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    env = f'  <rect x="96" y="176" width="64" height="44" rx="6" fill="#FFD6E8" {st(5)}/>\n'
+    env += f'  <path d="M98 178 L128 200 L158 178" fill="none" {st(4)}/>\n'
+    env += '  <path d="M128 214 C120 208 120 202 124 202 C126 202 128 204 128 205 C128 204 130 202 132 202 C136 202 136 208 128 214 Z" fill="#FF5C8A"/>\n'
+    write(f"kart_{name}.svg", 256, 256, b + h + happy_face(name) + env, bd + head_defs + besle.EYE_DEFS)
+
+
+def card_envelope() -> None:
+    body = f'  <rect x="6" y="6" width="108" height="72" rx="8" fill="#FFFFFF" {st(6)}/>\n'
+    body += f'  <path d="M8 10 L60 50 L112 10" fill="none" {st(5)}/>\n'
+    body += f'  <rect x="84" y="14" width="22" height="22" fill="#FF8FC0" {st(3)}/>\n'
+    write("kart_zarf.svg", 120, 84, body)
+
+
+def card_parcel() -> None:
+    body = f'  <rect x="8" y="22" width="104" height="78" rx="6" fill="#F2CF98" {st(6)}/>\n'
+    body += f'  <rect x="11" y="25" width="98" height="16" fill="#E0AA66"/>\n'
+    body += f'  <rect x="50" y="22" width="20" height="78" fill="#9EC6F2" opacity="0.9"/>\n'
+    body += f'  <path d="M60 22 L40 6 M60 22 L80 6" {st(5)}/>\n'
+    body += f'  <rect x="18" y="56" width="26" height="30" fill="#FF8FC0" {st(3)}/>\n'
+    write("kart_koli.svg", 120, 108, body)
+
+
+def card_mailbox() -> None:
+    body = f'  <rect x="52" y="90" width="16" height="96" fill="#A0663A" {st(5)}/>\n'
+    body += f'  <path d="M14 96 L14 52 Q14 22 60 22 Q106 22 106 52 L106 96 Z" fill="#6FB8F0" {st(6)}/>\n'
+    body += f'  <path d="M30 62 L90 62" {st(5)}/>\n'
+    body += f'  <path d="M106 60 L106 8" {st(5)}/>\n'
+    body += f'  <path d="M106 8 L136 16 L106 26 Z" fill="#FF5A6E" {st(4)}/>\n'
+    write("kart_posta_kutusu.svg", 140, 190, body)
+
+
 ITEMS = {
     "top": "hayvan_insaatcilari/gorseller/mobilya_top.svg",
     "bal": "hayvan_besle/gorseller/yiyecekler/bal.svg",
@@ -126,6 +163,11 @@ if __name__ == "__main__":
     animals()
     faces()
     pelican()
+    for card in ("kedi", "tavsan", "kopek", "panda"):
+        card_animal(card)
+    card_envelope()
+    card_parcel()
+    card_mailbox()
     for name, src in ITEMS.items():
         copy(src, f"esya_{name}.svg")
     for name in ("yildiz.svg", "isilti.svg", "kalp.svg"):
