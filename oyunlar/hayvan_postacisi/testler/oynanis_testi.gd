@@ -18,6 +18,8 @@ extends SceneTree
 #   - büyüyen harita ve trafik: 1. gün kapalı yoldaki eve parmak basılı tutulunca araba kapalı yola girmez; 4. gün
 #     haritaya girişte köprü kurulur (açılış kutlaması), köprü yolu açılır; 5. gün araba kavşağa yaklaşınca ışık sarı /
 #     kırmızı yanar, araba kavşağın önünde bekler, sonra geçer; 8. gün ördekler yaya geçidinden geçerken araba bekler;
+#   - pul albümü: 1. günün her evinin renk pulu kazanılır ve kaydedilir; postanede albüm düğmesi albümü açar, oklar ve
+#     kaydırma sayfayı çevirir, kazanılmış pula dokunmak onu sallar, geri albümü kapatır (postane kalır);
 #   - kayıt: kayıtsız açılışta 1. gün, gün başında kaydedilir (2. gün başlayınca gun = 1);
 #   - son gün F9 (geliştirici kısayolu) ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz"
 #     sonsuz postayı başlatır (bütün yollar ve trafik açık, paket var, kayıtlı gün değişmez), F9 ile yeni sonsuz gün;
@@ -57,7 +59,8 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
-		await _first_day()
+		var first_houses: Array = await _first_day()
+		await _album(first_houses)
 		for i in [2, 4, 5, 10]:
 			await _sort_day(i)
 		await _counter_day(2)
@@ -101,7 +104,7 @@ func _open() -> void:
 		_check(false, "oyun script'i yüklenemedi")
 
 
-func _first_day() -> void:
+func _first_day() -> Array:
 	await _wait_letter()
 	_check(game.day == 0 and not game.endless and int(_saved().get_value("ilerleme", "gun", -1)) == 0, "kayıtsız açılışta 1. gün değil")
 	var houses: Array = game.office.houses
@@ -170,6 +173,7 @@ func _first_day() -> void:
 	_check(int(_saved().get_value("ilerleme", "gun", -1)) == 1, "2. gün kaydedilmedi")
 	await _wait_letter()
 	await _shot("08_ikinci_gun")
+	return houses
 
 
 # Belirli bir günün postanesi: mektuplar günün anahtarlarını taşır; önce yanlış göz, sonra hepsi doğru gözlere
@@ -283,6 +287,41 @@ func _counter_day(index: int) -> void:
 	_check(game.delivered == game._total(), "paket günü teslimleri bitmedi")
 	await _wait_state(game.State.CELEBRATING, 900)
 	await _wait_state(game.State.OFFICE, 600)
+
+
+# 1. günün pulları; albümü açma, sayfa çevirme, pula dokunma, geri ile kapatma
+func _album(houses: Array) -> void:
+	for id: String in houses:
+		_check(game.album.has_sticker(id, "color"), "%s renk pulu kazanılmadı" % id)
+		_check(bool(_saved().get_value("album", "%s_color" % id, false)), "%s renk pulu kaydedilmedi" % id)
+	_check(game.album.show_button and not game.album.shown, "postanede albüm düğmesi yok")
+	_tap(game.album.button_center)
+	await _frames(20)
+	_check(game.album.shown and game.album.page == 0, "albüm açılmadı")
+	await _shot("09_album")
+	var filled := -1
+	for i in game.album.slot_count():
+		if game.album._slots[i].filled:
+			filled = i
+	_check(filled != -1, "albümün ilk sayfasında kazanılmış pul yok")
+	if filled != -1:
+		_tap(game.album.slot_point(filled))
+		await _frames(5)
+		_check(game.album._slots[filled]._wiggle > 0.0, "pula dokununca sallanmadı")
+	var right: Vector2 = game.album._arrow_rect(1).get_center()
+	_tap(right)
+	await _frames(20)
+	_check(game.album.page == 1, "ok sayfayı çevirmedi")
+	var c: Vector2 = game.album._panel.get_center()
+	_touch(c, true, 0)
+	await _frames(3)
+	_drag_event(c + Vector2(160.0, 0.0), 0)
+	_touch(c + Vector2(160.0, 0.0), false, 0)
+	await _frames(20)
+	_check(game.album.page == 0, "kaydırma sayfayı çevirmedi")
+	await _double_back()
+	await _frames(20)
+	_check(not game.album.shown and game.office.visible, "geri albümü kapatmadı")
 
 
 func _saved() -> ConfigFile:

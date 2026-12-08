@@ -9,7 +9,7 @@
 # - Kısa sesler: zarf (mektup banttan alınınca kâğıt hışırtısı), goz (mektup göze girince tahta "tık"), kutu (mektup
 #   posta kutusuna girince metal kapak "tın-tak"), korna (araba yola çıkınca ve postaneye dönünce iki kısa "düt düt"),
 #   bant (mektup bantta kayarken kısa uğultu), karton (kutu tezgaha konunca tok karton sesi), kapak (kutunun kapağı
-#   kapanınca "pof"), terazi (kutu teraziye konunca "ding"), pul (pul yapışınca "pıt"), muhur (mühür "küt"), hayir, temiz, adim, pop, kikir, gun_sonu, final.
+#   kapanınca "pof"), sayfa (albüm sayfası) ve cikartma (pul kazanılınca; ikisi Hayvan Pastanesi'nden), terazi (kutu teraziye konunca "ding"), pul (pul yapışınca "pıt"), muhur (mühür "küt"), hayir, temiz, adim, pop, kikir, gun_sonu, final.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -35,6 +35,7 @@ def _load(name: str, path: str):
 
 besle = _load("besle_ses", os.path.join(BESLE, "ses_uret.py"))
 banyo = _load("banyo_ses", os.path.join(GAMES, "hayvan_banyosu", "sesler", "ses_uret.py"))
+pastane = _load("pastane_ses", os.path.join(GAMES, "hayvan_pastanesi", "sesler", "ses_uret.py"))
 
 TARGET = 0.1
 VOICES = ["kedi", "kopek", "inek", "tavsan", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -170,6 +171,8 @@ if __name__ == "__main__":
     save("terazi.wav", scale_ding())
     save("pul.wav", stamp_stick())
     save("muhur.wav", rubber_stamp())
+    save("sayfa.wav", pastane.page_turn())
+    save("cikartma.wav", pastane.sticker())
     save("hayir.wav", besle.refuse())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())

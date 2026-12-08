@@ -20,6 +20,8 @@ extends Control
 # 12 gün (ayarlar.gd DAYS); son günden sonra büyük kutlama ve ortak final ekranı (OyunBitti; karakter: postacı pelikan):
 # gün seç, baştan oyna, sonsuz posta (bütün yollar, rastgele anahtarlar, her gün paket), ana menü. İlerleme gün başında
 # kaydedilir (sonsuzda değil). Geliştirici kısayolu: F9 bugünü bitirir (yalnızca debug).
+# Pul albümü (album.gd; postanede ve haritada sağ üstte düğme): her teslimde alıcının o türdeki pulu (mektubun anahtarı ya
+# da paket) evden albüm düğmesine uçar; albümde her tür bir sayfa, her hayvanın pulu. Albüm açıkken geri albümü kapatır.
 # Skor, süre, can, para yok. Geri: haritadan ve gişeden postaneye (teslim edilmemiş mektuplar arabada, yarım paket
 # gişede kalır; Android geri tuşu / Escape da), postaneden ana menüye.
 #
@@ -35,6 +37,8 @@ const Office := preload("res://oyunlar/hayvan_postacisi/postane.gd")
 const Counter := preload("res://oyunlar/hayvan_postacisi/gise.gd")
 const Paket := preload("res://oyunlar/hayvan_postacisi/paket.gd")
 const Traffic := preload("res://oyunlar/hayvan_postacisi/trafik.gd")
+const Album := preload("res://oyunlar/hayvan_postacisi/album.gd")
+const Stamp := preload("res://oyunlar/hayvan_postacisi/pul.gd")
 const MailMap := preload("res://oyunlar/hayvan_postacisi/harita.gd")
 const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
 const Stars := preload("res://oyunlar/hayvan_postacisi/yildizlar.gd")
@@ -58,6 +62,7 @@ enum State { OFFICE, COUNTER, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
 @onready var fade: ColorRect = $Fade
 @onready var back_button: HoldButton = $BackButton
 @onready var sounds: Sounds = $Sounds
+@onready var album: Album = $Album
 
 var state: State = State.TRANSITION
 var day: int = 0                       # gün, 0'dan
@@ -101,6 +106,8 @@ func _ready() -> void:
 		push_error("Hayvan Postacısı ayarları: " + problem)
 	back_button.completed.connect(_on_back)
 	mail_map.traffic = traffic
+	album.sticker_tapped.connect(_on_stamp_tapped)
+	album.page_turned.connect(func() -> void: sounds.play("sayfa", randf_range(0.95, 1.1)))
 	counter.sounds = sounds
 	counter.effects = effects
 	counter.finished.connect(_on_parcel_done)
@@ -122,6 +129,10 @@ func _exit_tree() -> void:
 
 
 func _on_back() -> void:
+	if album.shown:
+		back_button.reset()
+		_close_album()
+		return
 	if office.visible:
 		SahneGecis.ana_menuye_don()
 		return
@@ -159,7 +170,9 @@ func _set_back_capture(on: bool) -> void:
 
 
 func _go_back() -> void:
-	if state == State.CELEBRATING:
+	if album.shown:
+		_close_album()
+	elif state == State.CELEBRATING:
 		run_id += 1
 		_next_day()
 	elif state == State.COUNTER:
@@ -182,6 +195,8 @@ func _layout() -> void:
 	map_plan = Settings.map_layout(screen, area, right, back)
 	mail_map.layout(screen, map_plan)
 	stars.layout(map_plan["stars_center"], map_plan["stars_width"])
+	var button := Settings.album_button(screen, right, back)
+	album.layout(screen, area, button["center"], button["radius"])
 	van.setup(Settings.VAN_WIDTH)
 	for a in _animals:
 		a.scale = Vector2.ONE * map_plan["animal"] / a.size
@@ -205,6 +220,18 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if back_button.handle_touch(touch):
 			return
+		if album.shown:
+			# Albüm açıkken dokunuşlar albüme gider (kaydırma, oklar, pullar)
+			if touch.pressed and _finger == -1:
+				_finger = touch.index
+				album.press(touch.position)
+			elif not touch.pressed and touch.index == _finger:
+				_finger = -1
+				album.release(touch.position)
+			return
+		if touch.pressed and _finger == -1 and album.button_contains(touch.position) and _album_allowed():
+			_open_album()
+			return
 		if touch.pressed:
 			if _finger == -1:
 				_touch_down(touch.index, touch.position)
@@ -212,7 +239,7 @@ func _input(event: InputEvent) -> void:
 			_touch_up()
 		return
 	var drag := event as InputEventScreenDrag
-	if drag and drag.index == _finger:
+	if drag and drag.index == _finger and not album.shown:
 		idle_time = 0.0
 		if state == State.COUNTER:
 			counter.touch_move(drag.position)
@@ -570,6 +597,7 @@ func _deliver(id: String) -> void:
 	tween.tween_callback(func() -> void: letter.visible = false)
 	sounds.play("karton" if key == "parcel" else "kutu")
 	_greet(id, key)
+	_give_stamp(id, key, mail_map.to_global(Settings.house_base(id) + Vector2(0.0, -Settings.HOUSE_WIDTH * 1.3)))
 	var my_run := run_id
 	await get_tree().create_timer(0.45).timeout
 	if my_run != run_id:
@@ -589,6 +617,60 @@ func _update_pending() -> void:
 	for id: String in bag:
 		counts[id] = bag[id].size()
 	mail_map.set_pending(counts)
+
+
+# --- Pul albümü ---
+
+# Albüm postanede ve haritada (sürerken, mektup tutarken değil) açılabilir
+func _album_allowed() -> bool:
+	return state == State.OFFICE or state == State.MAP or (state == State.DELIVER and not _letter_busy)
+
+
+func _open_album() -> void:
+	album.open()
+	sounds.play("sayfa")
+	SahneGecis.geri_yakalayici = _go_back
+
+
+func _close_album() -> void:
+	album.close()
+	_finger = -1
+	idle_time = 0.0
+	sounds.play("pop", 0.9)
+	_set_back_capture(not office.visible)
+
+
+func _on_stamp_tapped(animal: String) -> void:
+	sounds.set_voice(Settings.animal(animal))
+	sounds.play("ses", randf_range(0.98, 1.06))
+
+
+# Pul kazanıldı: evin üstünde büyüyerek çıkar, albüm düğmesine uçup küçülür; kaydedilir
+func _give_stamp(animal: String, kind: String, from: Vector2) -> void:
+	album.add(animal, kind)
+	_save_album()
+	var stamp := Stamp.new()
+	stamp.z_index = 26
+	add_child(stamp)
+	stamp.setup(animal, kind, 90.0, true)
+	stamp.position = from
+	stamp.scale = Vector2.ZERO
+	var tween := stamp.create_tween()
+	tween.tween_interval(0.6)
+	tween.tween_callback(sounds.play.bind("cikartma"))
+	tween.tween_property(stamp, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.45)
+	tween.tween_property(stamp, "position", album.button_center, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(stamp, "scale", Vector2.ONE * 0.3, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(stamp.queue_free)
+
+
+func _save_album() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for key: String in album.stickers:
+		config.set_value("album", key, true)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 # Ev sahibi kapıdan çıkar, sesini çıkarır, kalpler uçar (paketse eşya kutudan fırlar); biraz sonra içeri girer
@@ -759,6 +841,10 @@ func _load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
 		day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+		if config.has_section("album"):
+			for key in config.get_section_keys("album"):
+				if config.get_value("album", key, false):
+					album.stickers[key] = true
 
 
 func _save_progress() -> void:
@@ -783,6 +869,7 @@ func _show(view: String) -> void:
 	office.visible = view == "office"
 	counter.visible = view == "counter"
 	mail_map.visible = view == "map"
+	album.show_button = view == "office" or view == "map"
 	_set_back_capture(view == "map" or view == "counter")
 
 
@@ -793,11 +880,13 @@ func _process(delta: float) -> void:
 		traffic.update(delta, van_at["point"])
 	if _dragging:
 		letter.position = letter.position.lerp(_letter_target, 1.0 - exp(-28.0 * delta))
-	if (state == State.MAP and _driving) or state == State.RETURN:
+	if album.shown:
+		sounds.set_loop("", 0.0, delta)
+	elif (state == State.MAP and _driving) or state == State.RETURN:
 		_drive(delta)
 	elif state != State.COUNTER:
 		sounds.set_loop("", 0.0, delta)
-	if (state == State.OFFICE or state == State.MAP or state == State.DELIVER) and _finger == -1:
+	if (state == State.OFFICE or state == State.MAP or state == State.DELIVER) and _finger == -1 and not album.shown:
 		idle_time += delta
 		if idle_time >= Settings.HINT_DELAY:
 			idle_time = 0.0
