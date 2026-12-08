@@ -22,12 +22,34 @@ static func item_texture(id: String) -> Texture2D:
 	return _items[id]
 
 
-## Eşyayı tabanı base'te, en çok h yüksekliğinde ve w genişliğinde çizer
-static func draw_item(c: CanvasItem, id: String, base: Vector2, h: float, w: float = INF) -> void:
+## Eşyayı tabanı base'te, en çok h yüksekliğinde ve w genişliğinde çizer (tint: renk çarpanı; siluet için)
+static func draw_item(c: CanvasItem, id: String, base: Vector2, h: float, w: float = INF, tint: Color = Color.WHITE) -> void:
 	var tex := item_texture(id)
 	var s := minf(h / tex.get_height(), w / tex.get_width())
 	var size := Vector2(tex.get_width(), tex.get_height()) * s
-	c.draw_texture_rect(tex, Rect2(base - Vector2(size.x / 2.0, size.y), size), false)
+	c.draw_texture_rect(tex, Rect2(base - Vector2(size.x / 2.0, size.y), size), false, tint)
+
+
+## Kutunun yeri: doğru kutunun boyunda kesik çizgili çerçeve (ön yüz ve kapalı kapak şeridi), içinde eşyanın soluk
+## silueti; glow 0..1 sarı parıltı (yanlış kutuda)
+static func draw_box_ghost(c: CanvasItem, base: Vector2, w: float, item: String, alpha: float, glow: float) -> void:
+	var h := w * Settings.BOX_RATIO
+	var front := Rect2(base.x - w / 2.0, base.y - h, w, h)
+	if glow > 0.0:
+		c.draw_rect(front.grow(10.0), Color(1.0, 0.9, 0.3, 0.55 * glow))
+	c.draw_rect(front, Color(1, 1, 1, 0.35 * alpha))
+	var line := Color(OUT, 0.55 * alpha + 0.3 * glow)
+	var corners := [front.position, Vector2(front.end.x, front.position.y), front.end, Vector2(front.position.x, front.end.y)]
+	for side in 4:
+		var a: Vector2 = corners[side]
+		var b: Vector2 = corners[(side + 1) % 4]
+		var d := 0.0
+		var length := a.distance_to(b)
+		while d < length:
+			c.draw_line(a.move_toward(b, d), a.move_toward(b, minf(d + 14.0, length)), line, 5.0)
+			d += 24.0
+	c.draw_line(Vector2(front.position.x + 8.0, front.position.y + h * 0.16), Vector2(front.end.x - 8.0, front.position.y + h * 0.16), Color(line, line.a * 0.6), 3.0)
+	draw_item(c, item, Vector2(base.x, base.y - h * 0.06), h * 0.8, w * 0.8, Color(OUT, 0.22 * alpha + 0.15 * glow))
 
 
 ## Koli: base ön yüzün alt ortası, w genişlik

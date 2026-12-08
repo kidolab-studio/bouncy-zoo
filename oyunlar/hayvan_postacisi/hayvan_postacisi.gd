@@ -546,8 +546,7 @@ func _drive(delta: float) -> void:
 		sounds.set_loop("", 0.0, delta)
 		return
 	var next := net.advance(path, Settings.VAN_SPEED * minf(delta, 0.05))
-	var heading: Vector2 = (next["point"] - before).normalized()
-	if traffic.blocked(before + heading * Settings.VAN_NOSE, next["point"] + heading * Settings.VAN_NOSE):
+	if traffic.blocked(before, next["point"]):
 		# Kırmızı / sarı ışık ya da geçen ördekler: araba bekler
 		sounds.set_loop("", 0.0, delta)
 		return
