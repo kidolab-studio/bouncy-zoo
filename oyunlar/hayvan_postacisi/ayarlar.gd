@@ -187,13 +187,29 @@ const DAYS: Array[Dictionary] = [
 	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 7, "parcel": {"boxes": 3, "stamps": 3}},
 ]
 const MAX_HOUSES := 5
+## Sonsuz posta (oyun bittikten sonra): bütün yollar ve trafik açık, her gün 2-4 rastgele anahtar, 5 ev, 6-8 mektup,
+## paket (3 kutu, en çok 3 pul)
+const ENDLESS_KEYS := Vector2i(2, 4)
+const ENDLESS_LETTERS := Vector2i(6, 8)
+const ENDLESS_PARCEL := {"boxes": 3, "stamps": 3}
 
 # --- Süreler ---
 
 const FADE_TIME := 0.5
 const HINT_DELAY := 6.0
 const DAY_END_TIME := 2.6
+const FINALE_TIME := 3.2
 const DELIVER_TIME := 1.6             # hayvanın kapının önünde sevinmesi
+
+
+## Günün tanımı: tabloda (DAYS) ya da sonsuz modda rastgele
+static func day_info(day_index: int, endless: bool) -> Dictionary:
+	if not endless:
+		return DAYS[day_index]
+	var keys := KEYS.duplicate()
+	keys.shuffle()
+	return {"keys": keys.slice(0, randi_range(ENDLESS_KEYS.x, ENDLESS_KEYS.y)), "houses": MAX_HOUSES,
+		"letters": randi_range(ENDLESS_LETTERS.x, ENDLESS_LETTERS.y), "parcel": ENDLESS_PARCEL}
 
 
 ## Gündeki açık yollar (yol_agi.gd open); sonsuz modda hepsi

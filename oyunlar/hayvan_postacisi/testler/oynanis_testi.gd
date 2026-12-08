@@ -18,16 +18,24 @@ extends SceneTree
 #   - büyüyen harita ve trafik: 1. gün kapalı yoldaki eve parmak basılı tutulunca araba kapalı yola girmez; 4. gün
 #     haritaya girişte köprü kurulur (açılış kutlaması), köprü yolu açılır; 5. gün araba kavşağa yaklaşınca ışık sarı /
 #     kırmızı yanar, araba kavşağın önünde bekler, sonra geçer; 8. gün ördekler yaya geçidinden geçerken araba bekler;
+#   - kayıt: kayıtsız açılışta 1. gün, gün başında kaydedilir (2. gün başlayınca gun = 1);
+#   - son gün F9 (geliştirici kısayolu) ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz"
+#     sonsuz postayı başlatır (bütün yollar ve trafik açık, paket var, kayıtlı gün değişmez), F9 ile yeni sonsuz gün;
 #   - postanede çift dokunuşlu geri: ana menü.
+# Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır.
 # <klasör> içine ekran görüntüleri kaydeder.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_postacisi/hayvan_postacisi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
+const SAVE := "user://hayvan_postacisi.cfg"
+const SAVES := ["user://hayvan_postacisi.cfg", "user://hayvan_postacisi.cfg.bak", "user://ipucu_eli.cfg"]
 
 var out := ""
 var game: Node
 var _fails := 0
+var _backups := {}
+var _bitmisti := false
 
 
 func _check(condition: bool, message: String) -> void:
@@ -39,6 +47,12 @@ func _check(condition: bool, message: String) -> void:
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	_bitmisti = OyunBitti.tamamlandi_mi("hayvan_postacisi")
+	OyunBitti.sifirla("hayvan_postacisi")
+	for path in SAVES:
+		if FileAccess.file_exists(path):
+			_backups[path] = FileAccess.get_file_as_bytes(path)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
 	await _open()
 	if game != null:
@@ -51,7 +65,18 @@ func _initialize() -> void:
 		await _bridge_day()
 		await _light_day()
 		await _duck_day()
+		await _finale_and_endless()
 		await _back_to_menu()
+	if _bitmisti:
+		OyunBitti.tamamla("hayvan_postacisi")
+	else:
+		OyunBitti.sifirla("hayvan_postacisi")
+	for path in SAVES:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if _backups.has(path):
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_buffer(_backups[path])
+			file.close()
 	if _fails == 0:
 		print("Oynanış testi: hepsi tamam")
 	else:
@@ -78,6 +103,7 @@ func _open() -> void:
 
 func _first_day() -> void:
 	await _wait_letter()
+	_check(game.day == 0 and not game.endless and int(_saved().get_value("ilerleme", "gun", -1)) == 0, "kayıtsız açılışta 1. gün değil")
 	var houses: Array = game.office.houses
 	_check(game.office.visible and not game.mail_map.visible, "postane açılmadı")
 	_check(houses.size() == int(Settings.DAYS[0]["houses"]), "göz sayısı günün tanımına uymuyor: %d" % houses.size())
@@ -141,13 +167,14 @@ func _first_day() -> void:
 	await _shot("07_gun_sonu")
 	await _wait_state(game.State.OFFICE, 600)
 	_check(game.day == 1 and game.stars.is_done(0), "2. gün başlamadı")
+	_check(int(_saved().get_value("ilerleme", "gun", -1)) == 1, "2. gün kaydedilmedi")
 	await _wait_letter()
 	await _shot("08_ikinci_gun")
 
 
 # Belirli bir günün postanesi: mektuplar günün anahtarlarını taşır; önce yanlış göz, sonra hepsi doğru gözlere
 func _sort_day(index: int) -> void:
-	game._start_day(index)
+	game._start_day(index, false)
 	await _wait_letter()
 	var info: Dictionary = Settings.DAYS[index]
 	var houses: Array = game.office.houses
@@ -172,7 +199,7 @@ func _sort_day(index: int) -> void:
 
 # Gişe günü: mektuplar ayrılır, gişede paket hazırlanır, hepsi teslim edilir
 func _counter_day(index: int) -> void:
-	game._start_day(index)
+	game._start_day(index, false)
 	var parcel: Dictionary = game.parcel
 	_check(not parcel.is_empty(), "%d. günde paket yok" % [index + 1])
 	if parcel.is_empty():
@@ -258,9 +285,60 @@ func _counter_day(index: int) -> void:
 	await _wait_state(game.State.OFFICE, 600)
 
 
+func _saved() -> ConfigFile:
+	var config := ConfigFile.new()
+	config.load(SAVE)
+	return config
+
+
+# Son gün F9 ile biter: final ekranı, tamamlandı; sonsuz posta
+func _finale_and_endless() -> void:
+	if not game.office.visible:
+		await _double_back()
+		await _wait_state(game.State.OFFICE)
+	game._start_day(Settings.DAYS.size() - 1, false)
+	await _wait_letter()
+	game._dev_finish_day()
+	for k in 900:
+		await process_frame
+		if OyunBitti.acik:
+			break
+	_check(OyunBitti.acik, "son günden sonra final ekranı açılmadı")
+	_check(OyunBitti.tamamlandi_mi("hayvan_postacisi"), "oyun tamamlandı sayılmadı")
+	await _frames(240)
+	await _shot("40_final")
+	var screen: OyunBitti = null
+	for child in root.get_children():
+		if child is OyunBitti:
+			screen = child
+	_check(screen != null, "final ekranı düğümü bulunamadı")
+	if screen == null:
+		return
+	var saved_day := int(_saved().get_value("ilerleme", "gun", -1))
+	screen._eylem("sonsuz")
+	for k in 300:
+		await process_frame
+		if game.state == game.State.OFFICE and game.endless:
+			break
+	_check(game.endless and game.state == game.State.OFFICE, "sonsuz posta başlamadı")
+	_check(not game.parcel.is_empty() and game.traffic.light_on and game.traffic.crossing_on, "sonsuz postada paket / trafik yok")
+	_check(not false in game.net.open, "sonsuz postada kapalı yol var")
+	_check(game.office.houses.size() == Settings.MAX_HOUSES, "sonsuz postada ev sayısı yanlış")
+	await _wait_letter()
+	await _shot("41_sonsuz")
+	var endless_day: int = game.day
+	game._dev_finish_day()
+	for k in 600:
+		await process_frame
+		if game.state == game.State.OFFICE and game.day == endless_day + 1:
+			break
+	_check(game.endless and game.day == endless_day + 1, "sonsuz postada yeni gün gelmedi")
+	_check(int(_saved().get_value("ilerleme", "gun", -1)) == saved_day, "sonsuz posta kayıtlı günü değiştirdi")
+
+
 # Postaneyi atlayıp belirli günün haritasını açar (testler için: mektuplar ayrılmış, paket hazır sayılır)
 func _open_map(index: int, empty_bag: bool) -> void:
-	game._start_day(index)
+	game._start_day(index, false)
 	await _frames(10)
 	game.sorted_count = game.mail.size()
 	game.parcel_done = true
@@ -292,7 +370,7 @@ func _closed_roads() -> void:
 
 # 4. gün: haritaya girişte köprü kurulur
 func _bridge_day() -> void:
-	game._start_day(3)
+	game._start_day(3, false)
 	await _frames(10)
 	_check(game.opening_edges.has(Settings.ROAD_EDGES.find(Settings.BRIDGE_EDGE)), "4. gün köprü açılmıyor")
 	game.sorted_count = game.mail.size()

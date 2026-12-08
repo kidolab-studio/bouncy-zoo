@@ -17,6 +17,9 @@ extends Control
 #   dere) açıldığı gün haritaya ilk girişte kutlamayla açılır; postada yalnızca açık yoldaki evler olur. Trafik
 #   (trafik.gd): 5. günden sonra araba kavşağa yaklaşınca ışık sarı / kırmızı yanar, araba bekler; 8. günden sonra
 #   postanenin önündeki yaya geçidinden ördek ailesi geçer, araba bekler.
+# 12 gün (ayarlar.gd DAYS); son günden sonra büyük kutlama ve ortak final ekranı (OyunBitti; karakter: postacı pelikan):
+# gün seç, baştan oyna, sonsuz posta (bütün yollar, rastgele anahtarlar, her gün paket), ana menü. İlerleme gün başında
+# kaydedilir (sonsuzda değil). Geliştirici kısayolu: F9 bugünü bitirir (yalnızca debug).
 # Skor, süre, can, para yok. Geri: haritadan ve gişeden postaneye (teslim edilmemiş mektuplar arabada, yarım paket
 # gişede kalır; Android geri tuşu / Escape da), postaneden ana menüye.
 #
@@ -38,6 +41,8 @@ const Stars := preload("res://oyunlar/hayvan_postacisi/yildizlar.gd")
 const Effects := preload("res://oyunlar/hayvan_postacisi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_postacisi/sesler.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_postacisi/gorseller/kart_postaci.svg")
+const SAVE_PATH := "user://hayvan_postacisi.cfg"
 
 enum State { OFFICE, COUNTER, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
 
@@ -56,6 +61,7 @@ enum State { OFFICE, COUNTER, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
 
 var state: State = State.TRANSITION
 var day: int = 0                       # gün, 0'dan
+var endless: bool = false              # sonsuz posta (oyun bittikten sonra)
 var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd DAYS)
 ## Bugünün mektupları ({"to": alıcı, "key": anahtar}, geliş sırasıyla) ve kaçının ayrıldığı
 var mail: Array[Dictionary] = []
@@ -101,10 +107,14 @@ func _ready() -> void:
 	stars.setup(Settings.DAYS.size())
 	letter.visible = false
 	fade.color.a = 0.0
+	_load_progress()
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_start_day(0)
+	_start_day(day, false)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("hayvan_postacisi"):
+		_oyun_bitti(true)
 
 
 func _exit_tree() -> void:
@@ -117,6 +127,27 @@ func _on_back() -> void:
 		return
 	back_button.reset()                    # sahne değişmiyor: düğme yeniden çalışsın
 	_go_back()
+
+
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_postacisi", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _restart_day(i, false),
+		"bastan": func() -> void: _restart_day(0, false),
+		"sonsuz": func() -> void: _restart_day(0, true),
+	})
+
+
+# Final ekranından yeni gün: önce harita / gişe temizlenir
+func _restart_day(index: int, endless_mode: bool) -> void:
+	_clear_animals()
+	mail_map.glow_house = ""
+	_finger = -1
+	_dragging = false
+	_driving = false
+	counter.cancel()
+	_start_day(index, endless_mode)
 
 
 # Haritada ve gişede Android geri tuşu / Escape geri düğmesi gibi postaneye döner
@@ -633,19 +664,23 @@ func _arrive_office() -> void:
 
 # --- Gün akışı ---
 
-func _start_day(index: int) -> void:
+## Gün başlar: kaydedilir (sonsuzda değil), postane açılır
+func _start_day(index: int, endless_mode: bool) -> void:
 	run_id += 1
 	day = index
-	day_info = Settings.DAYS[day]
-	var open := Settings.open_edges(day)
+	endless = endless_mode
+	day_info = Settings.day_info(day, endless)
+	var open := Settings.open_edges(day, endless)
 	net.setup(Settings.ROAD_NODES, Settings.ROAD_EDGES, open)
 	opening_edges = Settings.opened_today(day)
+	if endless:
+		opening_edges.clear()
 	mail_map.open = open
 	mail_map.opening.clear()
 	for i in opening_edges:
 		mail_map.opening[i] = 0.0
-	traffic.setup(day, false)
-	var made := Post.make_day(day_info, Settings.open_houses(day))
+	traffic.setup(day, endless)
+	var made := Post.make_day(day_info, Settings.open_houses(day, endless))
 	mail = made["letters"]
 	parcel = made["parcel"]
 	parcel_done = false
@@ -657,7 +692,11 @@ func _start_day(index: int) -> void:
 	_on_road = false
 	office.setup(made["houses"])
 	_layout()
-	stars.set_current(day)
+	if endless:
+		stars.set_current(Settings.DAYS.size())
+	else:
+		stars.set_current(day)
+		_save_progress()
 	_show("office")
 	state = State.OFFICE
 	_next_letter()
@@ -668,7 +707,8 @@ func _finish_day() -> void:
 	run_id += 1
 	var my_run := run_id
 	state = State.CELEBRATING
-	stars.complete(day)
+	if not endless:
+		stars.complete(day)
 	sounds.play("gun_sonu")
 	effects.confetti(90)
 	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
@@ -680,9 +720,52 @@ func _finish_day() -> void:
 func _next_day() -> void:
 	_clear_animals()
 	mail_map.glow_house = ""
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
 	await _fade_to("office")
-	# Şimdilik son günden sonra başa döner (5. adımda kayıt, final ekranı ve sonsuz posta)
-	_start_day((day + 1) % Settings.DAYS.size())
+	_start_day(day + 1, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı
+func _finale() -> void:
+	state = State.CELEBRATING
+	var my_run := run_id
+	sounds.play("final")
+	effects.finale(200.0)
+	stars.celebrate_all()
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugün hemen biter
+func _dev_finish_day() -> void:
+	if state == State.TRANSITION or state == State.CELEBRATING:
+		return
+	_clear_animals()
+	letter.visible = false
+	counter.cancel()
+	_finger = -1
+	_dragging = false
+	_driving = false
+	_finish_day()
+
+
+# --- Kayıt ---
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 func _fade_to(view: String) -> void:
