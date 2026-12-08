@@ -6,7 +6,8 @@ extends SceneTree
 # ve rota boyunca ilerleyen araba hedefe varır; evlerin dokunma alanları üst üste binmez; her gün için 200 kez üretilen
 # posta (posta.gd) günün tanımına uyar: ev ve mektup sayısı, evler günün anahtarlarında ayırt edilir, her eve mektup,
 # her anahtar kullanılır; her gün açık yollardaki evler postaneden ulaşılabilir ve günün postası yalnızca onlara gider;
-# trafik ışığı yaklaşan arabayı kavşağın önünde durdurur, sonra geçirir; ördekler geçerken araba geçide giremez;
+# trafik ışığı yaklaşan arabayı kavşağın önünde durdurur, sonra geçirir; ördekler geçerken araba geçide giremez (yukarıdan
+# inip köşeyi dönerek postaneye dönen araba da);
 # 7 ekran oranı × (çentiksiz / çentikli) için yerleşim: postanenin gözleri, yola çıkma düğmesi ve pelikan ekranda ve
 # birbirine, albüm düğmesine, gün yıldızlarına değmez; gişenin rafı, kutu yeri, terazi ve balonu ekranda ve çakışmaz;
 # haritanın evleri albüm düğmesine ve yıldızlara değmez.
@@ -117,6 +118,25 @@ func _check_traffic() -> void:
 		if walk.x > Settings.CROSSING.x + 80.0:
 			break
 	_check(waited and walk.x > Settings.CROSSING.x + 80.0, "ördekler geçerken araba beklemedi ya da sonra geçemedi")
+	# Dönüş: araba yukarıdan kavşağa iner, sola (postaneye) döner; ördekler geçerken geçide girmez, sonra varır
+	traffic.setup(Settings.CROSSING_DAY, false)
+	var corner := Settings.ROAD_NODES[1]
+	var office := Settings.ROAD_NODES[Settings.OFFICE_NODE]
+	var van_at := corner + Vector2(0.0, -200.0)
+	var crossed_inside := false
+	var arrived := false
+	for k in 900:
+		traffic.update(1.0 / 60.0, van_at)
+		var next := van_at.move_toward(corner, 7.0) if van_at.y < corner.y else van_at.move_toward(office, 7.0)
+		if not traffic.blocked(van_at, next):
+			van_at = next
+		if traffic.ducks >= 0.0 and van_at.distance_to(Settings.CROSSING) < Settings.CROSSING_ZONE - 1.0:
+			crossed_inside = true
+		if van_at.distance_to(office) < 1.0:
+			arrived = true
+			break
+	_check(not crossed_inside, "dönüşte araba ördekler geçerken geçide girdi")
+	_check(arrived, "dönüşte araba postaneye varmadı")
 
 
 # Bir ekran boyu ve çentik payı için yerleşim

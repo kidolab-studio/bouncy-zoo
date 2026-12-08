@@ -18,6 +18,7 @@ extends SceneTree
 #   - büyüyen harita ve trafik: 1. gün kapalı yoldaki eve parmak basılı tutulunca araba kapalı yola girmez; 4. gün
 #     haritaya girişte köprü kurulur (açılış kutlaması), köprü yolu açılır; 5. gün araba kavşağa yaklaşınca ışık sarı /
 #     kırmızı yanar, araba kavşağın önünde bekler, sonra geçer; 8. gün ördekler yaya geçidinden geçerken araba bekler;
+#     bütün mektuplar teslim edilince postaneye kendiliğinden dönen araba da (yukarıdan inip köşeyi dönerek) bekler;
 #   - pul albümü: 1. günün her evinin renk pulu kazanılır ve kaydedilir; postanede albüm düğmesi albümü açar, oklar ve
 #     kaydırma sayfayı çevirir, kazanılmış pula dokunmak onu sallar, geri albümü kapatır (postane kalır);
 #   - ipucu eli: ilk açılışta görünür; postanede, yola çıkma düğmesinde, haritada, evin önünde ve gişenin her adımında
@@ -505,6 +506,26 @@ func _duck_day() -> void:
 	_touch(target, false, 0)
 	_check(waited, "ördekler geçmedi")
 	_check(game.van_at["point"].distance_to(Settings.ROAD_NODES[1]) < 2.0, "araba ördeklerden sonra geçmedi")
+	# Dönüş: araba yukarıdaki yoldan kendiliğinden postaneye döner; ördekler geçerken geçide girmez
+	game.van_at = game.net.nearest(Settings.ROAD_NODES[1] + Vector2(0.0, -170.0))
+	game.van.position = game.van_at["point"]
+	game.traffic.ducks = -1.0
+	game.traffic._duck_cool = 0.0
+	game._return_to_office()
+	var returned_inside := false
+	var duck_seen := false
+	for k in 900:
+		await process_frame
+		if game.traffic.ducks >= 0.0:
+			duck_seen = true
+			if game.van_at["point"].distance_to(Settings.CROSSING) < Settings.CROSSING_ZONE - 1.0:
+				returned_inside = true
+		if game.state != game.State.RETURN:
+			break
+	_check(duck_seen, "dönüşte ördekler geçmedi")
+	_check(not returned_inside, "dönüşte araba ördekler geçerken geçide girdi")
+	_check(game.state == game.State.CELEBRATING or game.state == game.State.TRANSITION or game.state == game.State.OFFICE, "dönüşte araba postaneye varmadı")
+	await _wait_state(game.State.OFFICE, 600)
 
 
 # Gişede sürükle (raftaki şey parmağın HOLD_LIFT üstünde durur)

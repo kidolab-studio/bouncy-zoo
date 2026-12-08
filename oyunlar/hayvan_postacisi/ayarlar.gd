@@ -95,13 +95,13 @@ const POND_RADIUS := 46.0
 # --- Trafik ---
 
 ## Trafik ışığı (LIGHT_DAY. günden sonra, 0'dan): kavşak düğümü ve direğin yeri. Normalde yeşil; araba yaklaşınca
-## (LIGHT_APPROACH) sarı, sonra kırmızı yanar; sarı ve kırmızıda arabanın burnu kavşağın LIGHT_ZONE kadar önünde durur
-## (bölgeler arabanın burnuyla ölçülür: VAN_NOSE).
+## (LIGHT_APPROACH) sarı, sonra kırmızı yanar; sarı ve kırmızıda arabanın ortası kavşağın LIGHT_ZONE kadar önünde durur
+## (bölgeler arabanın ortasıyla ölçülür ve burnunu da kapsar; köşe dönerken de doğru çalışır).
 const LIGHT_DAY := 4
 const LIGHT_NODE := 4
 const LIGHT_POLE := Vector2(745, 442)
 const LIGHT_APPROACH := 180.0
-const LIGHT_ZONE := 46.0
+const LIGHT_ZONE := 102.0
 const LIGHT_YELLOW := 0.6
 const LIGHT_RED := 1.6
 const LIGHT_COOLDOWN := 7.0
@@ -112,15 +112,13 @@ const DUCK_FROM := Vector2(332, 416)
 const DUCK_TO := Vector2(332, 550)
 const DUCK_TIME := 2.6
 const CROSSING_APPROACH := 170.0
-const CROSSING_ZONE := 40.0
+const CROSSING_ZONE := 96.0
 const CROSSING_COOLDOWN := 8.0
 
 # --- Araba ---
 
 const VAN_SPEED := 430.0              # px / sn
 const VAN_WIDTH := 124.0
-## Arabanın burnu ortasından bu kadar önde (trafikte bekleme bölgeleri buna göre)
-const VAN_NOSE := 56.0
 ## Araba bir evin durma noktasına bu kadar yaklaşınca durur; ayrıldıktan sonra bu evde yeniden durması için bu kadar
 ## uzaklaşmalı
 const STOP_RADIUS := 26.0

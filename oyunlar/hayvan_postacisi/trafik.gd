@@ -3,7 +3,7 @@ extends RefCounted
 # Işık normalde yeşildir; araba kavşağa yaklaşınca (LIGHT_APPROACH) sarı, sonra kırmızı yanar, kırmızı bitince yeşile
 # döner ve bir süre (LIGHT_COOLDOWN) yeniden kızarmaz. Yaya geçidinde araba yaklaşınca ördek ailesi karşıya geçer
 # (ducks 0..1; geçmiyorsa -1). Sarı / kırmızı ışıkta ve ördekler geçerken araba bölgenin (ZONE) önünde durur: blocked
-# (oyun arabanın burnunun eski ve yeni yerini verir).
+# (oyun arabanın ortasının eski ve yeni yerini verir; bölgeler arabanın burnunu da kapsayacak büyüklükte).
 # İkisi de ceza değildir, araba yalnızca bekler.
 
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")

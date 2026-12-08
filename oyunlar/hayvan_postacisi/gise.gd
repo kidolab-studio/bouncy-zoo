@@ -2,7 +2,9 @@ extends Node2D
 # Gişe (Counter): paketleme ekranı; ekran koordinatında çizer (yerleşim ayarlar.gd counter_layout). Solda tezgahın
 # arkasında gönderen hayvan; başının yanındaki balonda eşya ve alıcının evi (balon iş boyunca açık kalır). Eşya tezgahın
 # üstünde durur (boyu kutusunun boyuna göre: ipucu). Adımlar (ayarlar.gd COUNTER_STEPS):
-#   BOX   raftaki 2-3 kutudan eşyaya uyanı tezgahın ortasına sürükle (yanlışında hayvan başını sallar, balon parlar)
+#   BOX   raftaki 2-3 kutudan eşyaya uyanı tezgahın ortasına sürükle: orada doğru kutunun boyunda kesik çizgili bir
+#         çerçeve ve içinde eşyanın soluk silueti durur (çocuk çerçeveye uyan kutuyu seçer); yanlışında hayvan başını
+#         sallar, çerçeve ve balon parlar
 #   PACK  eşyayı açık kutuya sürükle
 #   FOLD  kutunun kapaklarına dokun (iki kapak)
 #   TAPE  raftaki bandı kutunun üstünde sağa sola gezdir
@@ -44,6 +46,7 @@ var _tape_path: float = 0.0
 var _tape_moved: float = 0.0
 var _time: float = 0.0
 var _bubble_pulse: float = 0.0
+var _ghost_pulse: float = 0.0
 var _box_slide: float = 0.0
 var _front: Node2D
 
@@ -281,6 +284,7 @@ func _wrong() -> void:
 	customer.shake_head()
 	sounds.play("hayir")
 	_bubble_pulse = 1.0
+	_ghost_pulse = 1.0
 
 
 func _next_step() -> void:
@@ -318,6 +322,7 @@ func _finish() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_bubble_pulse = maxf(_bubble_pulse - delta * 1.2, 0.0)
+	_ghost_pulse = maxf(_ghost_pulse - delta * 0.8, 0.0)
 	if customer and not busy:
 		customer.watch(_drop_point() if not _held.is_empty() else box_rect().get_center())
 	if sounds and visible:
@@ -367,10 +372,10 @@ func _draw_front() -> void:
 	while x < screen.x:
 		_front.draw_line(Vector2(x, top + 40.0), Vector2(x, screen.y), Color(DESK[1], 0.6), 3.0)
 		x += 160.0
-	# Kutunun yeri (kutu yokken kesik çizgili halı)
-	if box_at == "" and kind() == Settings.Kind.BOX:
-		var spot: Vector2 = plan["box"]
-		_front.draw_rect(Rect2(spot.x - 110.0, spot.y - 6.0, 220.0, 12.0), Color(1, 1, 1, 0.5 + 0.3 * sin(_time * 4.0)))
+	# Kutunun yeri: doğru kutunun boyunda kesik çizgili çerçeve, içinde eşyanın silueti
+	if box_at == "" and kind() == Settings.Kind.BOX and not parcel.is_empty():
+		var glow := _ghost_pulse * absf(sin(_time * 10.0))
+		Paket.draw_box_ghost(_front, plan["box"], Settings.BOX_WIDTH[parcel["size"]], parcel["item"], 0.75 + 0.25 * sin(_time * 3.0), glow)
 	# Terazi
 	var lit := int(box.get("stamps", 0))
 	Paket.draw_scale(_front, plan["scale"], scale_width(), int(parcel.get("weight", 0)) if box_at == "scale" else 0, lit)
@@ -418,7 +423,7 @@ func _draw_shelf() -> void:
 			_front.draw_circle(p, plan["slot_size"] * 0.55, Color(1.0, 0.9, 0.3, 0.35 + 0.25 * sin(_time * 5.0)))
 		# Parmaktaki şey rafta görünmez (pul yaprağı tükenmez, görünür kalır)
 		if _held.get("slot", -1) != i or items[i]["what"] == "stamp":
-			_draw_thing(items[i], p + Vector2(0.0, 40.0), 0.6)
+			_draw_thing(items[i], p + Vector2(0.0, 44.0), 0.7 if items[i]["what"] == "box" else 0.6)
 
 
 func _draw_held() -> void:
