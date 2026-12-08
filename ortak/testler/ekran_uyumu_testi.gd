@@ -75,6 +75,9 @@ const ADIMLAR := {
 	# Hayvan İnşaatçıları: haritada bekleyen hayvana dokununca şantiye; geri düğmesine çift dokunuş haritaya döndürür;
 	# kunduz ustaya dokununca kasaba işinin şantiyesi
 	"hayvan_insaatcilari": ["town._waiting", 150, "cek", "back_button", 25, "back_button", 90, "town._foreman", 150, "cek"],
+	# Hayvan Postacısı: postane ilk ekran; albüm düğmesi (sağ üst) → albüm; geri düğmesine çift dokunuş albümü kapatır
+	# (gişe ve haritanın yerleşimi oyunun tablo testinde 7 oran × çentik için denetlenir)
+	"hayvan_postacisi": [150, Vector2(0.95, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
 }
 
 var gecis: Node

@@ -127,6 +127,9 @@ const OYUNLAR := [
 	{"ad": "Hayvan İnşaatçıları", "klasor": "hayvan_insaatcilari", "sahne": "res://oyunlar/hayvan_insaatcilari/hayvan_insaatcilari.tscn", "kart": "hayvan_insaatcilari.svg",
 		"renk": "limon", "kategori": "bulmaca", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Hayvan Postacısı", "klasor": "hayvan_postacisi", "sahne": "res://oyunlar/hayvan_postacisi/hayvan_postacisi.tscn", "kart": "hayvan_postacisi.svg",
+		"renk": "nane", "kategori": "ogren", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 

@@ -44,6 +44,8 @@ const OYUNLAR := {
 	"hayvan_kuaforu": {"giris": [], "bolum": "day"},
 	# Hayvan İnşaatçıları: bölüm = gün; F9 o günün bitmemiş işlerini (ev ve kasaba işi) bitirir
 	"hayvan_insaatcilari": {"giris": [], "bolum": "day"},
+	# Hayvan Postacısı: bölüm = gün; F9 bugünü bitirir
+	"hayvan_postacisi": {"giris": [], "bolum": "day"},
 }
 
 var gecis: Node

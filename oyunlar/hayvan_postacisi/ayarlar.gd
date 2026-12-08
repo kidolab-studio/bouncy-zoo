@@ -299,7 +299,7 @@ static func office_layout(screen: Vector2, area: Rect2, right_pad: float, back: 
 	var go_r := 70.0
 	var go := Vector2(cx, minf(top + cell_h + 40.0 + go_r, screen.y - EkranYardimcisi.kenar_payi(SIDE_BOTTOM, 30.0) - go_r))
 	var pelican_size := 190.0
-	var pelican := Vector2(minf(area.end.x, screen.x - right_pad) - 110.0, minf(area.end.y, screen.y) - 20.0)
+	var pelican := Vector2(minf(area.end.x, screen.x - right_pad) - 110.0, minf(area.end.y - 20.0, screen.y - EkranYardimcisi.kenar_payi(SIDE_BOTTOM, 20.0)))
 	return {
 		"pelican": pelican, "pelican_size": pelican_size,
 		"floor_y": floor_y, "belt_y": belt_y, "belt_end": area.position.x + 400.0, "letter": letter,
