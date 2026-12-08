@@ -159,6 +159,11 @@ const TAPE_PATH := 1.6
 ## Raftan alınan şey parmağın bu kadar üstünde durur
 const HOLD_LIFT := 30.0
 
+# --- Pul albümü ---
+
+## Pul türleri (albümün sayfaları): mektubun anahtarı ya da paket; her hayvan × tür bir pul (10 x 5 = 50)
+const STAMP_KINDS: Array[String] = ["color", "shape", "animal", "number", "parcel"]
+
 # --- Günler ---
 
 ## Mektuptaki anahtarlar: renk (zarf evin renginde), şekil (pulda kapıdaki şekil), hayvan (alıcının yüzü; gözde siluet),
@@ -270,6 +275,12 @@ static func mailbox_at(id: String) -> Vector2:
 # --- Yerleşim ---
 
 ## Postane: solda bant ve üstünde sıradaki mektup, sağda dolap (günün gözleri), altta yola çıkma düğmesi
+## Albüm düğmesi: sağ üst köşede, geri düğmesiyle aynı yükseklikte
+static func album_button(screen: Vector2, right_pad: float, back: Rect2) -> Dictionary:
+	var r := 50.0
+	return {"center": Vector2(screen.x - right_pad - r, back.get_center().y), "radius": r}
+
+
 static func office_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2, slots: int) -> Dictionary:
 	var floor_y := area.position.y + area.size.y * 0.78
 	var belt_y := area.position.y + area.size.y * 0.7
@@ -321,12 +332,12 @@ static func map_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rec
 
 
 static func _stars_width(screen: Vector2, right_pad: float, back: Rect2) -> float:
-	return minf(screen.x - right_pad - 40.0 - (back.end.x + 40.0), 620.0)
+	return minf(screen.x - right_pad - 140.0 - (back.end.x + 40.0), 620.0)
 
 
 static func _stars_center(screen: Vector2, right_pad: float, back: Rect2) -> Vector2:
 	var left := back.end.x + 40.0
-	var right := screen.x - right_pad - 40.0
+	var right := screen.x - right_pad - 140.0
 	var width := _stars_width(screen, right_pad, back)
 	return Vector2(clampf(screen.x / 2.0, left + width / 2.0, right - width / 2.0), back.get_center().y)
 

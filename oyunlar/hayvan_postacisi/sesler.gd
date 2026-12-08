@@ -15,6 +15,8 @@ const STREAMS := {
 	"terazi": preload(S + "terazi.wav"),
 	"pul": preload(S + "pul.wav"),
 	"muhur": preload(S + "muhur.wav"),
+	"sayfa": preload(S + "sayfa.wav"),
+	"cikartma": preload(S + "cikartma.wav"),
 	"hayir": preload(S + "hayir.wav"),
 	"temiz": preload(S + "temiz.wav"),
 	"adim": preload(S + "adim.wav"),
@@ -24,7 +26,7 @@ const STREAMS := {
 	"final": preload(S + "final.wav"),
 }
 const VOLUMES := {"zarf": -8.0, "goz": -7.0, "kutu": -7.0, "korna": -8.0, "bant": -10.0, "karton": -7.0, "kapak": -8.0, "terazi": -8.0,
-	"pul": -9.0, "muhur": -6.0, "hayir": -8.0, "temiz": -9.0,
+	"pul": -9.0, "muhur": -6.0, "sayfa": -8.0, "cikartma": -8.0, "hayir": -8.0, "temiz": -9.0,
 	"adim": -7.0, "pop": -9.0, "kikir": -9.0, "gun_sonu": -6.0, "final": -5.0}
 const LOOPS := {"motor": preload(S + "motor.wav"), "cirt": preload(S + "cirt.wav")}
 const LOOP_VOLUME := {"motor": -15.0, "cirt": -16.0}

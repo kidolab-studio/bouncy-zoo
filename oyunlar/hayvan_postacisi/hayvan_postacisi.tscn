@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="8_geri"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_postacisi/sesler.gd" id="9_sesler"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_postacisi/gise.gd" id="10_gise"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_postacisi/album.gd" id="11_album"]
 
 [node name="HayvanPostacisi" type="Control"]
 texture_filter = 4
@@ -48,6 +49,10 @@ script = ExtResource("5_zarf")
 [node name="Effects" type="Node2D" parent="."]
 z_index = 20
 script = ExtResource("7_efekt")
+
+[node name="Album" type="Node2D" parent="."]
+z_index = 35
+script = ExtResource("11_album")
 
 [node name="BackButton" type="Control" parent="."]
 z_index = 40
