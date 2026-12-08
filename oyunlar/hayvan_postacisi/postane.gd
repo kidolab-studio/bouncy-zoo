@@ -1,0 +1,210 @@
+extends Node2D
+# Postane (Office): mektup ayırma ekranı; ekran koordinatında çizer (yerleşim ayarlar.gd office_layout). Duvar ve zemin
+# ekranı kaplar. Solda bant: mektuplar soldan kayarak gelir, bandın ucunda durur (mektup düğümünü oyun taşır; bant
+# kayarken silindirleri döner: roll). Sağda dolap: günün her evi için bir göz. Gözün üstünde ev (ev.gd: renk, kapıdaki
+# şekil, numara noktaları, sahibinin silueti), altında ağzı; giren mektupların uçları ağızdan görünür. Yanlış göz
+# sallanır (wiggle), doğru göz parlar (pulse). Bütün mektuplar ayrılınca altta yazısız büyük yola çıkma düğmesi belirir
+# (yeşil daire içinde posta arabası).
+
+const Ev := preload("res://oyunlar/hayvan_postacisi/ev.gd")
+const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
+
+const OUT := Color("3b2f6b")
+const WALL := [Color("fff1dc"), Color("ffe4c2")]
+const FLOOR := [Color("e8c49a"), Color("d9ad7c")]
+const WOOD := [Color("e8b679"), Color("c98b4e"), Color("8a5a2e")]
+const BELT := [Color("6e6889"), Color("4f4a68")]
+const GO := [Color("7fe08a"), Color("3fb54f")]
+
+var plan: Dictionary = {}
+var screen: Vector2 = Vector2(1280, 720)
+## Gözlerin evleri (sırayla) ve içlerindeki mektupların renkleri
+var houses: Array = []
+var letters: Array = []
+var go_visible: bool = false
+
+var _shift: Array[float] = []         # gözlerin sallanması (x kayması)
+var _glow: Array[float] = []          # gözlerin parlaması
+var _roll: float = 0.0
+var _time: float = 0.0
+var _go_scale: float = 0.0
+var _van: Van
+
+
+func _ready() -> void:
+	_van = Van.new()
+	add_child(_van)
+	_van.visible = false
+
+
+func layout(screen_size: Vector2, office_plan: Dictionary) -> void:
+	screen = screen_size
+	plan = office_plan
+	_van.position = plan["go"] + Vector2(0.0, -plan["go_radius"] * 0.05)
+	_van.setup(plan["go_radius"] * 1.2)
+	queue_redraw()
+
+
+func setup(day_houses: Array) -> void:
+	houses = day_houses.duplicate()
+	letters.clear()
+	for i in houses.size():
+		letters.append([])
+	_shift.resize(houses.size())
+	_shift.fill(0.0)
+	_glow.resize(houses.size())
+	_glow.fill(0.0)
+	set_go(false)
+	queue_redraw()
+
+
+func cell(i: int) -> Rect2:
+	var cells: Array = plan["cells"]
+	return cells[i]
+
+
+## Mektubun girdiği ağız (gözün alt kısmı)
+func mouth(i: int) -> Rect2:
+	var c := cell(i)
+	return Rect2(c.position.x + c.size.x * 0.1, c.position.y + c.size.y * 0.72, c.size.x * 0.8, c.size.y * 0.2)
+
+
+## Noktanın düştüğü göz (bırakma alanı gözün biraz büyütülmüşü); yoksa -1
+func cell_at(point: Vector2, tolerance: float) -> int:
+	for i in houses.size():
+		var c := cell(i)
+		if c.grow(c.size.x * tolerance).has_point(point):
+			return i
+	return -1
+
+
+func add_letter(i: int, color: Color) -> void:
+	letters[i].append(color)
+	queue_redraw()
+
+
+func wiggle(i: int) -> void:
+	var tween := create_tween()
+	for k in 4:
+		tween.tween_method(func(v: float) -> void: _shift[i] = v, _shift[i], 9.0 * (1.0 if k % 2 == 0 else -1.0), 0.06)
+	tween.tween_method(func(v: float) -> void: _shift[i] = v, 9.0, 0.0, 0.06)
+
+
+func pulse(i: int) -> void:
+	var tween := create_tween()
+	tween.tween_method(func(v: float) -> void: _glow[i] = v, 1.0, 0.0, 1.2)
+
+
+func roll(time: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(self, "_roll", _roll + 1.0, time)
+
+
+func set_go(on: bool) -> void:
+	go_visible = on
+	_van.visible = on
+	var tween := create_tween()
+	tween.tween_property(self, "_go_scale", 1.0 if on else 0.0, 0.35 if on else 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func go_contains(point: Vector2) -> bool:
+	return go_visible and point.distance_to(plan["go"]) <= plan["go_radius"] * 1.15
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if visible:
+		var s := _go_scale * (1.0 + 0.06 * sin(_time * 5.0))
+		_van.scale = Vector2.ONE * maxf(s, 0.01)
+		queue_redraw()
+
+
+func _draw() -> void:
+	if plan.is_empty():
+		return
+	var floor_y: float = plan["floor_y"]
+	draw_rect(Rect2(0, 0, screen.x, floor_y), WALL[0])
+	var x := fmod(-screen.x, 64.0)
+	while x < screen.x:
+		draw_rect(Rect2(x, 0, 32.0, floor_y), WALL[1])
+		x += 64.0
+	draw_rect(Rect2(0, floor_y, screen.x, screen.y - floor_y), FLOOR[0])
+	draw_rect(Rect2(0, floor_y, screen.x, 10.0), FLOOR[1])
+	x = fmod(-screen.x, 120.0)
+	while x < screen.x:
+		draw_line(Vector2(x, floor_y + 10.0), Vector2(x - 60.0, screen.y), Color(FLOOR[1], 0.6), 3.0)
+		x += 120.0
+	_draw_belt()
+	_draw_cabinet()
+	if _go_scale > 0.01:
+		var r: float = plan["go_radius"] * _go_scale * (1.0 + 0.06 * sin(_time * 5.0))
+		draw_circle(plan["go"], r + 6.0, OUT)
+		draw_circle(plan["go"], r, GO[1])
+		draw_circle(plan["go"] + Vector2(0.0, -r * 0.08), r * 0.88, GO[0])
+
+
+func _draw_belt() -> void:
+	var y: float = plan["belt_y"]
+	var end_x: float = plan["belt_end"]
+	var h := 34.0
+	var rect := Rect2(-10.0, y, end_x + 10.0, h)
+	draw_rect(Rect2(rect.position + Vector2(0, h), Vector2(rect.size.x, 40.0)), Color(0, 0, 0, 0.12))
+	var box := StyleBoxFlat.new()
+	box.bg_color = BELT[0]
+	box.border_color = OUT
+	box.set_border_width_all(5)
+	box.corner_radius_top_right = int(h / 2.0)
+	box.corner_radius_bottom_right = int(h / 2.0)
+	box.anti_aliasing = true
+	draw_style_box(box, rect)
+	# Bandın çizgileri kayar
+	var step := 40.0
+	var off := fmod(_roll * 160.0, step)
+	var sx := -step + off
+	while sx < end_x - h * 0.5:
+		draw_line(Vector2(sx, y + 6.0), Vector2(sx + 12.0, y + h - 6.0), BELT[1], 5.0)
+		sx += step
+	# Ayaklar
+	for lx in [end_x - 60.0, end_x * 0.4]:
+		draw_rect(Rect2(lx - 8.0, y + h, 16.0, plan["floor_y"] - y - h + 12.0), WOOD[2])
+
+
+func _draw_cabinet() -> void:
+	var cab: Rect2 = plan["cabinet"]
+	var box := StyleBoxFlat.new()
+	box.bg_color = WOOD[1]
+	box.border_color = OUT
+	box.set_border_width_all(6)
+	box.set_corner_radius_all(16)
+	box.anti_aliasing = true
+	draw_style_box(box, cab)
+	draw_rect(Rect2(cab.position.x + 10.0, cab.position.y + 10.0, cab.size.x - 20.0, 26.0), Color(WOOD[0], 0.8))
+	for i in houses.size():
+		var c := cell(i)
+		c.position.x += _shift[i]
+		if _glow[i] > 0.0:
+			draw_rect(c.grow(10.0), Color(1.0, 0.9, 0.3, 0.6 * _glow[i]))
+		var inner := StyleBoxFlat.new()
+		inner.bg_color = WOOD[0]
+		inner.border_color = OUT
+		inner.set_border_width_all(5)
+		inner.set_corner_radius_all(10)
+		inner.anti_aliasing = true
+		draw_style_box(inner, c)
+		# Ev (gözün etiketi)
+		var w := c.size.x * 0.6
+		Ev.draw_house(self, Vector2(c.get_center().x, c.position.y + c.size.y * 0.66), w, houses[i])
+		# Ağız ve içindeki mektuplar
+		var m := mouth(i)
+		m.position.x += _shift[i]
+		var hole := StyleBoxFlat.new()
+		hole.bg_color = Color("4a3328")
+		hole.border_color = OUT
+		hole.set_border_width_all(4)
+		hole.set_corner_radius_all(6)
+		hole.anti_aliasing = true
+		draw_style_box(hole, m)
+		for k in mini(letters[i].size(), 6):
+			var lr := Rect2(m.position.x + 8.0 + k * 6.0, m.position.y + m.size.y * 0.25 - k * 3.0, m.size.x - 24.0, m.size.y * 0.55)
+			draw_rect(lr, letters[i][k])
+			draw_rect(lr, OUT, false, 2.5)
