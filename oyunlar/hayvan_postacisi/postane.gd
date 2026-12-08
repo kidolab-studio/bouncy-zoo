@@ -3,7 +3,7 @@ extends Node2D
 # ekranı kaplar. Solda bant: mektuplar soldan kayarak gelir, bandın ucunda durur (mektup düğümünü oyun taşır; bant
 # kayarken silindirleri döner: roll). Sağda dolap: günün her evi için bir göz. Gözün üstünde ev (ev.gd: renk, kapıdaki
 # şekil, numara noktaları, sahibinin silueti), altında ağzı; giren mektupların uçları ağızdan görünür. Yanlış göz
-# sallanır (wiggle), doğru göz parlar (pulse). Bütün mektuplar ayrılınca altta yazısız büyük yola çıkma düğmesi belirir
+# sallanır (wiggle), doğru göz parlar ve mektubun anahtarının yeri halkayla gösterilir (pulse). Bütün mektuplar ayrılınca altta yazısız büyük yola çıkma düğmesi belirir
 # (yeşil daire içinde posta arabası).
 
 const Ev := preload("res://oyunlar/hayvan_postacisi/ev.gd")
@@ -25,6 +25,7 @@ var go_visible: bool = false
 
 var _shift: Array[float] = []         # gözlerin sallanması (x kayması)
 var _glow: Array[float] = []          # gözlerin parlaması
+var _mark: Array[String] = []         # parlayan gözde gösterilen anahtar
 var _roll: float = 0.0
 var _time: float = 0.0
 var _go_scale: float = 0.0
@@ -54,6 +55,8 @@ func setup(day_houses: Array) -> void:
 	_shift.fill(0.0)
 	_glow.resize(houses.size())
 	_glow.fill(0.0)
+	_mark.resize(houses.size())
+	_mark.fill("")
 	set_go(false)
 	queue_redraw()
 
@@ -90,9 +93,12 @@ func wiggle(i: int) -> void:
 	tween.tween_method(func(v: float) -> void: _shift[i] = v, 9.0, 0.0, 0.06)
 
 
-func pulse(i: int) -> void:
+func pulse(i: int, key: String = "") -> void:
+	if i < 0:
+		return
+	_mark[i] = key
 	var tween := create_tween()
-	tween.tween_method(func(v: float) -> void: _glow[i] = v, 1.0, 0.0, 1.2)
+	tween.tween_method(func(v: float) -> void: _glow[i] = v, 1.0, 0.0, 1.6)
 
 
 func roll(time: float) -> void:
@@ -192,8 +198,9 @@ func _draw_cabinet() -> void:
 		inner.anti_aliasing = true
 		draw_style_box(inner, c)
 		# Ev (gözün etiketi)
-		var w := c.size.x * 0.6
-		Ev.draw_house(self, Vector2(c.get_center().x, c.position.y + c.size.y * 0.66), w, houses[i])
+		var w := c.size.x * 0.68
+		var mark_glow := clampf(_glow[i] * 1.6, 0.0, 1.0) * (0.75 + 0.25 * sin(_time * 14.0))
+		Ev.draw_house(self, Vector2(c.get_center().x, c.position.y + c.size.y * 0.66), w, houses[i], {"mark": _mark[i], "mark_glow": mark_glow})
 		# Ağız ve içindeki mektuplar
 		var m := mouth(i)
 		m.position.x += _shift[i]

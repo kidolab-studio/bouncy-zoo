@@ -95,14 +95,33 @@ const SLOT_TOLERANCE := 0.3
 const DELIVER_REACH := 120.0
 const LETTER_LIFT := 40.0
 
-# --- Günler (1. adım: geçici tablo; 5. adımda 12 gün) ---
+# --- Günler ---
 
-## Her gün: evler (o günün gözleri; harita yerleri), mektup sayısı, anahtar ("color")
+## Mektuptaki anahtarlar: renk (zarf evin renginde), şekil (pulda kapıdaki şekil), hayvan (alıcının yüzü; gözde siluet),
+## numara (yan yana noktalar; gözde zar düzeninde)
+const KEYS: Array[String] = ["color", "shape", "animal", "number"]
+## Aynı gün renk anahtarında birlikte gelmeyen, birbirine benzeyen renkler
+const CLASHES: Array = [["kirmizi", "pembe"], ["mavi", "turkuaz"], ["sari", "turuncu"]]
+## Aynı gün hayvan anahtarında birlikte gelmeyen, siluetleri birbirine benzeyen hayvanlar
+const SILHOUETTE_CLASHES: Array = [["ayi", "panda"], ["ayi", "fare"], ["panda", "fare"]]
+## Her gün (posta.gd make_day): "keys" günün anahtarları (birden çoksa her mektup birini taşır), "houses" göz / ev sayısı
+## (en çok 5: şekil ve numara anahtarında ayırt edilebilen en çok ev), "letters" mektup sayısı (her eve en az bir),
+## "numbers" numara anahtarında evlerin numarası en çok bu kadar. Yeni bir anahtar ilk geldiği gün tek başına gelir.
 const DAYS: Array[Dictionary] = [
-	{"houses": ["kedi", "kopek", "tavsan"], "letters": 4, "key": "color"},
-	{"houses": ["maymun", "inek", "ayi"], "letters": 4, "key": "color"},
-	{"houses": ["fare", "sincap", "panda", "kus"], "letters": 5, "key": "color"},
+	{"keys": ["color"], "houses": 3, "letters": 4},
+	{"keys": ["color"], "houses": 3, "letters": 5},
+	{"keys": ["shape"], "houses": 3, "letters": 5},
+	{"keys": ["color", "shape"], "houses": 4, "letters": 6},
+	{"keys": ["animal"], "houses": 4, "letters": 6},
+	{"keys": ["number"], "houses": 3, "letters": 5, "numbers": 3},
+	{"keys": ["shape", "animal"], "houses": 4, "letters": 6},
+	{"keys": ["number"], "houses": 4, "letters": 7, "numbers": 5},
+	{"keys": ["color", "number"], "houses": 5, "letters": 7},
+	{"keys": ["shape", "animal", "number"], "houses": 5, "letters": 8},
+	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 8},
+	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 8},
 ]
+const MAX_HOUSES := 5
 
 # --- Süreler ---
 
@@ -214,9 +233,21 @@ static func problems() -> Array[String]:
 			out.append("yol yatay ya da dikey değil: %s" % e)
 	for i in DAYS.size():
 		var info: Dictionary = DAYS[i]
-		for id: String in info["houses"]:
-			if not HOUSES.has(id):
-				out.append("%d. gün: ev yok (%s)" % [i + 1, id])
-		if int(info["letters"]) < info["houses"].size():
+		for k: String in info["keys"]:
+			if not k in KEYS:
+				out.append("%d. gün: anahtar yok (%s)" % [i + 1, k])
+		if int(info["houses"]) < 2 or int(info["houses"]) > MAX_HOUSES:
+			out.append("%d. gün: ev sayısı 2-%d olmalı" % [i + 1, MAX_HOUSES])
+		if int(info["letters"]) < int(info["houses"]):
 			out.append("%d. gün: her eve en az bir mektup gitmeli" % [i + 1])
+		if "number" in info["keys"] and int(info.get("numbers", 5)) < int(info["houses"]):
+			out.append("%d. gün: numaralar ev sayısından az" % [i + 1])
+	for pair: Array in CLASHES:
+		for c: String in pair:
+			if not COLORS.has(c):
+				out.append("benzer renk yok: %s" % c)
+	for pair: Array in SILHOUETTE_CLASHES:
+		for a: String in pair:
+			if not a in ANIMALS:
+				out.append("benzer siluet: hayvan yok (%s)" % a)
 	return out

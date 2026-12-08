@@ -15,6 +15,7 @@ const MAILBOX := [Color("6fb8f0"), Color("3f86c4")]
 const FLAG := Color("ff5a6e")
 
 static var _heads: Dictionary = {}
+static var _faces: Dictionary = {}
 
 
 static func head_texture(id: String) -> Texture2D:
@@ -23,13 +24,21 @@ static func head_texture(id: String) -> Texture2D:
 	return _heads[id]
 
 
+## Hayvanın gülen yüzü (gözlü; hayvan anahtarlı zarf)
+static func face_texture(id: String) -> Texture2D:
+	if not _faces.has(id):
+		_faces[id] = load("res://oyunlar/hayvan_postacisi/gorseller/yuz_%s.svg" % id)
+	return _faces[id]
+
+
 ## Evin yüksekliği (zeminden çatının tepesine; genişliğe oranla)
 static func height(w: float) -> float:
 	return w * 1.08
 
 
 ## Ev: base zemin ortası, w duvar genişliği. opts: "door_open" (kapı açık, içi karanlık), "glow" (0..1 sarı parıltı),
-## "face" (pencerede siluet yerine renkli yüz)
+## "face" (pencerede siluet yerine renkli yüz), "mark" + "mark_glow" (0..1): anahtarın yerinde sarı halka (renk: bütün
+## ev, şekil: kapıdaki şekil, numara: plaka, hayvan: pencere)
 static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts: Dictionary = {}) -> void:
 	var house: Dictionary = Settings.HOUSES[id]
 	var col: Array = Settings.house_color(id)
@@ -37,6 +46,10 @@ static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts:
 	var wall_h := w * 0.62
 	var top := base.y - wall_h
 	var glow: float = opts.get("glow", 0.0)
+	var mark: String = opts.get("mark", "")
+	var mark_glow: float = opts.get("mark_glow", 0.0)
+	if mark == "color":
+		glow = maxf(glow, mark_glow)
 	var roof := PackedVector2Array([Vector2(base.x - w * 0.62, top + w * 0.02), Vector2(base.x, top - w * 0.46),
 		Vector2(base.x + w * 0.62, top + w * 0.02)])
 	if glow > 0.0:
@@ -56,11 +69,11 @@ static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts:
 	c.draw_colored_polygon(roof, ROOF[0])
 	c.draw_polyline(PackedVector2Array([roof[0], roof[1], roof[2], roof[0]]), OUT, line, true)
 	var plate := Vector2(base.x, top - w * 0.17)
-	var plate_r := w * 0.15
+	var plate_r := w * 0.17
 	c.draw_circle(plate, plate_r + line, OUT)
 	c.draw_circle(plate, plate_r, Color.WHITE)
 	for p in dice_points(int(house["number"])):
-		c.draw_circle(plate + p * plate_r * 0.5, plate_r * 0.24, OUT)
+		c.draw_circle(plate + p * plate_r * 0.52, plate_r * 0.26, OUT)
 	# Kapı (solda) ve üstünde şekil
 	var door_w := w * 0.3
 	var door_h := w * 0.44
@@ -75,7 +88,7 @@ static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts:
 	c.draw_style_box(box, door)
 	if not opts.get("door_open", false):
 		var sym := door.get_center() + Vector2(0.0, -door_h * 0.08)
-		draw_shape(c, house["shape"], sym, door_w * 0.32, SYMBOL, OUT, line * 0.7)
+		draw_shape(c, house["shape"], sym, door_w * 0.36, SYMBOL, OUT, line * 0.7)
 		c.draw_circle(Vector2(door.end.x - door_w * 0.2, door.get_center().y + door_h * 0.18), line * 0.9, DOOR[1])
 	# Pencere (sağda): sahibinin silueti
 	var win := Rect2(base.x + w * 0.04, top + wall_h * 0.2, w * 0.36, w * 0.32)
@@ -93,6 +106,16 @@ static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts:
 	c.draw_texture_rect_region(head, Rect2(hrect.position.x, hrect.position.y, hrect.size.x, hrect.size.y * 0.85),
 		Rect2(0, 0, head.get_width(), head.get_height() * 0.85), tint)
 	c.draw_style_box(_outline(frame), win)
+	# Anahtarın yerinde halka
+	if mark_glow > 0.0 and mark != "color":
+		var ring := Color(1.0, 0.82, 0.1, mark_glow)
+		match mark:
+			"shape":
+				c.draw_arc(door.get_center() + Vector2(0.0, -door_h * 0.08), door_w * 0.62, 0.0, TAU, 32, ring, line * 2.2, true)
+			"number":
+				c.draw_arc(plate, plate_r * 1.45, 0.0, TAU, 32, ring, line * 2.2, true)
+			"animal":
+				c.draw_arc(win.get_center(), win.size.x * 0.78, 0.0, TAU, 32, ring, line * 2.2, true)
 
 
 static func _outline(frame: StyleBoxFlat) -> StyleBoxFlat:
