@@ -13,7 +13,10 @@ extends Control
 #   noktasına gider (sürükleme de basılı tutma da çalışır; yoldan çıkmaz). Mektup bekleyen evin önünden geçerken durur,
 #   mektup arabanın üstüne çıkar; çocuk onu posta kutusuna (ya da eve) sürükler. Hayvan kapıdan çıkar, sevinir, sesini
 #   çıkarır, kalpler uçar, içeri girer. Bütün mektuplar teslim edilince araba kendiliğinden postaneye döner, gün yıldızı
-#   dolar, yeni gün postanede başlar.
+#   dolar, yeni gün postanede başlar. Harita günlerle büyür: kapalı yollar (bariyerli toprak yol, köprüsüz
+#   dere) açıldığı gün haritaya ilk girişte kutlamayla açılır; postada yalnızca açık yoldaki evler olur. Trafik
+#   (trafik.gd): 5. günden sonra araba kavşağa yaklaşınca ışık sarı / kırmızı yanar, araba bekler; 8. günden sonra
+#   postanenin önündeki yaya geçidinden ördek ailesi geçer, araba bekler.
 # Skor, süre, can, para yok. Geri: haritadan ve gişeden postaneye (teslim edilmemiş mektuplar arabada, yarım paket
 # gişede kalır; Android geri tuşu / Escape da), postaneden ana menüye.
 #
@@ -28,6 +31,7 @@ const Animal := preload("res://oyunlar/hayvan_postacisi/hayvan.gd")
 const Office := preload("res://oyunlar/hayvan_postacisi/postane.gd")
 const Counter := preload("res://oyunlar/hayvan_postacisi/gise.gd")
 const Paket := preload("res://oyunlar/hayvan_postacisi/paket.gd")
+const Traffic := preload("res://oyunlar/hayvan_postacisi/trafik.gd")
 const MailMap := preload("res://oyunlar/hayvan_postacisi/harita.gd")
 const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
 const Stars := preload("res://oyunlar/hayvan_postacisi/yildizlar.gd")
@@ -63,6 +67,9 @@ var parcel_done: bool = false
 var bag: Dictionary = {}
 var delivered: int = 0
 var net: RoadNet = RoadNet.new()
+var traffic: Traffic = Traffic.new()
+## Bugün açılan yollar: haritaya ilk girişte kutlanır
+var opening_edges: Array[int] = []
 var van_at: Dictionary = {}            # arabanın yol üstündeki yeri (yol_agi.gd)
 var office_plan: Dictionary = {}
 var map_plan: Dictionary = {}
@@ -86,8 +93,8 @@ var _on_road: bool = false             # bugün yola çıkıldı (geri ile posta
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan Postacısı ayarları: " + problem)
-	net.setup(Settings.ROAD_NODES, Settings.ROAD_EDGES)
 	back_button.completed.connect(_on_back)
+	mail_map.traffic = traffic
 	counter.sounds = sounds
 	counter.effects = effects
 	counter.finished.connect(_on_parcel_done)
@@ -387,12 +394,39 @@ func _go_to_map() -> void:
 	_enter_map()
 
 
-# Haritaya girildi (yola çıkınca ya da postaneden geri dönünce)
+# Haritaya girildi (yola çıkınca ya da postaneden geri dönünce); bugün açılan yol varsa önce kutlanır
 func _enter_map() -> void:
 	stars.set_served(delivered, _total())
 	_last_stop = ""
+	if not opening_edges.is_empty():
+		await _celebrate_opening()
 	state = State.MAP
 	_check_stop(van_at["point"], van_at["point"])
+
+
+# Yeni yollar açılır: bariyerler kalkar, köprü kurulur, yıldızlar
+func _celebrate_opening() -> void:
+	state = State.TRANSITION
+	var my_run := run_id
+	await get_tree().create_timer(0.4).timeout
+	if my_run != run_id:
+		return
+	sounds.play("temiz")
+	for i in opening_edges:
+		var e: Vector2i = Settings.ROAD_EDGES[i]
+		var mid := (Settings.ROAD_NODES[e.x] + Settings.ROAD_NODES[e.y]) / 2.0
+		effects.stars(mail_map.to_global(mid), 170.0)
+	var tween := create_tween()
+	tween.tween_method(func(v: float) -> void:
+		for i in opening_edges:
+			mail_map.opening[i] = v, 0.0, 1.0, 1.0).set_trans(Tween.TRANS_SINE)
+	await tween.finished
+	if my_run != run_id:
+		return
+	sounds.play("adim")
+	mail_map.opening.clear()
+	opening_edges.clear()
+	await get_tree().create_timer(0.3).timeout
 
 
 func _leave_map() -> void:
@@ -415,7 +449,13 @@ func _drive(delta: float) -> void:
 	if path.size() < 2:
 		sounds.set_loop("", 0.0, delta)
 		return
-	van_at = net.advance(path, Settings.VAN_SPEED * minf(delta, 0.05))
+	var next := net.advance(path, Settings.VAN_SPEED * minf(delta, 0.05))
+	var heading: Vector2 = (next["point"] - before).normalized()
+	if traffic.blocked(before + heading * Settings.VAN_NOSE, next["point"] + heading * Settings.VAN_NOSE):
+		# Kırmızı / sarı ışık ya da geçen ördekler: araba bekler
+		sounds.set_loop("", 0.0, delta)
+		return
+	van_at = next
 	van.move_to(van_at["point"])
 	sounds.set_loop("motor" if before.distance_to(van_at["point"]) > 0.5 else "", 1.0, delta)
 	if state == State.MAP:
@@ -597,7 +637,15 @@ func _start_day(index: int) -> void:
 	run_id += 1
 	day = index
 	day_info = Settings.DAYS[day]
-	var made := Post.make_day(day_info)
+	var open := Settings.open_edges(day)
+	net.setup(Settings.ROAD_NODES, Settings.ROAD_EDGES, open)
+	opening_edges = Settings.opened_today(day)
+	mail_map.open = open
+	mail_map.opening.clear()
+	for i in opening_edges:
+		mail_map.opening[i] = 0.0
+	traffic.setup(day, false)
+	var made := Post.make_day(day_info, Settings.open_houses(day))
 	mail = made["letters"]
 	parcel = made["parcel"]
 	parcel_done = false
@@ -658,6 +706,8 @@ func _show(view: String) -> void:
 # --- Her kare: mektubun parmağı izlemesi, arabanın sürüşü, motor sesi, boşta ipucu ---
 
 func _process(delta: float) -> void:
+	if mail_map.visible and not van_at.is_empty():
+		traffic.update(delta, van_at["point"])
 	if _dragging:
 		letter.position = letter.position.lerp(_letter_target, 1.0 - exp(-28.0 * delta))
 	if (state == State.MAP and _driving) or state == State.RETURN:

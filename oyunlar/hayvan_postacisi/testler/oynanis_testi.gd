@@ -15,6 +15,9 @@ extends SceneTree
 #     kutu, eşya kutuya, iki kapak, bant, geri ile postaneye (düğmede zil) ve zil ile gişeye (kaldığı yerden), teraziye,
 #     terazinin gösterdiği kadar pul, mühür; paket postanede yerde durur; haritada paket alıcının kapısına bırakılır,
 #     bütün gönderiler teslim edilince gün biter;
+#   - büyüyen harita ve trafik: 1. gün kapalı yoldaki eve parmak basılı tutulunca araba kapalı yola girmez; 4. gün
+#     haritaya girişte köprü kurulur (açılış kutlaması), köprü yolu açılır; 5. gün araba kavşağa yaklaşınca ışık sarı /
+#     kırmızı yanar, araba kavşağın önünde bekler, sonra geçer; 8. gün ördekler yaya geçidinden geçerken araba bekler;
 #   - postanede çift dokunuşlu geri: ana menü.
 # <klasör> içine ekran görüntüleri kaydeder.
 
@@ -44,6 +47,10 @@ func _initialize() -> void:
 		for i in [2, 4, 5, 10]:
 			await _sort_day(i)
 		await _counter_day(2)
+		await _closed_roads()
+		await _bridge_day()
+		await _light_day()
+		await _duck_day()
 		await _back_to_menu()
 	if _fails == 0:
 		print("Oynanış testi: hepsi tamam")
@@ -251,6 +258,108 @@ func _counter_day(index: int) -> void:
 	await _wait_state(game.State.OFFICE, 600)
 
 
+# Postaneyi atlayıp belirli günün haritasını açar (testler için: mektuplar ayrılmış, paket hazır sayılır)
+func _open_map(index: int, empty_bag: bool) -> void:
+	game._start_day(index)
+	await _frames(10)
+	game.sorted_count = game.mail.size()
+	game.parcel_done = true
+	game.letter.visible = false
+	game._go_to_map()
+	await _frames(40)
+	if empty_bag:
+		game.bag.clear()
+		game._update_pending()
+
+
+# 1. gün: kapalı yoldaki evin önüne basılı tutulur; araba hiçbir karede kapalı yola girmez
+func _closed_roads() -> void:
+	await _open_map(0, true)
+	await _wait_state(game.State.MAP)
+	var target: Vector2 = game.mail_map.to_global(Settings.house_stop("inek"))
+	var open: Array[bool] = Settings.open_edges(0)
+	_check(not open[Settings.ROAD_EDGES.find(Settings.BRIDGE_EDGE)], "1. gün köprü yolu açık olmamalı")
+	_touch(target, true, 0)
+	var on_closed := false
+	for k in 150:
+		await process_frame
+		if not open[game.van_at["edge"]]:
+			on_closed = true
+	_touch(target, false, 0)
+	_check(not on_closed, "araba kapalı yola girdi")
+	await _shot("30_kapali_yollar")
+
+
+# 4. gün: haritaya girişte köprü kurulur
+func _bridge_day() -> void:
+	game._start_day(3)
+	await _frames(10)
+	_check(game.opening_edges.has(Settings.ROAD_EDGES.find(Settings.BRIDGE_EDGE)), "4. gün köprü açılmıyor")
+	game.sorted_count = game.mail.size()
+	game.parcel_done = true
+	game.letter.visible = false
+	game._go_to_map()
+	await _frames(70)
+	await _shot("31_kopru_kuruluyor")
+	await _wait_state(game.State.MAP, 300)
+	_check(game.opening_edges.is_empty() and game.mail_map.opening.is_empty(), "açılış kutlaması bitmedi")
+	_check(game.net.open[Settings.ROAD_EDGES.find(Settings.BRIDGE_EDGE)], "köprü yolu açılmadı")
+	await _shot("32_kopru")
+
+
+# 5. gün: kavşağa giden araba ışıkta bekler, sonra geçer
+func _light_day() -> void:
+	await _open_map(4, true)
+	await _wait_state(game.State.MAP)
+	var node: Vector2 = Settings.ROAD_NODES[Settings.LIGHT_NODE]
+	var target: Vector2 = game.mail_map.to_global(node + Vector2(150.0, 0.0))
+	_touch(target, true, 0)
+	var saw_red := false
+	var inside_red := false
+	var shot := false
+	for k in 600:
+		await process_frame
+		var d: float = game.van_at["point"].distance_to(node)
+		if game.traffic.light == "red":
+			saw_red = true
+			if not shot:
+				shot = true
+				await _shot("33_kirmizi_isik")
+		if game.traffic.light != "green" and d < Settings.LIGHT_ZONE - 1.0 and not inside_red:
+			inside_red = game.van_at["point"].x < node.x
+		if game.van_at["point"].distance_to(node + Vector2(150.0, 0.0)) < 2.0:
+			break
+	_touch(target, false, 0)
+	_check(saw_red, "ışık kırmızı yanmadı")
+	_check(not inside_red, "araba kırmızı ışıkta kavşağa girdi")
+	_check(game.van_at["point"].distance_to(node + Vector2(150.0, 0.0)) < 2.0, "araba ışıktan sonra geçmedi")
+
+
+# 8. gün: araba yola çıkınca ördekler geçer, araba geçidin önünde bekler
+func _duck_day() -> void:
+	await _open_map(7, true)
+	await _wait_state(game.State.MAP)
+	var target: Vector2 = game.mail_map.to_global(Settings.ROAD_NODES[1])
+	_touch(target, true, 0)
+	var waited := false
+	var shot := false
+	for k in 400:
+		await process_frame
+		if game.traffic.ducks >= 0.0:
+			if game.van_at["point"].distance_to(Settings.CROSSING) <= Settings.CROSSING_ZONE - 1.0:
+				_check(false, "ördekler geçerken araba geçide girdi")
+				break
+			waited = true
+			if not shot and game.traffic.ducks > 0.4:
+				shot = true
+				await _shot("34_ordekler")
+		if game.van_at["point"].distance_to(Settings.ROAD_NODES[1]) < 2.0:
+			break
+	_touch(target, false, 0)
+	_check(waited, "ördekler geçmedi")
+	_check(game.van_at["point"].distance_to(Settings.ROAD_NODES[1]) < 2.0, "araba ördeklerden sonra geçmedi")
+
+
 # Gişede sürükle (raftaki şey parmağın HOLD_LIFT üstünde durur)
 func _cdrag(from: Vector2, to: Vector2) -> void:
 	_touch(from, true, 0)
@@ -295,6 +404,10 @@ func _deliver_all(id: String) -> void:
 
 
 func _back_to_menu() -> void:
+	if not game.office.visible:
+		await _double_back()
+		await _wait_state(game.State.OFFICE)
+		await _frames(20)
 	await _double_back()
 	for k in 300:
 		await process_frame
