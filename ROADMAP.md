@@ -85,7 +85,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 ### 7. Açık sorular
 
 - Paketin adı ve fiyatı ne olacak?
-- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık.)
+- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık. Beşincisi Hayvan Kuaförü, bkz. 12. bölüm. Altıncısı planlandı: Hayvan Postacısı, bkz. 13. bölüm; ilk Öğren kategorisi premium oyunu.)
 - Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
@@ -390,3 +390,51 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; a
 5. Çıkartma albümü ve fotoğraf duvarı.
 6. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: tablolar, randevular, 7 ekran oranında yerleşim), `oynanis_testi.gd` (pencereli: her hizmet, yanlış seçimler, gün sonu, final, sonsuz mod, geri).
 7. **Menü kartı** (ortak dosya, ayrı küçük PR, emirsalihgmrk'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "yaratici"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada kuaför tavşan, iki yanında yeni saçlarıyla mutlu müşteriler), ortak testlere kayıt, `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 13. Altıncı premium oyun: Hayvan Postacısı (`oyunlar/hayvan_postacisi/`)
+
+**Durum:** Plan aşamasında, kod yazılmadı. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Postacısı" / "Animal Mail" (öneri; İngilizcede tanınan bir karakter adını çağrıştıran "Postman" geçmez, `lisans_denetle.py` ile denetlenir). Kategori **Öğren**: paketin ilk Öğren oyunu. Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium ve öteki premium oyunlardan farkı:** Doktor, Pastane, Tamirhane, İnşaatçılar ve Kuaför'ün hepsi "müşteri gelir, raftan alet alınır" döngüsündedir. Bu oyunun çekirdeği **ayırma + sürüş**: postanede mektupları anahtarına göre ayır, posta arabasını kasabada yollar boyunca sürerek teslim et. 3 ekran (postane, gişe, kasaba haritası), **5 eşleştirme anahtarı** (renk, şekil, hayvan silueti, sayı, boyut), serbest sürüş, **12 gün**, günler ilerledikçe açılan yollar, trafik (ışık, yaya geçidi), **pul albümü** ve **sonsuz posta** modu var. Skor, süre, can, para ve yazı yok. Kaza da yok: araba yoldan çıkamaz, hiçbir şeye çarpmaz.
+
+**Öğrettikleri:** renk, şekil ve gölge eşleştirme, 1–5 sayma, büyüklük (paket kutusu), harita ve yön, trafik ışığını bekleme, sıralı iş yapma.
+
+**Akış (bir gün)**
+1. **Postane (ayırma):** posta torbası boşalır, mektuplar banttan tek tek gelir. Sağdaki dolapta her evin bir gözü var. Gözün üstünde evin anahtarı görünür: evin rengi, kapısındaki şekil, ev numarası (nokta) ve sahibinin silueti. Mektubun üstünde o günün anahtarı olur: renkli zarf, şekilli pul, hayvanın yüzü ya da 1–5 nokta. Gözdeki noktalar mektuptakinden farklı düzende dizilir, böylece çocuk yalnızca deseni eşlemez, sayar. Çocuk mektubu doğru göze sürükler. Yanlış gözde göz nazikçe sallanır, doğru gözün anahtarı parlar, mektup banda döner. Ceza yok. Bir günde 4–8 mektup gelir.
+2. **Gişe (paketleme, 3. günden sonra):** bir hayvan gişeye bir eşya getirir (top, çiçek, kek, oyuncak ayı...). Balonunda eşya görünür. Adımlar: doğru boyda kutu [boyut: küçük / orta / büyük; çeldiricilerle] → eşyayı kutuya koy → kapakları kapat → bantla (sürt) → teraziye koy (gösterge 1–3 ağırlık noktası gösterir) → o kadar pul yapıştır [adet] → mühür bas (dokun). Raf düzeni İnşaatçılar'daki gibidir: yalnızca o adımın aletleri durur, sırası gelen parlar. Hazırlanan paket günün dağıtımına katılır.
+3. **Dağıtım (kasaba haritası):** sabit, kaydırmasız harita (tasarım alanı 1280x720, arka plan ekranı kaplar). Haritada yol ağı ve 10 ev olur (her hayvana bir ev; ev rengi, kapı şekli ve numarası postanedeki gözle aynı). Bugün posta gidecek evlerin posta kutusu bayrağı kalkar. **Sürüş:** parmak ekrandayken araba, yol ağı üstünden parmağa en yakın yol noktasına gider (sürükleme de basılı tutma da çalışır). Kavşaklarda yolu kendisi bulur, yoldan çıkmaz, hız sınırı vardır. Bir eve yaklaşınca araba durur, arabanın çantasındaki ilgili göz parlar. Çocuk mektubu posta kutusuna, paketi kapıya sürükler. Hayvan çıkar, gönderiyi açar (paketten eşya fırlar), sevinir, sesini çıkarır, kalpler uçar, albüme bir pul gider. Teslim sırası serbesttir.
+4. **Gün sonu:** bütün gönderiler teslim edilince araba postaneye döner, gün yıldızı dolar (12 yıldızdan biri). 12. günden sonra `OyunBitti` gelir (karakter: şapkalı, çantalı **postacı pelikan**, yeni çizim `kart_postaci.svg`), "sonsuz" düğmesiyle rastgele gönderiler başlar.
+
+**Büyüyen harita ve trafik**
+- 1. gün haritanın yalnızca bir bölümü açıktır (3 ev). Öteki yollarda duba / bariyer, nehirde yıkık köprü durur. Bunlar günler ilerledikçe açılır: 4. gün köprü kurulur, 7. gün tepe yolu, 9. gün sahil yolu açılır. Yeni açılan yol açılışta kısa bir kutlamayla gösterilir.
+- **Trafik ışığı** (5. günden sonra): kırmızıda araba ışığın önünde kendiliğinden durur, sarı yanar, yeşilde yine sürülebilir (~2 sn).
+- **Yaya geçidi** (8. günden sonra): ördek ailesi geçerken araba bekler, ördekler el sallar.
+- İkisi de ceza değildir, araba yalnızca bekler.
+
+**Zorluk**
+- 1–2. gün yalnızca renk anahtarı, 3 ev, 4 mektup.
+- 3. gün şekil anahtarı ve gişe gelir; 5. gün hayvan silueti, 6. gün nokta (1–3).
+- Gün ilerledikçe noktalar 5'e, mektuplar 8'e çıkar. Gişede kutu seçenekleri 2'den 3'e, pullar 1'den 3'e çıkar.
+- Son günlerde anahtarlar karışık gelir, aynı günde birden fazla anahtar türü olur. Yeni bir anahtar ilk geldiği gün tek başına gelir.
+- Hayvanlar Hayvanları Besle'deki 10 hayvandır.
+
+**Koleksiyon:** **pul albümü**. Her hayvan × gönderi türü (mektup, kartpostal, küçük / orta / büyük paket) için bir pul olur: 10 × 5 = 50. Albümde her hayvan bir sayfadır. Dolu pula dokununca hayvan sesini çıkarır.
+
+**Teknik:** Hayvan İnşaatçıları'ndan kopyalanıp uyarlanır, İnşaatçılar'a ve öteki oyunlara dokunulmaz. Uyarlanacaklar: hayvan ve yüz (`hayvan.gd`, `hayvan_yuzu.gd`, `hayvan_verisi.gd` + `hayvanlar/*.tres`; baret yok; ev sahibi tepkileri `cheer`, `hop`, `shake_head`, `walk_to`), alet ve raf (`alet.gd`, `raf.gd`; gişe), `siparis_balonu.gd` (gişe müşterisinin balonu), `yildizlar.gd`, `efektler.gd`, `sesler.gd`, kökteki durum makinesi ve `run_id` / geri / F9 (`OyunBitti.kisayol`) / `_ipucu` örüntüsü. Albüm ve çıkartma Hayvan Pastanesi'nden (`album.gd`, `cikartma.gd`). Ortaklar: `IpucuEli`, `OyunBitti`, `EkranYardimcisi` + `ortak/arayuz_koku.tscn`, ortak geri düğmesi, `SahneGecis.geri_yakalayici`, `SesYoneticisi`. Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind` (SORT, BOX, PACK, FOLD, TAPE, WEIGH, STICK, STAMP, DRIVE, DELIVER), `ANIMALS`, `HOUSES` (hayvan → renk, şekil, numara, haritadaki nokta), `KEYS`, `ITEMS`, `BOXES`, `ROAD_NODES` / `ROAD_EDGES` (yol ağı, tasarım alanında), `GATES` (yol → açıldığı gün), `LIGHTS`, `CROSSINGS`, `DAYS`, `ENDLESS`, eşikler, süreler, `office_layout()`, `counter_layout()`, `map_layout()`, `problems()`.
+- `yol_agi.gd`: sahneden bağımsız saf hesap: `nearest(nokta, açık yollar)`, `path(nereden, nereye)` (küçük grafta Dijkstra), `advance(yol, mesafe)`, `reachable(gün)`. Headless test edilir.
+- `posta.gd`: sahneden bağımsız gönderi üreticisi: `make_day(gün, sonsuz)` → mektuplar (alıcı, anahtar, tür) + gişe siparişi, `steps(paket)`, `choice_tools`, `problems`.
+- `zarf.gd` (zarfı kodla çizer: renk, pul şekli, hayvan yüzü, noktalar), `paket.gd` (kutu, kapaklar, bant, pullar, mühür; `to_dict` / `from_dict`), `postane.gd` (bant ve dolap gözleri), `harita.gd` (yollar, evler, posta kutusu bayrakları, bariyerler, köprü, ışık, ördekler), `posta_arabasi.gd` (yöne göre döner, çanta gözleri), `arka_plan.gd`.
+- `hayvan_postacisi.gd/.tscn` (kök; durumlar OFFICE / COUNTER / MAP / TRANSITION / CELEBRATING; arayüz `ortak/arayuz_koku.tscn` altında). Geri: gişe ya da harita → postane → ana menü.
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; kutu_<boy>, bant, terazi, pul_<desen>, mühür, eşyalar, posta kutusu, araba, `kart_postaci.svg`). Gerçek bir posta şirketinin logosu, rengi ya da boynuzlu posta amblemi kullanılmaz (`LISANSLAR.md` incelemesi). Sesler `sesler/ses_uret.py` ile (ortak `sentez.py`: zarf hışırtısı, göz "tık", bant cırtı, mühür "küt", motor döngüsü, korna, posta kutusu kapağı, kapı zili; hayvan sesleri Besle'den). Kayıt dosyası `user://hayvan_postacisi.cfg` (`[ilerleme] gun`, sonsuzda yazılmaz; `[album] <hayvan>_<tür>`). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `emir/hayvan-postacisi-*`; her adımda oyun F6 ile açılıp denenir, ekran görüntüsüne bakılır)
+1. İskelet + tek tur uçtan uca: postane (renk anahtarı, 3 ev, 4 mektup), `yol_agi.gd`, harita ve sürüş, teslim ve hayvan tepkisi, postaneye dönüş. F6 ile açılır, menüde yok. Kök `CLAUDE.md` sahiplik listesine eklenir, oyun klasörüne `CLAUDE.md` konur.
+2. Anahtarlar: şekil, hayvan silueti, nokta; `posta.gd`, yanlış göz geri bildirimi, 10 ev.
+3. Gişe: BOX [boyut], PACK, FOLD, TAPE, WEIGH, STICK [adet], STAMP; paket dağıtıma katılır, kapıya bırakılır.
+4. Büyüyen harita ve trafik: bariyerler, köprü, açılış kutlaması, trafik ışığı, ördekli yaya geçidi.
+5. Günler (12), kayıt, gün sonu, `OyunBitti`, sonsuz posta.
+6. Pul albümü.
+7. Cila ve testler: `IpucuEli` (postanede mektubu göze, haritada arabayı eve, gişede sırası gelen aleti), sesler, `tablo_testi.gd` (headless: `problems()`, yol ağı bağlı mı, her gün her alıcının evi açık yoldan ulaşılabilir mi, 12 gün + sonsuz × 200 gün gönderi, 7 ekran oranında postane / gişe / harita yerleşimi), `oynanis_testi.gd` (pencereli: her anahtar, yanlış göz, gişenin bütün adımları, sürüş ve teslim, ışık ve ördek beklemesi, gün sonu, final, sonsuz mod, geri).
+8. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "ogren"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada postacı pelikan, iki yanında mektubunu alan mutlu hayvanlar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`: postane, gişe, harita; `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
