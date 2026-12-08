@@ -41,7 +41,7 @@ const HOUSES := {
 
 ## Yol ağı: düğümler ve aralarındaki yollar (yatay ve dikey; köşeler yuvarlak çizilir)
 const ROAD_NODES: Array[Vector2] = [
-	Vector2(250, 480),    # 0 postanenin önü
+	Vector2(200, 480),    # 0 postanenin önü
 	Vector2(400, 480),    # 1
 	Vector2(400, 280),    # 2
 	Vector2(790, 280),    # 3
@@ -75,12 +75,52 @@ const MAILBOX_DX := 62.0
 const STOP_DX := 75.0
 ## Haritadaki ağaçlar (süs; boş yerlerde)
 const TREES: Array[Vector2] = [Vector2(650, 444), Vector2(1235, 370), Vector2(300, 646), Vector2(1235, 600),
-	Vector2(850, 590), Vector2(250, 260), Vector2(1100, 640)]
+	Vector2(250, 260), Vector2(1100, 640)]
+
+## Kapalı yollar: yol → açıldığı gün (0'dan); listede olmayan yollar baştan açık. Kapalı yol toprak çizilir, iki ucunda
+## bariyer durur; açıldığı gün haritaya ilk girişte bariyerler kalkar (köprü yolunda köprü kurulur).
+## 2. gün alt yol, 4. gün köprü, 7. gün tepe yolu, 9. gün sahil yolu.
+const GATES := {
+	Vector2i(1, 7): 1, Vector2i(7, 8): 1, Vector2i(8, 4): 1,
+	Vector2i(4, 5): 3,
+	Vector2i(3, 6): 6, Vector2i(5, 6): 6,
+	Vector2i(8, 9): 8, Vector2i(9, 5): 8,
+}
+## Köprü: hangi yolda, derenin geçtiği x; derenin aktığı gölet (orta, yarıçap)
+const BRIDGE_EDGE := Vector2i(4, 5)
+const BRIDGE_X := 835.0
+const POND := Vector2(855, 590)
+const POND_RADIUS := 46.0
+
+# --- Trafik ---
+
+## Trafik ışığı (LIGHT_DAY. günden sonra, 0'dan): kavşak düğümü ve direğin yeri. Normalde yeşil; araba yaklaşınca
+## (LIGHT_APPROACH) sarı, sonra kırmızı yanar; sarı ve kırmızıda arabanın burnu kavşağın LIGHT_ZONE kadar önünde durur
+## (bölgeler arabanın burnuyla ölçülür: VAN_NOSE).
+const LIGHT_DAY := 4
+const LIGHT_NODE := 4
+const LIGHT_POLE := Vector2(745, 442)
+const LIGHT_APPROACH := 180.0
+const LIGHT_ZONE := 46.0
+const LIGHT_YELLOW := 0.6
+const LIGHT_RED := 1.6
+const LIGHT_COOLDOWN := 7.0
+## Yaya geçidi (CROSSING_DAY. günden sonra): ördek ailesi araba yaklaşınca karşıya geçer, araba bekler
+const CROSSING_DAY := 7
+const CROSSING := Vector2(332, 480)
+const DUCK_FROM := Vector2(332, 416)
+const DUCK_TO := Vector2(332, 550)
+const DUCK_TIME := 2.6
+const CROSSING_APPROACH := 170.0
+const CROSSING_ZONE := 40.0
+const CROSSING_COOLDOWN := 8.0
 
 # --- Araba ---
 
 const VAN_SPEED := 430.0              # px / sn
 const VAN_WIDTH := 124.0
+## Arabanın burnu ortasından bu kadar önde (trafikte bekleme bölgeleri buna göre)
+const VAN_NOSE := 56.0
 ## Araba bir evin durma noktasına bu kadar yaklaşınca durur; ayrıldıktan sonra bu evde yeniden durması için bu kadar
 ## uzaklaşmalı
 const STOP_RADIUS := 26.0
@@ -154,6 +194,38 @@ const FADE_TIME := 0.5
 const HINT_DELAY := 6.0
 const DAY_END_TIME := 2.6
 const DELIVER_TIME := 1.6             # hayvanın kapının önünde sevinmesi
+
+
+## Gündeki açık yollar (yol_agi.gd open); sonsuz modda hepsi
+static func open_edges(day_index: int, endless: bool = false) -> Array[bool]:
+	var out: Array[bool] = []
+	for e in ROAD_EDGES:
+		out.append(endless or day_index >= int(GATES.get(e, 0)))
+	return out
+
+
+## Bugün açılan yollar (haritaya ilk girişte kutlanır)
+static func opened_today(day_index: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in ROAD_EDGES.size():
+		if day_index > 0 and int(GATES.get(ROAD_EDGES[i], 0)) == day_index:
+			out.append(i)
+	return out
+
+
+## Durma noktası açık bir yolda olan evler
+static func open_houses(day_index: int, endless: bool = false) -> Array[String]:
+	var open := open_edges(day_index, endless)
+	var out: Array[String] = []
+	for id in ANIMALS:
+		var stop := house_stop(id)
+		for i in ROAD_EDGES.size():
+			var a := ROAD_NODES[ROAD_EDGES[i].x]
+			var b := ROAD_NODES[ROAD_EDGES[i].y]
+			if open[i] and Geometry2D.get_closest_point_to_segment(stop, a, b).distance_to(stop) < 0.5:
+				out.append(id)
+				break
+	return out
 
 
 static func animal(id: String) -> MailAnimalData:
@@ -285,6 +357,14 @@ static func problems() -> Array[String]:
 			out.append("%d. gün: her eve en az bir mektup gitmeli" % [i + 1])
 		if "number" in info["keys"] and int(info.get("numbers", 5)) < int(info["houses"]):
 			out.append("%d. gün: numaralar ev sayısından az" % [i + 1])
+	for e: Vector2i in GATES:
+		if not e in ROAD_EDGES:
+			out.append("kapalı yol listede yok: %s" % e)
+	if not BRIDGE_EDGE in GATES:
+		out.append("köprü yolu kapalı yollarda değil")
+	for i in DAYS.size():
+		if open_houses(i).size() < int(DAYS[i]["houses"]):
+			out.append("%d. gün: açık yollarda yeterli ev yok" % [i + 1])
 	for i in DAYS.size():
 		var parcel: Dictionary = DAYS[i].get("parcel", {})
 		if parcel.is_empty():
