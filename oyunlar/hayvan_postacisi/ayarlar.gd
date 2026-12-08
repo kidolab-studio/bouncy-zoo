@@ -3,7 +3,7 @@ extends RefCounted
 # Konumlar tasarım biriminde: harita ve postane ekranın ortasındaki 1280x720'lik tasarım alanına göre (sol üst 0, 0);
 # düğümler tasarım alanının sol üstüne konur, arka planlar ekranın tamamını kaplar.
 
-enum Kind { SORT, DRIVE, DELIVER }
+enum Kind { SORT, DRIVE, DELIVER, BOX, PACK, FOLD, TAPE, WEIGH, STICK, STAMP }
 
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
 
@@ -95,6 +95,30 @@ const SLOT_TOLERANCE := 0.3
 const DELIVER_REACH := 120.0
 const LETTER_LIFT := 40.0
 
+# --- Gişe (paketleme) ---
+
+## Eşyalar (gorseller/esya_<ad>.svg): sığdığı kutu ve ağırlığı (terazide 1-3 nokta = yapıştırılacak pul)
+const ITEMS := {
+	"top": {"size": "kucuk", "weight": 1},
+	"bal": {"size": "kucuk", "weight": 2},
+	"resim": {"size": "orta", "weight": 1},
+	"saat": {"size": "orta", "weight": 2},
+	"bitki": {"size": "orta", "weight": 3},
+	"abajur": {"size": "buyuk", "weight": 1},
+	"sandalye": {"size": "buyuk", "weight": 2},
+	"akvaryum": {"size": "buyuk", "weight": 3},
+}
+const BOX_ORDER: Array[String] = ["kucuk", "orta", "buyuk"]
+## Kutunun genişliği (tezgahta, tasarım pikseli); yüksekliği genişliğin BOX_RATIO'su
+const BOX_WIDTH := {"kucuk": 112.0, "orta": 152.0, "buyuk": 196.0}
+const BOX_RATIO := 0.72
+## Gişenin adımları (sırayla)
+const COUNTER_STEPS: Array[Kind] = [Kind.BOX, Kind.PACK, Kind.FOLD, Kind.TAPE, Kind.WEIGH, Kind.STICK, Kind.STAMP]
+## Bant adımı: bandın kutunun üstünde aldığı yol (kutu genişliğine oran)
+const TAPE_PATH := 1.6
+## Raftan alınan şey parmağın bu kadar üstünde durur
+const HOLD_LIFT := 30.0
+
 # --- Günler ---
 
 ## Mektuptaki anahtarlar: renk (zarf evin renginde), şekil (pulda kapıdaki şekil), hayvan (alıcının yüzü; gözde siluet),
@@ -106,20 +130,21 @@ const CLASHES: Array = [["kirmizi", "pembe"], ["mavi", "turkuaz"], ["sari", "tur
 const SILHOUETTE_CLASHES: Array = [["ayi", "panda"], ["ayi", "fare"], ["panda", "fare"]]
 ## Her gün (posta.gd make_day): "keys" günün anahtarları (birden çoksa her mektup birini taşır), "houses" göz / ev sayısı
 ## (en çok 5: şekil ve numara anahtarında ayırt edilebilen en çok ev), "letters" mektup sayısı (her eve en az bir),
-## "numbers" numara anahtarında evlerin numarası en çok bu kadar. Yeni bir anahtar ilk geldiği gün tek başına gelir.
+## "numbers" numara anahtarında evlerin numarası en çok bu kadar, "parcel" (varsa) gişede bir paket: "boxes" raftaki kutu
+## seçeneği (2-3), "stamps" eşyanın en çok ağırlığı (pul sayısı). Yeni bir anahtar ilk geldiği gün tek başına gelir.
 const DAYS: Array[Dictionary] = [
 	{"keys": ["color"], "houses": 3, "letters": 4},
 	{"keys": ["color"], "houses": 3, "letters": 5},
-	{"keys": ["shape"], "houses": 3, "letters": 5},
-	{"keys": ["color", "shape"], "houses": 4, "letters": 6},
-	{"keys": ["animal"], "houses": 4, "letters": 6},
-	{"keys": ["number"], "houses": 3, "letters": 5, "numbers": 3},
-	{"keys": ["shape", "animal"], "houses": 4, "letters": 6},
-	{"keys": ["number"], "houses": 4, "letters": 7, "numbers": 5},
-	{"keys": ["color", "number"], "houses": 5, "letters": 7},
-	{"keys": ["shape", "animal", "number"], "houses": 5, "letters": 8},
-	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 8},
-	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 8},
+	{"keys": ["shape"], "houses": 3, "letters": 4, "parcel": {"boxes": 2, "stamps": 1}},
+	{"keys": ["color", "shape"], "houses": 4, "letters": 5, "parcel": {"boxes": 2, "stamps": 1}},
+	{"keys": ["animal"], "houses": 4, "letters": 5, "parcel": {"boxes": 2, "stamps": 2}},
+	{"keys": ["number"], "houses": 3, "letters": 5, "numbers": 3, "parcel": {"boxes": 2, "stamps": 2}},
+	{"keys": ["shape", "animal"], "houses": 4, "letters": 6, "parcel": {"boxes": 3, "stamps": 2}},
+	{"keys": ["number"], "houses": 4, "letters": 6, "numbers": 5, "parcel": {"boxes": 3, "stamps": 3}},
+	{"keys": ["color", "number"], "houses": 5, "letters": 7, "parcel": {"boxes": 3, "stamps": 3}},
+	{"keys": ["shape", "animal", "number"], "houses": 5, "letters": 7, "parcel": {"boxes": 3, "stamps": 3}},
+	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 7, "parcel": {"boxes": 3, "stamps": 3}},
+	{"keys": ["color", "shape", "animal", "number"], "houses": 5, "letters": 7, "parcel": {"boxes": 3, "stamps": 3}},
 ]
 const MAX_HOUSES := 5
 
@@ -178,6 +203,24 @@ static func office_layout(screen: Vector2, area: Rect2, right_pad: float, back: 
 		"floor_y": floor_y, "belt_y": belt_y, "belt_end": area.position.x + 400.0, "letter": letter,
 		"letter_width": LETTER_WIDTH, "cells": cells, "cabinet": Rect2(cx - total / 2.0 - 24.0, top - 60.0, total + 48.0, cell_h + 84.0),
 		"go": go, "go_radius": go_r, "stars_center": _stars_center(screen, right_pad, back), "stars_width": _stars_width(screen, right_pad, back),
+	}
+
+
+## Gişe: solda tezgahın arkasında müşteri ve balonu, tezgahın üstünde eşya, kutunun yeri ve terazi, sağda raf
+static func counter_layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
+	var top := area.position.y + area.size.y * 0.6
+	var shelf_x := minf(area.end.x, screen.x - right_pad) - 100.0
+	var slots: Array[Vector2] = []
+	for i in 3:
+		slots.append(Vector2(shelf_x, area.position.y + 210.0 + i * 160.0))
+	return {
+		"top": top, "customer": Vector2(area.position.x + 200.0, top + 50.0), "customer_size": 300.0,
+		"bubble": Vector2(area.position.x + 450.0, area.position.y + 168.0),
+		"item": Vector2(area.position.x + 400.0, top + 8.0), "item_height": 96.0,
+		"box": Vector2(area.position.x + 650.0, top + 10.0),
+		"scale": Vector2(area.position.x + 885.0, top + 8.0),
+		"shelf": Rect2(shelf_x - 90.0, area.position.y + 120.0, 180.0, 500.0), "slots": slots, "slot_size": 140.0,
+		"stars_center": _stars_center(screen, right_pad, back), "stars_width": _stars_width(screen, right_pad, back),
 	}
 
 
@@ -242,6 +285,19 @@ static func problems() -> Array[String]:
 			out.append("%d. gün: her eve en az bir mektup gitmeli" % [i + 1])
 		if "number" in info["keys"] and int(info.get("numbers", 5)) < int(info["houses"]):
 			out.append("%d. gün: numaralar ev sayısından az" % [i + 1])
+	for i in DAYS.size():
+		var parcel: Dictionary = DAYS[i].get("parcel", {})
+		if parcel.is_empty():
+			continue
+		if int(parcel["boxes"]) < 2 or int(parcel["boxes"]) > BOX_ORDER.size():
+			out.append("%d. gün: kutu seçeneği 2-3 olmalı" % [i + 1])
+		if int(parcel["stamps"]) < 1 or int(parcel["stamps"]) > 3:
+			out.append("%d. gün: pul 1-3 olmalı" % [i + 1])
+	for id: String in ITEMS:
+		if not ITEMS[id]["size"] in BOX_ORDER:
+			out.append("eşyanın kutusu yok: %s" % id)
+		if not ResourceLoader.exists("res://oyunlar/hayvan_postacisi/gorseller/esya_%s.svg" % id):
+			out.append("eşyanın görseli yok: %s" % id)
 	for pair: Array in CLASHES:
 		for c: String in pair:
 			if not COLORS.has(c):

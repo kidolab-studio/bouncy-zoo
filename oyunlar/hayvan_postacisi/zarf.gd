@@ -4,10 +4,12 @@ extends Node2D
 #   shape  pulda evin kapısındaki şekil
 #   animal zarfın üstünde alıcının gülen yüzü (gorseller/yuz_<ad>.svg; gözde siluet)
 #   number zarfın üstünde yan yana 1-5 nokta (gözdeki zar düzeninden farklı; çocuk sayar)
-# Anahtarı olmayan alanlar sade kalır (krem zarf, boş pul).
+#   parcel gişede hazırlanan koli (paket.gd; alıcının etiketi, pulları, mührü): kapıya bırakılır
+# Anahtarı olmayan alanlar sade kalır (krem zarf, şekilsiz pul).
 
 const Ev := preload("res://oyunlar/hayvan_postacisi/ev.gd")
 const Settings := preload("res://oyunlar/hayvan_postacisi/ayarlar.gd")
+const Paket := preload("res://oyunlar/hayvan_postacisi/paket.gd")
 
 const OUT := Color("3b2f6b")
 const PAPER := [Color("fffaf0"), Color("efe4cf")]
@@ -17,6 +19,7 @@ var house: String = ""                # alıcı (Settings.HOUSES'taki hayvan)
 var key: String = "color"
 var width: float = 150.0
 var glow: float = 0.0                 # 0..1 sarı parıltı (ipucu)
+var parcel: Dictionary = {}           # paket anahtarında koli (posta.gd parcel)
 
 
 func setup(recipient: String, letter_key: String, letter_width: float) -> void:
@@ -43,6 +46,11 @@ func contains(point: Vector2) -> bool:
 
 func _draw() -> void:
 	if house == "":
+		return
+	if key == "parcel":
+		var pw := width * 0.85
+		Paket.draw_box(self, Vector2(0.0, pw * Settings.BOX_RATIO / 2.0), pw,
+			{"flaps": 2, "tape": 1.0, "stamps": parcel.get("weight", 1), "mark": true, "to": house, "glow": glow})
 		return
 	var r := rect()
 	var line := maxf(width * 0.03, 2.0)

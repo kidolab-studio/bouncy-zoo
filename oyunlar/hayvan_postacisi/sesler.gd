@@ -10,6 +10,11 @@ const STREAMS := {
 	"kutu": preload(S + "kutu.wav"),
 	"korna": preload(S + "korna.wav"),
 	"bant": preload(S + "bant.wav"),
+	"karton": preload(S + "karton.wav"),
+	"kapak": preload(S + "kapak.wav"),
+	"terazi": preload(S + "terazi.wav"),
+	"pul": preload(S + "pul.wav"),
+	"muhur": preload(S + "muhur.wav"),
 	"hayir": preload(S + "hayir.wav"),
 	"temiz": preload(S + "temiz.wav"),
 	"adim": preload(S + "adim.wav"),
@@ -18,10 +23,11 @@ const STREAMS := {
 	"gun_sonu": preload(S + "gun_sonu.wav"),
 	"final": preload(S + "final.wav"),
 }
-const VOLUMES := {"zarf": -8.0, "goz": -7.0, "kutu": -7.0, "korna": -8.0, "bant": -10.0, "hayir": -8.0, "temiz": -9.0,
+const VOLUMES := {"zarf": -8.0, "goz": -7.0, "kutu": -7.0, "korna": -8.0, "bant": -10.0, "karton": -7.0, "kapak": -8.0, "terazi": -8.0,
+	"pul": -9.0, "muhur": -6.0, "hayir": -8.0, "temiz": -9.0,
 	"adim": -7.0, "pop": -9.0, "kikir": -9.0, "gun_sonu": -6.0, "final": -5.0}
-const LOOPS := {"motor": preload(S + "motor.wav")}
-const LOOP_VOLUME := {"motor": -15.0}
+const LOOPS := {"motor": preload(S + "motor.wav"), "cirt": preload(S + "cirt.wav")}
+const LOOP_VOLUME := {"motor": -15.0, "cirt": -16.0}
 const VOICE_VOLUME := -6.0
 
 var _loop: AudioStreamPlayer

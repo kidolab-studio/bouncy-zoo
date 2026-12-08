@@ -7,6 +7,8 @@
 #   hayvan_yuzu.gd çizer). Yüz yerleri FACES (Besle) ile aynı.
 # - yuz_<ad>.svg: hayvan anahtarlı zarfta alıcının gülen yüzü (256 tuval; Besle'nin kafa çizimi + kapalı yay gözler,
 #   pembe yanaklar, gülen ağız; Hayvan İnşaatçıları'ndaki happy_face ile aynı).
+# - esya_<ad>.svg: gişede paketlenen eşyalar; Hayvan İnşaatçıları'nın mobilyalarından (top, resim, saat, bitki,
+#   abajur, sandalye, akvaryum) ve Hayvanları Besle'nin bal kavanozundan kopya (ITEMS; ayarlar.gd ITEMS ile aynı adlar).
 # - yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 # Evler, zarflar, posta kutuları, araba, postane ve harita kodla çizilir (ev.gd, zarf.gd, posta_arabasi.gd, postane.gd,
 # harita.gd).
@@ -69,8 +71,22 @@ def animals() -> None:
         write(f"hayvanlar/{name}_kafa.svg", 256, 256, h, hd)
 
 
+ITEMS = {
+    "top": "hayvan_insaatcilari/gorseller/mobilya_top.svg",
+    "bal": "hayvan_besle/gorseller/yiyecekler/bal.svg",
+    "resim": "hayvan_insaatcilari/gorseller/mobilya_resim.svg",
+    "saat": "hayvan_insaatcilari/gorseller/mobilya_saat.svg",
+    "bitki": "hayvan_insaatcilari/gorseller/mobilya_bitki.svg",
+    "abajur": "hayvan_insaatcilari/gorseller/mobilya_abajur.svg",
+    "sandalye": "hayvan_insaatcilari/gorseller/mobilya_sandalye.svg",
+    "akvaryum": "hayvan_insaatcilari/gorseller/mobilya_akvaryum.svg",
+}
+
+
 if __name__ == "__main__":
     animals()
     faces()
+    for name, src in ITEMS.items():
+        copy(src, f"esya_{name}.svg")
     for name in ("yildiz.svg", "isilti.svg", "kalp.svg"):
         copy(os.path.join("hayvan_besle", "gorseller", name), name)

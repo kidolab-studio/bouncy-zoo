@@ -6,13 +6,16 @@ extends Control
 #   şekil, alıcının yüzü ya da noktalar (ayarlar.gd DAYS "keys"; günün postasını posta.gd üretir). Yanlış gözde göz
 #   sallanır, doğru gözde mektubun anahtarı parlar (ör. kapıdaki şekil), mektup banda döner.
 #   Bütün mektuplar ayrılınca yazısız yola çıkma düğmesi belirir.
+#   Gişe (gise.gd; 3. günden sonra): mektuplar ayrılınca bir hayvan gişeye eşya getirir; çocuk doğru boyda kutuyu seçer,
+#   eşyayı koyar, kapakları kapatır, bantlar, tartar, terazinin gösterdiği kadar pul yapıştırır, mühür basar. Paket
+#   günün dağıtımına katılır (alıcının kapısına bırakılır). Gişeden geri dönülünce postanedeki düğmede gişe zili olur.
 #   Kasaba haritası (harita.gd): parmak ekrandayken posta arabası yol ağı (yol_agi.gd) üstünden parmağa en yakın yol
 #   noktasına gider (sürükleme de basılı tutma da çalışır; yoldan çıkmaz). Mektup bekleyen evin önünden geçerken durur,
 #   mektup arabanın üstüne çıkar; çocuk onu posta kutusuna (ya da eve) sürükler. Hayvan kapıdan çıkar, sevinir, sesini
 #   çıkarır, kalpler uçar, içeri girer. Bütün mektuplar teslim edilince araba kendiliğinden postaneye döner, gün yıldızı
 #   dolar, yeni gün postanede başlar.
-# Skor, süre, can, para yok. Geri: haritadan postaneye (teslim edilmemiş mektuplar arabada kalır; Android geri tuşu /
-# Escape da), postaneden ana menüye.
+# Skor, süre, can, para yok. Geri: haritadan ve gişeden postaneye (teslim edilmemiş mektuplar arabada, yarım paket
+# gişede kalır; Android geri tuşu / Escape da), postaneden ana menüye.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
 # düşen dokunuş düğmeye gider.
@@ -23,6 +26,8 @@ const RoadNet := preload("res://oyunlar/hayvan_postacisi/yol_agi.gd")
 const Letter := preload("res://oyunlar/hayvan_postacisi/zarf.gd")
 const Animal := preload("res://oyunlar/hayvan_postacisi/hayvan.gd")
 const Office := preload("res://oyunlar/hayvan_postacisi/postane.gd")
+const Counter := preload("res://oyunlar/hayvan_postacisi/gise.gd")
+const Paket := preload("res://oyunlar/hayvan_postacisi/paket.gd")
 const MailMap := preload("res://oyunlar/hayvan_postacisi/harita.gd")
 const Van := preload("res://oyunlar/hayvan_postacisi/posta_arabasi.gd")
 const Stars := preload("res://oyunlar/hayvan_postacisi/yildizlar.gd")
@@ -30,11 +35,12 @@ const Effects := preload("res://oyunlar/hayvan_postacisi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_postacisi/sesler.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
-enum State { OFFICE, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
+enum State { OFFICE, COUNTER, MAP, DELIVER, RETURN, TRANSITION, CELEBRATING }
 
 @export_enum("dikey", "yatay") var ekran_yonu: String = "yatay"
 
 @onready var office: Office = $Office
+@onready var counter: Counter = $Counter
 @onready var mail_map: MailMap = $Map
 @onready var van: Van = $Map/Van
 @onready var letter: Letter = $Letter
@@ -50,6 +56,9 @@ var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd DAYS)
 ## Bugünün mektupları ({"to": alıcı, "key": anahtar}, geliş sırasıyla) ve kaçının ayrıldığı
 var mail: Array[Dictionary] = []
 var sorted_count: int = 0
+## Günün paketi (posta.gd parcel; gişe günlerinde) ve hazırlandı mı
+var parcel: Dictionary = {}
+var parcel_done: bool = false
 ## Arabadaki mektuplar: hayvan → kalan mektupların anahtarları; teslim edilen
 var bag: Dictionary = {}
 var delivered: int = 0
@@ -57,6 +66,7 @@ var net: RoadNet = RoadNet.new()
 var van_at: Dictionary = {}            # arabanın yol üstündeki yeri (yol_agi.gd)
 var office_plan: Dictionary = {}
 var map_plan: Dictionary = {}
+var counter_plan: Dictionary = {}
 var idle_time: float = 0.0
 var run_id: int = 0                    # ekran değişince eski beklemeler devam etmesin
 
@@ -78,6 +88,9 @@ func _ready() -> void:
 		push_error("Hayvan Postacısı ayarları: " + problem)
 	net.setup(Settings.ROAD_NODES, Settings.ROAD_EDGES)
 	back_button.completed.connect(_on_back)
+	counter.sounds = sounds
+	counter.effects = effects
+	counter.finished.connect(_on_parcel_done)
 	stars.setup(Settings.DAYS.size())
 	letter.visible = false
 	fade.color.a = 0.0
@@ -99,7 +112,7 @@ func _on_back() -> void:
 	_go_back()
 
 
-# Haritada Android geri tuşu / Escape geri düğmesi gibi postaneye döner
+# Haritada ve gişede Android geri tuşu / Escape geri düğmesi gibi postaneye döner
 func _set_back_capture(on: bool) -> void:
 	if on:
 		SahneGecis.geri_yakalayici = _go_back
@@ -111,6 +124,8 @@ func _go_back() -> void:
 	if state == State.CELEBRATING:
 		run_id += 1
 		_next_day()
+	elif state == State.COUNTER:
+		_leave_counter()
 	elif state != State.TRANSITION:
 		_leave_map()
 
@@ -124,6 +139,8 @@ func _layout() -> void:
 	var back := Rect2(back_button.position, back_button.size)
 	office_plan = Settings.office_layout(screen, area, right, back, maxi(office.houses.size(), 1))
 	office.layout(screen, office_plan)
+	counter_plan = Settings.counter_layout(screen, area, right, back)
+	counter.layout(screen, counter_plan)
 	map_plan = Settings.map_layout(screen, area, right, back)
 	mail_map.layout(screen, map_plan)
 	stars.layout(map_plan["stars_center"], map_plan["stars_width"])
@@ -159,7 +176,9 @@ func _input(event: InputEvent) -> void:
 	var drag := event as InputEventScreenDrag
 	if drag and drag.index == _finger:
 		idle_time = 0.0
-		if _dragging:
+		if state == State.COUNTER:
+			counter.touch_move(drag.position)
+		elif _dragging:
 			_letter_target = drag.position + Vector2(0.0, -Settings.LETTER_LIFT)
 		elif _driving:
 			_drive_point = drag.position
@@ -170,9 +189,15 @@ func _touch_down(index: int, point: Vector2) -> void:
 	match state:
 		State.OFFICE:
 			if office.go_contains(point):
-				_go_to_map()
+				if _parcel_waiting():
+					_go_to_counter()
+				else:
+					_go_to_map()
 			elif letter.visible and not _letter_busy and letter.contains(point):
 				_grab_letter(index, point)
+		State.COUNTER:
+			if counter.touch_down(point):
+				_finger = index
 		State.MAP:
 			_finger = index
 			_driving = true
@@ -191,6 +216,9 @@ func _touch_down(index: int, point: Vector2) -> void:
 func _touch_up() -> void:
 	_finger = -1
 	_driving = false
+	if state == State.COUNTER:
+		counter.touch_up()
+		return
 	if not _dragging:
 		return
 	_dragging = false
@@ -225,6 +253,7 @@ func _notification(what: int) -> void:
 		if _finger != -1:
 			_finger = -1
 			_driving = false
+			counter.cancel()
 			if _dragging:
 				_dragging = false
 				_return_letter()
@@ -232,13 +261,20 @@ func _notification(what: int) -> void:
 
 # --- Postane ---
 
-# Sıradaki mektup soldan bantla gelir; hepsi ayrıldıysa yola çıkma düğmesi belirir
+# Sıradaki mektup soldan bantla gelir; hepsi ayrıldıysa yola çıkma düğmesi belirir (gişe günlerinde önce gişe açılır)
 func _next_letter() -> void:
-	stars.set_served(sorted_count, mail.size())
+	stars.set_served(_office_count(), _total())
 	if sorted_count >= mail.size():
 		letter.visible = false
-		office.set_go(true)
 		sounds.play("temiz")
+		if _parcel_waiting():
+			office.set_go(true, "bell")
+			var my_run := run_id
+			await get_tree().create_timer(0.8).timeout
+			if my_run == run_id and state == State.OFFICE:
+				_go_to_counter()
+		else:
+			office.set_go(true)
 		return
 	letter.setup(mail[sorted_count]["to"], mail[sorted_count]["key"], office_plan["letter_width"])
 	letter.scale = Vector2.ONE
@@ -286,6 +322,45 @@ func _drop_in_office() -> void:
 		_next_letter())
 
 
+# Gönderilecek her şey (mektuplar + paket) ve postanede hazır olanlar
+func _total() -> int:
+	return mail.size() + (0 if parcel.is_empty() else 1)
+
+
+func _office_count() -> int:
+	return sorted_count + (1 if parcel_done else 0)
+
+
+func _parcel_waiting() -> bool:
+	return not parcel.is_empty() and not parcel_done
+
+
+# --- Gişe ---
+
+func _go_to_counter() -> void:
+	sounds.play("pop")
+	await _fade_to("counter")
+	state = State.COUNTER
+
+
+func _leave_counter() -> void:
+	_finger = -1
+	counter.cancel()
+	await _fade_to("office")
+	state = State.OFFICE
+
+
+# Paket hazır: postaneye dönülür, paket dolabın yanında; yola çıkma düğmesi
+func _on_parcel_done() -> void:
+	parcel_done = true
+	_finger = -1
+	await _fade_to("office")
+	office.parcel_ready = parcel
+	office.set_go(true)
+	stars.set_served(_office_count(), _total())
+	state = State.OFFICE
+
+
 # --- Harita ---
 
 # Yola çık: gün yeni başladıysa arabaya her evin mektupları konur, araba postanenin önünde; geri ile dönüldüyse araba
@@ -299,6 +374,10 @@ func _go_to_map() -> void:
 			if not bag.has(m["to"]):
 				bag[m["to"]] = []
 			bag[m["to"]].append(m["key"])
+		if not parcel.is_empty():
+			if not bag.has(parcel["to"]):
+				bag[parcel["to"]] = []
+			bag[parcel["to"]].append("parcel")
 		delivered = 0
 		_update_pending()
 		van_at = net.at_node(Settings.OFFICE_NODE)
@@ -310,7 +389,7 @@ func _go_to_map() -> void:
 
 # Haritaya girildi (yola çıkınca ya da postaneden geri dönünce)
 func _enter_map() -> void:
-	stars.set_served(delivered, mail.size())
+	stars.set_served(delivered, _total())
 	_last_stop = ""
 	state = State.MAP
 	_check_stop(van_at["point"], van_at["point"])
@@ -324,7 +403,7 @@ func _leave_map() -> void:
 	mail_map.glow_house = ""
 	_clear_animals()
 	await _fade_to("office")
-	stars.set_served(sorted_count, mail.size())
+	stars.set_served(_office_count(), _total())
 	state = State.OFFICE
 
 
@@ -370,6 +449,7 @@ func _arrive(id: String) -> void:
 
 
 func _pop_letter() -> void:
+	letter.parcel = parcel
 	letter.setup(_stop_house, bag[_stop_house][0], Settings.LETTER_WIDTH * 0.8)
 	letter.z_index = 30
 	letter.visible = true
@@ -407,17 +487,18 @@ func _drop_at_house() -> void:
 # Mektup posta kutusuna girer; hayvan kapıdan çıkar, sevinir, içeri girer. Evin mektubu kaldıysa sıradaki çıkar.
 func _deliver(id: String) -> void:
 	_letter_busy = true
-	bag[id].pop_front()
+	var key: String = bag[id].pop_front()
 	delivered += 1
 	_update_pending()
-	stars.set_served(delivered, mail.size())
-	var box := mail_map.mailbox_global(id)
+	stars.set_served(delivered, _total())
+	# Mektup posta kutusuna, paket kapıya
+	var box := mail_map.door_global(id) + Vector2(0.0, -30.0) if key == "parcel" else mail_map.mailbox_global(id)
 	var tween := letter.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_property(letter, "position", box, 0.25)
 	tween.parallel().tween_property(letter, "scale", Vector2.ONE * 0.25, 0.25)
 	tween.tween_callback(func() -> void: letter.visible = false)
-	sounds.play("kutu")
-	_greet(id)
+	sounds.play("karton" if key == "parcel" else "kutu")
+	_greet(id, key)
 	var my_run := run_id
 	await get_tree().create_timer(0.45).timeout
 	if my_run != run_id:
@@ -428,7 +509,7 @@ func _deliver(id: String) -> void:
 	state = State.MAP
 	mail_map.glow_house = ""
 	_letter_busy = false
-	if delivered >= mail.size():
+	if delivered >= _total():
 		_return_to_office()
 
 
@@ -439,8 +520,8 @@ func _update_pending() -> void:
 	mail_map.set_pending(counts)
 
 
-# Ev sahibi kapıdan çıkar, sesini çıkarır, kalpler uçar; biraz sonra içeri girer
-func _greet(id: String) -> void:
+# Ev sahibi kapıdan çıkar, sesini çıkarır, kalpler uçar (paketse eşya kutudan fırlar); biraz sonra içeri girer
+func _greet(id: String, key: String) -> void:
 	var who := Animal.new()
 	mail_map.add_child(who)
 	who.z_index = 4
@@ -460,6 +541,8 @@ func _greet(id: String) -> void:
 		return
 	who.dance(0.0, 2)
 	effects.hearts(who.global_position + Vector2(0.0, -60.0), 140.0)
+	if key == "parcel":
+		_pop_item(who.global_position + Vector2(40.0, -40.0))
 	await get_tree().create_timer(Settings.DELIVER_TIME).timeout
 	if my_run != run_id or not is_instance_valid(who):
 		return
@@ -469,6 +552,23 @@ func _greet(id: String) -> void:
 	_animals.erase(who)
 	who.queue_free()
 	mail_map.open_doors.erase(id)
+
+
+# Paketten çıkan eşya yukarı fırlar, döner, kaybolur
+func _pop_item(at: Vector2) -> void:
+	var sprite := Sprite2D.new()
+	var tex := Paket.item_texture(parcel["item"])
+	sprite.texture = tex
+	sprite.scale = Vector2.ONE * 70.0 / tex.get_height()
+	sprite.position = at
+	sprite.z_index = 25
+	add_child(sprite)
+	var tween := sprite.create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(sprite, "position:y", at.y - 90.0, 0.5).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(sprite, "scale", sprite.scale * 1.5, 0.5)
+	tween.tween_interval(0.6)
+	tween.tween_property(sprite, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(sprite.queue_free)
 
 
 func _clear_animals() -> void:
@@ -499,6 +599,10 @@ func _start_day(index: int) -> void:
 	day_info = Settings.DAYS[day]
 	var made := Post.make_day(day_info)
 	mail = made["letters"]
+	parcel = made["parcel"]
+	parcel_done = false
+	if not parcel.is_empty():
+		counter.setup(parcel)
 	sorted_count = 0
 	bag.clear()
 	delivered = 0
@@ -546,8 +650,9 @@ func _fade_to(view: String) -> void:
 
 func _show(view: String) -> void:
 	office.visible = view == "office"
+	counter.visible = view == "counter"
 	mail_map.visible = view == "map"
-	_set_back_capture(view == "map")
+	_set_back_capture(view == "map" or view == "counter")
 
 
 # --- Her kare: mektubun parmağı izlemesi, arabanın sürüşü, motor sesi, boşta ipucu ---
@@ -557,7 +662,7 @@ func _process(delta: float) -> void:
 		letter.position = letter.position.lerp(_letter_target, 1.0 - exp(-28.0 * delta))
 	if (state == State.MAP and _driving) or state == State.RETURN:
 		_drive(delta)
-	else:
+	elif state != State.COUNTER:
 		sounds.set_loop("", 0.0, delta)
 	if (state == State.OFFICE or state == State.MAP or state == State.DELIVER) and _finger == -1:
 		idle_time += delta
