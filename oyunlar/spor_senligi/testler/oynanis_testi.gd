@@ -3,15 +3,14 @@ extends SceneTree
 #   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/spor_senligi/testler/oynanis_testi.gd -- <klasör> [centik]
 # centik: iki yanda 100, altta 30 piksellik güvensiz bölge taklit edilir (EkranYardimcisi.deneme_bosluklari).
 # Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
-#   - ayarlar.gd problems() boş; ekran yatay; kayıtsız açılışta soyunma odası varsayılan sporcu ve formayla açılır;
-#     ipucu eli eklenmiş ve düdüğü gösterir; düdükte sıradaki dalın rozeti (çuval);
-#   - soyunma odası: hayvan düğmesi sporcuyu değiştirir (panda); renk, desen, amblem, aksesuar sekmeleri ızgarayı
-#     değiştirir, seçenekler büyük sporcunun formasına geçer; düdük seçimi kaydeder ve sıradaki dalı açar (sporcu panda,
-#     formasıyla);
-#   - dallar sırayla gelir (çuval, uzun atlama, yüzme, basket, bisiklet, kayak), her dalda ipucu eli bir hareket
-#     gösterir:
-#     - çuval: halka varmadan dokununca normal hop, halka hedefteyken süper hop; bitişte kurdele kopar, süper hop sayısı
-#       rekor olarak kaydedilir;
+#   - ayarlar.gd problems() boş; ekran yatay; kayıtsız açılışta 1. gün şenlik alanında başlar, iki mekânın kurdelesi
+#     kopar (çuval, uzun atlama), öteki mekânlar kapalı; ipucu eli günün mekânını gösterir; kapalı mekâna dokunmak bir şey
+#     açmaz;
+#   - çuval mekânı soyunma odasını açar: varsayılan sporcu ve forma, düdükte çuval rozeti; hayvan düğmesi sporcuyu
+#     değiştirir (panda); renk, desen, amblem, aksesuar sekmeleri ve seçenekleri büyük sporcunun formasına geçer; düdük
+#     seçimi kaydeder ve çuvalı açar (sporcu panda, formasıyla);
+#   - her dalda ipucu eli bir hareket gösterir:
+#     - çuval: halka varmadan dokununca normal hop, halka hedefteyken süper hop; bitişte kurdele kopar, rekor kaydedilir;
 #     - uzun atlama: tahtaya kadar basılı tutma, kısa dokunuş (daha kısa), parlak şeritte bırakma (daha uzun); rekor;
 #     - yüzme: sol-sağ sırayla kulaç güçlü, aynı taraf üst üste zayıf; duvara varınca biter, rekor yok;
 #     - basket: kısa çekiş atış sayılmaz, yanlış atış girmez, ipucu atışı basket olur; giren atış sayısı rekor;
@@ -19,13 +18,16 @@ extends SceneTree
 #       bitişe varınca biter, rekor yok;
 #     - kayak: ilk dokunuşla kayış başlar; kapının dışından geçen kapıyı kaçırır, kapının yüksekliğine sürüklenen
 #       kayakçı geçer; geçilen kapı sayısı rekor;
-#   - tören: sporcu formasıyla; uzağa bırakılan madalya askıya döner, göğse bırakılan takılır; kutlamadan sonra soyunma
-#     odası (son seçimle);
-#   - ikinci çuvalda yalnızca normal hop'lar: rekor değişmez; törende (madalya takılmadan) ve dalın ortasında çift
-#     dokunuşlu geri: soyunma odası; soyunma odasında geri: ana menü;
-#   - oyun yeniden açılınca soyunma odası kayıtlı sporcu ve formayla açılır.
-# Kullanıcının kayıtları yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder. Test penceresi odağı kaybederse
-# oyun parmağı bırakılmış sayar; baskette iptal olan atış yazılır ve yeniden denenir.
+#   - tören: sporcu formasıyla; uzağa bırakılan madalya askıya döner, göğse bırakılan takılır; sonra şenlik alanı: dalın
+#     mekânında madalya, günün biten dalı kaydedilir, biten dalın mekânı yeniden açılmaz;
+#   - iki dal bitince gün sonu: 2. gün başlar (kaydedilir), yüzme mekânı açılır; sonraki günlerde yüzme, basket,
+#     bisiklet, kayak oynanır, kalan dal geliştirici kısayoluyla (F9) biter;
+#   - dalın ortasında çift dokunuşlu geri: soyunma odası; soyunma odasında geri: şenlik alanı; oradan ana menü;
+#   - oyun yeniden açılınca kayıtlı gün, günün biten dalları, sporcu ve forma gelir;
+#   - son gün F9 ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" sonsuz şenliği başlatır
+#     (bütün mekânlar açık, zor düzey, kayıtlı gün değişmez), F9 ile yeni sonsuz gün.
+# Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
+# Test penceresi odağı kaybederse oyun parmağı bırakılmış sayar; baskette iptal olan atış yazılır ve yeniden denenir.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Hesap := preload("res://oyunlar/spor_senligi/hesap.gd")
@@ -39,6 +41,7 @@ var out := ""
 var game: Node
 var _fails := 0
 var _backups := {}
+var _bitmisti := false
 
 
 func _check(condition: bool, message: String) -> void:
@@ -52,6 +55,8 @@ func _initialize() -> void:
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	if args.has("centik"):
 		EkranYardimcisi.deneme_bosluklari = Vector4(100, 0, 100, 30)
+	_bitmisti = OyunBitti.tamamlandi_mi("spor_senligi")
+	OyunBitti.sifirla("spor_senligi")
 	for path in SAVES:
 		if FileAccess.file_exists(path):
 			_backups[path] = FileAccess.get_file_as_bytes(path)
@@ -60,31 +65,22 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
-		await _locker()
-		await _sack()
-		await _podium(true)
-		await _start_next("uzun_atlama")
-		await _long_jump()
-		await _podium(false)
-		await _start_next("yuzme")
-		await _swim()
-		await _podium(false)
-		await _start_next("basket")
-		await _basket()
-		await _podium(false)
-		await _start_next("bisiklet")
-		await _bike()
-		await _podium(false)
-		await _start_next("kayak")
-		await _ski()
-		await _podium(false)
-		await _second_sack()
+		await _first_day()
+		await _day(1, "yuzme", _swim, true)
+		await _day(2, "basket", _basket, true)
+		await _day(3, "bisiklet", _bike, true)
+		await _day(4, "kayak", _ski, false)
 		await _back_from_event()
 		await _back_to_menu()
 		await _open()
 		if game != null:
 			await _reopened()
+			await _finale_and_endless()
 			await _back_to_menu()
+	if _bitmisti:
+		OyunBitti.tamamla("spor_senligi")
+	else:
+		OyunBitti.sifirla("spor_senligi")
 	for path in SAVES:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		if _backups.has(path):
@@ -117,17 +113,98 @@ func _open() -> void:
 		_check(false, "oyun script'i yüklenemedi")
 
 
-func _locker() -> void:
-	var lk: Node2D = game.locker
-	await _frames(40)
-	_check(game.state == game.State.LOCKER and lk.visible, "soyunma odası açılmadı")
-	_check(lk.athlete_id == Settings.DEFAULT_ATHLETE and lk.kit == Settings.DEFAULT_KIT, "kayıtsız açılışta varsayılan sporcu / forma yok")
-	_check(lk.next_event == Settings.EVENT_ORDER[0], "düdükte sıradaki dalın rozeti yok")
+func _tap_field(id: String) -> void:
+	_tap(game.field.to_global(game.field.venue_center(id)))
+	await _frames(8)
+
+
+# 1. gün: açılış, kapalı mekân, çuval (soyunma odası seçimleriyle), uzun atlama, gün sonu, 2. gün
+func _first_day() -> void:
+	var field: Node2D = game.field
+	await _frames(20)
+	_check(game.day == 0 and not field.opening.is_empty(), "1. günün açılış kutlaması başlamadı")
+	await _frames(20)
+	await _shot("0_alan_acilis")
+	await _wait_state(game.State.FIELD, 400)
+	_check(field.is_open("cuval") and field.is_open("uzun_atlama") and not field.is_open("yuzme"), "1. günün mekânları yanlış açık")
 	var hand: IpucuEli = null
 	for child in game.get_children():
 		if child is IpucuEli:
 			hand = child
 	_check(hand != null, "ipucu eli eklenmemiş")
+	_check(not game._ipucu().is_empty(), "şenlik alanı: ipucu eli hareket göstermiyor")
+	await _shot("0_alan")
+	await _tap_field("yuzme")
+	await _frames(20)
+	_check(game.state == game.State.FIELD, "kapalı mekân bir şey açtı")
+	await _tap_field("cuval")
+	await _wait_state(game.State.LOCKER, 200)
+	await _locker()
+	await _sack()
+	await _podium(true)
+	await _wait_state(game.State.FIELD, 300)
+	_check(game.done_today == ["cuval"] and _saved().get_value("ilerleme", "tamam", []) == ["cuval"], "biten dal kaydedilmedi")
+	await _frames(30)
+	await _shot("alan_madalya")
+	await _tap_field("cuval")
+	await _frames(20)
+	_check(game.state == game.State.FIELD, "biten dalın mekânı yeniden açıldı")
+	await _tap_field("uzun_atlama")
+	await _wait_state(game.State.LOCKER, 200)
+	_check(game.locker.next_event == "uzun_atlama", "düdükte uzun atlama rozeti yok")
+	await _frames(20)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	await _frames(30)
+	_check(not game._ipucu().is_empty(), "uzun atlama: ipucu eli hareket göstermiyor")
+	await _long_jump()
+	await _podium(false)
+	await _wait_state(game.State.CELEBRATING, 400)
+	await _frames(30)
+	await _shot("gun_sonu")
+	await _wait_day(1)
+	_check(int(_saved().get_value("ilerleme", "gun", -1)) == 1 and _saved().get_value("ilerleme", "tamam", ["x"]) == [],
+		"2. gün kaydedilmedi")
+	_check(field.is_open("yuzme") and not field.is_open("basket"), "2. günde yüzme açılmadı")
+
+
+# Gün başlar (açılış kutlaması bitene kadar beklenir)
+func _wait_day(index: int) -> void:
+	for k in 900:
+		await process_frame
+		if game.day == index and game.state == game.State.FIELD:
+			return
+	_check(false, "%d. gün başlamadı" % (index + 1))
+
+
+# Bir gün: id mekânından soyunma odası, düdük, dal (play), tören, şenlik alanı; finish ise kalan dal F9 ile biter
+func _day(index: int, id: String, play: Callable, finish: bool) -> void:
+	await _wait_day(index)
+	_check(game.day_info["events"].has(id), "%d. günde %s yok" % [index + 1, id])
+	await _frames(20)
+	await _tap_field(id)
+	await _wait_state(game.State.LOCKER, 200)
+	await _frames(20)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	_check(game.event_id == id and game.event.visible and game.event.level == int(Settings.DAYS[index]["level"]), "%s açılmadı" % id)
+	await _frames(30)
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % id)
+	await play.call()
+	await _podium(false)
+	await _wait_state(game.State.FIELD, 300)
+	_check(game.done_today.has(id), "%s bitti sayılmadı" % id)
+	if finish:
+		game._dev_finish_day()
+		await _wait_day(index + 1)
+
+
+func _locker() -> void:
+	var lk: Node2D = game.locker
+	await _frames(20)
+	_check(game.state == game.State.LOCKER and lk.visible, "soyunma odası açılmadı")
+	_check(lk.athlete_id == Settings.DEFAULT_ATHLETE and lk.kit == Settings.DEFAULT_KIT, "kayıtsız açılışta varsayılan sporcu / forma yok")
+	_check(lk.next_event == "cuval", "düdükte dalın rozeti yok")
 	_check(not game._ipucu().is_empty(), "soyunma odası: ipucu eli hareket göstermiyor")
 	await _shot("0_soyunma_hayvan")
 	await _tap_locker(lk.cell_center(Settings.ANIMALS.find("panda")))
@@ -155,19 +232,6 @@ func _locker() -> void:
 func _tap_locker(local: Vector2) -> void:
 	_tap(game.locker.to_global(local))
 	await _frames(8)
-
-
-# Törenden sonra soyunma odası (son seçimle, rozette sıradaki dal); düdükle sıradaki dal açılır
-func _start_next(id: String) -> void:
-	await _wait_state(game.State.LOCKER, 600)
-	_check(game.locker.athlete_id == "panda" and game.locker.kit["color"] == "mavi", "törenden sonra soyunma odası son seçimle açılmadı")
-	_check(game.locker.next_event == id, "düdükte sıradaki dal yanlış: %s" % game.locker.next_event)
-	await _frames(30)
-	await _tap_locker(game.locker.plan["ready"])
-	await _wait_state(game.State.EVENT, 200)
-	_check(game.event_id == id and game.event.visible, "sıradaki dal açılmadı: %s" % id)
-	await _frames(30)
-	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % id)
 
 
 func _sack() -> void:
@@ -426,32 +490,14 @@ func _podium(first: bool) -> void:
 		await _shot("13_madalya")
 
 
-# İkinci çuval: yalnızca normal hop (halkayı beklemeden dokunulur); rekor değişmez
-func _second_sack() -> void:
-	await _start_next("cuval")
-	var ev: Node2D = game.event
-	var record: float = game.record_value("cuval")
-	_check(is_equal_approx(ev.record, record), "çuvalda rekor yuvaları yok")
-	await _shot("14_cuval_rekor")
-	for k in 40:
-		if ev.phase == ev.Phase.DONE:
-			break
-		await _wait_sack_phase(ev.Phase.WAIT, ev.Phase.DONE)
-		if ev.phase == ev.Phase.WAIT:
-			_tap(PRESS)
-			await _frames(2)
-	_check(ev.supers == 0, "beklemeden dokunuşlar süper hop oldu")
-	await _wait_state(game.State.PODIUM, 400)
-	_check(not game.podium.record and is_equal_approx(game.record_value("cuval"), record), "normal hop'lar rekoru değiştirdi")
-
-
-# Törende ve dalın ortasında geri: soyunma odası, madalya yok
+# Dalın ortasında geri: soyunma odası; soyunma odasında geri: şenlik alanı
 func _back_from_event() -> void:
-	await _frames(40)
-	await _double_back()
-	await _wait_state(game.State.LOCKER, 200)
-	_check(not game.podium.worn and game.locker.visible, "törende geri soyunma odasına dönmedi")
 	await _frames(30)
+	var other: String = game.field.next_venue()
+	_check(other != "", "günün kalan dalı yok")
+	await _tap_field(other)
+	await _wait_state(game.State.LOCKER, 200)
+	await _frames(20)
 	await _tap_locker(game.locker.plan["ready"])
 	await _wait_state(game.State.EVENT, 200)
 	await _frames(30)
@@ -460,13 +506,58 @@ func _back_from_event() -> void:
 	_touch(PRESS, false, 0)
 	await _double_back()
 	await _wait_state(game.State.LOCKER, 200)
-	_check(current_scene == game and game.locker.visible and not game.podium.visible, "dalda geri soyunma odasına dönmedi")
+	_check(current_scene == game and game.locker.visible and not game.done_today.has(other), "dalda geri soyunma odasına dönmedi")
+	await _frames(20)
+	await _double_back()
+	await _wait_state(game.State.FIELD, 200)
+	_check(game.field.visible, "soyunma odasında geri şenlik alanına dönmedi")
 
 
+# Yeniden açılış: kayıtlı gün, günün biten dalı, sporcu ve forma
 func _reopened() -> void:
-	await _frames(30)
-	_check(game.state == game.State.LOCKER and game.locker.athlete_id == "panda" and game.locker.kit["pattern"] == "cizgili"
-		and game.locker.kit["emblem"] == "kalp", "yeniden açılışta kayıtlı sporcu / forma yok")
+	await _wait_state(game.State.FIELD, 300)
+	_check(game.day == 4 and game.done_today == ["kayak"] and game.field.done.has("kayak"), "yeniden açılışta gün / biten dal yok")
+	_check(game.athlete_id == "panda" and game.kit["pattern"] == "cizgili" and game.kit["emblem"] == "kalp", "yeniden açılışta sporcu / forma yok")
+	_check(game.field.records.has("kayak") and game.field.records.has("cuval"), "rekor bayrakları yok")
+	await _frames(20)
+	await _shot("21_alan_kayitli")
+
+
+# Son gün F9 ile biter: final ekranı, tamamlandı; sonsuz şenlik
+func _finale_and_endless() -> void:
+	game._start_day(Settings.DAYS.size() - 1, false)
+	await _wait_day(Settings.DAYS.size() - 1)
+	game._dev_finish_day()
+	for k in 900:
+		await process_frame
+		if OyunBitti.acik:
+			break
+	_check(OyunBitti.acik, "son günden sonra final ekranı açılmadı")
+	_check(OyunBitti.tamamlandi_mi("spor_senligi"), "oyun tamamlandı sayılmadı")
+	await _frames(240)
+	await _shot("22_final")
+	var screen: OyunBitti = null
+	for child in root.get_children():
+		if child is OyunBitti:
+			screen = child
+	_check(screen != null, "final ekranı düğümü bulunamadı")
+	if screen == null:
+		return
+	var saved_day := int(_saved().get_value("ilerleme", "gun", -1))
+	screen._eylem("sonsuz")
+	for k in 300:
+		await process_frame
+		if game.state == game.State.FIELD and game.endless:
+			break
+	_check(game.endless and game.state == game.State.FIELD, "sonsuz şenlik başlamadı")
+	_check(game.field.open.size() == Settings.EVENT_ORDER.size() and int(game.day_info["level"]) == Settings.ENDLESS_LEVEL,
+		"sonsuz şenlikte mekânlar / düzey yanlış")
+	await _shot("23_sonsuz")
+	game._dev_finish_day()
+	await _wait_state(game.State.CELEBRATING, 200)
+	await _wait_state(game.State.FIELD, 400)
+	_check(game.endless and game.done_today.is_empty(), "sonsuz şenlikte yeni gün gelmedi")
+	_check(int(_saved().get_value("ilerleme", "gun", -1)) == saved_day, "sonsuz şenlik kayıtlı günü değiştirdi")
 
 
 func _back_to_menu() -> void:

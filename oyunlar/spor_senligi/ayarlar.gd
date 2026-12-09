@@ -17,8 +17,48 @@ const EVENTS := {
 	"bisiklet": {"kind": Kind.CIRCLE, "record": false},
 	"kayak": {"kind": Kind.STEER, "record": true},
 }
-## Şenlik alanı gelene kadar dallar bu sırayla gelir (soyunma odasındaki düdükte sıradaki dalın simgesi)
+## Dalların sırası (dal simgeleri, testler)
 const EVENT_ORDER: Array[String] = ["cuval", "uzun_atlama", "yuzme", "basket", "bisiklet", "kayak"]
+
+# --- Günler ve şenlik alanı ---
+## Günler: o günün iki dalı ve zorluk düzeyi (0 kolay, 1 orta, 2 zor). Bir dalın mekânı ilk geldiği gün açılır.
+const DAYS: Array[Dictionary] = [
+	{"events": ["cuval", "uzun_atlama"], "level": 0},
+	{"events": ["yuzme", "cuval"], "level": 0},
+	{"events": ["basket", "uzun_atlama"], "level": 0},
+	{"events": ["bisiklet", "yuzme"], "level": 0},
+	{"events": ["kayak", "basket"], "level": 0},
+	{"events": ["cuval", "bisiklet"], "level": 1},
+	{"events": ["uzun_atlama", "kayak"], "level": 1},
+	{"events": ["yuzme", "basket"], "level": 1},
+	{"events": ["bisiklet", "cuval"], "level": 2},
+	{"events": ["kayak", "uzun_atlama"], "level": 2},
+	{"events": ["basket", "yuzme"], "level": 2},
+	{"events": ["bisiklet", "kayak"], "level": 2},
+]
+const ENDLESS_LEVEL := 2
+## Zorluk düzeyine göre (0, 1, 2): çuval halkasının süresi, uzun atlamanın parlak şeridi, kayak kapısının yarı
+## açıklığı ve pistin hızı
+const LEVEL_BEAT_TIME: Array[float] = [0.75, 0.66, 0.58]
+const LEVEL_ZONE: Array[float] = [210.0, 175.0, 145.0]
+const LEVEL_GATE_HALF: Array[float] = [56.0, 50.0, 45.0]
+const LEVEL_SKI_SPEED: Array[float] = [270.0, 300.0, 330.0]
+## Mekânların şenlik alanındaki yerleri (tasarım alanında) ve platform renkleri
+const VENUES := {
+	"cuval": {"at": Vector2(230, 320), "color": Color("ffb36b")},
+	"uzun_atlama": {"at": Vector2(495, 250), "color": Color("ffd96b")},
+	"yuzme": {"at": Vector2(785, 250), "color": Color("7fd0f5")},
+	"basket": {"at": Vector2(1050, 320), "color": Color("ff9a7a")},
+	"bisiklet": {"at": Vector2(380, 555), "color": Color("9fe08a")},
+	"kayak": {"at": Vector2(900, 555), "color": Color("c6d4ff")},
+}
+const VENUE_RADIUS := 86.0
+const PLAZA := Vector2(640, 440)        # ortadaki meydan (kürsü)
+const STARS_CENTER := Vector2(640, 62)  # gün yıldızları
+const STARS_WIDTH := 560.0
+const DAY_END_TIME := 2.6
+const FINALE_TIME := 3.2
+const OPENING_TIME := 1.2
 
 # --- Forma (forma.gd çizer; soyunma odasında seçilir) ---
 ## Forma renkleri: açık, ana, koyu
@@ -213,6 +253,38 @@ static func locker_layout(screen_right: float, right: float) -> Dictionary:
 		"ready_radius": LOCKER_READY_RADIUS, "preview": LOCKER_PREVIEW, "preview_size": LOCKER_PREVIEW_SIZE}
 
 
+## Günün tanımı: tabloda (DAYS) ya da sonsuz şenlikte rastgele iki dal
+static func day_info(day: int, endless: bool) -> Dictionary:
+	if endless:
+		var pool := EVENT_ORDER.duplicate()
+		pool.shuffle()
+		return {"events": [pool[0], pool[1]], "level": ENDLESS_LEVEL}
+	return DAYS[clampi(day, 0, DAYS.size() - 1)]
+
+
+## O güne kadar açılmış mekânlar (sonsuzda hepsi)
+static func open_venues(day: int, endless: bool) -> Array[String]:
+	var out: Array[String] = []
+	if endless:
+		out.assign(EVENT_ORDER)
+		return out
+	for i in clampi(day, 0, DAYS.size() - 1) + 1:
+		for id: String in DAYS[i]["events"]:
+			if not out.has(id):
+				out.append(id)
+	return out
+
+
+## Bugün ilk kez açılan mekânlar (açılış kutlaması)
+static func opened_today(day: int) -> Array[String]:
+	var before := open_venues(day - 1, false) if day > 0 else ([] as Array[String])
+	var out: Array[String] = []
+	for id in open_venues(day, false):
+		if not before.has(id):
+			out.append(id)
+	return out
+
+
 static func animal(id: String) -> SportAnimalData:
 	return load("res://oyunlar/spor_senligi/hayvanlar/%s.tres" % id) as SportAnimalData
 
@@ -264,6 +336,19 @@ static func problems() -> Array[String]:
 	for id in EVENT_ORDER:
 		if not EVENTS.has(id):
 			out.append("sırada bilinmeyen dal: %s" % id)
+		if not VENUES.has(id):
+			out.append("mekânı yok: %s" % id)
+	for i in DAYS.size():
+		var evs: Array = DAYS[i]["events"]
+		if evs.size() != 2 or evs[0] == evs[1] or not EVENTS.has(evs[0]) or not EVENTS.has(evs[1]):
+			out.append("%d. gün bozuk" % (i + 1))
+		if int(DAYS[i]["level"]) < 0 or int(DAYS[i]["level"]) >= LEVEL_BEAT_TIME.size():
+			out.append("%d. günün düzeyi bozuk" % (i + 1))
+	if open_venues(DAYS.size() - 1, false).size() != EVENT_ORDER.size():
+		out.append("bütün mekânlar açılmıyor")
+	for half in LEVEL_GATE_HALF:
+		if half >= GATE_LANES[1] - GATE_LANES[0]:
+			out.append("kayak kapısı şeritten geniş")
 	if BEAT_EARLY >= BEAT_TIME or SUPER_DISTANCE <= HOP_DISTANCE:
 		out.append("çuval ritmi bozuk")
 	if WEAK_DISTANCE >= STROKE_DISTANCE or WATER_Y <= POOL_TOP:

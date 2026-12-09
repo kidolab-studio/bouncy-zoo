@@ -58,6 +58,11 @@ func _begin() -> void:
 	phase = Phase.READY
 
 
+## Kapının yarı açıklığı (düzeye göre)
+func gate_half() -> float:
+	return Settings.LEVEL_GATE_HALF[level]
+
+
 func passed() -> int:
 	return results.count(true)
 
@@ -101,7 +106,7 @@ func hint() -> Dictionary:
 		return {}
 	var i := next_gate()
 	var to_y: float = gates[i] if i >= 0 else skier_y
-	if phase == Phase.SKI and absf(to_y - skier_y) < Settings.GATE_HALF * 0.5:
+	if phase == Phase.SKI and absf(to_y - skier_y) < gate_half() * 0.5:
 		return {}
 	var from := to_screen(Vector2(Settings.SKIER_X, skier_y - Settings.ATHLETE_SIZE * 0.4))
 	return IpucuEli.surukle(from, from + Vector2(0.0, to_y - skier_y))
@@ -115,7 +120,7 @@ func _tick(delta: float) -> void:
 	if phase != Phase.SKI:
 		return
 	var before := dist
-	dist += Settings.SKI_SPEED * delta
+	dist += Settings.LEVEL_SKI_SPEED[level] * delta
 	var old_y := skier_y
 	skier_y = lerpf(skier_y, target_y, 1.0 - exp(-Settings.SKI_STEER * delta))
 	var vy := (skier_y - old_y) / maxf(delta, 0.001)
@@ -129,7 +134,7 @@ func _tick(delta: float) -> void:
 	# Kapı geçişi: kapı kayakçının hizasına geldiğinde
 	var i := next_gate()
 	if i >= 0 and before < Hesap.gate_distance(i) and dist >= Hesap.gate_distance(i):
-		var ok := Hesap.through_gate(skier_y, gates[i])
+		var ok := Hesap.through_gate(skier_y, gates[i], gate_half())
 		results.append(ok)
 		_flash[i] = 0.6
 		if ok:
@@ -219,7 +224,7 @@ func _draw_gates(ci: Node2D, behind: bool) -> void:
 		var color := FLAG_COLORS[i % 2]
 		if behind:
 			# Kapının açıklığı: iki direk arasında karda renkli şerit (geçilecek yer)
-			var band := Rect2(gx - 16.0, gy - Settings.GATE_HALF, 32.0, Settings.GATE_HALF * 2.0)
+			var band := Rect2(gx - 16.0, gy - gate_half(), 32.0, gate_half() * 2.0)
 			ci.draw_rect(band, Color(color, 0.22))
 			ci.draw_line(band.position, band.position + Vector2(0, band.size.y), Color(color, 0.5), 3.0)
 			ci.draw_line(band.position + Vector2(band.size.x, 0), band.end, Color(color, 0.5), 3.0)
@@ -230,7 +235,7 @@ func _draw_gates(ci: Node2D, behind: bool) -> void:
 		if _flash.has(i) and done and not results[i]:
 			wobble = 0.25 * sin(_flash[i] * 40.0) * _flash[i]
 		for side in [-1.0, 1.0]:
-			var base := Vector2(gx, gy + side * Settings.GATE_HALF)
+			var base := Vector2(gx, gy + side * gate_half())
 			if (base.y < skier_y) != behind:
 				continue
 			var top := base + Vector2.from_angle(-PI / 2.0 + wobble) * 92.0

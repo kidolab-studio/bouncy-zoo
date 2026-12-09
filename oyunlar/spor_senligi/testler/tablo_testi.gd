@@ -13,7 +13,9 @@ extends SceneTree
 # her atış SHOT_TIME içinde biter; dal sırası EVENTS'te; bisiklet: yol uçlarda düz, yokuşta pedal az ilerletir, inişte
 # kendiliğinden kayar, pedal dönüşü doğru ölçülür (yakın / uzak parmak sayılmaz, sıçrama sınırlı), bitişe makul tur
 # sayısıyla varılır, pedal düğmesi ekranda; kayak: kapılar şeritlerde ve ardışık ikisi farklı, kapıdan geçiş sınırı,
-# şerit değiştirmeye vakit var, pist makul uzunlukta.
+# şerit değiştirmeye vakit var, pist makul uzunlukta; günler: her dal ilk geldiği gün açılır, ilk gün iki mekân açılır,
+# bir dal açılmadan gelmez, zorluk günlerle artar, sonsuz şenlikte iki farklı dal ve bütün mekânlar; şenlik alanı:
+# mekânlar tasarım alanında, birbirine, meydana, geri düğmesine ve gün yıldızlarına değmez, dokunma hedefi büyük.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Hesap := preload("res://oyunlar/spor_senligi/hesap.gd")
@@ -50,6 +52,8 @@ func _initialize() -> void:
 	_basket()
 	_bike()
 	_ski()
+	_days()
+	_field()
 	if _fails == 0:
 		print("Tablo testi: hepsi tamam")
 	else:
@@ -151,6 +155,40 @@ func _ski() -> void:
 	_check(settle < Settings.GATE_GAP / Settings.SKI_SPEED * 0.6, "kapılar arasında şerit değiştirmeye vakit yok")
 	var seconds := Hesap.ski_length() / Settings.SKI_SPEED
 	_check(seconds >= 10.0 and seconds <= 40.0, "kayak çok kısa / uzun: %.1f sn" % seconds)
+
+
+func _days() -> void:
+	_check(Settings.opened_today(0).size() == 2, "ilk gün iki mekân açılmıyor")
+	var last_level := 0
+	for d in Settings.DAYS.size():
+		var open := Settings.open_venues(d, false)
+		for id: String in Settings.DAYS[d]["events"]:
+			_check(open.has(id), "%d. günün dalı açık değil: %s" % [d + 1, id])
+		var level := int(Settings.DAYS[d]["level"])
+		_check(level >= last_level, "zorluk %d. günde azalıyor" % (d + 1))
+		last_level = level
+		for id in Settings.opened_today(d):
+			_check(Settings.DAYS[d]["events"].has(id), "açılan mekânın dalı o gün yok: %s" % id)
+	for k in 50:
+		var info := Settings.day_info(k, true)
+		_check(info["events"].size() == 2 and info["events"][0] != info["events"][1] and info["level"] == Settings.ENDLESS_LEVEL,
+			"sonsuz şenlik günü bozuk")
+	_check(Settings.open_venues(0, true).size() == Settings.EVENT_ORDER.size(), "sonsuzda bütün mekânlar açık değil")
+
+
+func _field() -> void:
+	var r := Settings.VENUE_RADIUS
+	_check(r * 2.0 >= 120.0, "mekân küçük")
+	var stars := Rect2(Settings.STARS_CENTER - Vector2(Settings.STARS_WIDTH / 2.0 + 30.0, 30.0), Vector2(Settings.STARS_WIDTH + 60.0, 60.0))
+	var ids: Array = Settings.VENUES.keys()
+	for i in ids.size():
+		var c: Vector2 = Settings.VENUES[ids[i]]["at"]
+		var box := Rect2(c - Vector2(r, r + 60.0), Vector2(r * 2.0, r * 2.0 + 60.0))
+		_check(Rect2(40, 0, 1200, 720).encloses(box), "mekân tasarım alanının kenarında: %s" % ids[i])
+		_check(not box.intersects(Rect2(36, 20, 100, 100)) and not box.intersects(stars), "mekân geri düğmesine / yıldızlara değiyor: %s" % ids[i])
+		_check(c.distance_to(Settings.PLAZA) > r + 110.0, "mekân meydana değiyor: %s" % ids[i])
+		for j in range(i + 1, ids.size()):
+			_check(c.distance_to(Settings.VENUES[ids[j]]["at"]) > r * 2.0 + 30.0, "mekânlar üst üste: %s, %s" % [ids[i], ids[j]])
 
 
 func _kit() -> void:

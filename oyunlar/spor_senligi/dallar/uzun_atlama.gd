@@ -31,6 +31,11 @@ func _begin() -> void:
 	_ready_attempt()
 
 
+## Parlak şeridin uzunluğu (düzeye göre)
+func zone() -> float:
+	return Settings.LEVEL_ZONE[level]
+
+
 func attempts() -> int:
 	return int(Settings.EVENTS["uzun_atlama"]["attempts"])
 
@@ -74,7 +79,7 @@ func touch_up(_point: Vector2) -> void:
 	if phase != Phase.RUN or not holding:
 		return
 	holding = false
-	if Hesap.in_zone(athlete.position.x):
+	if Hesap.in_zone(athlete.position.x, zone()):
 		perfect = true
 		effects.sparkle(to_screen(athlete.position + Vector2(0.0, -Settings.ATHLETE_SIZE * 0.5)), 160.0)
 		sounds.play("temiz", 1.1)
@@ -177,8 +182,8 @@ func _draw_ground() -> void:
 	var track_top := track.x
 	var track_bottom := track.y
 	# Parlak şerit: tahtaya doğru oklar; sporcu içindeyken daha parlak
-	var zone := Rect2(Settings.BOARD_X - Settings.ZONE_LENGTH, track_top + 8.0, Settings.ZONE_LENGTH, track_bottom - track_top - 22.0)
-	var inside := phase == Phase.RUN and Hesap.in_zone(athlete.position.x)
+	var zone := Rect2(Settings.BOARD_X - zone(), track_top + 8.0, zone(), track_bottom - track_top - 22.0)
+	var inside := phase == Phase.RUN and Hesap.in_zone(athlete.position.x, zone())
 	var pulse := 0.35 + 0.2 * sin(_time * 6.0)
 	_ground.draw_rect(zone, Color(ZONE, 0.85 if inside else pulse))
 	var arrow := zone.size.y * 0.35

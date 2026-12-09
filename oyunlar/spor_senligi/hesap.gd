@@ -19,8 +19,8 @@ static func speed_ratio(speed: float) -> float:
 
 
 ## Parmak bu x'te kalktı: tam zamanında mı (tahtadan önceki parlak şeritte)
-static func in_zone(x: float) -> bool:
-	return x >= Settings.BOARD_X - Settings.ZONE_LENGTH and x <= Settings.BOARD_X
+static func in_zone(x: float, zone: float = Settings.ZONE_LENGTH) -> bool:
+	return x >= Settings.BOARD_X - zone and x <= Settings.BOARD_X
 
 
 ## Atlayışın oranı 0..1: hiç hızlanmadan JUMP_BASE, hız ve tam zamanında bırakmak ekler. Hızla tekdüze artar.
@@ -49,18 +49,18 @@ static func flight_point(ratio: float, t: float) -> Vector2:
 # --- Çuval yarışı ---
 
 # Halkanın döngüdeki zamanı: inişten sonra BEAT_TIME'da sporcuya küçülür, BEAT_LATE bekler, yeniden başlar
-static func _beat_phase(t: float) -> float:
-	return fmod(maxf(t, 0.0), Settings.BEAT_TIME + Settings.BEAT_LATE)
+static func _beat_phase(t: float, beat: float = Settings.BEAT_TIME) -> float:
+	return fmod(maxf(t, 0.0), beat + Settings.BEAT_LATE)
 
 
 ## Halkanın boyu (1 = hedef halka)
-static func ring_scale(t: float) -> float:
-	return lerpf(Settings.RING_START, 1.0, clampf(_beat_phase(t) / Settings.BEAT_TIME, 0.0, 1.0))
+static func ring_scale(t: float, beat: float = Settings.BEAT_TIME) -> float:
+	return lerpf(Settings.RING_START, 1.0, clampf(_beat_phase(t, beat) / beat, 0.0, 1.0))
 
 
 ## İnişten t saniye sonra dokunmak ritimde mi (süper hop)
-static func on_beat(t: float) -> bool:
-	return _beat_phase(t) >= Settings.BEAT_TIME - Settings.BEAT_EARLY
+static func on_beat(t: float, beat: float = Settings.BEAT_TIME) -> bool:
+	return _beat_phase(t, beat) >= beat - Settings.BEAT_EARLY
 
 
 # --- Yüzme ---
@@ -212,8 +212,8 @@ static func ski_gates(rng: RandomNumberGenerator) -> Array[float]:
 
 
 ## Kayakçı kapının içinden mi geçiyor (ayak noktaları)
-static func through_gate(skier_y: float, gate_y: float) -> bool:
-	return absf(skier_y - gate_y) <= Settings.GATE_HALF
+static func through_gate(skier_y: float, gate_y: float, half: float = Settings.GATE_HALF) -> bool:
+	return absf(skier_y - gate_y) <= half
 
 
 ## Kapının pistteki yeri (başlangıçtan uzaklık)

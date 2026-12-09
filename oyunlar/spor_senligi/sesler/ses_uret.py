@@ -17,7 +17,7 @@
 #   metal "tonk"; file: basket olunca file "fışş" ve küçük çan.
 # - pedal: pedal çeyrek tur dönünce zincir "tık"; zil: bisiklet bitişte "zırr zırr" zili; kar: kayak karda
 #   dönünce "şşşt".
-# - pop, kikir, temiz, adim, gun_sonu, final: öteki oyunlardan.
+# - pop, kikir, hayir, temiz, adim, gun_sonu, final: öteki oyunlardan (hayir: kapalı mekâna dokununca).
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -238,6 +238,7 @@ if __name__ == "__main__":
     save("zil.wav", bike_bell())
     save("kar.wav", snow(), 0.07)
     save("pop.wav", besle.pop())
+    save("hayir.wav", besle.refuse())
     save("kikir.wav", besle.giggle())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())

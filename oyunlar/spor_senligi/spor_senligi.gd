@@ -1,17 +1,18 @@
 extends Control
 # Hayvan Spor Şenliği (SportsGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 14. bölüm).
-# Şimdiki hali (4. adım): soyunma odası (soyunma_odasi.gd): çocuk 10 hayvandan sporcuyu seçer, formasını giydirir
-# (renk, desen, amblem, aksesuar; forma.gd), düdüğe basar. Dallar (dallar/; her biri ayrı bir dokunma hareketi):
-# çuval yarışı (dokun, ritim), uzun atlama (basılı tut / bırak), yüzme (sol-sağ sırayla), basket (sürükle-fırlat),
-# bisiklet (pedalın çevresinde daire çiz), kayak (yukarı-aşağı sürükleyerek kapılardan geç).
-# Şenlik alanı gelene kadar dallar ayarlar.gd EVENT_ORDER sırasıyla gelir (düdükte sıradaki dalın simgesi). Dal bitince
-# tören (kursu.gd): çocuk madalyayı sporcunun göğsüne sürükler, kutlama; rekor kırıldıysa rekor bayrağı. Kutlamadan
-# sonra soyunma odasına dönülür (son seçimle). İleride: şenlik alanı, 12 gün, bayrak koşusu, madalya albümü.
-# Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya.
+# Şenlik alanı (senlik_alani.gd) oyunun merkezidir: bir günde iki dal (ayarlar.gd DAYS), mekânları parlar, sıra serbest.
+# Mekâna dokununca soyunma odası (soyunma_odasi.gd: 10 hayvandan sporcu, forma; düdük), sonra dal (dallar/; her biri ayrı
+# bir dokunma hareketi: çuval yarışı dokun, uzun atlama basılı tut / bırak, yüzme sol-sağ, basket sürükle-fırlat,
+# bisiklet daire çiz, kayak yukarı-aşağı sürükle), sonra tören (kursu.gd: madalyayı göğse takma; rekor kırıldıysa
+# bayrak). Törenden sonra şenlik alanına dönülür, dalın mekânında madalya asılıdır. İki dal bitince gün yıldızı dolar,
+# yeni gün başlar; yeni mekân açıldıysa kurdelesi kopar. 12 günden sonra büyük kutlama ve ortak final ekranı
+# (OyunBitti; karakter: kanguru antrenör): gün seç, baştan oyna, sonsuz şenlik (her gün rastgele iki dal, zor düzey),
+# ana menü. İlerleme kaydedilir (gün ve günün biten dalları; sonsuzda değil). Geliştirici kısayolu: F9 bugünü bitirir.
+# Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya. İleride: bayrak koşusu, madalya albümü.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
-# düşen dokunuş düğmeye gider. Geri: dal ya da tören → soyunma odası (dal iptal, madalya yok) → ana menü (Android geri
-# tuşu / Escape da).
+# düşen dokunuş düğmeye gider. Geri: dal ya da tören → soyunma odası (dal iptal, madalya yok) → şenlik alanı → ana menü
+# (Android geri tuşu / Escape da).
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 ## Dalların script'leri (ayarlar.gd EVENTS ile aynı adlar)
@@ -23,18 +24,21 @@ const EVENT_SCRIPTS := {
 	"bisiklet": preload("res://oyunlar/spor_senligi/dallar/bisiklet.gd"),
 	"kayak": preload("res://oyunlar/spor_senligi/dallar/kayak.gd"),
 }
+const Field := preload("res://oyunlar/spor_senligi/senlik_alani.gd")
 const Podium := preload("res://oyunlar/spor_senligi/kursu.gd")
 const Locker := preload("res://oyunlar/spor_senligi/soyunma_odasi.gd")
 const Kit := preload("res://oyunlar/spor_senligi/forma.gd")
 const Effects := preload("res://oyunlar/spor_senligi/efektler.gd")
 const Sounds := preload("res://oyunlar/spor_senligi/sesler.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/spor_senligi/gorseller/kart_antrenor.svg")
 const SAVE_PATH := "user://spor_senligi.cfg"
 
-enum State { LOCKER, EVENT, PODIUM, TRANSITION }
+enum State { FIELD, LOCKER, EVENT, PODIUM, TRANSITION, CELEBRATING }
 
 @export_enum("dikey", "yatay") var ekran_yonu: String = "yatay"
 
+@onready var field: Field = $Field
 @onready var locker: Locker = $Locker
 @onready var podium: Podium = $Podium
 @onready var effects: Effects = $Effects
@@ -43,12 +47,15 @@ enum State { LOCKER, EVENT, PODIUM, TRANSITION }
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
+var day: int = 0                       # gün, 0'dan
+var endless: bool = false              # sonsuz şenlik (oyun bittikten sonra)
+var day_info: Dictionary = {}          # bugünün tanımı (ayarlar.gd DAYS)
+var done_today: Array = []             # bugün biten dallar
 var athlete_id: String = Settings.DEFAULT_ATHLETE
 var kit: Dictionary = Settings.DEFAULT_KIT.duplicate()   # sporcunun forması (son seçim kaydedilir)
 var events: Dictionary = {}            # dal → düğümü (dallar/)
 var event: Node2D                      # şu anki dal
 var event_id: String = ""
-var event_index: int = 0                # EVENT_ORDER'da sıradaki dal
 ## Kayıtlı rekorlar: dal → {"deger": oran ya da sayı, "hayvan": rekoru kıran}
 var records: Dictionary = {}
 var run_id: int = 0                    # ekran değişince eski beklemeler devam etmesin
@@ -69,9 +76,11 @@ func _ready() -> void:
 		node.finished.connect(_on_event_finished)
 		events[id] = node
 	event = events[Settings.EVENT_ORDER[0]]
-	for node in [locker, podium] + events.values():
+	for node in [field, locker, podium] + events.values():
 		node.sounds = sounds
 		node.effects = effects
+	field.records = records
+	field.venue_pressed.connect(_on_venue)
 	podium.finished.connect(_on_podium_finished)
 	locker.ready_pressed.connect(_on_ready)
 	fade.color.a = 0.0
@@ -79,11 +88,11 @@ func _ready() -> void:
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_show("locker")
-	locker.next_event = next_event()
-	locker.open(athlete_id, kit)
-	state = State.LOCKER
+	_start_day(day, false, true)
+	OyunBitti.kisayol(self, _dev_finish_day)
 	IpucuEli.ekle(self, "spor_senligi", _ipucu)
+	if OyunBitti.tamamlandi_mi("spor_senligi"):
+		_oyun_bitti(true)
 
 
 func _exit_tree() -> void:
@@ -91,17 +100,24 @@ func _exit_tree() -> void:
 
 
 func _on_back() -> void:
-	if locker.visible:
+	if field.visible:
 		SahneGecis.ana_menuye_don()
 		return
 	back_button.reset()                    # sahne değişmiyor: düğme yeniden çalışsın
 	_go_back()
 
 
-# Dalda ve törende geri (düğme, Android geri tuşu, Escape): soyunma odasına; dal iptal olur, madalya verilmez
+# Geri (düğme, Android geri tuşu, Escape): dal ya da tören → soyunma odası (madalya yok), soyunma odası → şenlik alanı;
+# gün sonu kutlamasında yeni gün hemen başlar
 func _go_back() -> void:
-	if state == State.EVENT or state == State.PODIUM:
-		_to_locker()
+	match state:
+		State.EVENT, State.PODIUM:
+			_to_locker()
+		State.LOCKER:
+			_to_field()
+		State.CELEBRATING:
+			run_id += 1
+			_next_day()
 
 
 func _set_back_capture(on: bool) -> void:
@@ -111,13 +127,16 @@ func _set_back_capture(on: bool) -> void:
 		SahneGecis.geri_yakalayici = Callable()
 
 
-# Başlangıç ipucu eli (durumu yalnızca okur): soyunma odasında düdüğe dokun, dalda dalın hareketi (çuvalda sporcuya
-# dokun, uzun atlamada basılı tut, yüzmede sol-sağ, baskette topu potaya doğru sürükle, bisiklette pedalın çevresinde
-# daire, kayakta kayakçıyı kapının yüksekliğine sürükle), törende madalyayı göğse sürükle
+# Başlangıç ipucu eli (durumu yalnızca okur): şenlik alanında günün mekânına dokun, soyunma odasında düdüğe dokun,
+# dalda dalın hareketi (çuvalda sporcuya dokun, uzun atlamada basılı tut, yüzmede sol-sağ, baskette topu potaya doğru
+# sürükle, bisiklette pedalın çevresinde daire, kayakta kayakçıyı kapının yüksekliğine sürükle), törende madalyayı
+# göğse sürükle
 func _ipucu() -> Dictionary:
 	if _finger != -1:
 		return {}
 	match state:
+		State.FIELD:
+			return field.hint()
 		State.LOCKER:
 			return locker.hint()
 		State.EVENT:
@@ -127,13 +146,23 @@ func _ipucu() -> Dictionary:
 	return {}
 
 
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "spor_senligi", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _start_day(i, false),
+		"bastan": func() -> void: _start_day(0, false),
+		"sonsuz": func() -> void: _start_day(0, true),
+	})
+
+
 # --- Yerleşim ---
 
 func _layout() -> void:
 	var screen := get_viewport_rect().size
 	var area := EkranYardimcisi.tasarim_alani()
 	var local := Rect2(-area.position, screen)
-	for node in [podium] + events.values():
+	for node in [field, podium] + events.values():
 		node.position = area.position
 		node.layout(local)
 	locker.position = area.position
@@ -172,6 +201,8 @@ func _input(event_in: InputEvent) -> void:
 func _touch_down(index: int, point: Vector2) -> void:
 	var used := false
 	match state:
+		State.FIELD:
+			field.touch_down(point)
 		State.LOCKER:
 			locker.touch_down(point)
 		State.EVENT:
@@ -191,29 +222,73 @@ func _notification(what: int) -> void:
 			podium.cancel()
 
 
-# --- Akış ---
+# --- Gün akışı ---
 
-## Sıradaki dal (şenlik alanı gelene kadar EVENT_ORDER sırasıyla)
-func next_event() -> String:
-	return Settings.EVENT_ORDER[event_index % Settings.EVENT_ORDER.size()]
+## Gün başlar: kaydedilir (sonsuzda değil), şenlik alanı açılır; bugün açılan mekânların kurdelesi kopar.
+## keep_done: kayıttan açılışta günün biten dalları korunur
+func _start_day(index: int, endless_mode: bool, keep_done: bool = false) -> void:
+	run_id += 1
+	_finger = -1
+	day = clampi(index, 0, Settings.DAYS.size() - 1)
+	endless = endless_mode
+	day_info = Settings.day_info(day, endless)
+	if not keep_done:
+		done_today = []
+	done_today = done_today.filter(func(id: String) -> bool: return day_info["events"].has(id))
+	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
+	if endless:
+		field.stars.set_current(Settings.DAYS.size())
+	else:
+		field.stars.set_current(day)
+		_save()
+	_show("field")
+	state = State.FIELD
+	var opened := Settings.opened_today(day) if not endless and done_today.is_empty() else ([] as Array[String])
+	if not opened.is_empty():
+		state = State.TRANSITION
+		var my_run := run_id
+		field.opening.clear()
+		for id in opened:
+			field.opening[id] = 0.0
+		await get_tree().create_timer(0.5).timeout
+		if my_run != run_id:
+			field.opening.clear()
+			return
+		await field.open_venues(opened)
+		if my_run != run_id:
+			return
+		state = State.FIELD
+	if done_today.size() >= day_info["events"].size():
+		_finish_day()
 
 
-## Sıradaki dalı seçer (geliştirme ve testler için)
-func choose_event(id: String) -> void:
-	event_index = maxi(Settings.EVENT_ORDER.find(id), 0)
-	locker.next_event = next_event()
+# Şenlik alanında günün mekânına dokunuldu: soyunma odası (düdükte o dalın simgesi)
+func _on_venue(id: String) -> void:
+	if state != State.FIELD:
+		return
+	event_id = id
+	event = events[id]
+	locker.next_event = id
+	await _fade_to("locker")
+	locker.open(athlete_id, kit)
+	state = State.LOCKER
 
 
-# Soyunma odasında düdük: seçim kaydedilir, sıradaki dal başlar
+## Bir dalı doğrudan açar (geliştirme ve testler için): şenlik alanından soyunma odasını atlar
+func play_event(id: String) -> void:
+	event_id = id
+	event = events[id]
+	await _fade_to("event")
+	_start_event()
+
+
+# Soyunma odasında düdük: seçim kaydedilir, dal başlar
 func _on_ready(animal_id: String, new_kit: Dictionary) -> void:
 	if state != State.LOCKER:
 		return
 	athlete_id = animal_id
 	kit = new_kit
 	_save()
-	event_id = next_event()
-	event_index += 1
-	event = events[event_id]
 	await _fade_to("event")
 	_start_event()
 
@@ -221,15 +296,21 @@ func _on_ready(animal_id: String, new_kit: Dictionary) -> void:
 func _to_locker() -> void:
 	_finger = -1
 	await _fade_to("locker")
-	locker.next_event = next_event()
+	locker.next_event = event_id
 	locker.open(athlete_id, kit)
 	state = State.LOCKER
+
+
+func _to_field() -> void:
+	_finger = -1
+	await _fade_to("field")
+	state = State.FIELD
 
 
 func _start_event() -> void:
 	run_id += 1
 	event.record = record_value(event_id)
-	event.start(athlete_id, kit)
+	event.start(athlete_id, kit, int(day_info.get("level", 0)))
 	state = State.EVENT
 
 
@@ -246,8 +327,63 @@ func _on_event_finished(result: Dictionary) -> void:
 	state = State.PODIUM
 
 
+# Madalya takıldı: dal bugün bitti sayılır; şenlik alanına dönülür, iki dal da bittiyse gün sonu
 func _on_podium_finished() -> void:
-	_to_locker()
+	if day_info["events"].has(event_id) and not done_today.has(event_id):
+		done_today.append(event_id)
+		if not endless:
+			_save()
+	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
+	await _to_field()
+	if done_today.size() >= day_info["events"].size():
+		_finish_day()
+
+
+# Gün bitti: gün yıldızı dolar, konfeti; sonra yeni gün (son günden sonra final)
+func _finish_day() -> void:
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	if not endless:
+		field.stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
+	if my_run != run_id:
+		return
+	_next_day()
+
+
+func _next_day() -> void:
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	await _fade_to("field")
+	_start_day(day + 1 if not endless else 0, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı
+func _finale() -> void:
+	state = State.CELEBRATING
+	var my_run := run_id
+	sounds.play("final")
+	effects.finale(200.0)
+	field.stars.celebrate_all()
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugünün dalları biter (şenlik alanında ya da soyunma odasında)
+func _dev_finish_day() -> void:
+	if state != State.FIELD and state != State.LOCKER:
+		return
+	done_today = day_info["events"].duplicate()
+	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
+	if state == State.LOCKER:
+		await _to_field()
+	_finish_day()
 
 
 ## Dalın kayıtlı rekoru (yoksa -1)
@@ -269,6 +405,7 @@ func _fade_to(view: String) -> void:
 
 
 func _show(view: String) -> void:
+	field.visible = view == "field"
 	locker.visible = view == "locker"
 	podium.visible = view == "podium"
 	for node: Node2D in events.values():
@@ -277,7 +414,7 @@ func _show(view: String) -> void:
 			node.stop()
 	if view != "podium":
 		podium.stop()
-	_set_back_capture(view != "locker")
+	_set_back_capture(view != "field")
 
 
 # --- Kayıt ---
@@ -286,22 +423,28 @@ func _load() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+	var saved_done: Variant = config.get_value("ilerleme", "tamam", [])
+	if saved_done is Array:
+		done_today = saved_done.filter(func(id: Variant) -> bool: return id is String and Settings.EVENTS.has(id))
 	var last: Variant = config.get_value("forma", "son", {})
 	if last is Dictionary:
 		if Settings.ANIMALS.has(last.get("hayvan", "")):
 			athlete_id = last["hayvan"]
 		kit = Kit.normalize(last)
-	if not config.has_section("rekor"):
-		return
-	for id in config.get_section_keys("rekor"):
-		var value: Variant = config.get_value("rekor", id, {})
-		if value is Dictionary and value.has("deger"):
-			records[id] = value
+	if config.has_section("rekor"):
+		for id in config.get_section_keys("rekor"):
+			var value: Variant = config.get_value("rekor", id, {})
+			if value is Dictionary and value.has("deger"):
+				records[id] = value
 
 
 func _save() -> void:
 	var config := ConfigFile.new()
 	config.load(SAVE_PATH)
+	if not endless:
+		config.set_value("ilerleme", "gun", day)
+		config.set_value("ilerleme", "tamam", done_today)
 	for id: String in records:
 		config.set_value("rekor", id, records[id])
 	var last := kit.duplicate()
