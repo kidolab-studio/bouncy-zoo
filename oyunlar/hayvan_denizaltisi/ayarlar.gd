@@ -5,10 +5,11 @@ extends RefCounted
 # Dünya: limandan denizin dibine uzanan tek, uzun sahne (genişliği ekran kadar). y = 0 limanın göründüğü ekranın
 # tepesi; aşağısı deniz. Dalışta kamera denizaltıyı izleyerek aşağı kayar (camera: dünyanın ekranın tepesindeki yeri).
 
-## Adım türleri: BOARD (kaptanı denizaltının kapağına sürükle), DIVE (dalış düğmesine dokun), STEER (denizaltıyı
-## parmakla görev yerine sür), CUT (ağın düğümlerine dokun: kıskaç keser), GRAB (nesneye dokun: kıskaç alır, sepete
-## koyar; "net": düşen ağ, "litter": dipteki çöplerin hepsi tek tek)
-enum Kind { BOARD, DIVE, STEER, CUT, GRAB }
+## Adım türleri: BOARD (kaptanı denizaltının kapağına sürükle), CHOOSE (iskeledeki raftan görevin aletini denizaltıya
+## sürükle), DIVE (dalış düğmesine dokun), STEER (denizaltıyı parmakla görev yerine sür), CUT (ağın düğümlerine dokun:
+## makas keser), GRAB (nesneye dokun: kıskaç alır, sepete koyar; "net": düşen ağ, "litter": dipteki çöplerin hepsi tek
+## tek), LIGHT (feneri parmakla gezdir: karanlıktaki ışıltıların hepsini bul)
+enum Kind { BOARD, CHOOSE, DIVE, STEER, CUT, GRAB, LIGHT }
 
 ## Kaptanlar (Hayvanları Besle'deki 10 hayvan; çizimler gorseller/hayvanlar/, veri hayvanlar/<ad>.tres)
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -16,30 +17,38 @@ const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fa
 const CREATURES := {
 	"kaplumbaga": {"voice": "vik", "size": 0.95},
 	"yunus": {"voice": "cik", "size": 1.0},
+	"ahtapot": {"voice": "bulu", "size": 0.9},
 }
+## Aletler (görseli gorseller/alet_<ad>.svg): makas (ağ), kıskaç (çöp), fener (karanlık mağara)
+const TOOLS: Array[String] = ["makas", "kiskac", "fener"]
 ## Dipteki çöp türleri (görseli gorseller/cop_<ad>.svg)
 const LITTER: Array[String] = ["sise", "kutu", "terlik"]
 
-## İstasyon adımları (her dalışta): bin, dal, görev yerine sür
+## Liman adımları (her dalışta): bin, (alet seçimi açıksa aleti tak), dal, görev yerine sür
 const DOCK_STEPS: Array[Dictionary] = [
 	{"kind": Kind.BOARD, "target": "hatch"},
+	{"kind": Kind.CHOOSE, "target": "tool"},
 	{"kind": Kind.DIVE, "target": "dive"},
 	{"kind": Kind.STEER, "target": "site"},
 ]
-## Görevler: görevi veren canlı (creature), görev yerindeki adımlar. target: "knots" (ağın düğümleri), "net" (yere
+## Görevler: görevi veren canlı (creature), gereken alet (tool), görev yerindeki adımlar (steps), karanlık mı (dark). target: "knots" (ağın düğümleri), "net" (yere
 ## düşen ağ), "litter" (dipteki çöpler). Görevin sayısı (count: düğüm / çöp) balonda nokta olarak görünür.
 const MISSIONS := {
-	"ag": {"creature": "kaplumbaga", "steps": [
+	"ag": {"creature": "kaplumbaga", "tool": "makas", "steps": [
 		{"kind": Kind.CUT, "target": "knots"},
 		{"kind": Kind.GRAB, "target": "net"},
 	]},
-	"cop": {"creature": "yunus", "steps": [
+	"cop": {"creature": "yunus", "tool": "kiskac", "steps": [
 		{"kind": Kind.GRAB, "target": "litter"},
 	]},
+	"magara": {"creature": "ahtapot", "tool": "fener", "dark": true, "steps": [
+		{"kind": Kind.LIGHT, "target": "glows"},
+	]},
 }
-const MISSION_ORDER: Array[String] = ["ag", "cop"]
-## Zorluk (şimdilik tek): görevin sayısı (düğüm / çöp) aralığı
-const LEVEL := {"count": Vector2i(1, 3)}
+const MISSION_ORDER: Array[String] = ["ag", "cop", "magara"]
+## Zorluk (şimdilik tek): görevin sayısı (düğüm / çöp / ışıltı) aralığı; tools: raftaki alet sayısı (0: seçim yok,
+## denizaltıya görevin aleti kendiliğinden takılır)
+const LEVEL := {"count": Vector2i(1, 3), "tools": 3}
 const MAX_COUNT := 5
 
 ## Sürüş: en yüksek hız (px/sn), ivme (px/sn²); parmağa yaklaştıkça yavaşlar (SLOW_RADIUS içinde)
@@ -52,6 +61,16 @@ const ARRIVE_RADIUS := 230.0
 const BOARD_REACH := 150.0
 ## Düğüme / ağa / çöpe dokunma yarıçapı (px)
 const KNOT_REACH := 64.0
+## Fener: ışık konisinin boyu (px) ve yarım açısı (radyan); bir ışıltı bu kadar süre ışıkta kalınca bulunur (sn);
+## ışıltılar burnun önünde bu uzaklık aralığında ve açı aralığında (sağa bakışa göre; eksi yukarı) durur
+const BEAM_LENGTH := 600.0
+const BEAM_HALF := 0.34
+const GLOW_TIME := 0.35
+const GLOW_DISTANCE := Vector2(250.0, 500.0)
+const GLOW_ANGLE := Vector2(-0.75, 0.3)
+## Raftaki aletin boyu (px); denizaltıya bu kadar yakın bırakılınca takılır
+const TOOL_SIZE := 104.0
+const TOOL_REACH := 140.0
 ## Çöplerin boyu (hayvan boyunun katı) ve dipte yayıldığı aralık (görev yerine göre x; denizaltının önü)
 const LITTER_SIZE := 0.42
 const LITTER_SPAN := Vector2(-440.0, -70.0)
@@ -90,6 +109,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var camera_max := floor_y - area.end.y + 100.0
 	var site := Vector2(x0 + 900.0, floor_y - 190.0)
 	var left := right_pad                   # EkranYardimcisi yatayda iki yana aynı boşluğu verir
+	var tool_x := maxf(x0 + 70.0, left + 56.0)
 	return {
 		"water_y": water_y,
 		"floor_y": floor_y,
@@ -97,10 +117,12 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"animal": animal_size,
 		"sub": sub,
 		# Liman
-		"pier_right": x0 + 330.0,
+		"pier_right": maxf(x0 + 330.0, tool_x + 280.0),
 		"deck_y": water_y - 34.0,
 		"captain": Vector2(maxf(x0 + 235.0, back.end.x + 105.0), water_y - 34.0),
 		"dock_sub": Vector2(x0 + 600.0, water_y + 6.0),
+		# Raf: iskelenin üstünde (kaptan binince açılır); en çok 3 alet
+		"tools": [Vector2(tool_x, water_y - 92.0), Vector2(tool_x + 112.0, water_y - 92.0), Vector2(tool_x + 224.0, water_y - 92.0)],
 		"dive": Vector2(x0 + 850.0, water_y + 110.0),
 		"dive_radius": clampf(area.size.y * 0.088, 58.0, 66.0),
 		"dock_creature": Vector2(x0 + 1100.0, water_y + 18.0),
@@ -127,9 +149,13 @@ static func problems() -> Array[String]:
 			out.append("%s: canlı tanımsız" % id)
 		if (MISSIONS[id]["steps"] as Array).is_empty():
 			out.append("%s: adımsız" % id)
+		if not MISSIONS[id].get("tool", "") in TOOLS:
+			out.append("%s: alet tanımsız" % id)
 	var count: Vector2i = LEVEL["count"]
 	if count.x < 1 or count.y > MAX_COUNT or count.x > count.y:
 		out.append("sayı aralığı geçersiz")
+	if LEVEL["tools"] < 0 or LEVEL["tools"] > TOOLS.size():
+		out.append("alet sayısı geçersiz")
 	for id in MISSIONS:
 		if not id in MISSION_ORDER:
 			out.append("görev sırada yok: %s" % id)

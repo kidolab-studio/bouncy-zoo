@@ -9,6 +9,11 @@ extends Control
 #   ağ çözülüp dibe düşer, kaplumbağa sevinir; dipteki ağa dokun, kıskaç onu sepete alır.
 #   Deniz temizliği (yunus yavrusu): dipteki çöplere (şişe, kutu, terlik; balondaki noktalar kadar) tek tek dokun,
 #   kıskaç her birini tutup arkadaki sepete koyar; hepsi bitince solgun mercanlar renklenir, balıklar geri gelir.
+#   Karanlık mağara (ahtapot): dalınca su gittikçe loşlaşır, denizaltının burnundaki fener yanar. Görev yerinde
+#   parmakla feneri gezdir: karanlıkta saklanan parlak yavru balıklar (balondaki noktalar kadar) ışıkta kalınca
+#   bulunur; hepsi bulununca mağara aydınlanır, ahtapot ortaya çıkıp sevinir.
+# Kaptan binince iskelede alet rafı açılır (LEVEL tools > 0): görevin aletini (balondaki simgede görünür: makas, kıskaç,
+# fener) denizaltıya sürükle; yanlış alet nazikçe rafa döner. Dalış simidi alet takılınca parlar.
 # Denizaltı kayalara, dibe ve yüzeye değince yumuşakça seker (boing).
 # Sonunda canlı denizaltının çevresinde yüzer, kalpler; denizaltı yüzeye çıkar, sıradaki görev gelir. Skor, süre,
 # can, oksijen yok.
@@ -22,6 +27,9 @@ const Sub := preload("res://oyunlar/hayvan_denizaltisi/denizalti.gd")
 const Sea := preload("res://oyunlar/hayvan_denizaltisi/deniz.gd")
 const Net := preload("res://oyunlar/hayvan_denizaltisi/ag.gd")
 const Litter := preload("res://oyunlar/hayvan_denizaltisi/copler.gd")
+const Shelf := preload("res://oyunlar/hayvan_denizaltisi/aletler.gd")
+const Darkness := preload("res://oyunlar/hayvan_denizaltisi/karanlik.gd")
+const Glows := preload("res://oyunlar/hayvan_denizaltisi/isiltilar.gd")
 const Creature := preload("res://oyunlar/hayvan_denizaltisi/canli.gd")
 const Bubble := preload("res://oyunlar/hayvan_denizaltisi/gorev_balonu.gd")
 const DiveButton := preload("res://oyunlar/hayvan_denizaltisi/dalis_dugmesi.gd")
@@ -43,6 +51,9 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var creature: Creature = $World/Creature
 @onready var net: Net = $World/Net
 @onready var litter: Litter = $World/Litter
+@onready var shelf: Shelf = $World/Shelf
+@onready var darkness: Darkness = $World/Darkness
+@onready var glows: Glows = $World/Glows
 @onready var sub: Sub = $World/Sub
 @onready var animals: Node2D = $World/Animals
 @onready var dive_button: DiveButton = $World/DiveButton
@@ -69,6 +80,7 @@ var carried: int = -1                   # kıskaçtaki çöp (-1 yok)
 
 var _finger: int = -1
 var _holding_captain: bool = false
+var _holding_tool: int = -1             # tutulan raf aleti (-1 yok)
 var _view: Vector2
 var _area: Rect2
 
@@ -78,6 +90,7 @@ func _ready() -> void:
 		push_error("Hayvan Denizaltısı ayarları: " + problem)
 	back_button.completed.connect(_on_back)
 	sub.bumped.connect(func() -> void: sounds.play("boing", randf_range(0.95, 1.1)))
+	glows.found.connect(_on_glow_found)
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
@@ -139,6 +152,10 @@ func _ipucu() -> Dictionary:
 		Settings.Kind.BOARD:
 			if is_instance_valid(captain):
 				return IpucuEli.surukle(captain.center_global(), sub.hatch_global())
+		Settings.Kind.CHOOSE:
+			var t := shelf.index_of(job["tool"])
+			if t >= 0:
+				return IpucuEli.surukle(shelf.tool_global(t), sub.global_position)
 		Settings.Kind.DIVE:
 			return IpucuEli.dokun(dive_button.global_position)
 		Settings.Kind.STEER:
@@ -153,6 +170,10 @@ func _ipucu() -> Dictionary:
 			var k := litter.first()
 			if k >= 0 and not sub.arm_busy():
 				return IpucuEli.dokun(litter.item_global(k))
+		Settings.Kind.LIGHT:
+			var g := glows.first()
+			if g >= 0:
+				return IpucuEli.surukle(to_screen(sub.beam_origin()) + sub.beam_dir * 120.0, glows.glow_global(g))
 	return {}
 
 
@@ -168,6 +189,10 @@ func _layout() -> void:
 	sub.setup(plan["sub"])
 	sub.bounds = plan["bounds"]
 	sub.obstacles = sea.obstacles()
+	shelf.relayout(plan["tools"])
+	darkness.setup(Rect2(-60.0, plan["water_y"], _view.x + 120.0, plan["floor_y"] + _view.y + 300.0 - plan["water_y"]),
+		plan["water_y"] + 300.0, plan["floor_y"] - 560.0)
+	darkness.set_beam_shape(Settings.BEAM_LENGTH, Settings.BEAM_HALF)
 	dive_button.radius = plan["dive_radius"]
 	dive_button.position = plan["dive"]
 	_place_bubble()
@@ -180,6 +205,7 @@ func _layout() -> void:
 	elif screen == "sea" and steps.size() > 0:
 		net.position = plan["site"]
 		litter.position = plan["site"]
+		glows.position = plan["site"]
 		if not net.fallen > 0.0:
 			creature.position = plan["site"]
 		if int(_current().get("kind", -1)) != Settings.Kind.STEER:
@@ -243,6 +269,7 @@ func _new_mission() -> void:
 	creature.facing = -1.0
 	creature.struggling = false
 	creature.visible = true
+	creature.scale = Vector2.ONE
 	creature.position = plan["dock_creature"] + Vector2(0.0, plan["creature"] * 0.6)
 	net.setup(job["count"], Vector2(plan["creature"] * 0.62, plan["creature"] * 0.44),
 		Vector2(110.0, 150.0), Vector2(0.0, sea.sand_y(plan["site"].x) - plan["site"].y - 14.0))
@@ -254,6 +281,15 @@ func _new_mission() -> void:
 	sub.basket_colors.clear()
 	sea.bloom = 0.0 if job["mission"] == "cop" else 1.0
 	sea.fish = 0.0
+	# Alet rafı (kaptan binince açılır); seçim yoksa alet baştan takılı
+	shelf.setup(job["options"], plan["tools"], Settings.TOOL_SIZE)
+	sub.tool = "" if not job["options"].is_empty() else job["tool"]
+	sub.lantern_on = false
+	sub.beam_dir = Vector2.RIGHT
+	darkness.strength = 0.0
+	glows.setup(_glow_points() if job["mission"] == "magara" else [], plan["animal"] * 0.13)
+	glows.position = plan["site"]
+	glows.visible = false
 	bubble.pop_out()
 	_place_bubble()
 	await _fade(0.0)
@@ -288,6 +324,37 @@ func _setup_litter() -> void:
 	litter.position = site
 
 
+# Işıltılar: parkta burnun önünde, fener açısının içinde, ekranda görünür ve birbirinden uzak (görev yerine göre)
+func _glow_points() -> Array:
+	var site: Vector2 = plan["site"]
+	var nose: Vector2 = plan["park"] + Vector2(0.44, -0.06) * float(plan["sub"])
+	var view_top: float = plan["camera_max"] + _area.position.y + 150.0
+	var right := minf(_area.end.x - 60.0, _view.x - EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0) - 40.0)
+	var out: Array = []
+	for attempt in 400:
+		if out.size() >= job["count"]:
+			break
+		var a := randf_range(Settings.GLOW_ANGLE.x, Settings.GLOW_ANGLE.y)
+		var p := nose + Vector2.from_angle(a) * randf_range(Settings.GLOW_DISTANCE.x, Settings.GLOW_DISTANCE.y)
+		if p.y < view_top or p.y > sea.sand_y(p.x) - 50.0 or p.x > right:
+			continue
+		if p.distance_to(site) < plan["creature"] * 0.6:
+			continue
+		var near := false
+		for q: Vector2 in out:
+			if (q + site).distance_to(p) < 120.0:
+				near = true
+		if not near:
+			out.append(p - site)
+	# Yedek: yay üstünde eşit aralıklı (çok dar ekranda)
+	var k := 0
+	while out.size() < job["count"]:
+		var a := lerpf(Settings.GLOW_ANGLE.x, Settings.GLOW_ANGLE.y, (k + 0.5) / float(job["count"]))
+		out.append(nose + Vector2.from_angle(a) * Settings.GLOW_DISTANCE.x - site)
+		k += 1
+	return out
+
+
 func _creature_voice(pitch: float = 1.0) -> void:
 	sounds.play(Settings.CREATURES[job["creature"]]["voice"], pitch)
 
@@ -315,9 +382,41 @@ func _board() -> void:
 	if not await _wait(0.75, id):
 		return
 	sub.captain().cheer()
-	dive_button.active = true
 	state = State.PLAYING
 	_advance()
+	if _current()["kind"] == Settings.Kind.CHOOSE:
+		shelf.appear()
+		sounds.play("pop")
+	dive_button.active = _current()["kind"] == Settings.Kind.DIVE
+
+
+# Doğru alet denizaltıya takılır
+func _mount_tool(i: int) -> void:
+	var id := run_id
+	state = State.TRANSITION
+	shelf.stow(i, sub.global_position)
+	if not await _wait(0.4, id):
+		return
+	sub.tool = job["tool"]
+	sounds.play("fener")
+	sounds.play("tut")
+	effects.sparkle(sub.position, plan["animal"] * 0.5)
+	shelf.vanish()
+	var hero := sub.captain()
+	if is_instance_valid(hero):
+		hero.cheer()
+	if not await _wait(0.3, id):
+		return
+	state = State.PLAYING
+	_advance()
+	dive_button.active = true
+
+
+# Yanlış alet: nazikçe rafa döner
+func _wrong_tool(i: int) -> void:
+	shelf.send_home(i)
+	sounds.play("hayir")
+	bubble.pulse()
 
 
 func _dive() -> void:
@@ -344,8 +443,17 @@ func _dive() -> void:
 		creature.facing = -1.0
 		creature.struggling = job["mission"] == "ag"
 		net.visible = job["mission"] == "ag"
-		litter.visible = job["mission"] == "cop")
+		litter.visible = job["mission"] == "cop"
+		if job["mission"] == "magara":
+			creature.visible = false            # mağarada saklanır; ışıltılar bulununca çıkar
+			creature.scale = Vector2.ZERO)
 	sub.floating = false
+	if job["mission"] == "magara":
+		# Su loşlaşır, fener yanar
+		sub.lantern_on = true
+		sounds.play("fener")
+		glows.visible = true
+		darkness.strength = 1.0
 	var tween := sub.create_tween()
 	tween.tween_interval(0.2)
 	tween.tween_property(sub, "position", plan["dive_to"], Settings.DIVE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -443,6 +551,42 @@ func _fetch_litter(i: int) -> void:
 			_litter_done())
 
 
+func _on_glow_found(i: int) -> void:
+	var found := glows.points.size() - glows.remaining()
+	sounds.play("isilti", 1.0 + found * 0.08)
+	effects.sparkle(glows.position + glows.points[i], plan["animal"] * 0.45)
+	if glows.remaining() == 0:
+		_cave_lit()
+
+
+# Hepsi bulundu: mağara aydınlanır, ahtapot ortaya çıkıp sevinir
+func _cave_lit() -> void:
+	var id := run_id
+	_release()
+	state = State.TRANSITION
+	var tween := darkness.create_tween()
+	tween.tween_property(darkness, "strength", 0.3, 0.8)
+	if not await _wait(0.5, id):
+		return
+	# Ahtapot kayanın arkasından çıkar
+	creature.visible = true
+	creature.position = plan["site"] + Vector2(60.0, 40.0)
+	var out := creature.create_tween()
+	out.tween_property(creature, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	out.parallel().tween_property(creature, "position", plan["site"], 0.5).set_trans(Tween.TRANS_SINE)
+	effects.bubbles(plan["site"], plan["creature"] * 0.4, 8)
+	sounds.play("kabarcik")
+	if not await _wait(0.5, id):
+		return
+	creature.cheer()
+	_creature_voice()
+	effects.hearts(creature.position + Vector2(0.0, -plan["creature"] * 0.3), plan["animal"], 5)
+	if not await _wait(0.6, id):
+		return
+	state = State.PLAYING
+	_advance()
+
+
 func _litter_done() -> void:
 	var id := run_id
 	state = State.TRANSITION
@@ -503,6 +647,9 @@ func _release() -> void:
 	if _holding_captain and is_instance_valid(captain):
 		captain.jump_to(to_screen(plan["captain"]), 0.35)
 	_holding_captain = false
+	if _holding_tool >= 0:
+		shelf.send_home(_holding_tool)
+	_holding_tool = -1
 
 
 # --- Dokunma ---
@@ -539,6 +686,14 @@ func _touch_down(index: int, point: Vector2) -> void:
 				captain.hop()
 				sounds.play("pop", 1.1)
 				_touch_move(point)
+		Settings.Kind.CHOOSE:
+			var t := shelf.tool_at(point)
+			if t >= 0:
+				_finger = index
+				_holding_tool = t
+				shelf.grab(t)
+				sounds.play("pop", 1.1)
+				_touch_move(point)
 		Settings.Kind.DIVE:
 			if dive_button.contains(point):
 				_dive()
@@ -564,6 +719,9 @@ func _touch_down(index: int, point: Vector2) -> void:
 					_fetch_litter(i)
 				elif creature.contains(point):
 					_creature_voice(1.2)
+		Settings.Kind.LIGHT:
+			_finger = index
+			_aim(at)
 
 
 func _touch_move(point: Vector2) -> void:
@@ -571,11 +729,37 @@ func _touch_move(point: Vector2) -> void:
 	var at := point - world.global_position
 	if _holding_captain and is_instance_valid(captain):
 		captain.position = at + Vector2(0.0, plan["animal"] * 0.4)
+	elif _holding_tool >= 0:
+		shelf.move_to(_holding_tool, point + Vector2(0.0, -30.0))
 	elif sub.steering:
 		sub.target = at
+	elif _finger != -1 and state == State.PLAYING and _current().get("kind", -1) == Settings.Kind.LIGHT:
+		_aim(at)
+
+
+# Feneri dünyadaki bir noktaya çevirir (öne doğru; çok geriye dönmez)
+func _aim(at: Vector2) -> void:
+	var v := at - sub.beam_origin()
+	if v.length() < 10.0:
+		return
+	var a := clampf(Vector2(sub.facing, 0.0).angle_to(v), -1.2, 1.0)
+	sub.beam_dir = Vector2(sub.facing, 0.0).rotated(a)
 
 
 func _touch_up(point: Vector2) -> void:
+	if _holding_tool >= 0:
+		var t := _holding_tool
+		_holding_tool = -1
+		_finger = -1
+		if sub.contains(point) or point.distance_to(sub.global_position) <= Settings.TOOL_REACH:
+			if shelf.ids[t] == job["tool"]:
+				_mount_tool(t)
+			else:
+				_wrong_tool(t)
+		else:
+			shelf.send_home(t)
+			sounds.play("pop", 0.9)
+		return
 	if _holding_captain and is_instance_valid(captain):
 		_holding_captain = false
 		_finger = -1
@@ -599,6 +783,16 @@ func _process(delta: float) -> void:
 	world.position = Vector2(0.0, -camera)
 	if carried >= 0:
 		litter.hold_at(carried, sub.claw_global())
+	# Fener: görev yerinden önce gidilen yöne bakar; örtü ışığı ve denizaltının halesini izler
+	if sub.lantern_on:
+		var kind := int(_current().get("kind", -1))
+		if kind != Settings.Kind.LIGHT:
+			sub.beam_dir = sub.beam_dir.slerp(Vector2(sub.facing, 0.0), 1.0 - exp(-6.0 * delta))
+		elif state == State.PLAYING:
+			glows.shine(delta, sub.in_beam)
+	if darkness.visible:
+		darkness.beam(sub.beam_origin(), sub.beam_dir, sub.lantern_on)
+		darkness.halo(sub.position, plan["sub"] * 0.75)
 	sounds.set_loop(clampf(sub.velocity.length() / Settings.MAX_SPEED * 1.4, 0.0, 1.0) if screen == "sea" else 0.0, delta)
 	if state == State.PLAYING and int(_current().get("kind", -1)) == Settings.Kind.STEER:
 		if sub.position.distance_to(plan["park"]) <= Settings.ARRIVE_RADIUS:
