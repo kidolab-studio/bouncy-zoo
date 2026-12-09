@@ -71,6 +71,15 @@ static func draw(ci: CanvasItem, event: String, c: Vector2, size: float) -> void
 			var pole := c + Vector2(30, 10) * s
 			ci.draw_line(pole, pole + Vector2(0, -44) * s, OUT, 4.0 * s)
 			ci.draw_colored_polygon(PackedVector2Array([pole + Vector2(0, -44) * s, pole + Vector2(20, -36) * s, pole + Vector2(0, -28) * s]), Color("ff5a6e"))
+		"bayrak_kosusu":
+			# Bayrak sopası ve hız çizgileri
+			var dir := Vector2.from_angle(-0.6)
+			ci.draw_line(c - dir * 34.0 * s, c + dir * 34.0 * s, OUT, 16.0 * s)
+			ci.draw_line(c - dir * 34.0 * s, c + dir * 34.0 * s, Color("ff5a3d"), 10.0 * s)
+			ci.draw_line(c + dir * 18.0 * s, c + dir * 34.0 * s, Color("ffd23f"), 10.0 * s)
+			for k in 3:
+				var y := (-14.0 + k * 14.0) * s
+				ci.draw_line(c + Vector2(-46 * s, y + 18.0 * s), c + Vector2(-24 * s, y + 18.0 * s), Color(OUT, 0.6), 4.0 * s)
 		"basket":
 			# Turuncu top
 			var r := 34.0 * s

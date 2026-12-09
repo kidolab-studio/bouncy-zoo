@@ -16,12 +16,14 @@ const EVENTS := {
 	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true},
 	"bisiklet": {"kind": Kind.CIRCLE, "record": false},
 	"kayak": {"kind": Kind.STEER, "record": true},
+	"bayrak_kosusu": {"kind": Kind.HANDOFF, "record": false},
 }
-## Dalların sırası (dal simgeleri, testler)
+## Altı dal (mekânları ve madalya albümü bunlar; bayrak koşusu yalnızca 12. gün, meydanda)
 const EVENT_ORDER: Array[String] = ["cuval", "uzun_atlama", "yuzme", "basket", "bisiklet", "kayak"]
 
 # --- Günler ve şenlik alanı ---
-## Günler: o günün iki dalı ve zorluk düzeyi (0 kolay, 1 orta, 2 zor). Bir dalın mekânı ilk geldiği gün açılır.
+## Günler: o günün dalları (iki dal; 12. gün yalnızca bayrak koşusu) ve zorluk düzeyi (0 kolay, 1 orta, 2 zor). Bir
+## dalın mekânı ilk geldiği gün açılır.
 const DAYS: Array[Dictionary] = [
 	{"events": ["cuval", "uzun_atlama"], "level": 0},
 	{"events": ["yuzme", "cuval"], "level": 0},
@@ -34,7 +36,7 @@ const DAYS: Array[Dictionary] = [
 	{"events": ["bisiklet", "cuval"], "level": 2},
 	{"events": ["kayak", "uzun_atlama"], "level": 2},
 	{"events": ["basket", "yuzme"], "level": 2},
-	{"events": ["bisiklet", "kayak"], "level": 2},
+	{"events": ["bayrak_kosusu"], "level": 2},
 ]
 const ENDLESS_LEVEL := 2
 ## Zorluk düzeyine göre (0, 1, 2): çuval halkasının süresi, uzun atlamanın parlak şeridi, kayak kapısının yarı
@@ -59,6 +61,19 @@ const STARS_WIDTH := 560.0
 const DAY_END_TIME := 2.6
 const FINALE_TIME := 3.2
 const OPENING_TIME := 1.2
+const RELAY := "bayrak_kosusu"         # meydanda yapılan dal (mekânı yok)
+
+# --- Bayrak koşusu ---
+const RELAY_STATIONS: Array[float] = [150.0, 400.0, 650.0, 900.0]   # dört koşucunun bekleme yeri
+const RELAY_FINISH := 1150.0
+const RELAY_TAP := 170.0               # her dokunuşta koşucunun hızına eklenen
+const RELAY_MAX := 520.0
+const RELAY_DECAY := 200.0             # dokunulmazsa hız böyle azalır (durana kadar)
+const RELAY_REACH := 110.0             # sopa arkadaşın eline bu kadar yakın bırakılınca geçer
+const BATON_LIFT := 30.0
+
+# --- Kapanış töreni ---
+const CLOSING_TIME := 4.2              # bütün sporcular sahnede dans eder, sonra final ekranı
 
 # --- Forma (forma.gd çizer; soyunma odasında seçilir) ---
 ## Forma renkleri: açık, ana, koyu
@@ -270,7 +285,7 @@ static func open_venues(day: int, endless: bool) -> Array[String]:
 		return out
 	for i in clampi(day, 0, DAYS.size() - 1) + 1:
 		for id: String in DAYS[i]["events"]:
-			if not out.has(id):
+			if not out.has(id) and VENUES.has(id):
 				out.append(id)
 	return out
 
@@ -340,7 +355,7 @@ static func problems() -> Array[String]:
 			out.append("mekânı yok: %s" % id)
 	for i in DAYS.size():
 		var evs: Array = DAYS[i]["events"]
-		if evs.size() != 2 or evs[0] == evs[1] or not EVENTS.has(evs[0]) or not EVENTS.has(evs[1]):
+		if evs.is_empty() or evs.size() > 2 or (evs.size() == 2 and evs[0] == evs[1]) or evs.any(func(e: String) -> bool: return not EVENTS.has(e)):
 			out.append("%d. gün bozuk" % (i + 1))
 		if int(DAYS[i]["level"]) < 0 or int(DAYS[i]["level"]) >= LEVEL_BEAT_TIME.size():
 			out.append("%d. günün düzeyi bozuk" % (i + 1))

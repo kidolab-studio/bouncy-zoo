@@ -24,7 +24,10 @@ extends SceneTree
 #     bisiklet, kayak oynanır, kalan dal geliştirici kısayoluyla (F9) biter;
 #   - dalın ortasında çift dokunuşlu geri: soyunma odası; soyunma odasında geri: şenlik alanı; oradan ana menü;
 #   - oyun yeniden açılınca kayıtlı gün, günün biten dalları, sporcu ve forma gelir;
-#   - son gün F9 ile bitince final ekranı (OyunBitti) açılır, oyun tamamlandı sayılır; "sonsuz" sonsuz şenliği başlatır
+#   - son gün (12.) meydanda bayrak koşusu: kürsüye dokununca soyunma odası, dokundukça koşucu ilerler, arkadaşına
+#     varınca durur; uzağa bırakılan sopa geri döner, arkadaşın eline bırakılan geçer; dört koşucu bitirince tören,
+#     sonra kapanış töreni (on hayvan sahnede) ve final ekranı (OyunBitti), oyun tamamlandı sayılır; "sonsuz" sonsuz
+#     şenliği başlatır
 #     (bütün mekânlar açık, zor düzey, kayıtlı gün değişmez), F9 ile yeni sonsuz gün.
 # Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
 # Test penceresi odağı kaybederse oyun parmağı bırakılmış sayar; baskette iptal olan atış yazılır ve yeniden denenir.
@@ -490,6 +493,51 @@ func _podium(first: bool) -> void:
 		await _shot("13_madalya")
 
 
+# Bayrak koşusu: dokunarak koş, arkadaşa varınca sopayı uzağa (geri döner), sonra arkadaşın eline; dört koşucu
+func _relay() -> void:
+	var ev: Node2D = game.event
+	await _frames(30)
+	_check(ev.team.size() == 4 and ev.team[1]._body_kit.visible, "takım ya da forması yok")
+	_check(not game._ipucu().is_empty(), "bayrak koşusu: ipucu eli hareket göstermiyor")
+	await _shot("26_bayrak")
+	var first_handoff := true
+	for k in 400:
+		if ev.phase == ev.Phase.DONE:
+			break
+		if ev.phase == ev.Phase.RUN:
+			_tap(PRESS)
+			await _frames(6)
+			continue
+		# Devir: sopa parlar
+		await _frames(10)
+		var from: Vector2 = ev.to_global(ev.baton)
+		var to: Vector2 = ev.to_global(ev.hand(ev.runner + 1))
+		var before: int = ev.runner
+		if first_handoff:
+			first_handoff = false
+			await _shot("27_bayrak_devir")
+			await _drag_baton(from, from + Vector2(-200, 120))
+			await _frames(30)
+			_check(ev.phase == ev.Phase.HANDOFF and ev.runner == before, "uzağa bırakılan sopa geçti")
+			from = ev.to_global(ev.baton)
+		await _drag_baton(from, to)
+		await _frames(4)
+		_check(ev.runner == before + 1, "arkadaşın eline bırakılan sopa geçmedi")
+	_check(ev.phase == ev.Phase.DONE and ev.runner == 3 and ev._ribbon_broken, "bayrak koşusu bitmedi")
+	await _wait_state(game.State.PODIUM, 400)
+
+
+func _drag_baton(from: Vector2, to: Vector2) -> void:
+	_touch(from, true, 0)
+	await _frames(3)
+	for k in 10:
+		_drag_event(from.lerp(to, (k + 1) / 10.0) + Vector2(0.0, Settings.BATON_LIFT), 0)
+		await process_frame
+	await _frames(10)
+	_touch(to + Vector2(0.0, Settings.BATON_LIFT), false, 0)
+	await _frames(3)
+
+
 # Dalın ortasında geri: soyunma odası; soyunma odasında geri: şenlik alanı
 func _back_from_event() -> void:
 	await _frames(30)
@@ -523,11 +571,27 @@ func _reopened() -> void:
 	await _shot("21_alan_kayitli")
 
 
-# Son gün F9 ile biter: final ekranı, tamamlandı; sonsuz şenlik
+# Son gün: bayrak koşusu, tören, kapanış töreni, final ekranı, tamamlandı; sonsuz şenlik
 func _finale_and_endless() -> void:
 	game._start_day(Settings.DAYS.size() - 1, false)
 	await _wait_day(Settings.DAYS.size() - 1)
-	game._dev_finish_day()
+	_check(game.day_info["events"] == [Settings.RELAY] and not game._ipucu().is_empty(), "son günde bayrak koşusu / ipucu yok")
+	await _shot("22_alan_son_gun")
+	_tap(game.field.to_global(Settings.PLAZA))
+	await _wait_state(game.State.LOCKER, 200)
+	await _frames(20)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	_check(game.event_id == Settings.RELAY, "bayrak koşusu açılmadı")
+	await _relay()
+	await _podium(false)
+	for k in 600:
+		await process_frame
+		if game.podium.closing_mode:
+			break
+	_check(game.podium.closing_mode and game.podium.cast.size() == Settings.ANIMALS.size(), "kapanış töreni başlamadı")
+	await _frames(60)
+	await _shot("23_kapanis")
 	for k in 900:
 		await process_frame
 		if OyunBitti.acik:
@@ -535,7 +599,7 @@ func _finale_and_endless() -> void:
 	_check(OyunBitti.acik, "son günden sonra final ekranı açılmadı")
 	_check(OyunBitti.tamamlandi_mi("spor_senligi"), "oyun tamamlandı sayılmadı")
 	await _frames(240)
-	await _shot("22_final")
+	await _shot("24_final")
 	var screen: OyunBitti = null
 	for child in root.get_children():
 		if child is OyunBitti:
@@ -552,7 +616,7 @@ func _finale_and_endless() -> void:
 	_check(game.endless and game.state == game.State.FIELD, "sonsuz şenlik başlamadı")
 	_check(game.field.open.size() == Settings.EVENT_ORDER.size() and int(game.day_info["level"]) == Settings.ENDLESS_LEVEL,
 		"sonsuz şenlikte mekânlar / düzey yanlış")
-	await _shot("23_sonsuz")
+	await _shot("25_sonsuz")
 	game._dev_finish_day()
 	await _wait_state(game.State.CELEBRATING, 200)
 	await _wait_state(game.State.FIELD, 400)

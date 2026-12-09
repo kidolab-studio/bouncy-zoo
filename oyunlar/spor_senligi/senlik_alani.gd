@@ -5,6 +5,7 @@ extends Node2D
 # Kapalı mekân soluk; önünde kırmızı kurdele ve balonlar (açıldığı gün open_venue ile kurdele kopar, balonlar uçar).
 # Günün iki dalı parlar ve hafifçe zıplar (sıra serbest); biten dalın platformunda madalya asılı. Rekoru olan mekânda
 # rekoru kıran hayvanın yüzüyle altın bayrak. Günün bitmemiş dalına dokununca venue_pressed; başka mekân sallanır.
+# Bayrak koşusunun (12. gün) mekânı ortadaki meydandır: o gün kürsü parlar ve zıplar, bitince meydanda madalya.
 # Düğüm tasarım alanının sol üstündedir; dokunmayı oyun iletir (touch_down).
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
@@ -61,7 +62,7 @@ func setup(day_events: Array, done_today: Array, open_list: Array[String]) -> vo
 
 
 func is_open(id: String) -> bool:
-	return open.has(id) and not opening.has(id)
+	return id == Settings.RELAY or (open.has(id) and not opening.has(id))
 
 
 ## Günün bitmemiş ilk dalı (yoksa "")
@@ -73,7 +74,7 @@ func next_venue() -> String:
 
 
 func venue_center(id: String) -> Vector2:
-	return Settings.VENUES[id]["at"]
+	return Settings.PLAZA if id == Settings.RELAY else Settings.VENUES[id]["at"]
 
 
 func hint() -> Dictionary:
@@ -85,6 +86,10 @@ func hint() -> Dictionary:
 
 func touch_down(point: Vector2) -> bool:
 	var p := to_local(point)
+	if today.has(Settings.RELAY) and not done.has(Settings.RELAY) and p.distance_to(Settings.PLAZA) <= Settings.VENUE_RADIUS * 1.2:
+		sounds.play("pop", 1.1)
+		venue_pressed.emit(Settings.RELAY)
+		return true
 	for id: String in Settings.VENUES:
 		if p.distance_to(venue_center(id)) > Settings.VENUE_RADIUS * 1.1:
 			continue
@@ -176,7 +181,12 @@ func _tree(at: Vector2) -> void:
 
 # Ortadaki meydan: yuvarlak taş meydan ve üç basamaklı kürsü
 func _plaza() -> void:
-	var c := Settings.PLAZA
+	var lit := today.has(Settings.RELAY) and not done.has(Settings.RELAY)
+	var c := Settings.PLAZA + Vector2(0, -6.0 * absf(sin(_time * 3.0)) if lit else 0.0)
+	if lit:
+		draw_set_transform(c, 0.0, Vector2(1.0, 0.6))
+		draw_circle(Vector2.ZERO, 124.0 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.55))
+		draw_set_transform(Vector2.ZERO)
 	draw_set_transform(c, 0.0, Vector2(1.0, 0.6))
 	draw_circle(Vector2.ZERO, 110.0, PATH_EDGE)
 	draw_circle(Vector2.ZERO, 100.0, PATH)
@@ -188,6 +198,11 @@ func _plaza() -> void:
 		draw_rect(r, s[2])
 		draw_rect(r, OUT, false, 3.0)
 	draw_colored_polygon(_star(c + Vector2(0, -8), 12.0), GOLD)
+	if done.has(Settings.RELAY):
+		var m := c + Vector2(70, -60)
+		draw_line(m + Vector2(-10, -26), m, Color("ff5a7a"), 7.0)
+		draw_line(m + Vector2(10, -26), m, Color("d93a5e"), 7.0)
+		Medal.draw_medal(self, m, 22.0)
 
 
 func _venue(id: String) -> void:

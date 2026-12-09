@@ -5,10 +5,11 @@ extends Control
 # bir dokunma hareketi: çuval yarışı dokun, uzun atlama basılı tut / bırak, yüzme sol-sağ, basket sürükle-fırlat,
 # bisiklet daire çiz, kayak yukarı-aşağı sürükle), sonra tören (kursu.gd: madalyayı göğse takma; rekor kırıldıysa
 # bayrak). Törenden sonra şenlik alanına dönülür, dalın mekânında madalya asılıdır. İki dal bitince gün yıldızı dolar,
-# yeni gün başlar; yeni mekân açıldıysa kurdelesi kopar. 12 günden sonra büyük kutlama ve ortak final ekranı
+# yeni gün başlar; yeni mekân açıldıysa kurdelesi kopar. 12. gün meydanda bayrak koşusu (dört koşucu, sopa devri);
+# bitince kapanış töreni (kursu.gd closing: on hayvan sahnede dans eder, balonlar) ve ortak final ekranı
 # (OyunBitti; karakter: kanguru antrenör): gün seç, baştan oyna, sonsuz şenlik (her gün rastgele iki dal, zor düzey),
 # ana menü. İlerleme kaydedilir (gün ve günün biten dalları; sonsuzda değil). Geliştirici kısayolu: F9 bugünü bitirir.
-# Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya. İleride: bayrak koşusu, madalya albümü.
+# Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya. İleride: madalya albümü.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
 # düşen dokunuş düğmeye gider. Geri: dal ya da tören → soyunma odası (dal iptal, madalya yok) → şenlik alanı → ana menü
@@ -23,6 +24,7 @@ const EVENT_SCRIPTS := {
 	"basket": preload("res://oyunlar/spor_senligi/dallar/basket.gd"),
 	"bisiklet": preload("res://oyunlar/spor_senligi/dallar/bisiklet.gd"),
 	"kayak": preload("res://oyunlar/spor_senligi/dallar/kayak.gd"),
+	"bayrak_kosusu": preload("res://oyunlar/spor_senligi/dallar/bayrak_kosusu.gd"),
 }
 const Field := preload("res://oyunlar/spor_senligi/senlik_alani.gd")
 const Podium := preload("res://oyunlar/spor_senligi/kursu.gd")
@@ -362,14 +364,16 @@ func _next_day() -> void:
 	_start_day(day + 1 if not endless else 0, endless)
 
 
-# Son gün de bitti: büyük kutlama, sonra ortak final ekranı
+# Son gün de bitti: kapanış töreni (bütün sporcular sahnede dans eder), büyük kutlama, sonra ortak final ekranı
 func _finale() -> void:
+	field.stars.celebrate_all()
+	await _fade_to("podium")
 	state = State.CELEBRATING
 	var my_run := run_id
+	podium.closing(athlete_id, kit)
 	sounds.play("final")
 	effects.finale(200.0)
-	field.stars.celebrate_all()
-	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	await get_tree().create_timer(Settings.CLOSING_TIME).timeout
 	if my_run != run_id:
 		return
 	_oyun_bitti(false)

@@ -163,6 +163,8 @@ func _days() -> void:
 	for d in Settings.DAYS.size():
 		var open := Settings.open_venues(d, false)
 		for id: String in Settings.DAYS[d]["events"]:
+			if id == Settings.RELAY:
+				continue
 			_check(open.has(id), "%d. günün dalı açık değil: %s" % [d + 1, id])
 		var level := int(Settings.DAYS[d]["level"])
 		_check(level >= last_level, "zorluk %d. günde azalıyor" % (d + 1))
@@ -174,6 +176,13 @@ func _days() -> void:
 		_check(info["events"].size() == 2 and info["events"][0] != info["events"][1] and info["level"] == Settings.ENDLESS_LEVEL,
 			"sonsuz şenlik günü bozuk")
 	_check(Settings.open_venues(0, true).size() == Settings.EVENT_ORDER.size(), "sonsuzda bütün mekânlar açık değil")
+	# Bayrak koşusu: son gün tek başına; dört bekleme yeri sırayla, bitiş sonda, hepsi tasarım alanında
+	_check(Settings.DAYS[-1]["events"] == [Settings.RELAY] and Settings.EVENTS.has(Settings.RELAY), "son gün bayrak koşusu değil")
+	var st := Settings.RELAY_STATIONS
+	_check(st.size() == 4 and st[0] >= 100.0 and Settings.RELAY_FINISH > st[-1] + 150.0 and Settings.RELAY_FINISH + 70.0 <= 1240.0,
+		"bayrak koşusu yerleri bozuk")
+	for i in range(1, st.size()):
+		_check(st[i] - st[i - 1] >= 200.0, "bekleme yerleri çok yakın")
 
 
 func _field() -> void:
