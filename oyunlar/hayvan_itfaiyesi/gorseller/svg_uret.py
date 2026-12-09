@@ -295,8 +295,43 @@ def item_teddy() -> None:
     write("esya_ayicik.svg", 200, 200, g, d)
 
 
+def _happy_face(name: str) -> str:
+    # Mutlu yüz (256 tuval; Hayvan Kuaförü svg_uret.py'deki gibi): kapalı yay gözler, pembe yanaklar, gülen ağız
+    f = besle.FACES[name]
+    y, dx, rx, ry = f["eye"]
+    face = ""
+    for x in (128 - dx, 128 + dx):
+        face += f'  <path d="M{x - rx} {y + 4} Q{x} {y - ry - 2} {x + rx} {y + 4}" fill="none" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+    cy, cdx = f["cheek"]
+    face += "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
+    my, mw = f["mouth"]
+    k = mw / 13.0
+    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
+             f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
+    return face
+
+
+def card_firefighter() -> None:
+    # Final ekranı karakteri: kasklı, ceketli, sağ elinde hortumun lansını yukarı tutan, su fışkırtan mutlu itfaiyeci ayı
+    bd, b, hd, h = besle.ANIMALS["ayi"]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS + gear_defs()
+    # Hortum: soldan alttan gelip sağ ele uzanır; lans yukarı sağa bakar, ucundan su yayı
+    hose = f'  <path d="M-4 236 Q50 226 96 206 Q170 176 196 190" fill="none" stroke="{OUT}" stroke-width="20" stroke-linecap="round"/>\n'
+    hose += '  <path d="M-4 236 Q50 226 96 206 Q170 176 196 190" fill="none" stroke="#EFE2BD" stroke-width="12" stroke-linecap="round"/>\n'
+    nozzle = f'  <path d="M186 186 L220 140 L232 148 L200 196 Z" fill="#4A4560" {st(5)} stroke-linejoin="round"/>\n'
+    nozzle += f'  <path d="M192 178 L206 188" stroke="#F3C94E" stroke-width="7" stroke-linecap="round"/>\n'
+    nozzle += f'  <circle cx="196" cy="198" r="16" fill="url(#ceket)" {st(6)}/>\n'
+    for k, (x, y, r) in enumerate(((228, 122, 8), (234, 100, 7), (238, 78, 6), (220, 100, 5), (240, 56, 5))):
+        nozzle += f'  <circle cx="{x}" cy="{y}" r="{r + 3}" fill="{OUT}"/>\n  <circle cx="{x}" cy="{y}" r="{r}" fill="#7CC8FF"/>\n'
+    write("kart_itfaiyeci.svg", 256, 256, hose + b + _jacket() + h + _happy_face("ayi") + _helmet() + nozzle, defs)
+
+
 if __name__ == "__main__":
     animals()
+    card_firefighter()
     incident_basement()
     incident_bridge()
     item_ball()

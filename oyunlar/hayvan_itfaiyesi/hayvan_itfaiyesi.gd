@@ -14,7 +14,13 @@ extends Control
 #   sallanır, hortum geri kayar), pompa kolunu aşağı yukarı çekip depoyu
 #   doldur, basılı tutarak suyu alevlere sık (her alev ıslandıkça küçülür, "pıf" diye dumana döner; depo biterse pompa
 #   parlar), sonra fana dokun, duman dağılır.
-# Sonunda kalpler, dans; araç istasyona döner, sıradaki çağrı gelir. Skor, süre, can yok; yanlış yere bırakılan takım
+#   Su basmış bodrum: hortumun ucunu evin lombozuna tak, pompala (su çekilir), eşyaları çamaşır ipine as.
+#   Köprüde kurtarma: ipin ucundaki ağı / simidi suda bekleyen hayvana indir, tutununca köprüye çek.
+# Kavşaklı çağrıda yolda tabela: balondaki evin rengini gösteren levhaya dokunulur (yanlışında araç tur atıp döner).
+# İki olaylı çağrıda araç ilk olaydan sonra istasyona dönmeden ikinci olaya gider.
+# Sonunda kalpler, dans; araç istasyona döner, sıradaki çağrı gelir. Her gün üç çağrı (ayarlar.gd DAYS; günün
+# itfaiyecisi aynı), gün bitince üstteki yıldız dolar; 12. günden sonra final ekranı (OyunBitti; sonsuz itfaiye:
+# rastgele çağrılar). Gün user://hayvan_itfaiyesi.cfg'ye kaydedilir. Skor, süre, can yok; yanlış yere bırakılan takım
 # ve hortum yerine kayar.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
@@ -37,6 +43,9 @@ const Sounds := preload("res://oyunlar/hayvan_itfaiyesi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
 const Call := preload("res://oyunlar/hayvan_itfaiyesi/cagri.gd")
 const Rope := preload("res://oyunlar/hayvan_itfaiyesi/ip.gd")
+const Stars := preload("res://oyunlar/hayvan_itfaiyesi/yildizlar.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_itfaiyesi/gorseller/kart_itfaiyeci.svg")
+const SAVE_PATH := "user://hayvan_itfaiyesi.cfg"
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
 enum State { TRANSITION, PLAYING, CELEBRATING }
@@ -51,6 +60,7 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var tool_layer: Node2D = $Tools
 @onready var item_layer: Node2D = $Items
 @onready var rope: Rope = $Rope
+@onready var stars: Stars = $Stars
 @onready var hose: Hose = $Hose
 @onready var fire: Node2D = $Fire
 @onready var fan: SmokeFan = $Fan
@@ -68,6 +78,10 @@ var screen: String = "station"          # "station", "road" (kavşak) ya da "sce
 var incident: String = "agac"
 var next_incident: String = ""          # boş değilse sıradaki çağrı bu olay olur (testler)
 var next_pair: Array = []               # boş değilse sıradaki çağrı bu iki olay olur (testler)
+var day: int = 0                        # gün (bölüm), 0'dan
+var endless: bool = false               # sonsuz itfaiye (oyun bittikten sonra)
+var day_jobs: Array = []                # günün çağrıları (cagri.gd make_day)
+var served: int = 0                     # bugün biten çağrı sayısı
 var job: Dictionary = {}                # çağrı (cagri.gd make)
 var hydrant: Hydrant                    # doğru musluk (çöp kutusu)
 var steps: Array = []                   # çağrının adımları (istasyon + olay)
@@ -99,12 +113,15 @@ var _rope_held: bool = false
 var _pet_hold: Vector2                  # köprüde: hayvanın ipin ucuna göre yeri
 var _loose: Array[Gear] = []            # bodrumda: henüz asılmamış eşyalar
 var _hung: int = 0
+var _road_tween: Tween                  # kavşakta yokuşa çıkan araç
 
 
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan İtfaiyesi ayarları: " + problem)
+	_load_progress()
 	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
 	ladder.clicked.connect(func() -> void: sounds.play("klak", randf_range(0.95, 1.1)))
 	hose.hit = _water_hit
 	hose.rate = Settings.WATER_RATE
@@ -112,8 +129,11 @@ func _ready() -> void:
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_new_call()
+	_start_day(day, false)
 	IpucuEli.ekle(self, "hayvan_itfaiyesi", _ipucu)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("hayvan_itfaiyesi"):
+		_oyun_bitti(true)
 
 
 func _exit_tree() -> void:
@@ -221,6 +241,7 @@ func _layout() -> void:
 	fan.size = plan["fan_size"]
 	siren_button.radius = plan["siren_radius"]
 	siren_button.position = plan["siren"]
+	stars.layout(plan["stars_center"], plan["stars_width"])
 	if state != State.PLAYING:
 		return
 	# Oyun sürerken ekran değişirse duran şeyler yeni yerlerine
@@ -393,10 +414,10 @@ func _new_call() -> void:
 	elif next_incident != "":
 		job = Call.make(next_incident)
 		next_incident = ""
-	elif randf() < float(Settings.LEVEL["double"]):
-		job = Call.make_double(Settings.DOUBLE_PAIRS[randi() % Settings.DOUBLE_PAIRS.size()])
+	elif served < day_jobs.size():
+		job = day_jobs[served]
 	else:
-		job = Call.make(Settings.INCIDENT_ORDER[randi() % Settings.INCIDENT_ORDER.size()])
+		job = Call.make_day(day, endless)[0]
 	incident = job["incident"]
 	crew = job["crew"]
 	caller_id = job["caller"]
@@ -450,6 +471,9 @@ func _reset_scene() -> void:
 	ladder.wall_x = INF
 	ladder.setup(plan["truck"])
 	ladder.handle_on = false
+	truck.stop()
+	if _road_tween:
+		_road_tween.kill()
 	truck.rotation = 0.0
 	for child in hydrant_layer.get_children():
 		child.queue_free()
@@ -684,7 +708,8 @@ func _take_road(way: int) -> void:
 	var time := 1.5
 	if way == 0:
 		var path := background.ramp()
-		var tween := create_tween()
+		_road_tween = create_tween()
+		var tween := _road_tween
 		tween.tween_property(truck, "global_position", path[0], 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		tween.tween_property(truck, "rotation", (path[1] - path[0]).angle(), 0.2)
 		tween.parallel().tween_property(truck, "global_position", path[0].lerp(path[1], 0.12), 0.2)
@@ -711,6 +736,7 @@ func _enter_scene() -> void:
 	siren_button.flashing = false
 	bubble.visible = false
 	truck.rotation = 0.0
+	background.tree = job["tree"]
 	background.show_mode(_scene())
 	ladder.wall_x = background.wall_x()
 	caller = _spawn(caller_id, _caller_size(), _caller_spot())
@@ -899,7 +925,7 @@ func _finish_call() -> void:
 	if job.has("next"):
 		_next_incident()
 	else:
-		_new_call()
+		_call_done()
 
 
 # İki olaylı çağrı: aynı ekip ikinci olaya gider (istasyona dönmeden)
@@ -1509,3 +1535,132 @@ func _pet_up() -> void:
 	if not await _wait(0.75, id):
 		return
 	_finish_step()
+
+
+# --- Günler, final, kayıt ---
+
+func _start_day(index: int, endless_mode: bool) -> void:
+	endless = endless_mode
+	day = index
+	served = 0
+	day_jobs = Call.make_day(day, endless)
+	stars.set_current(Settings.DAYS.size() if endless else day)
+	if not endless:
+		_save_progress()
+	stars.set_served(0, Settings.DAY_CALLS)
+	_new_call()
+
+
+# Bir çağrı (iki olaylıda ikisi de) bitti ve araç döndü: günün noktası dolar; üçü de bittiyse gün sonu
+func _call_done() -> void:
+	served += 1
+	stars.set_served(served, Settings.DAY_CALLS)
+	if served >= Settings.DAY_CALLS:
+		_finish_day()
+	else:
+		_new_call()
+
+
+# Gün sonu: istasyonda araç park etmiş, günün itfaiyecisi dans eder, yıldız dolar, konfeti; son günden sonra final
+func _finish_day() -> void:
+	run_id += 1
+	var id := run_id
+	state = State.CELEBRATING
+	_set_back_capture(false)
+	_release()
+	if curtain.color.a < 0.99:
+		await _fade(1.0)
+		if id != run_id:
+			return
+	screen = "station"
+	_clear_animals()
+	_reset_scene()
+	for child in tool_layer.get_children():
+		child.queue_free()
+	background.show_mode("station")
+	background.alarm = false
+	truck.position = plan["station_truck"]
+	truck.siren = false
+	truck.cab_empty = true
+	siren_button.visible = false
+	gear.visible = false
+	bubble.visible = false
+	bubble.shown = false
+	firefighter = _spawn(crew, plan["animal"], Vector2(plan["pole_x"] + plan["animal"] * 0.9, plan["floor_y"]))
+	firefighter.dress(true)
+	firefighter.set_happy()
+	await _fade(0.0)
+	if id != run_id:
+		return
+	if not endless:
+		stars.complete(day)
+	sounds.play("gun_sonu")
+	sounds.voice(Settings.animal(crew))
+	effects.confetti(90)
+	firefighter.dance(0.0, 4)
+	if not await _wait(Settings.DAY_END_TIME, id):
+		return
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	await _fade(1.0)
+	if id == run_id:
+		_start_day(day + 1, endless)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı (gün seç / baştan oyna / sonsuz itfaiye / ana menü)
+func _finale() -> void:
+	var id := run_id
+	sounds.play("final")
+	effects.finale(plan["animal"] * 0.6)
+	stars.celebrate_all()
+	if is_instance_valid(firefighter):
+		firefighter.dance(0.3, 6)
+	if not await _wait(Settings.FINALE_TIME, id):
+		return
+	_oyun_bitti(false)
+
+
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_itfaiyesi", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _restart(i, false),
+		"bastan": func() -> void: _restart(0, false),
+		"sonsuz": func() -> void: _restart(0, true),
+	})
+
+
+# Final ekranından seçilen gün (ya da sonsuz itfaiye): ekran kararır, gün baştan başlar
+func _restart(index: int, endless_mode: bool) -> void:
+	run_id += 1
+	var id := run_id
+	state = State.TRANSITION
+	_set_back_capture(false)
+	_release()
+	await _fade(1.0)
+	if id == run_id:
+		_start_day(index, endless_mode)
+
+
+# Geliştirici kısayolu (F9): bugünün kalan çağrıları bitmiş sayılır, gün biter
+func _dev_finish_day() -> void:
+	if state != State.PLAYING:
+		return
+	served = Settings.DAY_CALLS
+	stars.set_served(served, Settings.DAY_CALLS)
+	_finish_day()
+
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+
+
+# Sonsuz itfaiyede yazılmaz
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)

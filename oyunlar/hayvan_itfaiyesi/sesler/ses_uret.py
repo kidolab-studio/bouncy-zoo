@@ -11,6 +11,7 @@
 # - klak: merdivenin bir bölümü açıldı / kapandı.
 # - motor (araç gider), kapi (istasyon kapısı), tamam, yapis, pop, hayir, kikir, kurtar (kurtarılan hayvan sepete
 #   atladı: neşeli yükselen "hop").
+# - gun_sonu (günün üç çağrısı bitti), final (son gün bitti): Hayvanları Besle'nin.
 # - Su: baglan (hortum musluğa takıldı: Tamirhane kapak tıkı), pompa (pompa vuruşu) ve dolu (depo doldu: Tamirhane),
 #   su (hortumdan akan su, döngü: Hayvan Banyosu'nun duş döngüsü), pif (alev söndü: yumuşak "pıf" ve küçük çan),
 #   fan (fan dumanı dağıtır: yumuşak "vuuş").
@@ -143,6 +144,8 @@ if __name__ == "__main__":
     save("su.wav", banyo.shower_loop())
     save("pif.wav", puff_out())
     save("fan.wav", fan_whoosh())
+    save("gun_sonu.wav", besle.level_end())
+    save("final.wav", besle.finale())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

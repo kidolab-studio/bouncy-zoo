@@ -2,7 +2,7 @@
 
 Sahibi: **mem1nce**. Kategori: Hareket. Plan: kök `ROADMAP.md` 15. bölüm (8 adım; bitenler: 1. iskelet + ağaçta kedi,
 2. su + yanan çöp kutusu, 3. ev: dumanlı pencere + çatıdaki hayvan, alet seçimi, doğru musluk, 4. bodrum, köprü,
-kavşak, iki olaylı çağrı).
+kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye).
 
 İstasyonda alarm çalar, çağrı balonu (yardım isteyen hayvan + olay simgesi; evde kat noktaları, gerekiyorsa alet
 rozeti) açılır, itfaiyeci direkten kayar. Çocuk askıdaki takımı itfaiyeciye sürükler; çağrı alet istiyorsa raftan
@@ -20,7 +20,10 @@ Olaylar:
   bodrumdaki eşyaları (top, kitap, ayıcık) çamaşır ipine sürükler (ipin yakınına bırakılan sıradaki mandala asılır).
 - Köprüde kurtarma: istasyonda ağ ya da halat seçilir; köprüdeki itfaiyecinin ipinin ucunu suda simidin üstündeki
   hayvana indirir (tutunur), yukarı çeker; hayvan köprüye atlar, sahibine koşar.
-Kutlama, araç döner, sıradaki çağrı. Yazı, skor yok.
+Kutlama, araç döner, sıradaki çağrı. Her gün 3 çağrı (`DAYS`: o günün olayları, ilk kez gelen olay günün ilk ve tek
+başına gelen çağrısı, zorluk; günün itfaiyecisi aynı, çağıranlar farklı); üstte 12 yıldız ve günün 3 noktası. Gün
+bitince istasyonda kutlama, yıldız dolar; 12. günden sonra final (`OyunBitti`, karakter `kart_itfaiyeci.svg`), sonra
+sonsuz itfaiye (`ENDLESS_LEVEL`, kaydedilmez). Yazı, skor yok.
 
 ## Dosyalar
 
@@ -28,10 +31,11 @@ Kutlama, araç döner, sıradaki çağrı. Yazı, skor yok.
   Çağrı `job` sözlüğünde (`Call.make`); `hydrant` doğru musluk, `Hydrants` / `Tools` kapları.
 - `cagri.gd` (Call) — çağrı üretimi: `make(olay, LEVEL, kaçınılacaklar)` (arayan, hayvan, alev, kat, musluk rengi,
   alet, kavşak rengi), `make_double(çift)` (ikinci olay `next` içinde), `steps(job)` (giyin, [alet seç], siren,
-  [kavşak], olayın adımları), `incidents(job)`, `problems(job)`.
+  [kavşak], olayın adımları), `make_day(gün, sonsuz)` (günün 3 çağrısı), `incidents(job)`, `problems(job)`.
 - `ayarlar.gd` — tek ayar yeri: hayvanlar, olaylar ve adımları (`INCIDENTS`: `scene`, `crew`, isteğe bağlı `tool` /
-  `water`; `Kind`), `INCIDENT_ORDER`, `DOUBLE_PAIRS`, `TOOLS`, `ITEMS`, `HYDRANT_COLORS`, `ROUTE_COLORS`, zorluk `LEVEL`
-  (alev / kat aralığı, musluk ve alet sayısı, kavşak, iki olay olasılığı; 5. adımda güne göre), merdiven sınırları, süreler, ekranların yerleşimi (`layout`; testler de kullanır),
+  `water`; `Kind`), `INCIDENT_ORDER`, `DOUBLE_PAIRS`, `TOOLS`, `ITEMS`, `HYDRANT_COLORS`, `ROUTE_COLORS`, günler `DAYS` /
+  `DAY_CALLS` / `day_info` / `day_pairs`, sonsuz `ENDLESS_LEVEL` (zorluk: alev / kat aralığı, musluk ve alet sayısı,
+  kavşak, iki olay olasılığı, dal yüksekliği), merdiven sınırları, süreler, ekranların yerleşimi (`layout`; testler de kullanır),
   `problems()`.
 - `hayvan.gd` (FireAnimal) — hayvan: yüz, kask + ceket (`dress`), `walk_to`, `slide_down`, `jump_to`, `step_in`.
   `hayvan_yuzu.gd`, `hayvan_verisi.gd` (`FireAnimalData`), `hayvanlar/*.tres`: Hayvan Kuaförü'nden uyarlama.
@@ -42,6 +46,8 @@ Kutlama, araç döner, sıradaki çağrı. Yazı, skor yok.
   `suction_point`, `item_spot`, `peg`, `pond_seat`, `sign_rect`, `ramp`), `ip.gd` (köprüdeki ip, ucunda ağ / simit), `musluk.gd`, `hortum.gd` (besleme
   ve lans hortumu ya da sepet su topu `attack_line=false`; balistik damlalar, `hit` ile alevlere sorar), `alev.gd`,
   `fan.gd`, `efektler.gd`, `sesler.gd` (su döngüsü: `set_loop`).
+- `yildizlar.gd` (Kuaför'den kopya: gün yıldızları + günün çağrı noktaları). Geliştirici kısayolu: debug derlemede F9
+  günü bitirir (`_dev_finish_day`).
 - Test kancaları: `next_incident` (boş değilse sıradaki çağrı bu olay), `next_pair` (iki olaylı çağrı).
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvanları Besle'nin üreticisinden; kask, ceket, takım, aletler
   `alet_*`, olay simgeleri `olay_*`, bodrum eşyaları `esya_*`). Sesler: `sesler/ses_uret.py` (ortak `sentez.py`; hayvan sesleri Besle'den
@@ -54,4 +60,4 @@ Kutlama, araç döner, sıradaki çağrı. Yazı, skor yok.
 levha, duvar sınırı, geri düğmesi;
 kayıtları yedekleyip geri yazar).
 
-Kayıt dosyası (5. adımda gelecek): `user://hayvan_itfaiyesi.cfg`.
+Kayıt dosyası: `user://hayvan_itfaiyesi.cfg` (`[ilerleme] gun`: başlanan gün, 0'dan; sonsuzda yazılmaz).

@@ -26,6 +26,9 @@ extends SceneTree
 #   - iki olaylı çağrı: balonda iki simge; ilk olaydan sonra araç istasyona dönmeden ikinci olaya gider;
 #   - cagri.gd: yüzlerce rastgele (tek ve iki olaylı) çağrı problems() boş; adımlar olaya uygun (aletli olayda seçim,
 #     kavşaklıda kavşak adımı);
+#   - günler: her günün çağrıları kurallara uygun (yeni olay ilk ve tek başına, çağıranlar farklı, itfaiyeci aynı);
+#     günün son çağrısı bitince gün sonu, yıldız dolar, ertesi gün başlar ve kaydedilir; son günde F9 → final ekranı,
+#     oyun tamamlandı; sonsuz itfaiye başlar (kayıt değişmez);
 #   - olay yerinde çift dokunuşlu geri istasyona döner (yeni çağrı); istasyonda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -33,7 +36,8 @@ const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
 const Call := preload("res://oyunlar/hayvan_itfaiyesi/cagri.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_itfaiyesi/hayvan_itfaiyesi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
-const SAVES := ["user://hayvan_itfaiyesi.cfg", "user://ipucu_eli.cfg"]
+const SAVES := ["user://hayvan_itfaiyesi.cfg", "user://ipucu_eli.cfg", "user://oyun_bitti.cfg",
+	"user://hayvan_itfaiyesi.cfg.bak", "user://oyun_bitti.cfg.bak"]
 
 var out := ""
 var game: Node
@@ -94,6 +98,7 @@ func _initialize() -> void:
 		game.next_pair = ["kopru", "cop"]
 		game._new_call()
 		await _play_call("11", false)
+		await _play_days()
 		await _back_from_scene()
 		await _back_to_menu()
 	_finish()
@@ -117,6 +122,31 @@ func _check_calls() -> void:
 		for problem in Call.problems(job):
 			_check(false, "iki olaylı çağrı (%s): %s" % [pair, problem])
 		_check(Call.incidents(job) == pair, "iki olaylı çağrının olayları yanlış: %s" % [pair])
+	# Günler: her gün 30 kez üretilir (sonsuz dahil)
+	for d in Settings.DAYS.size() + 1:
+		var endless := d == Settings.DAYS.size()
+		var info := Settings.day_info(d, endless)
+		for k in 30:
+			var jobs := Call.make_day(d, endless)
+			_check(jobs.size() == Settings.DAY_CALLS, "%d. gün: çağrı sayısı yanlış" % (d + 1))
+			var callers: Array = []
+			for i in jobs.size():
+				var job: Dictionary = jobs[i]
+				for problem in Call.problems(job):
+					_check(false, "%d. gün çağrısı: %s" % [d + 1, problem])
+				_check(job["crew"] == jobs[0]["crew"], "%d. gün: itfaiyeci değişti" % (d + 1))
+				for id in Call.incidents(job):
+					_check(id in info["incidents"], "%d. gün: günde olmayan olay geldi: %s" % [d + 1, id])
+				if info["new"] != "":
+					_check((i == 0) == (job["incident"] == info["new"]) or (i > 0 and not job.has("next")), "%d. gün: yeni olay ilk çağrı değil" % (d + 1))
+					_check(not job.has("next") or not info["new"] in Call.incidents(job), "%d. gün: yeni olay tek başına gelmedi" % (d + 1))
+				_check(job.has("next") == false or float(info["level"]["double"]) > 0.0, "%d. gün: iki olaylı çağrı erken geldi" % (d + 1))
+				_check((job["route"] != "") == bool(info["level"]["route"]), "%d. gün: kavşak ayarı uyulmadı" % (d + 1))
+				callers.append(job["caller"])
+				if job.has("next"):
+					callers.append(job["next"]["caller"])
+			for c in callers:
+				_check(callers.count(c) == 1, "%d. gün: %s iki kez çağırdı" % [d + 1, c])
 
 
 func _finish() -> void:
@@ -204,7 +234,7 @@ func _play_call(prefix: String, full: bool) -> void:
 		_check(game.incident == second and game.screen == "scene", "%s: ikinci olaya gidilmedi" % prefix)
 		await _shot(prefix + "_11_ikinci_olay")
 		await _play_incident(prefix + "b", false)
-	for k in 700:
+	for k in 1400:
 		if game.screen == "station" and game.state == game.State.PLAYING:
 			break
 		await process_frame
@@ -499,7 +529,7 @@ func _choose_tool(prefix: String, full: bool) -> void:
 func _play_bin(prefix: String, full: bool) -> void:
 	_check(game.screen == "scene" and is_instance_valid(game.firefighter) and game.hose.attack_on, "%s: çöp kutusu açılmadı" % prefix)
 	var flames: int = game.fire.get_child_count()
-	_check(flames >= Settings.LEVEL["flames"].x and flames <= Settings.LEVEL["flames"].y, "%s: alev sayısı tabloya uymuyor (%d)" % [prefix, flames])
+	_check(flames == game.job["flames"] and flames <= Settings.MAX_FLAMES, "%s: alev sayısı çağrıya uymuyor (%d)" % [prefix, flames])
 	_check(int(game._current()["kind"]) == Settings.Kind.CONNECT, "%s: hortum sırası gelmedi" % prefix)
 	_check_hint(prefix + " hortum")
 	var outlet: Vector2 = game.hydrant.outlet_global()
@@ -615,6 +645,49 @@ func _pump_full(prefix: String, shot: bool) -> void:
 	_touch_end(top)
 	await _frames(5)
 	_check(game.tank >= 1.0, "%s: pompa depoyu doldurmadı (%.2f)" % [prefix, game.tank])
+
+
+# Günler: günün son çağrısı bitince gün sonu ve ertesi gün (kayıt); son günde F9 → final; sonsuz itfaiye
+func _play_days() -> void:
+	await _wait_playing()
+	var before: int = game.day
+	_check(not game.stars.is_done(before), "gün yıldızı erken doldu")
+	game.served = Settings.DAY_CALLS - 1
+	game.next_incident = "cati"
+	game._new_call()
+	await _play_call("12", false)
+	_check(game.day == before + 1 and game.stars.is_done(before) and game.served == 0, "gün sonunda ertesi gün başlamadı (gün %d)" % game.day)
+	var config := ConfigFile.new()
+	_check(config.load(SAVES[0]) == OK and int(config.get_value("ilerleme", "gun", -1)) == game.day, "gün kaydedilmedi")
+	_check(game.job == game.day_jobs[0], "ertesi günün ilk çağrısı gelmedi")
+	# Son gün: F9 kısayolu günü bitirir, gün sonu, final ve ortak final ekranı
+	game._start_day(Settings.DAYS.size() - 1, false)
+	await _wait_playing()
+	_check(game.day_jobs.size() == Settings.DAY_CALLS, "son günün çağrıları yok")
+	game._dev_finish_day()
+	await _frames(100)
+	_check(game.state == game.State.CELEBRATING and game.screen == "station", "F9 günü bitirmedi")
+	await _shot("13_gun_sonu")
+	var screen: Node = null
+	for k in 900:
+		await process_frame
+		for child in root.get_children():
+			if child is OyunBitti:
+				screen = child
+		if screen:
+			break
+	_check(screen != null and OyunBitti.tamamlandi_mi("hayvan_itfaiyesi"), "final ekranı açılmadı / oyun tamamlanmadı")
+	if screen == null:
+		return
+	await _frames(240)
+	await _shot("14_final")
+	screen._ayar["sonsuz"].call()
+	screen.queue_free()
+	await _wait_playing()
+	_check(game.endless and game.screen == "station" and game.stars.current == Settings.DAYS.size(), "sonsuz itfaiye başlamadı")
+	config = ConfigFile.new()
+	config.load(SAVES[0])
+	_check(int(config.get_value("ilerleme", "gun", -1)) == Settings.DAYS.size() - 1, "sonsuz itfaiye günü kaydetti")
 
 
 # Olay yerinde çift dokunuşlu geri istasyona döner
