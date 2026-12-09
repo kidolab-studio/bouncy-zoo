@@ -21,7 +21,10 @@ extends SceneTree
 #     anneye gidince kavuşma olmaz; doğru anneye gidince kavuşurlar;
 #   - sandık görevi: yığın sayısı balondaki kadar; her yığına dokununca kıskaç kazar, balon bağlanır; kısa basılı
 #     tutmak balonu biraz şişirir (sandık kalkmaz), uzun basılı tutunca sandık yükselip açılır;
-#   - kutlama, yüzeye çıkış, sıradaki görev limanda başlar (beş görev türü de oynanır);
+#   - şamandıra ipleri: balondaki renkteki ip görev yerine gider; ikinci ipin yerine gidince kabuk sürprizi çıkar, görev
+#     sürer; görev yeri sağda ya da solda olabilir;
+#   - iki görevli dalışlar (ağ + çöp, sandık + çöp): iki alet de takılır, iki görev sırayla yapılır;
+#   - kutlama, yüzeye çıkış, sıradaki görev limanda başlar (beş görev türü ve iki çift de oynanır);
 #   - denizde çift dokunuşlu geri limana döner (yeni görev); limanda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -30,10 +33,13 @@ const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
 const SAVES := ["user://ipucu_eli.cfg", "user://ipucu_eli.cfg.bak"]
+## Oynanacak görevler sırayla (ilki rastgele gelir; sonra bu listeden sıradaki)
+const SEQUENCE := ["ag", "cop", "magara", "yavru", "sandik", "ag+cop", "sandik+cop"]
 
 var out := ""
 var game: Node
 var _fails := 0
+var _next := 0
 var _backups := {}
 
 
@@ -62,7 +68,9 @@ func _initialize() -> void:
 		await _play_mission("3", true)
 		await _play_mission("4", true)
 		await _play_mission("5", true)
-		await _play_mission("6", false)
+		await _play_mission("6", true)
+		await _play_mission("7", true)
+		await _play_mission("8", false)
 		await _back_from_sea()
 		await _back_to_menu()
 	_finish()
@@ -70,13 +78,14 @@ func _initialize() -> void:
 
 func _check_missions() -> void:
 	for k in 300:
-		var job := Mission.make(Settings.MISSION_ORDER[k % Settings.MISSION_ORDER.size()])
+		var job := Mission.make(SEQUENCE[k % SEQUENCE.size()])
 		for problem in Mission.problems(job):
 			_check(false, "görev: " + problem)
 		var steps := Mission.steps(job)
 		_check(steps[0]["kind"] == Settings.Kind.BOARD, "görev binişle başlamıyor")
 		var kinds := steps.map(func(step: Dictionary) -> int: return step["kind"])
-		_check(kinds.find(Settings.Kind.DIVE) == (2 if not job["options"].is_empty() else 1), "dalış yanlış sırada")
+		_check(kinds.find(Settings.Kind.DIVE) == 1 + (job["tools"].size() if not job["options"].is_empty() else 0), "dalış yanlış sırada")
+		_check(kinds.count(Settings.Kind.CHOOSE) == (job["tools"].size() if not job["options"].is_empty() else 0), "alet seçimi sayısı yanlış")
 
 
 func _finish() -> void:
@@ -114,9 +123,9 @@ func _kind() -> int:
 # Bir görev baştan sona; full: yanlış hareketler ve ekran görüntüleri
 func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
-	# Sıradaki görev bir sonraki tür olsun (hepsi oynansın)
-	var order := Settings.MISSION_ORDER
-	game.next_mission = order[(order.find(game.job["mission"]) + 1) % order.size()]
+	# Sıradaki görev listeden (hepsi oynansın)
+	game.next_mission = SEQUENCE[_next % SEQUENCE.size()]
+	_next += 1
 	_check(game.screen == "dock" and _kind() == Settings.Kind.BOARD, "%s: limanda biniş sırası yok" % prefix)
 	_check(game.bubble.shown, "%s: görev balonu açılmadı" % prefix)
 	_check_hint(prefix + " biniş")
@@ -141,7 +150,7 @@ func _play_mission(prefix: String, full: bool) -> void:
 	if not game.job["options"].is_empty():
 		await _choose_tool(prefix, full)
 	_check(_kind() == Settings.Kind.DIVE, "%s: dalış sırası gelmedi" % prefix)
-	_check(game.sub.tool == game.job["tool"], "%s: alet takılmadı" % prefix)
+	_check(game.sub.tool in game.job["tools"] or game.job["tools"].is_empty(), "%s: alet takılmadı" % prefix)
 	_check(game.dive_button.active, "%s: dalış simidi parlamadı" % prefix)
 	_check_hint(prefix + " dalış")
 	if full:
@@ -155,6 +164,8 @@ func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
 	_check(_kind() == Settings.Kind.STEER, "%s: sürüş sırası gelmedi" % prefix)
 	_check(game.camera > 50.0, "%s: kamera aşağı inmedi (%.0f)" % [prefix, game.camera])
+	_check(game.sea.ropes.size() == (2 if game.job["decoy"] != "" else 1), "%s: şamandıra ipi sayısı yanlış" % prefix)
+	_check(game.sea.ropes[0][0] == Settings.BUOY_COLORS[game.job["rope"]] and game.sea.ropes[0][1] == game.plan["park"], "%s: ip görev yerine gitmiyor" % prefix)
 	_check_hint(prefix + " sürüş")
 	if full:
 		await _shot(prefix + "_04_dalis")
@@ -180,6 +191,23 @@ func _play_mission(prefix: String, full: bool) -> void:
 		var rel: Vector2 = (game.sub.position - rock) / Vector2(120.0, 96.0)
 		_check(rel.length() > 1.2, "%s: denizaltı kayanın içine girdi" % prefix)
 		_check(_kind() == Settings.Kind.STEER, "%s: kayada park etti" % prefix)
+		# İkinci ipin yerinde kabuk sürprizi; görev sürer
+		if game.job["decoy"] != "":
+			var spot: Vector2 = game.plan["decoy"]
+			# Görev yerinden geçmesin: kabuğun üstünden başla
+			game.sub.position = spot + Vector2(0.0, -260.0)
+			game.sub.velocity = Vector2.ZERO
+			_touch(game.to_screen(spot), true, 0)
+			for k in 400:
+				_drag_event(game.to_screen(spot), 0)
+				await _frames(1)
+				if game._decoy_seen:
+					break
+			_touch_end(game.to_screen(spot))
+			await _frames(30)
+			_check(game._decoy_seen and game.sea.shell > 0.5, "%s: sürpriz kabuk çıkmadı" % prefix)
+			_check(_kind() == Settings.Kind.STEER, "%s: sürprizde park etti" % prefix)
+			await _shot(prefix + "_05_surpriz")
 	# Görev yerine sür (parmak hep park noktasının ekrandaki yerinde)
 	var goal: Vector2 = game.to_screen(game.plan["park"])
 	_touch(goal, true, 0)
@@ -195,17 +223,18 @@ func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
 	_check(_kind() != Settings.Kind.STEER, "%s: görev yerinde park etmedi" % prefix)
 	_check(game.sub.position.distance_to(game.plan["park"]) < 6.0, "%s: park yeri yanlış" % prefix)
-	match game.job["mission"]:
-		"ag":
-			await _net_mission(prefix, full)
-		"cop":
-			await _litter_mission(prefix, full)
-		"magara":
-			await _cave_mission(prefix, full)
-		"yavru":
-			await _baby_mission(prefix, full)
-		"sandik":
-			await _chest_mission(prefix, full)
+	for mission in [game.job["mission"], game.job["second"]]:
+		match mission:
+			"ag":
+				await _net_mission(prefix, full)
+			"cop":
+				await _litter_mission(prefix, full)
+			"magara":
+				await _cave_mission(prefix, full)
+			"yavru":
+				await _baby_mission(prefix, full)
+			"sandik":
+				await _chest_mission(prefix, full)
 	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
 	if full:
 		await _frames(40)
@@ -225,7 +254,7 @@ func _choose_tool(prefix: String, full: bool) -> void:
 	await _frames(30)
 	_check_hint(prefix + " alet")
 	var shelf: Node2D = game.shelf
-	var right: int = shelf.index_of(game.job["tool"])
+	var right: int = shelf.index_of(game._next_tool())
 	_check(right >= 0, "%s: rafta doğru alet yok" % prefix)
 	if full:
 		await _shot(prefix + "_03_raf")
@@ -239,14 +268,20 @@ func _choose_tool(prefix: String, full: bool) -> void:
 		await _frames(40)
 		_check(shelf.items[right].position.distance_to(home) < 6.0, "%s: alet rafa dönmedi" % prefix)
 		# Yanlış alet denizaltıdan rafa döner
-		var wrong := 0 if right != 0 else 1
+		var wrong := -1
+		for t in shelf.ids.size():
+			if not shelf.ids[t] in game.job["tools"]:
+				wrong = t
 		await _drag(shelf.tool_global(wrong), game.sub.global_position, 15)
 		await _frames(45)
-		_check(_kind() == Settings.Kind.CHOOSE and game.sub.tool == "", "%s: yanlış alet takıldı" % prefix)
+		_check(_kind() == Settings.Kind.CHOOSE and game._mounted.is_empty(), "%s: yanlış alet takıldı" % prefix)
 		_check(shelf.items[wrong].visible and shelf.items[wrong].position.distance_to(shelf.homes[wrong]) < 6.0, "%s: yanlış alet rafa dönmedi" % prefix)
-	await _drag(shelf.tool_global(right), game.sub.global_position, 15)
-	await _wait_playing()
-	await _frames(5)
+	while _kind() == Settings.Kind.CHOOSE:
+		right = shelf.index_of(game._next_tool())
+		await _drag(shelf.tool_global(right), game.sub.global_position, 15)
+		await _wait_playing()
+		await _frames(5)
+	_check(game._mounted.size() == game.job["tools"].size(), "%s: aletlerin hepsi takılmadı" % prefix)
 
 
 func _cave_mission(prefix: String, full: bool) -> void:
@@ -376,9 +411,10 @@ func _litter_mission(prefix: String, full: bool) -> void:
 	_check(_kind() == Settings.Kind.GRAB, "%s: çöp sırası gelmedi" % prefix)
 	_check_hint(prefix + " çöp")
 	var litter: Node2D = game.litter
-	_check(litter.visible and not game.net.visible, "%s: çöp görevinde ağ görünüyor" % prefix)
+	_check(litter.visible, "%s: çöpler görünmüyor" % prefix)
 	var count: int = litter.items.size()
-	_check(count == game.job["count"] and count == game.bubble.dots, "%s: çöp sayısı balondakinden farklı" % prefix)
+	var shown: int = game.bubble.dots if game.job["mission"] == "cop" else game.bubble.second_dots
+	_check(count == game.job["litter"].size() and count == shown, "%s: çöp sayısı balondakinden farklı" % prefix)
 	_check(game.sea.bloom < 0.01, "%s: mercanlar baştan renkli" % prefix)
 	if full:
 		await _shot(prefix + "_07_copler")
@@ -440,7 +476,7 @@ func _net_mission(prefix: String, full: bool) -> void:
 	_tap(net.pile_global())
 	for k in 200:
 		await process_frame
-		if game.state == game.State.CELEBRATING:
+		if game.state == game.State.CELEBRATING or (game.sub.carrying and game.state == game.State.PLAYING):
 			break
 	_check(net.taken and game.sub.carrying, "%s: ağ sepete alınmadı" % prefix)
 
@@ -449,10 +485,11 @@ func _back_from_sea() -> void:
 	await _wait_playing()
 	await _drag(game.captain.center_global(), game.sub.hatch_global(), 15)
 	await _wait_playing()
-	if _kind() == Settings.Kind.CHOOSE:
-		await _frames(30)
-		await _drag(game.shelf.tool_global(game.shelf.index_of(game.job["tool"])), game.sub.global_position, 15)
+	await _frames(30)
+	while _kind() == Settings.Kind.CHOOSE:
+		await _drag(game.shelf.tool_global(game.shelf.index_of(game._next_tool())), game.sub.global_position, 15)
 		await _wait_playing()
+		await _frames(5)
 	_tap(game.dive_button.global_position)
 	for k in 300:
 		await process_frame

@@ -4,23 +4,35 @@ extends RefCounted
 #   canlısı, count: görevin sayısı (ağdaki düğüm / dipteki çöp / mağaradaki ışıltı), litter: çöplerin türleri (count
 #   kadar; çöp görevinde), tool: gereken alet, options: raftaki aletler (doğru alet + başkaları, karışık; boşsa seçim
 #   yok ve alet kendiliğinden takılır), mothers: yavru görevinde annelerin türleri (doğrusu = creature; karışık), hide:
-#   yavrunun saklandığı yosun öbeği, dots: balondaki sayı noktaları (görevde sayı yoksa 0).
+#   yavrunun saklandığı yosun öbeği, dots: balondaki sayı noktaları (görevde sayı yoksa 0), side: görev yeri sağda (1)
+#   ya da solda (-1), rope: yolu gösteren ipin rengi, decoy: ikinci ipin rengi ("" yok), second: aynı yerdeki ikinci görev
+#   ("" yok; ör. ağ + çöp), tools: gereken bütün aletler (tool ilki).
 # steps(job) adımları verir: liman adımları (bin, alet seç, dal, sür) ve görevin adımları.
 
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 
 
 ## captain: kaptan (boşsa rastgele)
+## mission "ag+cop" gibi yazılırsa iki görevli dalış olur; yoksa level double olasılığıyla çift görev seçilebilir
 static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: String = "") -> Dictionary:
+	var second := ""
+	if "+" in mission:
+		second = mission.get_slice("+", 1)
+		mission = mission.get_slice("+", 0)
+	elif randf() < level.get("double", 0.0):
+		var pairs := Settings.DOUBLE_PAIRS.filter(func(pair: Array) -> bool: return pair[0] == mission)
+		if not pairs.is_empty():
+			second = pairs[randi() % pairs.size()][1]
 	if captain == "":
 		captain = Settings.ANIMALS[randi() % Settings.ANIMALS.size()]
 	var range_: Vector2i = level["count"]
 	var count := randi_range(range_.x, range_.y)
 	var litter: Array[String] = []
-	if mission == "cop":
+	if mission == "cop" or second == "cop":
 		var kinds := Settings.LITTER.duplicate()
 		kinds.shuffle()
-		for i in count:
+		var amount := count if mission == "cop" else randi_range(range_.x, range_.y)
+		for i in amount:
 			litter.append(kinds[i % kinds.size()])
 	var creature: String = Settings.MISSIONS[mission]["creature"]
 	var mothers: Array[String] = []
@@ -33,14 +45,20 @@ static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: S
 			mothers.append(b)
 		mothers.shuffle()
 	var tool: String = Settings.MISSIONS[mission]["tool"]
+	var tools: Array[String] = []
+	for m in [mission, second]:
+		if m != "" and Settings.MISSIONS[m]["tool"] != "" and not Settings.MISSIONS[m]["tool"] in tools:
+			tools.append(Settings.MISSIONS[m]["tool"])
 	var options: Array[String] = []
-	if level.get("tools", 0) > 0 and tool != "":
-		options.append(tool)
-		var others := Settings.TOOLS.filter(func(t: String) -> bool: return t != tool)
+	if level.get("tools", 0) > 0 and not tools.is_empty():
+		options.append_array(tools)
+		var others := Settings.TOOLS.filter(func(t: String) -> bool: return not t in tools)
 		others.shuffle()
-		for t in others.slice(0, level["tools"] - 1):
+		for t in others.slice(0, maxi(0, maxi(level["tools"], tools.size() + 1) - tools.size())):
 			options.append(t)
 		options.shuffle()
+	var colors := Settings.BUOY_COLORS.keys()
+	colors.shuffle()
 	return {
 		"mission": mission,
 		"captain": captain,
@@ -49,16 +67,36 @@ static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: S
 		"dots": count if Settings.MISSIONS[mission].get("dots", true) else 0,
 		"mothers": mothers,
 		"hide": randi() % Settings.WEEDS,
+		"side": 1.0 if randf() < 0.5 else -1.0,
+		"rope": colors[0],
+		"decoy": colors[1] if level.get("ropes", 1) >= 2 else "",
+		"second": second,
+		"second_dots": job_dots(second, litter.size()),
+		"tools": tools,
 		"litter": litter,
 		"tool": tool,
 		"options": options,
 	}
 
 
+## İkinci görevin balondaki sayısı (çöp görevi: çöp sayısı)
+static func job_dots(second: String, litter_count: int) -> int:
+	return litter_count if second == "cop" else 0
+
+
+## Adımlar: bin, her alet için bir seçim (raf varsa), dal, sür, görevin (ve ikinci görevin) adımları
 static func steps(job: Dictionary) -> Array:
-	var out: Array = Settings.DOCK_STEPS.filter(func(step: Dictionary) -> bool:
-		return step["kind"] != Settings.Kind.CHOOSE or not job["options"].is_empty())
+	var out: Array = []
+	for step in Settings.DOCK_STEPS:
+		if step["kind"] == Settings.Kind.CHOOSE:
+			if not job["options"].is_empty():
+				for t in job["tools"]:
+					out.append(step)
+		else:
+			out.append(step)
 	out.append_array(Settings.MISSIONS[job["mission"]]["steps"])
+	if job["second"] != "":
+		out.append_array(Settings.MISSIONS[job["second"]]["steps"])
 	return out
 
 
@@ -73,12 +111,21 @@ static func problems(job: Dictionary) -> Array[String]:
 		out.append("canlı tanımsız: %s" % job["creature"])
 	if job["count"] < 1 or job["count"] > Settings.MAX_COUNT:
 		out.append("sayı geçersiz")
+	if (job["mission"] == "cop" or job["second"] == "cop") and job["litter"].is_empty():
+		out.append("çöp yok")
 	if job["mission"] == "cop" and job["litter"].size() != job["count"]:
 		out.append("çöp sayısı tutmuyor")
 	if job["tool"] != Settings.MISSIONS[job["mission"]]["tool"]:
 		out.append("alet yanlış")
-	if not job["options"].is_empty() and not job["tool"] in job["options"]:
-		out.append("raf doğru aleti içermiyor")
+	for t in job["tools"]:
+		if not job["options"].is_empty() and not t in job["options"]:
+			out.append("raf gereken aleti içermiyor: %s" % t)
+	if job["second"] != "" and not job["second"] in Settings.MISSIONS:
+		out.append("ikinci görev tanımsız")
+	if not job["rope"] in Settings.BUOY_COLORS or job["rope"] == job["decoy"]:
+		out.append("ip rengi yanlış")
+	if job["options"].size() > 3:
+		out.append("rafa sığmıyor")
 	if job["mission"] == "yavru":
 		if not job["creature"] in Settings.BABIES or not job["creature"] in job["mothers"]:
 			out.append("yavrunun annesi yok")

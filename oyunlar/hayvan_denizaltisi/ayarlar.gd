@@ -62,9 +62,14 @@ const MISSIONS := {
 	]},
 }
 const MISSION_ORDER: Array[String] = ["ag", "cop", "magara", "yavru", "sandik"]
+## İki görevli dalışlar: aynı görev yerinde iki görev (ilkinin canlısı görevi verir; adımlar sırayla, aletler ikisi de)
+const DOUBLE_PAIRS: Array = [["ag", "cop"], ["sandik", "cop"]]
+## Şamandıra ipleri: görev yerine giden yol balondaki renkte; ikinci ip (ropes 2) küçük bir sürprize gider
+const BUOY_COLORS := {"kirmizi": Color("ff6b6b"), "sari": Color("ffd23f"), "yesil": Color("7fd66b"), "mor": Color("c68bff")}
 ## Zorluk (şimdilik tek): görevin sayısı (düğüm / çöp / ışıltı) aralığı; tools: raftaki alet sayısı (0: seçim yok,
-## denizaltıya görevin aleti kendiliğinden takılır), mothers: yavru görevindeki anne sayısı (2-3)
-const LEVEL := {"count": Vector2i(1, 3), "tools": 3, "mothers": 3}
+## denizaltıya görevin aleti kendiliğinden takılır), mothers: yavru görevindeki anne sayısı (2-3), ropes: şamandıra ipi
+## sayısı (1-2), double: iki görevli dalış olasılığı (0-1)
+const LEVEL := {"count": Vector2i(1, 3), "tools": 3, "mothers": 3, "ropes": 2, "double": 0.0}
 const MAX_COUNT := 5
 
 ## Sürüş: en yüksek hız (px/sn), ivme (px/sn²); parmağa yaklaştıkça yavaşlar (SLOW_RADIUS içinde)
@@ -118,13 +123,13 @@ static func texture(id: String) -> Texture2D:
 
 
 ## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),
-## right_pad: sağ kenar payı (güvenli alan), back: geri düğmesinin yeri. Değerler dünya koordinatında (kamera 0'da
+## right_pad: sağ kenar payı (güvenli alan), back: geri düğmesinin yeri, side: görev yeri sağda (1) ya da solda (-1). Değerler dünya koordinatında (kamera 0'da
 ## ekranla aynı).
 ## Liman: solda iskele (pier_right: ucu, deck_y: üstü) ve üstünde kaptan; ortada suda yüzen denizaltı (dock_sub);
 ## yanında dalış düğmesi; sağda sudan başını çıkaran canlı (dock_creature); görev balonu üstte.
 ## Deniz: water_y yüzey, floor_y dip; görev yeri (site: canlının yeri) dibe yakın, park (park: denizaltının görev
 ## yerindeki yeri) onun solunda. Kamera en çok camera_max'a iner (dip, tasarım alanının altına yakın görünür).
-static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
+static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2, side: float = 1.0) -> Dictionary:
 	var x0 := area.position.x
 	var top := area.position.y
 	var water_y := top + 330.0
@@ -132,7 +137,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var sub := clampf(area.size.x * 0.24, 280.0, 320.0)
 	var floor_y := water_y + 1250.0
 	var camera_max := floor_y - area.end.y + 100.0
-	var site := Vector2(x0 + 900.0, floor_y - 190.0)
+	var site := Vector2(x0 + 640.0 + side * 260.0, floor_y - 190.0)
 	var left := right_pad                   # EkranYardimcisi yatayda iki yana aynı boşluğu verir
 	var tool_x := maxf(x0 + 70.0, left + 56.0)
 	return {
@@ -157,8 +162,12 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"dive_to": Vector2(x0 + 600.0, water_y + 300.0),
 		# Yavru görevinde annelerin yeri (yarı derinlikte; 2 anne: ilk ve son)
 		"mothers": [Vector2(x0 + 230.0, water_y + 620.0), Vector2(x0 + 650.0, water_y + 680.0), Vector2(x0 + 1040.0, water_y + 620.0)],
+		"side": side,
 		"site": site,
-		"park": site + Vector2(-sub * 1.05, -10.0),
+		"park": site + Vector2(-side * sub * 1.05, -10.0),
+		# Şamandıra iplerinin başı (dalışın bittiği yerin altı) ve ikinci ipin götürdüğü sürpriz yeri (öbür yanda)
+		"rope_start": Vector2(x0 + 600.0, water_y + 380.0),
+		"decoy": Vector2(x0 + 640.0 - side * 430.0, floor_y - 210.0),
 		"creature": animal_size * 1.05,
 		"bounds": Rect2(Vector2(left + sub * 0.5, water_y + sub * 0.55),
 			Vector2(screen.x - right_pad - sub * 0.5 - (left + sub * 0.5), floor_y - sub * 0.28 - (water_y + sub * 0.55))),
@@ -183,6 +192,12 @@ static func problems() -> Array[String]:
 		out.append("sayı aralığı geçersiz")
 	if LEVEL["tools"] < 0 or LEVEL["tools"] > TOOLS.size():
 		out.append("alet sayısı geçersiz")
+	for pair in DOUBLE_PAIRS:
+		for id in pair:
+			if not MISSIONS.has(id):
+				out.append("çift görev tanımsız: %s" % id)
+	if LEVEL["ropes"] < 1 or LEVEL["ropes"] > 2:
+		out.append("ip sayısı geçersiz")
 	if LEVEL["mothers"] < 2 or LEVEL["mothers"] > BABIES.size():
 		out.append("anne sayısı geçersiz")
 	for baby in BABIES:

@@ -12,7 +12,11 @@ renklenir, balık sürüsü gelir) ve karanlık mağara (ahtapot; su loşlaşır
 karanlıktaki parlak yavru balıklar ışıkta kalınca bulunur; hepsi bulununca mağara aydınlanır, ahtapot çıkar), kaybolan
 yavru (limanda anne yardım ister; yosun öbekleri kıskaçla aralanır, yavru bulununca denizaltıyı izler; yarı derinlikteki
 2-3 anneden kendi türüne götürülür) ve batık sandık (yengeç; kum yığınları kazılır, kaldırma balonu bağlanır, balona
-basılı tutunca şişer, sandık yükselip açılır). Canlı teşekkür eder,
+basılı tutunca şişer, sandık yükselip açılır). Bazı dalışlar iki görevlidir (`DOUBLE_PAIRS`: ağ + çöp, sandık + çöp;
+iki alet de takılır, kol sıradaki işe göre makas / kıskaç olur, görevler aynı yerde sırayla yapılır). Yüzeydeki
+şamandıradan aşağı renkli ipler iner (`BUOY_COLORS`): balondaki renkteki ip görev yerine gider; ikinci ip (`ropes` 2)
+öbür yana, oraya gidilince tarak kabuğu ve inci çıkar (sürpriz, ceza yok; görev sürer). Görev yeri sağda ya da solda
+olabilir (`side`; görev yerindeki her şey aynalanır). Canlı teşekkür eder,
 denizaltı yüzeye çıkar, sıradaki görev limanda başlar. Görev balonu (resimle) ne yapılacağını gösterir; dalınca
 köşeye küçülür.
 
@@ -24,7 +28,7 @@ köşeye küçülür.
   hız / yakınlık sabitleri, `layout()` (ekran düzeni; tasarım alanına göre) ve `problems()` (tablo denetimi).
 - `gorev.gd` — bir görevin rastgele örneği (`make`), adımları (`steps`), denetimi (`problems`).
 - `deniz.gd` (gökyüzü, su, iskele, dip, kayalar, yosunlar; `front`: dalga şeridi; `obstacles()`: çarpılan kayalar;
-  `bloom` / `fish`: görev yerindeki mercanların rengi ve balık sürüsü), `denizalti.gd` (gövde, lomboz
+  `bloom` / `fish`: görev yerindeki mercanların rengi ve balık sürüsü; `ropes`: şamandıra ipleri, `shell`: sürpriz kabuk), `denizalti.gd` (gövde, lomboz
   içinde kaptan, kıskaçlı kol: `reach`, `fetch` (alıp sepete koyar); `tool`: takılı alet, `lantern_on` / `beam_dir` /
   `in_beam`: fener; parmakla sürüş: `steering` / `target` / `bounds`), `ag.gd` (düğümlü ağ),
   `canli.gd` (kurtarılan canlı), `copler.gd` (dipteki çöpler; kıskaçta taşınır), `aletler.gd` (iskeledeki alet rafı), `karanlik.gd` (loş derinlik
@@ -32,7 +36,7 @@ köşeye küçülür.
   balıklar), `yosunlar.gd` (yavrunun saklandığı yosun öbekleri), `sandik.gd` (kumdaki sandık, kaldırma balonu), `hayvan.gd` (kaptan; cam başlık), `gorev_balonu.gd`, `dalis_dugmesi.gd` (simit),
   `efektler.gd` (yıldız, kalp, kabarcık), `sesler.gd` (+ `sesler/ses_uret.py`).
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvan İtfaiyesi'nden kopya; canlılar ve görev resimleri burada).
-- Test: `testler/oynanis_testi.gd` (pencereli; beş görev türü de baştan sona, alet rafı, kayaya çarpma, yanlış hareketler, geri düğmesi).
+- Test: `testler/oynanis_testi.gd` (pencereli; beş görev türü ve iki görevli dalışlar baştan sona, şamandıra ipleri ve sürpriz, alet rafı, kayaya çarpma, yanlış hareketler, geri düğmesi).
 
 ## Kayıt
 
