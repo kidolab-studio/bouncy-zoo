@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="kapak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD0FF"/><stop offset="1" stop-color="#4FA8FF"/></linearGradient>
+  </defs>
+  <rect x="36" y="30" width="128" height="148" rx="12" fill="#FFF6E0" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="44" y="24" width="124" height="148" rx="12" fill="url(#kapak)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="44" y="24" width="24" height="148" rx="10" fill="#3A86D0" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M118 62 L127 84 L150 85 L132 99 L139 122 L118 108 L97 122 L104 99 L86 85 L109 84 Z" fill="#FFD23F" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

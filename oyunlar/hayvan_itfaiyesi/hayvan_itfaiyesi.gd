@@ -36,6 +36,7 @@ const Effects := preload("res://oyunlar/hayvan_itfaiyesi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_itfaiyesi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
 const Call := preload("res://oyunlar/hayvan_itfaiyesi/cagri.gd")
+const Rope := preload("res://oyunlar/hayvan_itfaiyesi/ip.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
 enum State { TRANSITION, PLAYING, CELEBRATING }
@@ -48,6 +49,8 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var pump: Pump = $Truck/Pump
 @onready var hydrant_layer: Node2D = $Hydrants
 @onready var tool_layer: Node2D = $Tools
+@onready var item_layer: Node2D = $Items
+@onready var rope: Rope = $Rope
 @onready var hose: Hose = $Hose
 @onready var fire: Node2D = $Fire
 @onready var fan: SmokeFan = $Fan
@@ -61,9 +64,10 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
-var screen: String = "station"          # "station" ya da "scene" (olay yeri)
+var screen: String = "station"          # "station", "road" (kavşak) ya da "scene" (olay yeri)
 var incident: String = "agac"
 var next_incident: String = ""          # boş değilse sıradaki çağrı bu olay olur (testler)
+var next_pair: Array = []               # boş değilse sıradaki çağrı bu iki olay olur (testler)
 var job: Dictionary = {}                # çağrı (cagri.gd make)
 var hydrant: Hydrant                    # doğru musluk (çöp kutusu)
 var steps: Array = []                   # çağrının adımları (istasyon + olay)
@@ -91,6 +95,10 @@ var _pump_held: bool = false
 var _spraying: bool = false
 var _stroke: float = 0.0                # pompa vuruşu için biriken yol
 var tank: float = 0.0                   # su deposu 0..1
+var _rope_held: bool = false
+var _pet_hold: Vector2                  # köprüde: hayvanın ipin ucuna göre yeri
+var _loose: Array[Gear] = []            # bodrumda: henüz asılmamış eşyalar
+var _hung: int = 0
 
 
 func _ready() -> void:
@@ -113,7 +121,7 @@ func _exit_tree() -> void:
 
 
 func _on_back() -> void:
-	if screen == "scene":
+	if screen != "station":
 		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
 		_back_to_station()
 	else:
@@ -129,7 +137,7 @@ func _set_back_capture(on: bool) -> void:
 
 
 func _back_to_station() -> void:
-	if screen != "scene":
+	if screen == "station":
 		return
 	_release()
 	run_id += 1
@@ -169,7 +177,16 @@ func _ipucu() -> Dictionary:
 			if is_instance_valid(pet):
 				return IpucuEli.dokun(pet.center_global())
 		Settings.Kind.CONNECT:
-			return IpucuEli.surukle(hose.supply_end, hydrant.outlet_global())
+			return IpucuEli.surukle(hose.supply_end, _hose_goal())
+		Settings.Kind.ROUTE:
+			return IpucuEli.dokun(background.sign_rect(job["routes"].find(job["route"])).get_center())
+		Settings.Kind.DRAG:
+			if s["target"] == "lower" and is_instance_valid(pet):
+				return IpucuEli.surukle(rope.end, _pet_grip())
+			return IpucuEli.surukle(rope.end, Vector2(rope.end.x, float(plan["deck_y"]) - 70.0))
+		Settings.Kind.HANG:
+			if not _loose.is_empty():
+				return IpucuEli.surukle(_loose[0].global_position, _peg_spot(_loose[0]))
 		Settings.Kind.PUMP:
 			return _pump_hint()
 		Settings.Kind.SPRAY:
@@ -207,7 +224,10 @@ func _layout() -> void:
 	if state != State.PLAYING:
 		return
 	# Oyun sürerken ekran değişirse duran şeyler yeni yerlerine
-	if screen == "station":
+	if screen == "road":
+		truck.position = plan["road_truck"]
+		bubble.position = plan["road_bubble"]
+	elif screen == "station":
 		truck.position = plan["station_truck"]
 		bubble.position = plan["bubble"]
 		if not _dressed:
@@ -219,16 +239,27 @@ func _layout() -> void:
 		ladder.wall_x = background.wall_x()
 		if is_instance_valid(caller):
 			caller.position = _caller_spot()
-		if is_instance_valid(pet) and pet.get_parent() == animals and step <= _pet_step():
+		if is_instance_valid(pet) and pet.get_parent() == animals and step <= _pet_step() and _scene() in ["agac", "ev", "cati"]:
 			pet.position = background.pet_seat(job["floor"])
+		if is_instance_valid(firefighter) and Settings.INCIDENTS[incident]["crew"] == "ground":
+			firefighter.position = _crew_spot()
+		if incident == "kopru" and is_instance_valid(pet) and String(_current().get("target", "")) == "lower":
+			pet.position = background.pond_seat()
+			rope.end = _rope_rest()
+		if incident == "bodrum":
+			for item: Gear in _loose:
+				item.home = background.item_spot(Settings.ITEMS.find(item.id), Settings.ITEMS.size())
+				if not item.dragging:
+					item.position = item.home
+			for item: Gear in item_layer.get_children():
+				if not item in _loose:
+					item.position = _peg_spot(item)
+		if not hose.connected and not _hose_held and hose.supply_on:
+			hose.supply_end = _hose_rest()
 		if incident == "cop":
-			if is_instance_valid(firefighter):
-				firefighter.position = plan["nozzle_crew"]
 			var spots: Array = plan["hydrant_spots"]
 			for i in hydrant_layer.get_child_count():
 				hydrant_layer.get_child(i).position = spots[i]
-			if not hose.connected and not _hose_held:
-				hose.supply_end = _hose_rest()
 			var flames := fire.get_children()
 			for i in flames.size():
 				if (flames[i] as Flame).burning():
@@ -243,14 +274,53 @@ func _scene_truck() -> Vector2:
 	return plan["scene_trucks"][_scene()]
 
 
-# Çağıranın yeri: ağacın önü, çöp kutusunun sağı ya da araçla evin arası
+# Çağıranın yeri: ağacın önü, çöp kutusunun sağı, araçla evin arası, çamaşır ipinin altı ya da köprünün başı
 func _caller_spot() -> Vector2:
 	match _scene():
 		"agac":
 			return plan["caller"]
 		"cop":
 			return plan["bin_caller"]
+		"bodrum":
+			return plan["cellar_caller"]
+		"kopru":
+			return plan["bridge_caller"]
 	return plan["house_caller"]
+
+
+# Yerdeki itfaiyecinin yeri: lansla çöp kutusunun önü, bodrumun önü ya da köprünün üstü
+func _crew_spot() -> Vector2:
+	match _scene():
+		"bodrum":
+			return plan["cellar_crew"]
+		"kopru":
+			return plan["bridge_crew"]
+	return plan["nozzle_crew"]
+
+
+# Hortumun ucunun takılacağı yer: doğru musluk ya da bodrumun lombozu
+func _hose_goal() -> Vector2:
+	return hydrant.outlet_global() if hydrant else background.suction_point()
+
+
+# Köprüde ipi tutan el ve ipin ucunun bekleme yeri (elin altında)
+func _rope_hand() -> Vector2:
+	return firefighter.position + Vector2(firefighter.size * 0.34, -firefighter.size * 0.42)
+
+
+func _rope_rest() -> Vector2:
+	return _rope_hand() + Vector2(plan["animal"] * 0.42, plan["animal"] * 0.22)
+
+
+# İpin ucunun hayvanı tuttuğu yer (başının üstü: hayvan ağın / simidin altına tutunur, yüzü görünür)
+func _pet_grip() -> Vector2:
+	return pet.head_top_global() + Vector2(0.0, -rope.unit * 0.6)
+
+
+# Asılan eşyanın yeri (k. mandalın altı)
+func _peg_spot(item: Gear) -> Vector2:
+	var k: int = item.get_meta("peg", _hung)
+	return background.peg(k, Settings.ITEMS.size()) + Vector2(0.0, item.size * 0.5)
 
 
 func _caller_size() -> float:
@@ -317,43 +387,32 @@ func _new_call() -> void:
 	_clear_animals()
 	_dressed = false
 	_seated = false
-	var chosen: String = Settings.INCIDENT_ORDER[randi() % Settings.INCIDENT_ORDER.size()]
-	if next_incident != "":
-		chosen = next_incident
+	if not next_pair.is_empty():
+		job = Call.make_double(next_pair)
+		next_pair = []
+	elif next_incident != "":
+		job = Call.make(next_incident)
 		next_incident = ""
-	job = Call.make(chosen)
-	incident = chosen
+	elif randf() < float(Settings.LEVEL["double"]):
+		job = Call.make_double(Settings.DOUBLE_PAIRS[randi() % Settings.DOUBLE_PAIRS.size()])
+	else:
+		job = Call.make(Settings.INCIDENT_ORDER[randi() % Settings.INCIDENT_ORDER.size()])
+	incident = job["incident"]
 	crew = job["crew"]
 	caller_id = job["caller"]
 	pet_id = job["pet"]
 	steps = Call.steps(job)
 	step = 0
-	background.smoke_floor = 0
-	background.window_open = false
-	ladder.wall_x = INF
 	for child in tool_layer.get_children():
 		child.queue_free()
-	for child in hydrant_layer.get_children():
-		child.queue_free()
-	hydrant = null
+	_reset_scene()
 	background.show_mode("station")
 	truck.position = plan["station_truck"]
 	truck.siren = false
 	truck.cab_empty = true
-	ladder.setup(plan["truck"])
-	ladder.handle_on = false
 	siren_button.visible = true
 	siren_button.active = false
 	siren_button.flashing = false
-	fan.visible = false
-	fan.active = false
-	pump.visible = false
-	pump.active = false
-	pump.level = 0.0
-	tank = 0.0
-	hose.clear()
-	for flame in fire.get_children():
-		flame.queue_free()
 	gear.setup(plan["gear_size"], plan["gear"])
 	bubble.visible = false
 	bubble.shown = false
@@ -365,7 +424,7 @@ func _new_call() -> void:
 		return
 	background.alarm = true
 	sounds.play("alarm")
-	bubble.show_call(caller_id, incident, plan["bubble_size"], job["floor"] if incident == "pencere" else 0, job["tool"])
+	_show_bubble()
 	if not await _wait(0.6, id):
 		return
 	sounds.play("kayma")
@@ -381,6 +440,48 @@ func _new_call() -> void:
 		return
 	background.alarm = false
 	_start_step()
+
+
+# Olay yerinin düğümlerini temizler (yeni çağrıda ve iki olaylı çağrının ikinci olayından önce)
+func _reset_scene() -> void:
+	background.smoke_floor = 0
+	background.window_open = false
+	background.flood = 1.0
+	ladder.wall_x = INF
+	ladder.setup(plan["truck"])
+	ladder.handle_on = false
+	truck.rotation = 0.0
+	for child in hydrant_layer.get_children():
+		child.queue_free()
+	hydrant = null
+	fan.visible = false
+	fan.active = false
+	pump.visible = false
+	pump.active = false
+	pump.level = 0.0
+	tank = 0.0
+	hose.clear()
+	for flame in fire.get_children():
+		flame.queue_free()
+	for child in item_layer.get_children():
+		child.queue_free()
+	_loose.clear()
+	_hung = 0
+	rope.visible = false
+	rope.active = false
+
+
+# Çağrı balonu: çağıran, olay(lar), pencerenin katı, alet, kavşaktaki ev rengi
+func _show_bubble() -> void:
+	var floor_dots := 0
+	var jobs: Array = [job]
+	if job.has("next"):
+		jobs.append(job["next"])
+	for j: Dictionary in jobs:
+		if j["incident"] == "pencere":
+			floor_dots = j["floor"]
+	var house: Color = Settings.ROUTE_COLORS[job["route"]] if job["route"] != "" else Color.TRANSPARENT
+	bubble.show_call(caller_id, Call.incidents(job), plan["bubble_size"], floor_dots, job["tool"], house)
 
 
 func _spawn(id: String, animal_size: float, at: Vector2) -> Animal:
@@ -437,6 +538,20 @@ func _start_step() -> void:
 				firefighter.watch(background.bin_top())
 			if is_instance_valid(rider):
 				rider.watch(background.window_rect(job["floor"]).get_center())
+		Settings.Kind.ROUTE:
+			bubble.pulse()
+		Settings.Kind.DRAG:
+			rope.active = true
+			if s["target"] == "lower":
+				pet.hop()
+				sounds.voice(Settings.animal(pet_id), 1.1)
+		Settings.Kind.HANG:
+			for item: Gear in _loose:
+				item.home = item.position
+				item.wiggle()
+			if is_instance_valid(firefighter):
+				firefighter.cheer()
+			caller.watch(background.peg(0, Settings.ITEMS.size()))
 
 
 func _finish_step() -> void:
@@ -504,8 +619,88 @@ func _press_siren() -> void:
 	if not await _wait(Settings.DRIVE_TIME * 0.7, id):
 		return
 	await _fade(1.0)
-	if id == run_id:
+	if id != run_id:
+		return
+	if steps[step + 1]["kind"] == Settings.Kind.ROUTE:
+		_enter_road()
+	else:
 		_enter_scene()
+
+
+# Kavşak: araç tabelanın önünde durur, balon yeniden açılır; çocuk balondaki evin rengini gösteren levhaya dokunur
+func _enter_road() -> void:
+	var id := run_id
+	screen = "road"
+	_set_back_capture(true)
+	siren_button.visible = false
+	siren_button.flashing = false
+	background.show_mode("yol")
+	background.route_colors = job["routes"].map(func(r: String) -> Color: return Settings.ROUTE_COLORS[r])
+	_road_arrive(id)
+
+
+func _road_arrive(id: int) -> void:
+	state = State.TRANSITION
+	truck.rotation = 0.0
+	truck.position = Vector2(-plan["truck"] * 0.6, plan["floor_y"])
+	truck.siren = true
+	bubble.position = plan["road_bubble"]
+	await _fade(0.0)
+	if id != run_id:
+		return
+	sounds.play("siren")
+	truck.drive_to(plan["road_truck"], Settings.DRIVE_TIME, Callable(), false, true)
+	if not await _wait(Settings.DRIVE_TIME + 0.1, id):
+		return
+	truck.siren = false
+	truck.bounce()
+	if int(_current()["kind"]) == Settings.Kind.ROUTE:
+		bubble.pulse()
+		state = State.PLAYING
+		idle_time = 0.0
+		return
+	_show_bubble()
+	if not await _wait(0.4, id):
+		return
+	_finish_step()
+
+
+# Levhaya dokunuldu: araç o yoldan gider; doğruysa olay yeri, değilse kısa bir tur atıp kavşağa döner
+func _take_road(way: int) -> void:
+	var id := run_id
+	state = State.TRANSITION
+	var right: bool = job["routes"][way] == job["route"]
+	var plate := background.sign_rect(way)
+	effects.sparkle(plate.get_center(), plan["animal"] * 0.5)
+	sounds.play("pop" if right else "hayir")
+	truck.siren = right
+	truck.bounce()
+	if right:
+		sounds.play("siren")
+		bubble.pop_out()
+	if not await _wait(0.3, id):
+		return
+	sounds.play("motor")
+	var time := 1.5
+	if way == 0:
+		var path := background.ramp()
+		var tween := create_tween()
+		tween.tween_property(truck, "global_position", path[0], 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tween.tween_property(truck, "rotation", (path[1] - path[0]).angle(), 0.2)
+		tween.parallel().tween_property(truck, "global_position", path[0].lerp(path[1], 0.12), 0.2)
+		tween.tween_property(truck, "global_position", path[1], 0.7)
+	else:
+		var view := get_viewport_rect().size
+		truck.drive_to(Vector2(view.x + plan["truck"] * 0.6, plan["floor_y"]), time, Callable(), true, false)
+	if not await _wait(time * 0.8, id):
+		return
+	await _fade(1.0)
+	if id != run_id:
+		return
+	if right:
+		_enter_scene()
+	else:
+		_road_arrive(id)
 
 
 func _enter_scene() -> void:
@@ -515,6 +710,7 @@ func _enter_scene() -> void:
 	siren_button.visible = false
 	siren_button.flashing = false
 	bubble.visible = false
+	truck.rotation = 0.0
 	background.show_mode(_scene())
 	ladder.wall_x = background.wall_x()
 	caller = _spawn(caller_id, _caller_size(), _caller_spot())
@@ -524,6 +720,12 @@ func _enter_scene() -> void:
 			_set_up_bin()
 		"pencere":
 			_set_up_window()
+		"bodrum":
+			_set_up_cellar()
+		"kopru":
+			pet = _spawn(pet_id, plan["pet"], background.pond_seat())
+			pet.worried = true
+			caller.watch(pet.center_global())
 		_:
 			pet = _spawn(pet_id, plan["pet"], background.pet_seat())
 			pet.worried = true
@@ -543,18 +745,31 @@ func _enter_scene() -> void:
 	caller.hop()
 	truck.cab_empty = true
 	if Settings.INCIDENTS[incident]["crew"] == "ground":
-		# İtfaiyeci kabinden iner, lansı alıp çöp kutusunun önüne yürür
+		# İtfaiyeci kabinden iner: lansla çöp kutusunun önüne, bodrumun önüne ya da ipiyle köprüye
 		firefighter = _spawn(crew, plan["crew_ground"], truck.door_global())
 		firefighter.dress(true)
-		firefighter.step_out(truck.door_global() + Vector2(0.0, -plan["truck"] * 0.2), plan["nozzle_crew"])
+		firefighter.step_out(truck.door_global() + Vector2(0.0, -plan["truck"] * 0.2), _crew_spot())
 		sounds.play("kapi")
 		if not await _wait(0.8, id):
 			return
-		hose.attack_on = true
-		hose.aim = background.bin_top()
-		hose.supply_on = true
-		hose.supply_end = _hose_rest()
-		firefighter.watch(background.bin_top())
+		match incident:
+			"cop":
+				hose.attack_on = true
+				hose.aim = background.bin_top()
+				hose.supply_on = true
+				hose.supply_end = _hose_rest()
+				firefighter.watch(background.bin_top())
+			"bodrum":
+				hose.supply_on = true
+				hose.supply_end = _hose_rest()
+				firefighter.watch(background.suction_point())
+			"kopru":
+				rope.unit = plan["animal"] * 0.5
+				rope.tool = job["tool"]
+				rope.anchor = _rope_hand()
+				rope.end = _rope_rest()
+				rope.visible = true
+				firefighter.watch(pet.center_global())
 		sounds.play("pop")
 		if not await _wait(0.3, id):
 			return
@@ -657,9 +872,11 @@ func _finish_call() -> void:
 		if not await _wait(0.3, id):
 			return
 	else:
+		var reel := hose.supply_on
 		hose.clear()
-		hose.supply_on = true
+		hose.supply_on = reel
 		hose.supply_end = _hose_rest()
+		rope.visible = false
 		var door := truck.door_global()
 		firefighter.walk_to(Vector2(door.x + plan["animal"] * 0.3, plan["floor_y"]), 0.8)
 		if not await _wait(0.9, id):
@@ -677,8 +894,27 @@ func _finish_call() -> void:
 	if not await _wait(Settings.DRIVE_TIME * 0.9, id):
 		return
 	await _fade(1.0)
-	if id == run_id:
+	if id != run_id:
+		return
+	if job.has("next"):
+		_next_incident()
+	else:
 		_new_call()
+
+
+# İki olaylı çağrı: aynı ekip ikinci olaya gider (istasyona dönmeden)
+func _next_incident() -> void:
+	var second: Dictionary = job["next"]
+	_clear_animals()
+	_reset_scene()
+	job = second
+	incident = job["incident"]
+	caller_id = job["caller"]
+	pet_id = job["pet"]
+	steps = [Settings.STATION_STEPS[1]] + Settings.INCIDENTS[incident]["steps"]
+	step = 0
+	truck.cab_empty = false
+	_enter_scene()
 
 
 # --- Yardımcılar ---
@@ -698,6 +934,7 @@ func _fade(alpha: float) -> void:
 func _release() -> void:
 	_finger = -1
 	_ladder_held = false
+	_rope_held = false
 	_pump_held = false
 	_spraying = false
 	if _hose_held:
@@ -776,6 +1013,22 @@ func _touch_down(index: int, point: Vector2) -> void:
 			else:
 				_spraying = true
 				hose.aim = point
+		Settings.Kind.ROUTE:
+			for way in 2:
+				if background.sign_rect(way).grow(24.0).has_point(point):
+					_take_road(way)
+					break
+		Settings.Kind.DRAG:
+			if rope.end_contains(point, Settings.GRAB_REACH):
+				_finger = index
+				_rope_held = true
+				_grab_offset = rope.end - point
+				sounds.play("pop", 1.2)
+		Settings.Kind.HANG:
+			for item: Gear in _loose:
+				if item.grab_distance(point, 1.4) < INF:
+					_grab_item(item, index, point)
+					break
 
 
 # Takım ya da alet tutuldu
@@ -791,6 +1044,8 @@ func _touch_move(point: Vector2) -> void:
 		_held.drag_to(point)
 	elif _ladder_held:
 		ladder.aim(point + _grab_offset)
+	elif _rope_held:
+		_move_rope(point + _grab_offset)
 	elif _hose_held:
 		hose.supply_end = Vector2(point.x, minf(point.y, plan["floor_y"] - 10.0))
 	elif _pump_held:
@@ -815,6 +1070,7 @@ func _touch_up() -> void:
 		else:
 			_hose_back()
 	_ladder_held = false
+	_rope_held = false
 	_pump_held = false
 	_spraying = false
 
@@ -832,8 +1088,14 @@ func _process(delta: float) -> void:
 			_ladder_arrived()
 		elif is_instance_valid(pet):
 			pet.watch(ladder.tip_global())
-	if is_instance_valid(firefighter) and is_instance_valid(_held) and _held.dragging:
+	if is_instance_valid(firefighter) and is_instance_valid(_held) and _held.dragging and screen == "station":
 		firefighter.watch(_held.global_position)
+	if rope.visible and is_instance_valid(firefighter):
+		rope.anchor = _rope_hand()
+	# Bodrum: eşyalar suyun üstünde yüzer (su çekildikçe iner)
+	if incident == "bodrum" and screen == "scene" and int(_current().get("kind", -1)) != Settings.Kind.HANG:
+		for item: Gear in _loose:
+			item.position = background.item_spot(Settings.ITEMS.find(item.id), Settings.ITEMS.size())
 	_process_water(delta)
 	# Uzun süre dokunulmazsa sırası gelen şey kıpırdar / parlar
 	if state == State.PLAYING and _finger == -1:
@@ -872,6 +1134,14 @@ func _idle_hint() -> void:
 		Settings.Kind.SPRAY:
 			if is_instance_valid(caller):
 				caller.hop()
+		Settings.Kind.ROUTE:
+			bubble.pulse()
+		Settings.Kind.DRAG:
+			if is_instance_valid(pet):
+				pet.hop()
+		Settings.Kind.HANG:
+			for item: Gear in _loose:
+				item.wiggle()
 
 
 # --- Çöp kutusu: hortum, pompa, su, alevler, fan ---
@@ -909,9 +1179,10 @@ func _connect() -> void:
 	hose.end_active = false
 	for h: Hydrant in hydrant_layer.get_children():
 		h.active = false
-	hydrant.bounce()
+	if hydrant:
+		hydrant.bounce()
 	sounds.play("baglan")
-	effects.sparkle(hydrant.outlet_global(), plan["animal"] * 0.5)
+	effects.sparkle(_hose_goal(), plan["animal"] * 0.5)
 	_finish_step()
 
 
@@ -944,9 +1215,11 @@ func _process_water(delta: float) -> void:
 	hose.supply_from = truck.supply_global()
 	hose.attack_from = truck.attack_global()
 	if hose.connected:
-		hose.supply_end = hydrant.outlet_global()
-	elif _hose_held and hose.supply_end.distance_to(hydrant.outlet_global()) <= Settings.CONNECT_REACH:
+		hose.supply_end = _hose_goal()
+	elif _hose_held and hose.supply_end.distance_to(_hose_goal()) <= Settings.CONNECT_REACH:
 		_connect()
+	if incident == "bodrum" and screen == "scene":
+		background.flood = 1.0 - tank
 	if hose.attack_on:
 		if not hose.attack_line:
 			hose.nozzle = _cannon()
@@ -1022,6 +1295,9 @@ func _show_tools() -> void:
 
 # Tutulan takım / alet bırakıldı: itfaiyeciye değdiyse giyilir / alınır, değilse yerine kayar
 func _drop_item(item: Gear) -> void:
+	if int(_current().get("kind", -1)) == Settings.Kind.HANG:
+		_drop_on_line(item)
+		return
 	var near: bool = is_instance_valid(firefighter) and item.global_position.distance_to(firefighter.center_global()) <= plan["animal"] * 0.6
 	if near and item == gear:
 		_dress()
@@ -1120,5 +1396,116 @@ func _window_clear() -> void:
 	caller.watch(pet.center_global())
 	sounds.play("pop")
 	if not await _wait(0.4, id):
+		return
+	_finish_step()
+
+
+# --- Su basmış bodrum ---
+
+# Bodrum suyla dolu, eşyalar suda yüzer; hortumun ucu aracın yanında (gri bilezik: musluk yok)
+func _set_up_cellar() -> void:
+	caller.watch(background.suction_point())
+	background.flood = 1.0
+	_loose.clear()
+	_hung = 0
+	var count := Settings.ITEMS.size()
+	for i in count:
+		var item := Gear.new()
+		item_layer.add_child(item)
+		item.setup(plan["item_size"], background.item_spot(i, count), Settings.texture("esya_" + Settings.ITEMS[i]), Settings.ITEMS[i])
+		_loose.append(item)
+	hose.clear()
+	hose.ring = Color("c9c3d6")
+	pump.visible = true
+	pump.level = 0.0
+	tank = 0.0
+
+
+# Eşya bırakıldı: ipin yakınındaysa sıradaki mandala asılır, değilse yerine döner
+func _drop_on_line(item: Gear) -> void:
+	var at := item.global_position
+	var left: float = plan["line_left"]
+	var right: float = plan["line_right"]
+	var line_y: float = float(plan["line_y"]) + item.size * 0.5
+	if at.x < left - Settings.HANG_REACH * 0.5 or at.x > right + Settings.HANG_REACH * 0.5 or absf(at.y - line_y) > Settings.HANG_REACH:
+		item.return_home(0.35, true)
+		return
+	item.set_meta("peg", _hung)
+	_hung += 1
+	_loose.erase(item)
+	item.home = _peg_spot(item)
+	item.return_home(0.25, false)
+	sounds.play("yapis")
+	effects.sparkle(item.home, plan["animal"] * 0.4)
+	effects.water(item.home + Vector2(0.0, item.size * 0.45), plan["animal"] * 0.2, Vector2.DOWN, 4)
+	caller.cheer()
+	if _loose.is_empty():
+		_all_hung()
+
+
+func _all_hung() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	if is_instance_valid(firefighter):
+		firefighter.cheer()
+	if not await _wait(0.6, id):
+		return
+	_finish_step()
+
+
+# --- Köprüde kurtarma ---
+
+# İpin ucu parmağı izler (elin altında, yanlara biraz salınır, sudan aşağı inmez); hayvan tutunduysa onu da taşır
+func _move_rope(point: Vector2) -> void:
+	var hand := _rope_hand()
+	var low := background.pond_y()
+	if is_instance_valid(pet) and pet.get_parent() == animals and String(_current()["target"]) == "lift":
+		low = minf(low, background.pond_seat().y - _pet_hold.y)
+	rope.end = Vector2(clampf(point.x, hand.x - Settings.ROPE_SWING, hand.x + Settings.ROPE_SWING),
+		clampf(point.y, hand.y + 40.0, low))
+	match String(_current()["target"]):
+		"lower":
+			if rope.end.distance_to(_pet_grip()) <= Settings.ROPE_REACH:
+				_pet_grabs()
+		"lift":
+			pet.global_position = rope.end + _pet_hold
+			if rope.end.y <= float(plan["deck_y"]) - 40.0:
+				_pet_up()
+
+
+# Hayvan ipin ucuna tutundu: sevinir; sıra yukarı çekmede
+func _pet_grabs() -> void:
+	_rope_held = false
+	_finger = -1
+	rope.end = _pet_grip()
+	rope.active = false
+	_pet_hold = pet.global_position - rope.end
+	pet.unwatch()
+	pet.set_happy()
+	pet.cheer()
+	firefighter.cheer()
+	sounds.play("kurtar")
+	effects.sparkle(rope.end, plan["animal"] * 0.5)
+	_finish_step()
+
+
+# Hayvan köprüye çekildi: itfaiyecinin yanına atlar, sonra sahibine koşar
+func _pet_up() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	_rope_held = false
+	_finger = -1
+	rope.active = false
+	sounds.play("pop")
+	pet.jump_to(Vector2(firefighter.position.x + plan["animal"] * 0.42, plan["deck_y"]), 0.45)
+	var tween := create_tween()
+	tween.tween_property(rope, "end", _rope_rest(), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	firefighter.cheer()
+	sounds.voice(Settings.animal(pet_id), 1.1)
+	if not await _wait(0.8, id):
+		return
+	pet.jump_to(Vector2(caller.position.x + caller.size * 0.5, plan["floor_y"]), 0.7)
+	caller.watch(pet.center_global())
+	if not await _wait(0.75, id):
 		return
 	_finish_step()

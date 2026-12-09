@@ -7,6 +7,10 @@ extends Node2D
 #   "ev": sağda dört katlı ev; soldaki pencerelerin yanında kat kadar sarı nokta. Yanan kattaki pencerenin kepenkleri
 #   kapalı, üstünden duman tüter (smoke_floor); açılınca (window_open) içerisi görünür (alevler oyunun düğümleri).
 #   "cati": sağda iki katlı, beşik çatılı ev; kurtarılacak hayvan çatının sol eteğinde oturur.
+#   "bodrum": sağda evin kesiti; alt kattaki bodrum suyla dolu (flood 0..1), sol duvarında hortumun takılacağı
+#   lomboz; araçla ev arasında iki direkli çamaşır ipi ve mandalları (eşyalar oyunun düğümleri).
+#   "kopru": sağda gölet, üstünde merdivenle çıkılan taş köprü; suda simit (hayvan oyunun düğümü).
+#   "yol": kavşak: düz yol ve sağa yukarı kıvrılan yokuş; tabelada iki ok ve evler (route_colors: [yokuş, düz]).
 # Sahneye göre kurtarma noktası (rescue_point), hayvanın yeri (pet_seat) ve merdivenin geçemeyeceği duvar (wall_x).
 
 const OUT := Color("3b2f6b")
@@ -43,6 +47,14 @@ var window_open: bool = false:
 var alarm: bool = false:
 	set(value):
 		alarm = value
+		queue_redraw()
+var flood: float = 1.0:                 # bodrumdaki su (1 dolu, 0 boş)
+	set(value):
+		flood = value
+		queue_redraw()
+var route_colors: Array = []:           # tabeladaki evlerin renkleri [yokuş, düz]
+	set(value):
+		route_colors = value
 		queue_redraw()
 
 var _screen: Vector2
@@ -100,6 +112,71 @@ func rescue_point(k: int = 1) -> Vector2:
 	return branch_tip() + Vector2(-64.0, 34.0)
 
 
+# --- Bodrum ---
+
+## Bodrumun kesiti (ekranda)
+func cellar_rect() -> Rect2:
+	var left: float = _plan["cellar_left"]
+	var floor_y: float = _plan["floor_y"]
+	return Rect2(left + 24.0, floor_y - 196.0, 282.0, 186.0)
+
+
+## Hortumun takılacağı lomboz (bodrumun sol duvarında)
+func suction_point() -> Vector2:
+	return Vector2(float(_plan["cellar_left"]) + 4.0, float(_plan["floor_y"]) - 150.0)
+
+
+## Bodrumdaki suyun yüzeyi (ekranda y)
+func water_top() -> float:
+	var room := cellar_rect()
+	return room.end.y - flood * room.size.y * 0.78
+
+
+## Bodrumdaki i. eşyanın yeri (ortası): suyun üstünde yüzer, su çekilince yere iner
+func item_spot(i: int, count: int) -> Vector2:
+	var room := cellar_rect()
+	var size: float = _plan["item_size"]
+	var x := room.position.x + room.size.x * (i + 0.7) / (count + 0.4)
+	var y := minf(water_top() - size * 0.12 + sin(i * 2.1) * 6.0, room.end.y - size * 0.5)
+	return Vector2(x, y)
+
+
+## İpteki i. mandal (eşya bunun altına asılır)
+func peg(i: int, count: int) -> Vector2:
+	var t := (i + 1.0) / (count + 1.0)
+	var x := lerpf(float(_plan["line_left"]), float(_plan["line_right"]), t)
+	return Vector2(x, float(_plan["line_y"]) + 4.0 * t * (1.0 - t) * 28.0)
+
+
+# --- Köprü ---
+
+## Göletin yüzeyi (ekranda y)
+func pond_y() -> float:
+	return float(_plan["floor_y"]) + 10.0
+
+
+## Suda simidin üstündeki hayvanın ayaklarının yeri
+func pond_seat() -> Vector2:
+	var crew: Vector2 = _plan["bridge_crew"]
+	return Vector2(crew.x + 120.0, pond_y() - 2.0)
+
+
+# --- Yol ---
+
+## Tabelanın i. levhası (0: yokuş, 1: düz; ekranda)
+func sign_rect(i: int) -> Rect2:
+	var at: Vector2 = _plan["sign"]
+	var y := at.y - (340.0 if i == 0 else 196.0)
+	return Rect2(at.x - 112.0, y - 60.0, 224.0, 120.0)
+
+
+## Yokuşun başı ve ucu (aracın yolu; ekranda)
+func ramp() -> PackedVector2Array:
+	var at: Vector2 = _plan["sign"]
+	var start := Vector2(at.x + 40.0, float(_plan["floor_y"]))
+	return PackedVector2Array([start, start + Vector2(700.0, -330.0)])
+
+
 ## Kurtarılacak hayvanın ayaklarının yeri
 func pet_seat(k: int = 1) -> Vector2:
 	match mode:
@@ -122,7 +199,7 @@ func wall_x() -> float:
 
 
 func _process(delta: float) -> void:
-	if (alarm and mode == "station") or (mode == "ev" and smoke_floor > 0 and not window_open):
+	if (alarm and mode == "station") or (mode == "ev" and smoke_floor > 0 and not window_open) or mode == "kopru" or (mode == "bodrum" and flood > 0.0):
 		_time += delta
 		queue_redraw()
 
@@ -253,6 +330,193 @@ func _draw_street() -> void:
 			_draw_house()
 		"cati":
 			_draw_roof_house()
+		"bodrum":
+			_draw_cellar()
+		"kopru":
+			_draw_bridge()
+		"yol":
+			_draw_road()
+
+
+# Bodrum: evin kesiti (üst katta kapı ve pencere), suyla dolu alt kat, lomboz; çamaşır ipi
+func _draw_cellar() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var left: float = _plan["cellar_left"]
+	var room := cellar_rect()
+	var top := floor_y - 470.0
+	var wall := Rect2(left, top, _screen.x - left + 10.0, floor_y - top)
+	draw_rect(wall.grow(5.0), OUT)
+	draw_rect(wall, Color("a0e7e5"))
+	draw_rect(Rect2(left, top, wall.size.x, 22.0), Color("7fd1ce"))
+	# Üst kat: kapı, merdiven basamakları, pencere
+	var door := Rect2(left + 40.0, room.position.y - 140.0, 70.0, 116.0)
+	draw_rect(door.grow(4.0), OUT)
+	draw_rect(door, Color("ff9f40"))
+	draw_circle(door.position + Vector2(56.0, 62.0), 5.0, OUT)
+	_window(Rect2(left + 170.0, room.position.y - 140.0, 96.0, 72.0))
+	_window(Rect2(left + 170.0, top + 50.0, 96.0, 72.0))
+	_window(Rect2(left + 40.0, top + 50.0, 70.0, 72.0))
+	draw_rect(Rect2(left, room.position.y - 24.0, wall.size.x, 18.0), Color("7fd1ce"))
+	# Bodrum kesiti: karanlık oda, raf, su
+	draw_rect(room.grow(6.0), OUT)
+	draw_rect(room, Color("6a5c99"))
+	draw_rect(Rect2(room.position.x, room.position.y, room.size.x, 16.0), Color("5b4d8a"))
+	draw_rect(Rect2(room.end.x - 70.0, room.position.y + 50.0, 54.0, 10.0), Color("c98d5a"))
+	var surface := water_top()
+	var depth := room.end.y - surface
+	if depth > 3.0:
+		var wave := minf(4.0, depth * 0.3)
+		var water := PackedVector2Array()
+		for k in 13:
+			var x := room.position.x + room.size.x * k / 12.0
+			water.append(Vector2(x, surface + sin(k * 1.4 + _time * 2.0) * wave))
+		water.append(room.end)
+		water.append(Vector2(room.position.x, room.end.y))
+		draw_colored_polygon(water, Color(0.31, 0.62, 0.95, 0.85))
+		var line := water.slice(0, 13)
+		draw_polyline(line, Color("d4eeff"), 4.0, true)
+	else:
+		# Su çekildi: ıslak zemin parlar
+		draw_rect(Rect2(room.position.x, room.end.y - 10.0, room.size.x, 10.0), Color("8f86b8"))
+	# Lomboz: hortumun takıldığı yuvarlak delik (sol duvarda)
+	var hole := suction_point()
+	draw_circle(hole, 26.0, OUT)
+	draw_circle(hole, 20.0, Color("c9c3d6"))
+	draw_circle(hole, 12.0, Color("4a3d78"))
+	# Çamaşır ipi: iki direk, sarkık ip, mandallar
+	var count := 3
+	var a := Vector2(float(_plan["line_left"]), float(_plan["line_y"]))
+	var b := Vector2(float(_plan["line_right"]), float(_plan["line_y"]))
+	for p: Vector2 in [a, b]:
+		draw_rect(Rect2(p.x - 9.0, p.y - 24.0, 18.0, floor_y - p.y + 24.0), OUT)
+		draw_rect(Rect2(p.x - 5.0, p.y - 20.0, 10.0, floor_y - p.y + 20.0), Color("c98d5a"))
+	var rope := PackedVector2Array()
+	for k in 17:
+		var t := k / 16.0
+		rope.append(Vector2(lerpf(a.x, b.x, t), a.y + 4.0 * t * (1.0 - t) * 28.0))
+	draw_polyline(rope, OUT, 6.0, true)
+	draw_polyline(rope, Color("fff6e0"), 3.0, true)
+	for i in count:
+		var p := peg(i, count)
+		draw_rect(Rect2(p.x - 7.0, p.y - 12.0, 14.0, 26.0), OUT)
+		draw_rect(Rect2(p.x - 4.0, p.y - 9.0, 8.0, 20.0), Color("ff6fa8"))
+
+
+# Köprü: gölet, merdivenli taş köprü, korkuluk, suda simit
+func _draw_bridge() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var left: float = _plan["bridge_left"]
+	var deck_y: float = _plan["deck_y"]
+	var bank := left - 10.0
+	var pond := pond_y()
+	# Gölet: kıyıdan sağa
+	var shore := PackedVector2Array([Vector2(bank - 40.0, floor_y), Vector2(bank + 20.0, pond), Vector2(_screen.x, pond),
+		Vector2(_screen.x, _screen.y), Vector2(bank - 60.0, _screen.y)])
+	draw_colored_polygon(shore, Color("4fa8ff"))
+	draw_line(Vector2(bank - 40.0, floor_y), Vector2(bank + 20.0, pond), OUT, 4.0, true)
+	var x := bank + 40.0
+	while x < _screen.x:
+		var wave := x + fmod(_time * 30.0, 60.0)
+		draw_line(Vector2(wave, pond + 26.0), Vector2(wave + 26.0, pond + 26.0), Color("d4eeff"), 4.0, true)
+		x += 120.0
+	draw_line(Vector2(bank + 20.0, pond), Vector2(_screen.x, pond), Color("d4eeff"), 4.0)
+	# Köprü: merdiven, üst yüz, kemerli ayaklar
+	var steps := 5
+	for k in steps:
+		var h := (floor_y - deck_y) * (k + 1) / steps
+		var r := Rect2(left - 110.0 + k * 30.0, floor_y - h, 34.0, h)
+		draw_rect(r.grow(3.0), OUT)
+		draw_rect(r, Color("e9dcc8"))
+	var deck := Rect2(left + 40.0, deck_y, _screen.x - left, 44.0)
+	var span := 260.0
+	var px := left + 40.0
+	while px < _screen.x + span:
+		_outlined(PackedVector2Array([Vector2(px, deck.end.y), Vector2(px + 40.0, deck.end.y), Vector2(px + 40.0, pond + 30.0),
+			Vector2(px, pond + 30.0)]), Color("d8c8ad"), 4.0)
+		px += span
+	draw_rect(deck.grow(4.0), OUT)
+	draw_rect(deck, Color("e9dcc8"))
+	draw_rect(Rect2(deck.position.x, deck.position.y, deck.size.x, 12.0), Color("c8b79c"))
+	# Korkuluk (köprünün arkasında)
+	draw_line(Vector2(deck.position.x, deck_y - 70.0), Vector2(_screen.x, deck_y - 70.0), OUT, 10.0)
+	draw_line(Vector2(deck.position.x, deck_y - 70.0), Vector2(_screen.x, deck_y - 70.0), Color("c98d5a"), 5.0)
+	var post := deck.position.x + 10.0
+	while post < _screen.x:
+		draw_line(Vector2(post, deck_y), Vector2(post, deck_y - 70.0), OUT, 10.0)
+		draw_line(Vector2(post, deck_y - 2.0), Vector2(post, deck_y - 68.0), Color("c98d5a"), 5.0)
+		post += 90.0
+	# Suda simit (hayvan bunun içinde)
+	var seat := pond_seat()
+	var ring := Vector2(seat.x, pond + 2.0)
+	for k in 2:
+		var c := OUT if k == 0 else Color.WHITE
+		_ellipse(ring, Vector2(62.0 - k * 5.0, 22.0 - k * 5.0), c)
+	for k in 4:
+		var a := k * TAU / 4.0 + 0.3
+		var arc := PackedVector2Array()
+		for j in 7:
+			var t := a + j * (TAU / 8.0) / 6.0
+			arc.append(ring + Vector2(cos(t) * 57.0, sin(t) * 17.0))
+		draw_polyline(arc, Color("ff5a4e"), 9.0, true)
+	_ellipse(ring, Vector2(36.0, 9.0), Color("3a86d0"))
+
+
+# Yol: kavşak, yokuş ve tabela
+func _draw_road() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var path := ramp()
+	var dir := (path[1] - path[0]).normalized()
+	var down := Vector2(0.0, 90.0)
+	# Yokuşun altındaki çimenli tepe
+	_outlined(PackedVector2Array([path[0] + Vector2(-30.0, 0.0), path[1] + down, Vector2(path[1].x, floor_y)]), GRASS_DARK, 4.0)
+	_outlined(PackedVector2Array([path[0], path[1], path[1] + down, path[0] + Vector2(0.0, 6.0)]), Color("b8b0a7"), 4.0)
+	var k := 1
+	while k < 9:
+		var p := path[0] + dir * k * 80.0
+		draw_line(p + Vector2(0.0, 30.0), p + dir * 34.0 + Vector2(0.0, 30.0), Color.WHITE, 6.0)
+		k += 1
+	var x := -fmod(_area.position.x, 120.0)
+	while x < _screen.x:
+		draw_line(Vector2(x, floor_y + 30.0), Vector2(x + 50.0, floor_y + 30.0), Color.WHITE, 6.0)
+		x += 120.0
+	# Tabela: direk ve iki levha
+	var at: Vector2 = _plan["sign"]
+	draw_rect(Rect2(at.x - 12.0, at.y - 400.0, 24.0, 400.0), OUT)
+	draw_rect(Rect2(at.x - 7.0, at.y - 396.0, 14.0, 396.0), Color("c9c3d6"))
+	for i in 2:
+		var plate := sign_rect(i)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("3fa35a")
+		style.set_corner_radius_all(22)
+		style.border_color = OUT
+		style.set_border_width_all(6)
+		style.anti_aliasing = true
+		draw_style_box(style, plate)
+		var arrow_at := plate.position + Vector2(62.0, 60.0)
+		var arrow_dir := Vector2(1.0, -0.8).normalized() if i == 0 else Vector2.RIGHT
+		_arrow(arrow_at - arrow_dir * 34.0, arrow_at + arrow_dir * 34.0)
+		var color: Color = route_colors[i] if i < route_colors.size() else Color.WHITE
+		_house_icon(plate.position + Vector2(160.0, 92.0), 70.0, color)
+
+
+func _arrow(from: Vector2, to: Vector2) -> void:
+	var dir := (to - from).normalized()
+	var n := Vector2(-dir.y, dir.x)
+	for c: Color in [OUT, Color.WHITE]:
+		var grow := 4.0 if c == OUT else 0.0
+		draw_line(from, to - dir * 14.0, c, 14.0 + grow * 2.0, true)
+		draw_colored_polygon(PackedVector2Array([to + dir * grow * 1.5, to - dir * (30.0 + grow) + n * (24.0 + grow),
+			to - dir * (30.0 + grow) - n * (24.0 + grow)]), c)
+
+
+# Küçük ev simgesi (tabelada ve çağrı balonunda aynı biçim): base ayakların ortası
+func _house_icon(base: Vector2, size: float, color: Color) -> void:
+	var body := Rect2(base.x - size * 0.4, base.y - size * 0.62, size * 0.8, size * 0.62)
+	draw_rect(body.grow(4.0), OUT)
+	draw_rect(body, color)
+	_outlined(PackedVector2Array([Vector2(base.x - size * 0.55, body.position.y + 2.0), Vector2(base.x, base.y - size * 1.05),
+		Vector2(base.x + size * 0.55, body.position.y + 2.0)]), color.darkened(0.25), 4.0)
+	draw_rect(Rect2(base.x - size * 0.1, base.y - size * 0.32, size * 0.2, size * 0.32), OUT)
 
 
 func _draw_house() -> void:

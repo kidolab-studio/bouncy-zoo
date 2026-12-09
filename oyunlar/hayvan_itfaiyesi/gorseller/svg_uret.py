@@ -208,8 +208,100 @@ def incident_roof() -> None:
     write("olay_cati.svg", 200, 200, g, d)
 
 
+def _cat_head(cx: float, cy: float) -> str:
+    # Turuncu kedi başı (olay simgelerinde kurtarılan hayvan)
+    g = (f'  <path d="M{cx - 18} {cy - 2} L{cx - 20} {cy - 28} L{cx - 4} {cy - 12} Z M{cx + 18} {cy - 2} '
+         f'L{cx + 20} {cy - 28} L{cx + 4} {cy - 12} Z" fill="#FFA84D" {st(5)}/>\n')
+    g += f'  <circle cx="{cx}" cy="{cy}" r="22" fill="#FFA84D" {st(5)}/>\n'
+    for x in (cx - 8, cx + 8):
+        g += f'  <ellipse cx="{x}" cy="{cy - 2}" rx="3.5" ry="5" fill="{OUT}"/>\n'
+    g += f'  <path d="M{cx - 6} {cy + 8} Q{cx} {cy + 13} {cx + 6} {cy + 8}" fill="none" stroke="{OUT}" stroke-width="3.5" stroke-linecap="round"/>\n'
+    return g
+
+
+def incident_basement() -> None:
+    # Olay simgesi: evin alt katı suyla dolu, suda top yüzer (200x200)
+    d = linear("duvar", [(0, "#FFD6A5"), (1, "#F2B47F")]) + linear("su", [(0, "#8FD0FF"), (1, "#3F8FE0")])
+    g = f'  <path d="M36 196 L36 70 L100 22 L164 70 L164 196 Z" fill="url(#duvar)" {st(6)}/>\n'
+    g += f'  <path d="M26 76 L100 16 L174 76" fill="none" stroke="{OUT}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += '  <path d="M26 76 L100 16 L174 76" fill="none" stroke="#3FA7A3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += f'  <rect x="52" y="104" width="96" height="84" rx="8" fill="#5B4D8A" {st(6)}/>\n'
+    g += (f'  <path d="M55 140 Q67 132 79 140 T103 140 T127 140 T145 140 L145 185 L55 185 Z" fill="url(#su)" '
+          f'stroke="{OUT}" stroke-width="4" stroke-linejoin="round"/>\n')
+    g += f'  <circle cx="84" cy="134" r="15" fill="#FF6F8A" {st(4)}/>\n'
+    g += '  <path d="M72 128 Q84 124 96 130" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/>\n'
+    write("olay_bodrum.svg", 200, 200, g, d)
+
+
+def incident_bridge() -> None:
+    # Olay simgesi: kemerli köprü, altında suda simidin üstünde kedi (200x200)
+    d = linear("su", [(0, "#8FD0FF"), (1, "#3F8FE0")]) + linear("tas", [(0, "#E9DCC8"), (1, "#C8B79C")])
+    g = f'  <rect x="6" y="140" width="188" height="56" rx="12" fill="url(#su)" {st(5)}/>\n'
+    g += f'  <path d="M8 40 L192 40 L192 74 L176 74 Q100 4 24 74 L8 74 Z" fill="url(#tas)" {st(6)} stroke-linejoin="round"/>\n'
+    g += f'  <path d="M8 30 L192 30" stroke="{OUT}" stroke-width="12" stroke-linecap="round"/>\n'
+    g += '  <path d="M8 30 L192 30" stroke="#C98D5A" stroke-width="5" stroke-linecap="round"/>\n'
+    import math
+    g += f'  <ellipse cx="100" cy="160" rx="42" ry="16" fill="none" stroke="{OUT}" stroke-width="20"/>\n'
+    g += '  <ellipse cx="100" cy="160" rx="42" ry="16" fill="none" stroke="#FFFFFF" stroke-width="12"/>\n'
+    for k in range(4):
+        pts = []
+        for j in range(9):
+            a = math.radians(k * 90 + 20 + j * 50 / 8)
+            pts.append(f"{100 + 42 * math.cos(a):.1f} {160 + 16 * math.sin(a):.1f}")
+        g += f'  <path d="M{" L".join(pts)}" fill="none" stroke="#FF5A4E" stroke-width="12"/>\n'
+    g += _cat_head(100, 134)
+    write("olay_kopru.svg", 200, 200, g, d)
+
+
+def item_ball() -> None:
+    # Bodrumdan çıkan eşya: pembe top, beyaz şeritli (200x200)
+    d = radial("top", [(0, "#FFB0C0"), (0.7, "#FF6F8A"), (1, "#D9476A")])
+    g = f'  <circle cx="100" cy="100" r="72" fill="url(#top)" {st(7)}/>\n'
+    g += f'  <path d="M34 80 Q100 120 166 80" fill="none" stroke="{OUT}" stroke-width="20"/>\n'
+    g += '  <path d="M34 80 Q100 120 166 80" fill="none" stroke="#FFFFFF" stroke-width="12"/>\n'
+    g += '  <path d="M58 58 Q74 42 96 40" stroke="#FFFFFF" stroke-width="9" fill="none" stroke-linecap="round" opacity="0.8"/>\n'
+    write("esya_top.svg", 200, 200, g, d)
+
+
+def item_book() -> None:
+    # Bodrumdan çıkan eşya: açık mavi kapaklı resimli kitap (yıldız) (200x200)
+    d = linear("kapak", [(0, "#8FD0FF"), (1, "#4FA8FF")])
+    g = f'  <rect x="36" y="30" width="128" height="148" rx="12" fill="#FFF6E0" {st(7)}/>\n'
+    g += f'  <rect x="44" y="24" width="124" height="148" rx="12" fill="url(#kapak)" {st(7)}/>\n'
+    g += f'  <rect x="44" y="24" width="24" height="148" rx="10" fill="#3A86D0" {st(5)}/>\n'
+    g += (f'  <path d="M118 62 L127 84 L150 85 L132 99 L139 122 L118 108 L97 122 L104 99 L86 85 L109 84 Z" '
+          f'fill="#FFD23F" {st(5)} stroke-linejoin="round"/>\n')
+    write("esya_kitap.svg", 200, 200, g, d)
+
+
+def item_teddy() -> None:
+    # Bodrumdan çıkan eşya: kahverengi oyuncak ayıcık (200x200)
+    d = radial("ayi", [(0, "#E2B07A"), (1, "#B07A4A")])
+    g = ''
+    for cx, cy, r in ((60, 52, 22), (140, 52, 22)):
+        g += f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#ayi)" {st(6)}/>\n'
+        g += f'  <circle cx="{cx}" cy="{cy}" r="{r * 0.5}" fill="#F5D2A8"/>\n'
+    g += f'  <ellipse cx="100" cy="148" rx="52" ry="44" fill="url(#ayi)" {st(6)}/>\n'
+    g += f'  <ellipse cx="100" cy="152" rx="28" ry="26" fill="#F5D2A8"/>\n'
+    for cx in (52, 148):
+        g += f'  <circle cx="{cx}" cy="136" r="18" fill="url(#ayi)" {st(5)}/>\n'
+    g += f'  <circle cx="100" cy="86" r="46" fill="url(#ayi)" {st(6)}/>\n'
+    g += f'  <ellipse cx="100" cy="102" rx="20" ry="15" fill="#F5D2A8"/>\n'
+    for x in (84, 116):
+        g += f'  <circle cx="{x}" cy="80" r="6" fill="{OUT}"/>\n'
+    g += f'  <ellipse cx="100" cy="96" rx="7" ry="5" fill="{OUT}"/>\n'
+    g += f'  <path d="M92 106 Q100 112 108 106" fill="none" stroke="{OUT}" stroke-width="3.5" stroke-linecap="round"/>\n'
+    g += f'  <path d="M82 128 L100 136 L118 128 L118 144 L100 136 L82 144 Z" fill="#FF6F8A" {st(4)} stroke-linejoin="round"/>\n'
+    write("esya_ayicik.svg", 200, 200, g, d)
+
+
 if __name__ == "__main__":
     animals()
+    incident_basement()
+    incident_bridge()
+    item_ball()
+    item_book()
+    item_teddy()
     helmet()
     jacket()
     gear_icon()

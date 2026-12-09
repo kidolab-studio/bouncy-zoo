@@ -6,8 +6,9 @@ extends RefCounted
 ## Etki türleri: DRESS (takımı itfaiyeciye sürükle), SIREN (siren düğmesine dokun), EXTEND (merdivenin ucunu tutup
 ## hedefe uzat / döndür), TAP (hedefe dokun), CONNECT (hortumun ucunu musluğa sürükle), PUMP (pompa kolunu aşağı yukarı
 ## çek: depo dolar), SPRAY (basılı tut: hortum parmağa doğru su sıkar, alevler söner), CHOOSE (raftaki aletlerden
-## çağrı balonundakini itfaiyeciye sürükle). Sonra ROUTE, DRAG, HANG gelir.
-enum Kind { DRESS, SIREN, EXTEND, TAP, CONNECT, PUMP, SPRAY, CHOOSE }
+## çağrı balonundakini itfaiyeciye sürükle), ROUTE (kavşakta balondaki evin rengini gösteren tabelaya dokun), DRAG
+## (ipin ucunu sürükle: köprüden aşağı indir / yukarı çek), HANG (bodrumdan çıkan eşyaları ipe as).
+enum Kind { DRESS, SIREN, EXTEND, TAP, CONNECT, PUMP, SPRAY, CHOOSE, ROUTE, DRAG, HANG }
 
 ## Hayvanlar (Hayvanları Besle'deki 10 hayvan; çizimler gorseller/hayvanlar/, veri hayvanlar/<ad>.tres)
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -17,14 +18,18 @@ const PETS: Array[String] = ["kedi", "sincap", "kus"]
 ## Bir çağrının adımları: önce istasyonda giyinme, (olayın aleti varsa) alet seçimi ve siren, sonra olayın adımları
 ## (cagri.gd steps). target: "rescue" (merdivenin ucu kurtarma noktasına: dalın, çatının, pencerenin yanı), "pet"
 ## (hayvana dokun: sepete atlar), "home" (merdiveni araca indir), "window" (pencereye dokun: açılır), "hydrant"
-## (hortumu doğru renkteki musluğa tak), "pump" (depoyu doldur), "flames" (alevleri söndür), "fan" (fana dokun)
+## (hortumu doğru renkteki musluğa tak), "pump" (depoyu doldur), "flames" (alevleri söndür), "fan" (fana dokun),
+## "basement" (hortumu bodrum penceresine tak), "drain" (pompala: bodrumun suyu çekilir), "line" (eşyaları ipe as),
+## "lower" (ipin ucunu suda bekleyen hayvana indir), "lift" (hayvanı köprüye çek)
 const STATION_STEPS: Array[Dictionary] = [
 	{"kind": Kind.DRESS, "target": "gear"},
 	{"kind": Kind.SIREN, "target": "siren"},
 ]
 const CHOOSE_STEP := {"kind": Kind.CHOOSE, "target": "tool"}
-## Olaylar: sahne, adımlar, olay yerinde itfaiyecinin yeri ("basket": merdivenin sepetinde, "ground": yerde, lansla) ve
-## istasyondan alınacak alet ("tool"; yoksa alet seçimi yok). "water": araç dolu depoyla gelir (pompa gerekmez)
+const ROUTE_STEP := {"kind": Kind.ROUTE, "target": "road"}
+## Olaylar: sahne, adımlar, olay yerinde itfaiyecinin yeri ("basket": merdivenin sepetinde, "ground": yerde) ve
+## istasyondan alınacak alet ("tool"; dizi ise çağrı birini seçer; yoksa alet seçimi yok). "water": araç dolu depoyla
+## gelir (pompa gerekmez)
 const INCIDENTS := {
 	"agac": {"scene": "agac", "crew": "basket", "steps": [
 		{"kind": Kind.EXTEND, "target": "rescue"},
@@ -49,16 +54,32 @@ const INCIDENTS := {
 		{"kind": Kind.TAP, "target": "pet"},
 		{"kind": Kind.EXTEND, "target": "home"},
 	]},
+	"bodrum": {"scene": "bodrum", "crew": "ground", "steps": [
+		{"kind": Kind.CONNECT, "target": "basement"},
+		{"kind": Kind.PUMP, "target": "drain"},
+		{"kind": Kind.HANG, "target": "line"},
+	]},
+	"kopru": {"scene": "kopru", "crew": "ground", "tool": ["ag", "halat"], "steps": [
+		{"kind": Kind.DRAG, "target": "lower"},
+		{"kind": Kind.DRAG, "target": "lift"},
+	]},
 }
-const INCIDENT_ORDER: Array[String] = ["agac", "cop", "pencere", "cati"]
+const INCIDENT_ORDER: Array[String] = ["agac", "cop", "pencere", "cati", "bodrum", "kopru"]
+## İki olaylı çağrılar (aynı mahallede art arda; en çok biri alet ister)
+const DOUBLE_PAIRS: Array = [["pencere", "agac"], ["agac", "cop"], ["cati", "cop"], ["bodrum", "cati"], ["kopru", "agac"],
+	["cop", "bodrum"]]
+## Bodrumdan çıkan eşyalar (gorseller/esya_<ad>.svg); hepsi ipe asılır
+const ITEMS: Array[String] = ["top", "kitap", "ayicik"]
+## Kavşak tabelasındaki ev renkleri (çağrı balonunda çağıranın evi bu renkte)
+const ROUTE_COLORS := {"turuncu": Color("ff9f40"), "mor": Color("a66bff"), "turkuaz": Color("2ec4b6"), "pembe": Color("ff6fa8")}
 ## İstasyonda seçilen aletler (simgeleri gorseller/alet_<ad>.svg)
 const TOOLS: Array[String] = ["fener", "halat", "ag"]
 
 ## Yangın musluklarının renkleri (hortumun ucundaki bilezik de bu renkte)
 const HYDRANT_COLORS := {"kirmizi": Color("f0483c"), "mavi": Color("4fa8ff"), "sari": Color("ffd23f"), "yesil": Color("5cc95c")}
 ## Zorluk (5. adımda günlere bağlanır): çöp kutusundaki alev sayısı (en az, en çok), pencerenin katı, musluk ve alet
-## seçeneklerinin sayısı (1: seçim yok)
-const LEVEL := {"flames": Vector2i(1, 3), "floors": Vector2i(1, 4), "hydrants": 2, "tools": 3}
+## seçeneklerinin sayısı (1: seçim yok), kavşak (route), iki olaylı çağrı olasılığı (double, 0..1)
+const LEVEL := {"flames": Vector2i(1, 3), "floors": Vector2i(1, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.3}
 const MAX_FLAMES := 5
 const MAX_FLOORS := 4
 const MAX_HYDRANTS := 2
@@ -85,6 +106,12 @@ const PUMP_STROKE := 0.14
 const WATER_RATE := 36.0
 const FLAME_DROPS := 16
 const TANK_TIME := 7.0
+
+## Köprü: ipin ucu hayvana bu kadar yaklaşınca tutunur (piksel); ipin ucu ipi tutan elin bu kadar yanına (yatay) gider
+const ROPE_REACH := 70.0
+const ROPE_SWING := 150.0
+## Bodrum: eşya ipin bu kadar yakınına bırakılınca asılır (piksel; cömert)
+const HANG_REACH := 110.0
 
 ## Hiç dokunulmazsa sırası gelen şey parlar / kıpırdar (sn)
 const HINT_DELAY := 6.0
@@ -114,6 +141,10 @@ static func texture(id: String) -> Texture2D:
 ## (nozzle_crew), sağda alevli çöp kutusu (bin: dibinin ortası) ve onun sağında çağıran; fan kutunun önüne gelir.
 ## Ev: sağda dört katlı ev (house_left: sol duvarı, zemin kat ground_floor, katlar storey yüksekliğinde), pencereleri
 ## solda; çağıran araçla evin arasında. Çatı: sağda iki katlı, çatısı sola sarkan ev (roof_left).
+## Bodrum: sağda evin kesiti, alt katı suyla dolu bodrum (cellar_left); araçla ev arasında çamaşır ipi (line_left,
+## line_right, line_y); itfaiyeci bodrumun önünde (cellar_crew). Köprü: sağda gölet ve üstünde köprü (bridge_left:
+## merdivenli başı, deck_y: köprünün üstü); itfaiyeci köprüde ipi tutar (bridge_crew), hayvan suda simidin üstünde.
+## Yol: araç kavşağa gelir (road_truck); tabela (sign) iki yolu gösterir: yokuş yukarı ve düz.
 static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
 	var floor_y := area.end.y - clampf(area.size.y * 0.11, 64.0, 84.0)
 	var animal_size := clampf(area.size.y * 0.36, 230.0, 270.0)
@@ -122,9 +153,12 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var x0 := area.position.x
 	var right := minf(area.end.x, screen.x - right_pad)
 	var station_truck := Vector2(minf(x0 + 830.0, right - truck * 0.5 - 30.0), floor_y)
+	var cellar_left := minf(x0 + 900.0, right - 300.0)
+	var bridge_left := minf(x0 + 660.0, right - 520.0)
 	var scene_truck := Vector2(x0 + 330.0, floor_y)
 	var bin_x := minf(x0 + 1050.0, right - 200.0)
 	var tree_x := minf(x0 + 1030.0, right - 120.0)
+	var sign_x := minf(x0 + 930.0, right - 150.0)
 	var branch_y := floor_y - 430.0
 	return {
 		"floor_y": floor_y,
@@ -143,7 +177,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		# Olay yeri
 		"scene_truck": scene_truck,
 		"scene_trucks": {"agac": scene_truck, "cop": Vector2(x0 + 300.0, floor_y), "ev": Vector2(x0 + 430.0, floor_y),
-			"cati": Vector2(x0 + 400.0, floor_y)},
+			"cati": Vector2(x0 + 400.0, floor_y), "bodrum": Vector2(x0 + 290.0, floor_y),
+			"kopru": Vector2(x0 + 290.0, floor_y)},
 		"tree_x": tree_x,
 		"branch": Vector2(tree_x - 170.0, branch_y),
 		"caller": Vector2(tree_x - 280.0, floor_y),
@@ -168,6 +203,23 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"house_caller": Vector2(x0 + 790.0, floor_y),
 		"house_caller_size": animal_size * 0.7,
 		"roof_left": minf(x0 + 870.0, right - 300.0),
+		# Bodrum
+		"cellar_left": cellar_left,
+		"cellar_crew": Vector2(cellar_left - 90.0, floor_y),
+		"line_left": x0 + 565.0,
+		"line_right": cellar_left - 40.0,
+		"line_y": floor_y - 330.0,
+		"item_size": animal_size * 0.3,
+		"cellar_caller": Vector2(x0 + 630.0, floor_y),
+		# Köprü
+		"bridge_left": bridge_left,
+		"deck_y": floor_y - 250.0,
+		"bridge_crew": Vector2(bridge_left + 250.0, floor_y - 250.0),
+		"bridge_caller": Vector2(bridge_left - 70.0, floor_y),
+		# Yol
+		"road_truck": Vector2(x0 + 360.0, floor_y),
+		"road_bubble": Vector2(x0 + 400.0, maxf(area.position.y + 150.0, back.end.y + 110.0)),
+		"sign": Vector2(sign_x, floor_y),
 	}
 
 
@@ -193,9 +245,10 @@ static func problems() -> Array[String]:
 	for id in INCIDENTS:
 		if not INCIDENTS[id]["crew"] in ["basket", "ground"]:
 			out.append("itfaiyecinin yeri geçersiz: %s" % id)
-		var tool: String = INCIDENTS[id].get("tool", "")
-		if tool != "" and not tool in TOOLS:
-			out.append("alet tanımsız: %s" % tool)
+		var need: Variant = INCIDENTS[id].get("tool", "")
+		for tool: String in (need if need is Array else [need]):
+			if tool != "" and not tool in TOOLS:
+				out.append("alet tanımsız: %s" % tool)
 		if not ResourceLoader.exists("res://oyunlar/hayvan_itfaiyesi/gorseller/olay_%s.svg" % id):
 			out.append("olay simgesi yok: %s" % id)
 	for tool in TOOLS:
@@ -203,6 +256,16 @@ static func problems() -> Array[String]:
 			out.append("alet simgesi yok: %s" % tool)
 	if HYDRANT_COLORS.size() < MAX_HYDRANTS:
 		out.append("musluk renkleri az")
+	if ROUTE_COLORS.size() < 2:
+		out.append("kavşak renkleri az")
+	for item in ITEMS:
+		if not ResourceLoader.exists("res://oyunlar/hayvan_itfaiyesi/gorseller/esya_%s.svg" % item):
+			out.append("eşya görseli yok: %s" % item)
+	for pair: Array in DOUBLE_PAIRS:
+		if pair.size() != 2 or pair[0] == pair[1] or not INCIDENTS.has(pair[0]) or not INCIDENTS.has(pair[1]):
+			out.append("iki olaylı çağrı geçersiz: %s" % [pair])
+		elif INCIDENTS[pair[0]].has("tool") and INCIDENTS[pair[1]].has("tool"):
+			out.append("iki olaylı çağrıda iki alet: %s" % [pair])
 	return out
 
 
@@ -219,4 +282,9 @@ static func level_problems(level: Dictionary, name: String) -> Array[String]:
 		out.append("%s: musluk sayısı geçersiz" % name)
 	if int(level.get("tools", 0)) < 1 or int(level.get("tools", 0)) > TOOLS.size():
 		out.append("%s: alet sayısı geçersiz" % name)
+	if not level.get("route", null) is bool:
+		out.append("%s: kavşak ayarı yok" % name)
+	var double: float = level.get("double", -1.0)
+	if double < 0.0 or double > 1.0:
+		out.append("%s: iki olay olasılığı geçersiz" % name)
 	return out

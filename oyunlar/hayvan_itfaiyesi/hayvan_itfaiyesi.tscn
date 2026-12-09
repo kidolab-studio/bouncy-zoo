@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/pompa.gd" id="11_pompa"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/hortum.gd" id="13_hortum"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/fan.gd" id="14_fan"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/ip.gd" id="15_ip"]
 
 [node name="HayvanItfaiyesi" type="Control"]
 texture_filter = 4
@@ -50,6 +51,14 @@ script = ExtResource("5_siren")
 
 [node name="Animals" type="Node2D" parent="."]
 z_index = 5
+
+[node name="Items" type="Node2D" parent="."]
+z_index = 4
+
+[node name="Rope" type="Node2D" parent="."]
+visible = false
+z_index = 7
+script = ExtResource("15_ip")
 
 [node name="Hose" type="Node2D" parent="."]
 z_index = 7
