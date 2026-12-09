@@ -329,9 +329,45 @@ def card_firefighter() -> None:
     write("kart_itfaiyeci.svg", 256, 256, hose + b + _jacket() + h + _happy_face("ayi") + _helmet() + nozzle, defs)
 
 
+def card_animal(name: str) -> None:
+    # Menü kartındaki kurtarılmış mutlu hayvan (256 tuval; ayakları 246'da)
+    bd, b, hd, h = besle.ANIMALS[name]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    write(f"kart_{name}.svg", 256, 256, b + h + _happy_face(name), bd + head_defs + besle.EYE_DEFS)
+
+
+def card_truck() -> None:
+    # Menü kartındaki itfaiye aracı (sağa bakar; 300x180, tekerlerin altı 170): düz kırmızı gövde, kabin, üstte
+    # yatık merdiven, siren lambası, tekerler. Yazı, logo yok; yalnızca su damlası simgesi.
+    body = f'  <rect x="14" y="78" width="196" height="72" rx="10" fill="url(#govde)" {st(6)}/>\n'
+    body += f'  <path d="M206 150 L206 70 Q206 56 220 56 L254 56 Q266 56 272 68 L290 104 Q294 112 294 122 L294 150 Z" fill="url(#govde)" {st(6)} stroke-linejoin="round"/>\n'
+    body += f'  <path d="M222 70 L252 70 Q258 70 261 76 L276 106 L222 106 Z" fill="#BFE8FF" {st(5)} stroke-linejoin="round"/>\n'
+    body += f'  <rect x="14" y="128" width="280" height="14" fill="{STRIPE}" {st(4)}/>\n'
+    body += f'  <rect x="282" y="112" width="12" height="12" rx="4" fill="#FFF6B0" {st(3)}/>\n'
+    body += f'  <rect x="228" y="40" width="26" height="18" rx="7" fill="#4FA8FF" {st(5)}/>\n'
+    for x in (34, 90, 146):
+        body += f'  <rect x="{x}" y="92" width="44" height="26" rx="5" fill="{RED[2]}" {st(4)}/>\n'
+    body += f'  <path d="M112 96 Q104 106 104 110 A8 8 0 0 0 120 110 Q120 106 112 96 Z" fill="#7CC8FF" {st(3)}/>\n'
+    # Merdiven: arkadan öne, hafif yukarı
+    body += f'  <path d="M30 70 L200 52" stroke="{OUT}" stroke-width="16" stroke-linecap="round"/>\n'
+    body += f'  <path d="M30 70 L200 52" stroke="#E8E4F2" stroke-width="9" stroke-linecap="round"/>\n'
+    for k in range(1, 9):
+        x = 30 + k * 19
+        y = 70 - k * 2.0
+        body += f'  <path d="M{x} {y - 4} L{x} {y + 4}" stroke="#9F98BC" stroke-width="4" stroke-linecap="round"/>\n'
+    body += f'  <rect x="40" y="66" width="22" height="14" rx="4" fill="#C9C3D6" {st(4)}/>\n'
+    for x in (64, 246):
+        body += f'  <circle cx="{x}" cy="150" r="22" fill="#4A4560" {st(6)}/>\n  <circle cx="{x}" cy="150" r="9" fill="#E8E4F2" {st(3)}/>\n'
+    defs = linear("govde", [(0, RED[0]), (1, RED[1])])
+    write("kart_arac.svg", 300, 180, body, defs)
+
+
 if __name__ == "__main__":
     animals()
     card_firefighter()
+    card_truck()
+    for name in ("kedi", "sincap", "tavsan", "panda"):
+        card_animal(name)
     incident_basement()
     incident_bridge()
     item_ball()

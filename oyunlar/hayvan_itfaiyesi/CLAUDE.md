@@ -2,7 +2,8 @@
 
 Sahibi: **mem1nce**. Kategori: Hareket. Plan: kök `ROADMAP.md` 15. bölüm (8 adım; bitenler: 1. iskelet + ağaçta kedi,
 2. su + yanan çöp kutusu, 3. ev: dumanlı pencere + çatıdaki hayvan, alet seçimi, doğru musluk, 4. bodrum, köprü,
-kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye, 6. rozet albümü ve teşekkür panosu, 7. tablo testi).
+kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye, 6. rozet albümü ve teşekkür panosu, 7. tablo testi, 8. menü kartı). Menüde "Hayvan İtfaiyesi" /
+"Animal Fire Station", premium (yalnızca debug derlemede görünür).
 
 İstasyonda alarm çalar, çağrı balonu (yardım isteyen hayvan + olay simgesi; evde kat noktaları, gerekiyorsa alet
 rozeti) açılır, itfaiyeci direkten kayar. Çocuk askıdaki takımı itfaiyeciye sürükler; çağrı alet istiyorsa raftan
@@ -53,12 +54,14 @@ Kaydırınca ya da oklara dokununca sayfa döner; geri düğmesi önce albümü 
   `fan.gd`, `efektler.gd`, `sesler.gd` (su döngüsü: `set_loop`).
 - `rozet.gd` (HeroBadge: olay renginde kalkan, mutlu hayvan, olay simgesi; kazanılmamışı gölge), `album.gd` (Kuaför'den
   uyarlama; sayfalar `INCIDENT_ORDER`, `add(hayvan, olay)`, `sticker_tapped`), `pano.gd` (ThanksBoard: mantar pano,
-  3x2 fotoğraf `{crew, animal, incident}`, `add` / `pop`). Alarm lambası garaj kapısının üstünde (`alarm_point`).
+  3x2 fotoğraf `{crew, animal, incident}`, `add` / `pop`). Alarm lambası garaj kapısının üstünde (`alarm_point`);
+  albüm düğmesi ekranın sağ üst köşesinde (geri düğmesi gibi; geniş ekranda tasarım alanının dışında).
 - `yildizlar.gd` (Kuaför'den kopya: gün yıldızları + günün çağrı noktaları). Geliştirici kısayolu: debug derlemede F9
   günü bitirir (`_dev_finish_day`).
 - Test kancaları: `next_incident` (boş değilse sıradaki çağrı bu olay), `next_pair` (iki olaylı çağrı).
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvanları Besle'nin üreticisinden; kask, ceket, takım, aletler
-  `alet_*`, olay simgeleri `olay_*`, bodrum eşyaları `esya_*`). Sesler: `sesler/ses_uret.py` (ortak `sentez.py`; hayvan sesleri Besle'den
+  `alet_*`, olay simgeleri `olay_*`, bodrum eşyaları `esya_*`; menü kartının parçaları `kart_arac`, `kart_<hayvan>`,
+  `kart_itfaiyeci`: `ana_menu/svg_uret.py` `hayvan_itfaiyesi()` birleştirir). Sesler: `sesler/ses_uret.py` (ortak `sentez.py`; hayvan sesleri Besle'den
   kopya). Yeni SVG'yi 2x + mipmap, yeni WAV'ı `compress/mode=0` ile içe aktar.
 
 ## Test

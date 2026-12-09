@@ -654,9 +654,33 @@ def hayvan_postacisi():
     ]
 
 
+def hayvan_itfaiyesi():
+    # Hayvan İtfaiyesi: ortada kasklı, hortumlu itfaiyeci ayı; iki yanında kurtarılan mutlu hayvanlar (tavşan, kedi,
+    # sincap, panda); solda merdivenli kırmızı araç, sağda ağaçtaki kedi simgesi; kalpler, yıldızlar, ışıltılar
+    g = "hayvan_itfaiyesi/gorseller/"
+    yer = 84
+    ayak = (128, 246)
+    return [
+        '<ellipse cx="0" cy="86" rx="560" ry="14" fill="#FFFFFF" opacity="0.6"/>\n',
+        parca(g + "kart_arac.svg", 236, (-474, yer + 2), merkez=(150, 172)),
+        parca(g + "olay_agac.svg", 128, (510, 14), 0.08),
+        parca(g + "kalp.svg", 32, (-112, 10), -0.25),
+        parca(g + "kalp.svg", 28, (118, 8), 0.3),
+        parca(g + "yildiz.svg", 28, (-560, -66), -0.3),
+        parca(g + "yildiz.svg", 30, (400, -62), 0.3),
+        parca(g + "isilti.svg", 26, (-380, -66)),
+        parca(g + "isilti.svg", 26, (580, -70)),
+        parca(g + "kart_tavsan.svg", 160, (-304, yer), merkez=ayak),
+        parca(g + "kart_kedi.svg", 124, (-176, yer), merkez=ayak),
+        parca(g + "kart_sincap.svg", 124, (176, yer), merkez=ayak),
+        parca(g + "kart_panda.svg", 160, (304, yer), merkez=ayak),
+        parca(g + "kart_itfaiyeci.svg", 190, (0, yer + 4), merkez=ayak),
+    ]
+
+
 GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi, "tamirhane": tamirhane,
                  "hayvan_kuaforu": hayvan_kuaforu, "hayvan_insaatcilari": hayvan_insaatcilari,
-                 "hayvan_postacisi": hayvan_postacisi}
+                 "hayvan_postacisi": hayvan_postacisi, "hayvan_itfaiyesi": hayvan_itfaiyesi}
 
 
 KARTLAR = {
