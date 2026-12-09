@@ -208,7 +208,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var tree_x := minf(x0 + 1030.0, right - 120.0)
 	var sign_x := minf(x0 + 930.0, right - 150.0)
 	var album_r := back.size.x * 0.56
-	var album_at := Vector2(right - album_r - 6.0, back.get_center().y)
+	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)   # ekranın sağ üst köşesi (geri düğmesi gibi)
 	var branch_y := floor_y - 430.0
 	return {
 		"floor_y": floor_y,
