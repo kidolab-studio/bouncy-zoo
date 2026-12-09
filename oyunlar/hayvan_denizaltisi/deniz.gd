@@ -29,6 +29,7 @@ var bloom: float = 1.0                  # görev yerindeki mercanlar: 0 solgun .
 var fish: float = 0.0                   # görev yerindeki balık sürüsü: 0 yok .. 1 tam görünür
 var ropes: Array = []                   # [renk, bitiş noktası]
 var shell: float = 0.0                  # sürpriz yerindeki kabuk: 0 yok .. 1 görünür
+var garden: bool = false                # mercan bahçesi: görev yerinin kayası ve dipteki süs mercanları yok (yuvalar var)
 
 var _screen: Vector2
 var _area: Rect2
@@ -67,7 +68,7 @@ func floor_y() -> float:
 
 ## Denizaltının çarptığı kayalar: [merkez, yarıçaplar] (dünyada; çizilen elipsler)
 func obstacles() -> Array:
-	var out: Array = [[site_rock(), Vector2(120.0, 96.0)]]
+	var out: Array = [] if garden else [[site_rock(), Vector2(120.0, 96.0)]]
 	for r in _rocks:
 		out.append([r[0], Vector2(r[1], r[1] * 0.8)])
 	return out
@@ -201,17 +202,19 @@ func _draw() -> void:
 	draw_polyline(line, SAND_DARK, 6.0, true)
 	# Görev yerinin kayası (ağ ona takılı)
 	var site: Vector2 = _plan["site"]
-	_rock(site_rock(), 120.0)
+	if not garden:
+		_rock(site_rock(), 120.0)
 	for r in _rocks:
 		_rock(r[0], r[1])
-	for c in _corals:
+	for c in ([] if garden else _corals):
 		_coral(Vector2(c[0], sand_y(c[0]) + 4.0), c[1], c[2], c[3])
 	# Görev yerinin mercanları (solgun ya da renkli)
-	var k := 0
+	var k := 3 if garden else 0
 	for dx in [-500.0 * float(_plan.get("side", 1.0)), 250.0 * float(_plan.get("side", 1.0)), 330.0 * float(_plan.get("side", 1.0))]:
 		var color: Color = CORAL[k % CORAL.size()]
 		var pale := Color(0.78, 0.76, 0.82).lerp(color, 0.15)
-		_coral(Vector2(site.x + dx, sand_y(site.x + dx) + 4.0), 64.0 - k * 8.0, pale.lerp(color, bloom), k % 2)
+		if k < 3:
+			_coral(Vector2(site.x + dx, sand_y(site.x + dx) + 4.0), 64.0 - k * 8.0, pale.lerp(color, bloom), k % 2)
 		k += 1
 	for wd in _weeds:
 		_weed(Vector2(wd[0], sand_y(wd[0]) + 8.0), wd[1], wd[2], wd[3])

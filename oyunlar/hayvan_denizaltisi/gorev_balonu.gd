@@ -19,6 +19,7 @@ var heart: bool = false                 # simgenin üstünde kalp (yavru görevi
 var rope: Color = Color.TRANSPARENT     # yolu gösteren şamandıranın rengi
 var second_dots: int = 0
 var double: bool = false
+var base: float = 1.0                   # duruştaki ölçek (dalışta köşede küçük; pulse buna döner)
 
 var _creature: Sprite2D
 var _icon: Sprite2D
@@ -66,6 +67,7 @@ func show_mission(creature: String, mission: String, bubble_size: float, count: 
 	shown = true
 	visible = true
 	scale = Vector2.ZERO
+	base = 1.0
 	_new_tween().tween_property(self, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	queue_redraw()
 
@@ -81,8 +83,8 @@ func pop_out() -> void:
 func pulse() -> void:
 	if not shown:
 		return
-	_new_tween().tween_property(self, "scale", Vector2.ONE * 1.1, 0.15).set_trans(Tween.TRANS_SINE)
-	_tween.tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_new_tween().tween_property(self, "scale", Vector2.ONE * base * 1.1, 0.15).set_trans(Tween.TRANS_SINE)
+	_tween.tween_property(self, "scale", Vector2.ONE * base, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 ## Balonun kapladığı yer (yerel; kuyruk hariç)

@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/isiltilar.gd" id="14_isiltilar"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/yosunlar.gd" id="15_yosunlar"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/sandik.gd" id="16_sandik"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/mercanlar.gd" id="17_mercan"]
 
 [node name="HayvanDenizaltisi" type="Control"]
 texture_filter = 4
@@ -47,6 +48,10 @@ script = ExtResource("15_yosunlar")
 [node name="Chest" type="Node2D" parent="World"]
 z_index = 2
 script = ExtResource("16_sandik")
+
+[node name="Corals" type="Node2D" parent="World"]
+z_index = 2
+script = ExtResource("17_mercan")
 
 [node name="Net" type="Node2D" parent="World"]
 z_index = 2

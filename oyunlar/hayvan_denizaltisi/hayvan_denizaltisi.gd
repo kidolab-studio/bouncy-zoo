@@ -40,6 +40,7 @@ const Darkness := preload("res://oyunlar/hayvan_denizaltisi/karanlik.gd")
 const Glows := preload("res://oyunlar/hayvan_denizaltisi/isiltilar.gd")
 const Weeds := preload("res://oyunlar/hayvan_denizaltisi/yosunlar.gd")
 const Chest := preload("res://oyunlar/hayvan_denizaltisi/sandik.gd")
+const Corals := preload("res://oyunlar/hayvan_denizaltisi/mercanlar.gd")
 const Creature := preload("res://oyunlar/hayvan_denizaltisi/canli.gd")
 const Bubble := preload("res://oyunlar/hayvan_denizaltisi/gorev_balonu.gd")
 const DiveButton := preload("res://oyunlar/hayvan_denizaltisi/dalis_dugmesi.gd")
@@ -66,6 +67,7 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var glows: Glows = $World/Glows
 @onready var weeds: Weeds = $World/Weeds
 @onready var chest: Chest = $World/Chest
+@onready var corals: Corals = $World/Corals
 @onready var mothers_node: Node2D = $World/Mothers
 @onready var sub: Sub = $World/Sub
 @onready var animals: Node2D = $World/Animals
@@ -103,6 +105,7 @@ var _decoy_seen: bool = false
 var _finger: int = -1
 var _holding_captain: bool = false
 var _holding_tool: int = -1             # tutulan raf aleti (-1 yok)
+var _holding_coral: int = -1            # tutulan yavru mercan (-1 yok)
 var _view: Vector2
 var _area: Rect2
 
@@ -209,6 +212,10 @@ func _ipucu() -> Dictionary:
 				return IpucuEli.dokun(chest.pile_global())
 		Settings.Kind.INFLATE:
 			return IpucuEli.basili_tut(to_screen(chest.position + chest.balloon_center()))
+		Settings.Kind.PLANT:
+			var c := corals.first()
+			if c >= 0 and corals.matching_bed(c) >= 0:
+				return IpucuEli.surukle(corals.piece_global(c), corals.bed_global(corals.matching_bed(c)))
 	return {}
 
 
@@ -243,6 +250,7 @@ func _layout() -> void:
 		glows.position = plan["site"]
 		weeds.position = plan["site"]
 		chest.position = _chest_spot()
+		corals.position = plan["site"]
 		for i in mothers.size():
 			if i != _reunited:
 				mothers[i].position = _mother_spot(i)
@@ -280,6 +288,7 @@ func _new_mission() -> void:
 		push_error("Hayvan Denizaltısı görevi: " + problem)
 	steps = Mission.steps(job)
 	step = 0
+	sea.garden = _has("mercan")             # bahçede görev yerinin kayası yok (engeller _layout'ta)
 	_layout()                               # görev yerinin yanı (side) bu görevle değişir
 	idle_time = 0.0
 	camera = 0.0
@@ -321,7 +330,8 @@ func _new_mission() -> void:
 	litter.visible = false
 	carried = -1
 	sub.basket_colors.clear()
-	sea.bloom = 0.0 if _has("cop") else 1.0
+	sea.bloom = 0.0 if _has("cop") or _has("mercan") else 1.0
+	_setup_corals()
 	sea.fish = 0.0
 	sea.ropes.clear()
 	sea.shell = 0.0
@@ -564,6 +574,7 @@ func _dive() -> void:
 	var pad := EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0)
 	corner.tween_property(bubble, "position", Vector2(_view.x - pad - size * 1.75 * k * 0.5 - 6.0, back.position.y + size * k * 0.5 + 4.0), 0.5)
 	corner.parallel().tween_property(bubble, "scale", Vector2.ONE * k, 0.5)
+	bubble.base = k
 	# Canlı dalar; ağıyla görev yerinde bekler
 	var down := creature.create_tween()
 	down.tween_property(creature, "position:y", creature.position.y + plan["creature"], 0.4)
@@ -585,7 +596,8 @@ func _dive() -> void:
 		elif job["mission"] == "sandik":
 			# Yengeç kayanın üstünde bekler; sandık kumda
 			creature.position = sea.site_rock() + Vector2(0.0, -plan["creature"] * 0.42)
-			chest.visible = true)
+			chest.visible = true
+		corals.visible = _has("mercan"))
 	sub.floating = false
 	# Şamandıra ipleri: balondaki renk görev yerine, öbürü sürpriz yerine
 	sea.ropes = [[Settings.BUOY_COLORS[job["rope"]], plan["park"]]]
@@ -867,6 +879,34 @@ func _decoy_surprise() -> void:
 	sounds.play("isilti", 0.9)
 
 
+# Mercan bahçesi: yavrular görev yerinin öbür yanında kumda, yuvalar görev yerinin altında
+func _setup_corals() -> void:
+	var n: int = job["corals"].size()
+	var homes: Array = []
+	var beds: Array = []
+	var site: Vector2 = plan["site"]
+	for i in n:
+		var x: float = plan["tray_x"] + (i - (n - 1) * 0.5) * Settings.TRAY_GAP
+		homes.append(Vector2(x, sea.sand_y(site.x + x) - site.y + 8.0 - Settings.CORAL_SIZE * Corals.POT))
+		var bx: float = plan["beds_x"] + (i - (n - 1) * 0.5) * Settings.BED_GAP
+		beds.append(Vector2(bx, sea.sand_y(site.x + bx) - site.y + 8.0))
+	corals.setup(job["corals"], job["beds"], homes, beds, Settings.CORAL_SIZE)
+	corals.position = site
+	corals.visible = false
+	_holding_coral = -1
+
+
+# Yavru mercan doğru yuvaya oturdu; hepsi oturunca bahçe canlanır (görev biter)
+func _plant(c: int, bed: int) -> void:
+	corals.plant(c, bed)
+	var done: int = corals.planted.size() - corals.remaining()
+	sounds.play("isilti", 1.0 + done * 0.08)
+	effects.sparkle(to_world(corals.bed_global(bed)), plan["animal"] * 0.45)
+	effects.bubbles(to_world(corals.bed_global(bed)), plan["animal"] * 0.25, 4)
+	if corals.remaining() == 0:
+		_litter_done()
+
+
 func _litter_done() -> void:
 	var id := run_id
 	state = State.TRANSITION
@@ -896,7 +936,7 @@ func _finish_mission() -> void:
 		creature.swim_to([site + Vector2(c * 0.6, -c * 0.7), site + Vector2(-c * 0.2, -c * 1.1), site + Vector2(-c * 0.6, -c * 0.4), site], 1.8)
 	sounds.play("tamam")
 	effects.hearts(site + Vector2(0.0, -c * 0.5), plan["animal"])
-	if _has("cop"):
+	if _has("cop") or _has("mercan"):
 		var bloom := sea.create_tween()
 		bloom.tween_property(sea, "bloom", 1.0, 1.2)
 		bloom.parallel().tween_property(sea, "fish", 1.0, 1.0)
@@ -941,6 +981,9 @@ func _release() -> void:
 	if _holding_tool >= 0:
 		shelf.send_home(_holding_tool)
 	_holding_tool = -1
+	if _holding_coral >= 0:
+		corals.send_home(_holding_coral)
+	_holding_coral = -1
 	inflating = false
 
 
@@ -1030,6 +1073,16 @@ func _touch_down(index: int, point: Vector2) -> void:
 				_finger = index
 				inflating = true
 				_puff_time = 0.0
+		Settings.Kind.PLANT:
+			var c := corals.piece_at(point)
+			if c >= 0:
+				_finger = index
+				_holding_coral = c
+				corals.grab(c)
+				sounds.play("pop", 1.1)
+				_touch_move(point)
+			elif creature.contains(point):
+				_creature_voice(1.2)
 
 
 func _touch_move(point: Vector2) -> void:
@@ -1039,6 +1092,8 @@ func _touch_move(point: Vector2) -> void:
 		captain.position = at + Vector2(0.0, plan["animal"] * 0.4)
 	elif _holding_tool >= 0:
 		shelf.move_to(_holding_tool, point + Vector2(0.0, -30.0))
+	elif _holding_coral >= 0:
+		corals.move_to(_holding_coral, point + Vector2(0.0, -30.0))
 	elif sub.steering:
 		sub.target = at
 	elif _finger != -1 and state == State.PLAYING and _current().get("kind", -1) == Settings.Kind.LIGHT:
@@ -1055,6 +1110,21 @@ func _aim(at: Vector2) -> void:
 
 
 func _touch_up(point: Vector2) -> void:
+	if _holding_coral >= 0:
+		var c := _holding_coral
+		_holding_coral = -1
+		_finger = -1
+		var bed := corals.bed_at(point + Vector2(0.0, -30.0), Settings.BED_REACH)
+		if bed >= 0 and corals.bed_ids[bed] == corals.ids[c]:
+			_plant(c, bed)
+		elif bed >= 0:
+			corals.send_home(c, true)
+			sounds.play("hayir")
+			bubble.pulse()
+		else:
+			corals.send_home(c)
+			sounds.play("pop", 0.9)
+		return
 	if _holding_tool >= 0:
 		var t := _holding_tool
 		_holding_tool = -1
@@ -1150,4 +1220,6 @@ func _idle_hint() -> void:
 			var m: int = job["mothers"].find(job["creature"])
 			if m >= 0:
 				mothers[m].cheer()
+		Settings.Kind.PLANT:
+			corals.wiggle(corals.first())
 	bubble.pulse()
