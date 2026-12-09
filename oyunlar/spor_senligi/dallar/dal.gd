@@ -3,7 +3,7 @@ extends Node2D
 # bayrak koşusu) bunu extends eder. Düğüm tasarım alanının sol üstündedir; arka planı ekranın tamamını kaplar.
 # Katmanlar (arkadan öne): gökyüzü (_draw; dal _draw_sky'ı değiştirebilir), tribün (tribun.gd), zemin (_draw_ground),
 # sporcu (athlete), ön katman (_draw_front; su gibi sporcunun önünde kalan şeyler), gösterge (_draw_hud).
-# Akış: oyun start(sporcu, forma) çağırır (sporcu ve tribün kurulur, dal _begin ile başlar); dokunmayı oyun okuyup
+# Akış: oyun start(sporcu, forma, düzey) çağırır (sporcu ve tribün kurulur, dal _begin ile başlar); dokunmayı oyun okuyup
 # touch_down / touch_move / touch_up ile iletir (tek parmak); dal bitince finished(sonuç) yayar: {"value": rekor değeri
 # (oran ya da sayı; büyük olan iyi), "great": kutlama büyük mü}. Her karede _tick(delta) çağrılır.
 # hint(): başlangıç ipucu eli için (oyunun _ipucu'su çağırır; IpucuEli sözlüğü ya da {}).
@@ -29,6 +29,7 @@ var effects: Node2D                    # efektler.gd (oyun verir; ekran birimind
 var athlete_id: String = "kedi"
 var kit: Dictionary = {}               # sporcunun forması (forma.gd)
 var record: float = -1.0               # kayıtlı rekor (yoksa -1; oyun start'tan önce verir)
+var level: int = 0                     # zorluk düzeyi (0 kolay, 1 orta, 2 zor; ayarlar.gd LEVEL_*)
 var screen := Rect2(0, 0, 1280, 720)   # ekranın tamamı (yerel birimde)
 var athlete: Animal
 
@@ -55,8 +56,9 @@ func _ready() -> void:
 
 
 ## Dal başlar: sporcu formasıyla kurulur, tribün dolar, düdük çalar; gerisi dalın _begin'inde
-func start(animal_id: String, athlete_kit: Dictionary) -> void:
+func start(animal_id: String, athlete_kit: Dictionary, difficulty: int = 0) -> void:
 	athlete_id = animal_id
+	level = clampi(difficulty, 0, Settings.LEVEL_BEAT_TIME.size() - 1)
 	kit = athlete_kit
 	_run_id += 1
 	if athlete:

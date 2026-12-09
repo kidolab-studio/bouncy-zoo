@@ -71,11 +71,16 @@ func _begin() -> void:
 	phase = Phase.WAIT
 
 
+## Halkanın küçülme süresi (düzeye göre)
+func beat() -> float:
+	return Settings.LEVEL_BEAT_TIME[level]
+
+
 func touch_down(_point: Vector2) -> bool:
 	if phase == Phase.DONE:
 		return false
 	if phase == Phase.WAIT:
-		_jump(Hesap.on_beat(beat_time))
+		_jump(Hesap.on_beat(beat_time, beat()))
 	return true
 
 
@@ -202,6 +207,6 @@ func _draw_hud() -> void:
 		return
 	var c := athlete.center_global() - global_position
 	var r := Settings.RING_RADIUS
-	var hit := Hesap.on_beat(beat_time)
+	var hit := Hesap.on_beat(beat_time, beat())
 	_hud.draw_arc(c, r, 0.0, TAU, 40, Color(1, 1, 1, 0.75), 5.0)
-	_hud.draw_arc(c, r * Hesap.ring_scale(beat_time), 0.0, TAU, 48, GOLD if hit else Color(OUT, 0.55), 9.0 if hit else 6.0)
+	_hud.draw_arc(c, r * Hesap.ring_scale(beat_time, beat()), 0.0, TAU, 48, GOLD if hit else Color(OUT, 0.55), 9.0 if hit else 6.0)

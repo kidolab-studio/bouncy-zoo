@@ -25,13 +25,14 @@ const STREAMS := {
 	"temiz": preload(S + "temiz.wav"),
 	"adim": preload(S + "adim.wav"),
 	"pop": preload(S + "pop.wav"),
+	"hayir": preload(S + "hayir.wav"),
 	"kikir": preload(S + "kikir.wav"),
 	"gun_sonu": preload(S + "gun_sonu.wav"),
 	"final": preload(S + "final.wav"),
 }
 const VOLUMES := {"duduk": -10.0, "kosu": -12.0, "zipla": -8.0, "kum": -7.0, "alkis": -9.0, "madalya": -7.0,
 	"rekor": -7.0, "hop": -9.0, "super": -9.0, "su": -9.0, "kulac": -9.0, "atis": -10.0, "sekme": -9.0,
-	"cember": -9.0, "file": -7.0, "pedal": -12.0, "zil": -8.0, "kar": -11.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0, "gun_sonu": -6.0, "final": -5.0}
+	"cember": -9.0, "file": -7.0, "pedal": -12.0, "zil": -8.0, "kar": -11.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "hayir": -9.0, "kikir": -9.0, "gun_sonu": -6.0, "final": -5.0}
 const VOICE_VOLUME := -6.0
 
 
