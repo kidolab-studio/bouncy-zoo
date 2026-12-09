@@ -14,9 +14,11 @@ const EVENTS := {
 	"uzun_atlama": {"kind": Kind.HOLD_RELEASE, "attempts": 3, "record": true},
 	"yuzme": {"kind": Kind.ALTERNATE, "record": false},
 	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true},
+	"bisiklet": {"kind": Kind.CIRCLE, "record": false},
+	"kayak": {"kind": Kind.STEER, "record": true},
 }
 ## Şenlik alanı gelene kadar dallar bu sırayla gelir (soyunma odasındaki düdükte sıradaki dalın simgesi)
-const EVENT_ORDER: Array[String] = ["cuval", "uzun_atlama", "yuzme", "basket"]
+const EVENT_ORDER: Array[String] = ["cuval", "uzun_atlama", "yuzme", "basket", "bisiklet", "kayak"]
 
 # --- Forma (forma.gd çizer; soyunma odasında seçilir) ---
 ## Forma renkleri: açık, ana, koyu
@@ -129,6 +131,36 @@ const THROW_MIN_DRAG := 40.0         # daha kısa çekiş atış sayılmaz
 const PREVIEW_TIME := 0.42           # kesik noktalı yörünge bu kadar saniyelik yolu gösterir
 const SHOT_TIME := 2.6               # bir atış en çok bu kadar sürer
 
+# --- Bisiklet ---
+const ROAD_START := 160.0             # bisikletin beklediği yer (arka tekerin önü)
+const ROAD_END := 900.0               # bitiş çizgisi
+const ROAD_Y := 540.0                 # düz yolun yüzeyi
+## Tepeler: (başlangıç x, bitiş x, yükseklik); yol iki uçta düz, aralarda yumuşak tümsek
+const HILLS: Array[Vector3] = [Vector3(320, 530, 70), Vector3(620, 860, 95)]
+const WHEEL_RADIUS := 40.0
+const WHEEL_BASE := 92.0              # iki teker arası
+const RIDER_SCALE := 0.8              # bisikletteki sporcu biraz küçük
+const PEDAL_GAIN := 13.5              # pedalın her radyanı bu kadar ilerletir (düz yolda)
+const UPHILL_SLOW := 0.55             # en dik yokuşta pedal bu kadar etkili
+const COAST_SPEED := 260.0            # inişte kendiliğinden kayma hızı (en dik inişte)
+const CRANK := Vector2(1120, 600)     # büyük pedal düğmesi (parmak çevresinde daire çizer)
+const CRANK_RADIUS := 70.0
+const CRANK_REACH := Vector2(28, 260) # parmağın pedala uzaklığı bu aralıktaysa dönüş sayılır
+const CRANK_STEP_MAX := 0.7           # bir dokunma olayında en çok bu kadar radyan
+
+# --- Kayak ---
+const SKIER_X := 330.0                # kayakçının ekrandaki yeri (pist sola akar)
+const SKI_TOP := 470.0                # kayakçının en yukarı / en aşağı ayak noktası (arka / ön şerit)
+const SKI_BOTTOM := 650.0
+const SKI_SPEED := 270.0              # pistin akış hızı
+const SKI_STEER := 9.0                # kayakçı parmağın yüksekliğine bu çabuklukla döner
+const GATES := 10                     # kapı sayısı
+const GATE_GAP := 330.0               # kapılar arası
+const GATE_FIRST := 700.0             # ilk kapının başlangıçtan uzaklığı
+const GATE_HALF := 56.0               # kapının yarı açıklığı (iki bayrak arası)
+## Kapıların olabileceği yükseklikler (ayak noktası); ardışık kapılar farklı yerde
+const GATE_LANES: Array[float] = [490.0, 560.0, 630.0]
+
 # --- Kürsü ve madalya ---
 const PODIUM_X := 560.0               # kürsünün ortası
 const PODIUM_TOP := 470.0             # kürsünün üstü (sporcunun ayakları)
@@ -236,6 +268,10 @@ static func problems() -> Array[String]:
 		out.append("çuval ritmi bozuk")
 	if WEAK_DISTANCE >= STROKE_DISTANCE or WATER_Y <= POOL_TOP:
 		out.append("yüzme ayarları bozuk")
+	if HILLS.any(func(h: Vector3) -> bool: return h.x <= ROAD_START or h.y >= ROAD_END):
+		out.append("tepe yolun ucunda")
+	if GATE_LANES.any(func(y: float) -> bool: return y < SKI_TOP or y > SKI_BOTTOM):
+		out.append("kapı kayak şeridinin dışında")
 	if SCORE_HALF >= RIM_HALF or BACKBOARD.position.x <= RIM.x + RIM_HALF:
 		out.append("basket çemberi / panosu bozuk")
 	return out

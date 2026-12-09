@@ -10,7 +10,10 @@ extends SceneTree
 # ve düdük ekranda, birbirine değmez, dokunma hedefleri büyük, büyük sporcu ekranda; çuval: halka hedefte biter,
 # ritim penceresi doğru yerde, hop'larla bitişe varılır; yüzme: sıralı kulaç güçlü, aynı taraf zayıf, duvara varılır;
 # basket: ipucu atışı basket olur ve parmak ekranda kalır, ters / zayıf atış girmez, panoya çarpan top geri seker,
-# her atış SHOT_TIME içinde biter; dal sırası EVENTS'te.
+# her atış SHOT_TIME içinde biter; dal sırası EVENTS'te; bisiklet: yol uçlarda düz, yokuşta pedal az ilerletir, inişte
+# kendiliğinden kayar, pedal dönüşü doğru ölçülür (yakın / uzak parmak sayılmaz, sıçrama sınırlı), bitişe makul tur
+# sayısıyla varılır, pedal düğmesi ekranda; kayak: kapılar şeritlerde ve ardışık ikisi farklı, kapıdan geçiş sınırı,
+# şerit değiştirmeye vakit var, pist makul uzunlukta.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Hesap := preload("res://oyunlar/spor_senligi/hesap.gd")
@@ -45,6 +48,8 @@ func _initialize() -> void:
 	_sack()
 	_swim()
 	_basket()
+	_bike()
+	_ski()
 	if _fails == 0:
 		print("Tablo testi: hepsi tamam")
 	else:
@@ -96,6 +101,56 @@ func _basket() -> void:
 	_check(scored >= 8 and scored <= 150, "basket olan atış sayısı tuhaf: %d / 289" % scored)
 	for id in Settings.EVENT_ORDER:
 		_check(Settings.EVENTS.has(id), "dal sırasında bilinmeyen dal: %s" % id)
+
+
+func _bike() -> void:
+	_check(is_equal_approx(Hesap.road_y(Settings.ROAD_START), Settings.ROAD_Y) and is_equal_approx(Hesap.road_y(Settings.ROAD_END), Settings.ROAD_Y),
+		"yol uçlarda düz değil")
+	var hill := Settings.HILLS[0]
+	var up_x := lerpf(hill.x, hill.y, 0.25)
+	var down_x := lerpf(hill.x, hill.y, 0.75)
+	_check(Hesap.road_slope(up_x) < 0.0 and Hesap.road_slope(down_x) > 0.0, "tepe eğimleri ters")
+	_check(Hesap.pedal_distance(1.0, up_x) < Hesap.pedal_distance(1.0, Settings.ROAD_START) and Hesap.pedal_distance(-1.0, Settings.ROAD_START) > 0.0,
+		"yokuşta pedal yavaşlatmıyor ya da ters dönüş sayılmıyor")
+	_check(Hesap.coast_speed(Settings.ROAD_START) == 0.0 and Hesap.coast_speed(up_x) == 0.0 and Hesap.coast_speed(down_x) > 0.0,
+		"inişte kayma yanlış")
+	var c := Settings.CRANK
+	_check(is_equal_approx(Hesap.crank_turn(c + Vector2(70, 0), c + Vector2(70, 0).rotated(0.4)), 0.4)
+		and is_equal_approx(Hesap.crank_turn(c + Vector2(70, 0), c + Vector2(70, 0).rotated(-0.4)), 0.4), "pedal dönüşü yanlış ölçülüyor")
+	_check(Hesap.crank_turn(c + Vector2(5, 0), c + Vector2(0, 5)) == 0.0 and Hesap.crank_turn(c + Vector2(400, 0), c + Vector2(0, 400)) == 0.0,
+		"pedala çok yakın / uzak parmak sayıldı")
+	_check(Hesap.crank_turn(c + Vector2(70, 0), c + Vector2(-70, 1)) <= Settings.CRANK_STEP_MAX, "pedal sıçraması sınırlı değil")
+	# Bitişe kaç tur: yarım radyanlık adımlarla, inişteki kaymayı saymadan
+	var x := Settings.ROAD_START
+	var turns := 0.0
+	while x < Settings.ROAD_END and turns < 100.0:
+		x += Hesap.pedal_distance(0.5, x)
+		turns += 0.5 / TAU
+	_check(turns >= 6.0 and turns <= 18.0, "bisiklet çok kısa / uzun: %.1f tur" % turns)
+	var crank_box := Rect2(c - Vector2.ONE * (Settings.CRANK_RADIUS + 40.0), Vector2.ONE * (Settings.CRANK_RADIUS + 40.0) * 2.0)
+	_check(Rect2(40, 0, 1200, 720).encloses(crank_box), "pedal düğmesi ekranın kenarında")
+	_check(Settings.ROAD_END + Settings.WHEEL_BASE < crank_box.position.x, "bitiş pedal düğmesinin altında kalıyor")
+
+
+func _ski() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed in 200:
+		rng.seed = seed
+		var gates := Hesap.ski_gates(rng)
+		_check(gates.size() == Settings.GATES, "kapı sayısı yanlış")
+		for i in gates.size():
+			_check(Settings.GATE_LANES.has(gates[i]), "kapı şeritte değil")
+			if i > 0:
+				_check(gates[i] != gates[i - 1], "ardışık iki kapı aynı yerde (seed %d)" % seed)
+	_check(Hesap.through_gate(560.0, 560.0 + Settings.GATE_HALF) and not Hesap.through_gate(560.0, 560.0 + Settings.GATE_HALF + 1.0),
+		"kapı sınırı yanlış")
+	var lane_gap: float = Settings.GATE_LANES[1] - Settings.GATE_LANES[0]
+	_check(lane_gap > Settings.GATE_HALF, "kapılar o kadar yakın ki şerit değiştirmeden geçiliyor")
+	# En uzak iki şerit arası, kapılar arasındaki sürede rahatça kapanır (yüzde 95'e varış süresi)
+	var settle := log(20.0) / Settings.SKI_STEER
+	_check(settle < Settings.GATE_GAP / Settings.SKI_SPEED * 0.6, "kapılar arasında şerit değiştirmeye vakit yok")
+	var seconds := Hesap.ski_length() / Settings.SKI_SPEED
+	_check(seconds >= 10.0 and seconds <= 40.0, "kayak çok kısa / uzun: %.1f sn" % seconds)
 
 
 func _kit() -> void:

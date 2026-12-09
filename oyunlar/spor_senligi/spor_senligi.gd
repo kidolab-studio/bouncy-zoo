@@ -1,11 +1,12 @@
 extends Control
 # Hayvan Spor Şenliği (SportsGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 14. bölüm).
-# Şimdiki hali (3. adım): soyunma odası (soyunma_odasi.gd): çocuk 10 hayvandan sporcuyu seçer, formasını giydirir
+# Şimdiki hali (4. adım): soyunma odası (soyunma_odasi.gd): çocuk 10 hayvandan sporcuyu seçer, formasını giydirir
 # (renk, desen, amblem, aksesuar; forma.gd), düdüğe basar. Dallar (dallar/; her biri ayrı bir dokunma hareketi):
-# çuval yarışı (dokun, ritim), uzun atlama (basılı tut / bırak), yüzme (sol-sağ sırayla), basket (sürükle-fırlat).
+# çuval yarışı (dokun, ritim), uzun atlama (basılı tut / bırak), yüzme (sol-sağ sırayla), basket (sürükle-fırlat),
+# bisiklet (pedalın çevresinde daire çiz), kayak (yukarı-aşağı sürükleyerek kapılardan geç).
 # Şenlik alanı gelene kadar dallar ayarlar.gd EVENT_ORDER sırasıyla gelir (düdükte sıradaki dalın simgesi). Dal bitince
 # tören (kursu.gd): çocuk madalyayı sporcunun göğsüne sürükler, kutlama; rekor kırıldıysa rekor bayrağı. Kutlamadan
-# sonra soyunma odasına dönülür (son seçimle). İleride: bisiklet, kayak, şenlik alanı, 12 gün, madalya albümü.
+# sonra soyunma odasına dönülür (son seçimle). İleride: şenlik alanı, 12 gün, bayrak koşusu, madalya albümü.
 # Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
@@ -19,6 +20,8 @@ const EVENT_SCRIPTS := {
 	"uzun_atlama": preload("res://oyunlar/spor_senligi/dallar/uzun_atlama.gd"),
 	"yuzme": preload("res://oyunlar/spor_senligi/dallar/yuzme.gd"),
 	"basket": preload("res://oyunlar/spor_senligi/dallar/basket.gd"),
+	"bisiklet": preload("res://oyunlar/spor_senligi/dallar/bisiklet.gd"),
+	"kayak": preload("res://oyunlar/spor_senligi/dallar/kayak.gd"),
 }
 const Podium := preload("res://oyunlar/spor_senligi/kursu.gd")
 const Locker := preload("res://oyunlar/spor_senligi/soyunma_odasi.gd")
@@ -109,7 +112,8 @@ func _set_back_capture(on: bool) -> void:
 
 
 # Başlangıç ipucu eli (durumu yalnızca okur): soyunma odasında düdüğe dokun, dalda dalın hareketi (çuvalda sporcuya
-# dokun, uzun atlamada basılı tut, yüzmede sol-sağ, baskette topu potaya doğru sürükle), törende madalyayı göğse sürükle
+# dokun, uzun atlamada basılı tut, yüzmede sol-sağ, baskette topu potaya doğru sürükle, bisiklette pedalın çevresinde
+# daire, kayakta kayakçıyı kapının yüksekliğine sürükle), törende madalyayı göğse sürükle
 func _ipucu() -> Dictionary:
 	if _finger != -1:
 		return {}

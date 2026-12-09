@@ -1,6 +1,6 @@
 extends Node2D
-# Bir dalın temel sınıfı (Event): her dal (uzun_atlama.gd, cuval.gd, yuzme.gd, basket.gd; ileride bisiklet, kayak, bayrak
-# koşusu) bunu extends eder. Düğüm tasarım alanının sol üstündedir; arka planı ekranın tamamını kaplar.
+# Bir dalın temel sınıfı (Event): her dal (uzun_atlama.gd, cuval.gd, yuzme.gd, basket.gd, bisiklet.gd, kayak.gd; ileride
+# bayrak koşusu) bunu extends eder. Düğüm tasarım alanının sol üstündedir; arka planı ekranın tamamını kaplar.
 # Katmanlar (arkadan öne): gökyüzü (_draw; dal _draw_sky'ı değiştirebilir), tribün (tribun.gd), zemin (_draw_ground),
 # sporcu (athlete), ön katman (_draw_front; su gibi sporcunun önünde kalan şeyler), gösterge (_draw_hud).
 # Akış: oyun start(sporcu, forma) çağırır (sporcu ve tribün kurulur, dal _begin ile başlar); dokunmayı oyun okuyup
@@ -67,6 +67,7 @@ func start(animal_id: String, athlete_kit: Dictionary) -> void:
 	athlete.setup(Settings.animal(animal_id), Settings.ATHLETE_SIZE)
 	athlete.set_kit(athlete_kit)
 	athlete.stepped.connect(_on_step)
+	_stands.visible = true
 	_stands.setup(Settings.spectators(animal_id), _stand_gaps())
 	_begin()
 	sounds.play("duduk")

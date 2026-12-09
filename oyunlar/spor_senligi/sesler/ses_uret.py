@@ -15,6 +15,8 @@
 # - su: kısa su şıpırtısı (zayıf kulaç, duvara değme); kulac: güçlü kulaç (şıpırtı + hışırtı).
 # - atis: top atılınca hafif "vuş"; sekme: top yere / panoya sekince tok "bom"; cember: çembere değince yumuşak
 #   metal "tonk"; file: basket olunca file "fışş" ve küçük çan.
+# - pedal: pedal çeyrek tur dönünce zincir "tık"; zil: bisiklet bitişte "zırr zırr" zili; kar: kayak karda
+#   dönünce "şşşt".
 # - pop, kikir, temiz, adim, gun_sonu, final: öteki oyunlardan.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -186,6 +188,29 @@ def net() -> list:
     return out
 
 
+def pedal_click() -> list:
+    # Zincir tıkı: kısa metalik tık
+    out = envelope(bandpass(noise(0.04, 350), 2500, 8000), 0.001, 90.0)
+    mix(out, bell(note("E7"), 0.05, 60.0), 0.0, 0.3)
+    return out
+
+
+def bike_bell() -> list:
+    # Bisiklet zili: iki parlak "zırr"
+    out = []
+    for k in range(2):
+        ring = bell(note("A6"), 0.4, 7.0)
+        mix(ring, bell(note("A6") * 1.5, 0.4, 9.0), 0.0, 0.4)
+        trill = [v * (0.7 + 0.3 * math.sin(2 * math.pi * 32 * i / RATE)) for i, v in enumerate(ring)]
+        mix(out, trill, k * 0.22)
+    return out
+
+
+def snow() -> list:
+    # Kar: kayak dönünce yumuşak "şşşt"
+    return envelope(bandpass(noise(0.3, 352), 1500, 7000), 0.04, 9.0)
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -209,6 +234,9 @@ if __name__ == "__main__":
     save("sekme.wav", bounce())
     save("cember.wav", rim())
     save("file.wav", net())
+    save("pedal.wav", pedal_click(), 0.06)
+    save("zil.wav", bike_bell())
+    save("kar.wav", snow(), 0.07)
     save("pop.wav", besle.pop())
     save("kikir.wav", besle.giggle())
     save("gun_sonu.wav", besle.level_end())

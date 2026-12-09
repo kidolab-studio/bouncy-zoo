@@ -8,12 +8,17 @@ extends SceneTree
 #   - soyunma odası: hayvan düğmesi sporcuyu değiştirir (panda); renk, desen, amblem, aksesuar sekmeleri ızgarayı
 #     değiştirir, seçenekler büyük sporcunun formasına geçer; düdük seçimi kaydeder ve sıradaki dalı açar (sporcu panda,
 #     formasıyla);
-#   - dallar sırayla gelir (çuval, uzun atlama, yüzme, basket), her dalda ipucu eli bir hareket gösterir:
+#   - dallar sırayla gelir (çuval, uzun atlama, yüzme, basket, bisiklet, kayak), her dalda ipucu eli bir hareket
+#     gösterir:
 #     - çuval: halka varmadan dokununca normal hop, halka hedefteyken süper hop; bitişte kurdele kopar, süper hop sayısı
 #       rekor olarak kaydedilir;
 #     - uzun atlama: tahtaya kadar basılı tutma, kısa dokunuş (daha kısa), parlak şeritte bırakma (daha uzun); rekor;
 #     - yüzme: sol-sağ sırayla kulaç güçlü, aynı taraf üst üste zayıf; duvara varınca biter, rekor yok;
 #     - basket: kısa çekiş atış sayılmaz, yanlış atış girmez, ipucu atışı basket olur; giren atış sayısı rekor;
+#     - bisiklet: pedalın çevresinde daire çizmek bisikleti ilerletir (iki yönde), pedaldan uzakta çizmek ilerletmez;
+#       bitişe varınca biter, rekor yok;
+#     - kayak: ilk dokunuşla kayış başlar; kapının dışından geçen kapıyı kaçırır, kapının yüksekliğine sürüklenen
+#       kayakçı geçer; geçilen kapı sayısı rekor;
 #   - tören: sporcu formasıyla; uzağa bırakılan madalya askıya döner, göğse bırakılan takılır; kutlamadan sonra soyunma
 #     odası (son seçimle);
 #   - ikinci çuvalda yalnızca normal hop'lar: rekor değişmez; törende (madalya takılmadan) ve dalın ortasında çift
@@ -66,6 +71,12 @@ func _initialize() -> void:
 		await _podium(false)
 		await _start_next("basket")
 		await _basket()
+		await _podium(false)
+		await _start_next("bisiklet")
+		await _bike()
+		await _podium(false)
+		await _start_next("kayak")
+		await _ski()
 		await _podium(false)
 		await _second_sack()
 		await _back_from_event()
@@ -312,6 +323,77 @@ func _basket() -> void:
 	await _wait_state(game.State.PODIUM, 400)
 	var saved := _saved().get_value("rekor", "basket", {}) as Dictionary
 	_check(int(saved.get("deger", -1)) == ev.shots() - 1, "basket rekoru yanlış: %s" % saved)
+
+
+func _bike() -> void:
+	var ev: Node2D = game.event
+	var c: Vector2 = ev.to_global(Settings.CRANK)
+	await _shot("15_bisiklet")
+	# Pedaldan uzakta daire: ilerlemez
+	var x0: float = ev.bike_x
+	await _circle(Vector2(400, 300), 60.0, 1.0, 1)
+	_check(is_equal_approx(ev.bike_x, x0), "pedaldan uzakta çizilen daire bisikleti ilerletti")
+	# Pedalın çevresinde saat yönünde ve tersine: ilerler
+	await _circle(c, 70.0, 1.0, 1)
+	var x1: float = ev.bike_x
+	_check(x1 > x0 + 50.0, "pedal çevirmek ilerletmedi")
+	await _circle(c, 70.0, -1.0, 1)
+	_check(ev.bike_x > x1 + 50.0, "ters yönde pedal ilerletmedi")
+	await _shot("16_bisiklet_pedal")
+	var laps := 0
+	while ev.phase != ev.Phase.DONE and laps < 40:
+		await _circle(c, 70.0, 1.0, 1)
+		laps += 1
+		if laps == 4:
+			await _shot("17_bisiklet_tepe")
+	_check(ev.phase == ev.Phase.DONE and ev.bike_x >= Settings.ROAD_END - 1.0, "bisiklet bitişe varmadı")
+	await _wait_state(game.State.PODIUM, 400)
+	_check(not game.podium.record and not _saved().has_section_key("rekor", "bisiklet"), "bisiklette rekor yazıldı")
+
+
+# Parmakla daire: merkez çevresinde dir yönünde (1 saat yönü) laps tur, sonra parmak kalkar
+func _circle(center: Vector2, r: float, dir: float, laps: int) -> void:
+	_touch(center + Vector2(r, 0), true, 0)
+	await _frames(2)
+	for k in laps * 16:
+		_drag_event(center + Vector2(r, 0).rotated(dir * TAU * (k + 1) / 16.0), 0)
+		await process_frame
+	_touch(center + Vector2(r, 0), false, 0)
+	await _frames(2)
+
+
+func _ski() -> void:
+	var ev: Node2D = game.event
+	_check(ev.phase == ev.Phase.READY and not ev._stands.visible, "kayak hazır değil ya da tribün görünüyor")
+	await _shot("18_kayak")
+	# İlk kapı: kapının dışında kal (kaçır); sonra her kapının yüksekliğine sürükle
+	var g0: float = ev.gates[0]
+	var away: float = Settings.SKI_TOP if g0 > 560.0 else Settings.SKI_BOTTOM
+	var finger := Vector2(700, away)
+	_touch(ev.to_global(finger), true, 0)
+	await _frames(2)
+	_check(ev.phase == ev.Phase.SKI, "dokununca kayış başlamadı")
+	var shot_taken := false
+	for k in 3000:
+		if ev.phase == ev.Phase.DONE:
+			break
+		var i: int = ev.next_gate()
+		var want: float = away if i == 0 else (ev.gates[i] if i > 0 else finger.y)
+		if want != finger.y:
+			finger.y = want
+			_drag_event(ev.to_global(finger), 0)
+		if i == 3 and not shot_taken and ev.gate_x(3) < Settings.SKIER_X + 120.0:
+			shot_taken = true
+			await _shot("19_kayak_kapi")
+		await process_frame
+	_touch(ev.to_global(finger), false, 0)
+	_check(ev.results.size() == Settings.GATES and not ev.results[0] and ev.passed() == Settings.GATES - 1,
+		"kayak kapıları yanlış sayıldı: %s" % [ev.results])
+	await _frames(10)
+	await _shot("20_kayak_bitis")
+	await _wait_state(game.State.PODIUM, 400)
+	var saved := _saved().get_value("rekor", "kayak", {}) as Dictionary
+	_check(int(saved.get("deger", -1)) == Settings.GATES - 1, "kayak rekoru yanlış: %s" % saved)
 
 
 func _wait_basket_ready(count: int) -> void:
