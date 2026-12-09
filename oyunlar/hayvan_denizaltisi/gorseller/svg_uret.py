@@ -10,6 +10,9 @@
 # - canli_yunus.svg: yunus yavrusu (yandan, sağa bakar, gülümser; 256x192).
 # - cop_sise.svg, cop_kutu.svg, cop_terlik.svg: dipteki çöpler (128x128; temiz, eski görünür ama iğrenç değil).
 # - gorev_cop.svg: görev simgesi (çöpler ve onları alan kıskaç, altında sepet; 216x200).
+# - canli_ahtapot.svg: küçük ahtapot (önden, gülümser, kıvrık kollar; 256x192).
+# - gorev_magara.svg: görev simgesi (karanlık mağara ağzı, fener ışığı, içinde ışıltılar; 216x200).
+# - alet_makas.svg, alet_kiskac.svg, alet_fener.svg: iskeledeki raftaki aletler (128x128).
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
 
 import importlib.util
@@ -237,6 +240,113 @@ def mission_litter() -> None:
     write("gorev_cop.svg", 216, 200, g)
 
 
+OCTO = ("#FFC6E0", "#F78FB3", "#D0648E")      # açık, ana, koyu
+
+
+def _octopus(ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    # Küçük ahtapot (önden): yuvarlak kafa, altta kıvrılan 6 kol (iki yanlara), benekler, büyük gözler, gülümseme
+    def p(x, y):
+        return f"{ox + x * k:.1f} {oy + y * k:.1f}"
+
+    def c(x, y):
+        return ox + x * k, oy + y * k
+    g = ""
+    # Kollar: kalın, ucu kıvrık (arkadakiler koyu); (başlangıç x, uç x, uç y, kıvrım yönü)
+    arms = [(84, 26, 150, -1), (172, 230, 150, 1), (100, 62, 182, -1), (156, 194, 182, 1), (118, 108, 188, 1), (138, 150, 188, -1)]
+    for i, (x0, x1, y1, side) in enumerate(arms):
+        color = OCTO[1] if i >= 2 else OCTO[2]
+        mx, my = (x0 + x1) / 2 - side * 10, (128 + y1) / 2 + 18
+        curl = f"{p(x1 + side * 14, y1 - 6)} {p(x1 + side * 10, y1 - 18)}"
+        d = f"M{p(x0, 128)} Q{p(mx, my)} {p(x1, y1)} Q{curl}"
+        g += f'  <path d="{d}" fill="none" stroke="{OUT}" stroke-width="{26 * k:.1f}" stroke-linecap="round" stroke-linejoin="round"/>\n'
+        g += f'  <path d="{d}" fill="none" stroke="{color}" stroke-width="{15 * k:.1f}" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    # Kafa
+    hx, hy = c(128, 92)
+    g += f'  <ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{78 * k:.1f}" ry="{72 * k:.1f}" fill="url(#ahtapot)" {st(7 * k)}/>\n'
+    for (x, y, r) in ((92, 56, 8), (160, 50, 6), (176, 80, 5), (80, 86, 5)):
+        sx, sy = c(x, y)
+        g += f'  <circle cx="{sx:.1f}" cy="{sy:.1f}" r="{r * k:.1f}" fill="{OCTO[0]}"/>\n'
+    sx, sy = c(112, 40)
+    g += shine(sx, sy, 22 * k, 9 * k, -20, 0.7)
+    # Gözler, yanaklar, ağız
+    for x in (104, 152):
+        ex, ey = c(x, 100)
+        g += f'  <ellipse cx="{ex:.1f}" cy="{ey:.1f}" rx="{12 * k:.1f}" ry="{15 * k:.1f}" fill="url(#goz)"/>\n'
+        g += f'  <circle cx="{ex + 3 * k:.1f}" cy="{ey - 5 * k:.1f}" r="{4.5 * k:.1f}" fill="#FFFFFF"/>\n'
+    for x in (84, 172):
+        bx, by = c(x, 122)
+        g += f'  <ellipse cx="{bx:.1f}" cy="{by:.1f}" rx="{11 * k:.1f}" ry="{6 * k:.1f}" fill="url(#yanak)"/>\n'
+    g += f'  <path d="M{p(116, 124)} Q{p(128, 136)} {p(140, 124)}" fill="none" stroke="{OUT}" stroke-width="{5 * k:.1f}" stroke-linecap="round"/>\n'
+    return g
+
+
+def octopus_defs() -> str:
+    return radial("ahtapot", [(0, OCTO[0]), (0.6, OCTO[1]), (1, OCTO[2])], 0.4, 0.3, 0.8) + besle.EYE_DEFS
+
+
+def octopus() -> None:
+    write("canli_ahtapot.svg", 256, 192, _octopus(0, -4, 0.98), octopus_defs())
+
+
+def _lantern(ox: float, oy: float, k: float, angle: float = 0) -> str:
+    # El feneri: turkuaz gövde, turuncu kafa, sarı cam (sağa bakar)
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) rotate({angle}) scale({k})">\n'
+    g += f'    <rect x="-46" y="-14" width="56" height="28" rx="10" fill="#2EC4B6" {st(6)}/>\n'
+    g += '    <rect x="-34" y="-8" width="10" height="16" rx="3" fill="#1F978C"/>\n'
+    g += f'    <path d="M10 -16 L34 -28 L34 28 L10 16 Z" fill="#FF9F40" {st(6)}/>\n'
+    g += f'    <ellipse cx="36" cy="0" rx="8" ry="28" fill="#FFF3A0" {st(5)}/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def _scissors(ox: float, oy: float, k: float, angle: float = 0) -> str:
+    # Yuvarlak uçlu makas: iki gri ağız, turuncu halkalar
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) rotate({angle}) scale({k})">\n'
+    for a in (-14, 14):
+        g += f'    <g transform="rotate({a})"><path d="M-6 0 L52 0" stroke="{OUT}" stroke-width="20" stroke-linecap="round"/>'
+        g += '<path d="M-6 0 L52 0" stroke="#E8E4F2" stroke-width="11" stroke-linecap="round"/></g>\n'
+    for y in (-20, 20):
+        g += f'    <circle cx="-26" cy="{y}" r="15" fill="none" stroke="{OUT}" stroke-width="14"/>\n'
+        g += f'    <circle cx="-26" cy="{y}" r="15" fill="none" stroke="#FF9F40" stroke-width="7"/>\n'
+    g += f'    <circle cx="0" cy="0" r="6" fill="#C9C3D6" {st(4)}/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def _claw(ox: float, oy: float, k: float, angle: float = 0) -> str:
+    # Kıskaç: gri kol, turkuaz iki parmak (aşağı bakar)
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) rotate({angle}) scale({k})">\n'
+    g += f'    <path d="M0 -46 L0 2" stroke="{OUT}" stroke-width="18" stroke-linecap="round"/>\n'
+    g += '    <path d="M0 -46 L0 2" stroke="#C9C3D6" stroke-width="10" stroke-linecap="round"/>\n'
+    for side in (-1, 1):
+        g += f'    <path d="M0 2 L{side * 26} 22 L{side * 16} 40" fill="none" stroke="{OUT}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>\n'
+        g += f'    <path d="M0 2 L{side * 26} 22 L{side * 16} 40" fill="none" stroke="#2EC4B6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += f'    <circle cx="0" cy="2" r="10" fill="#1F978C" {st(5)}/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def tools() -> None:
+    write("alet_makas.svg", 128, 128, _scissors(66, 64, 0.95, -30))
+    write("alet_kiskac.svg", 128, 128, _claw(64, 66, 1.15))
+    write("alet_fener.svg", 128, 128, _lantern(58, 64, 1.05, -10))
+
+
+def mission_cave() -> None:
+    # Görev simgesi: koyu mağara ağzı, soldan giren fener ışığı, içinde ışıltılar ve iki göz (216x200)
+    g = f'  <path d="M14 196 L14 120 Q20 20 108 14 Q196 20 202 120 L202 196 Z" fill="#8F86B8" {st(7)}/>\n'
+    g += f'  <path d="M44 196 L44 132 Q50 56 108 52 Q166 56 172 132 L172 196 Z" fill="#1E2452" {st(6)}/>\n'
+    g += '  <path d="M40 160 L180 96 L186 176 Z" fill="#FFF3A0" opacity="0.55"/>\n'
+    for (x, y, r) in ((132, 112, 9), (156, 146, 7), (98, 92, 6), (150, 80, 5)):
+        g += f'  <circle cx="{x}" cy="{y}" r="{r * 2.2}" fill="#FFF3A0" opacity="0.35"/>\n'
+        g += f'  <path d="M{x} {y - r * 1.6} L{x + r * 0.45} {y - r * 0.45} L{x + r * 1.6} {y} L{x + r * 0.45} {y + r * 0.45} L{x} {y + r * 1.6} L{x - r * 0.45} {y + r * 0.45} L{x - r * 1.6} {y} L{x - r * 0.45} {y - r * 0.45} Z" fill="#FFE066"/>\n'
+    for x in (90, 112):
+        g += f'  <ellipse cx="{x}" cy="134" rx="7" ry="9" fill="#FFFFFF"/>\n'
+        g += f'  <circle cx="{x + 2}" cy="136" r="4" fill="{OUT}"/>\n'
+    g += _lantern(30, 172, 0.55, -24)
+    write("gorev_magara.svg", 216, 200, g)
+
+
 if __name__ == "__main__":
     animals()
     dome()
@@ -245,3 +355,6 @@ if __name__ == "__main__":
     dolphin()
     litter()
     mission_litter()
+    octopus()
+    tools()
+    mission_cave()

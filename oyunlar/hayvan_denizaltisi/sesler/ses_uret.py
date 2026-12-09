@@ -14,6 +14,9 @@
 # - vik: kaplumbağanın sevinci: tatlı, yükselen iki "vık".
 # - cik: yunus yavrusunun sevinci: hızlı tıkırtı ve yükselip inen ıslık.
 # - sepet: çöp sepete düştü: yumuşak hasır "tıkş" ve küçük çan.
+# - isilti: fener bir ışıltıyı buldu: parlak, kısa çan.
+# - fener: fener yandı / alet takıldı: yumuşak "tık".
+# - bulu: ahtapotun sevinci: kabarcıklı, yuvarlak "bulu-bulu".
 # - boing (kayaya değdi), tamam, pop, hayir, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -147,6 +150,29 @@ def basket() -> list:
     return out
 
 
+def glow_found() -> list:
+    # Işıltı bulundu: parlak, kısa iki çan
+    out = bell(note("E6"), 0.35, 9.0)
+    mix(out, bell(note("B6"), 0.3, 11.0), 0.06, 0.6)
+    return out
+
+
+def lantern_click() -> list:
+    # Fener / alet: yumuşak "tık"
+    out = envelope(bandpass(noise(0.03, 97), 1200, 5000), 0.001, 120.0)
+    mix(out, sweep(900, 600, 0.06, 0.002, 40.0), 0.0, 0.5)
+    return out
+
+
+def octopus_voice() -> list:
+    # Ahtapot: iki yuvarlak, kabarcıklı "bulu"
+    out = []
+    for k, f in enumerate((420, 560)):
+        mix(out, sweep(f, f * 1.25, 0.12, 0.01, 10.0, 0.5), k * 0.14, 0.8)
+        mix(out, _bubble(f * 2.2, 0.06), k * 0.14 + 0.03, 0.4)
+    return lowpass(out, 3000)
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -166,6 +192,9 @@ if __name__ == "__main__":
     save("vik.wav", turtle_voice())
     save("cik.wav", dolphin_voice())
     save("sepet.wav", basket())
+    save("isilti.wav", glow_found())
+    save("fener.wav", lantern_click())
+    save("bulu.wav", octopus_voice())
     save("boing.wav", tamir.boing())
     save("tamam.wav", tamir.happy())
     save("pop.wav", besle.pop())

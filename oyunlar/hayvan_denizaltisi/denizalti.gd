@@ -5,7 +5,9 @@ extends Node2D
 # arkasında küçük sepet (carrying: içinde ağ; basket_colors: içindeki çöplerin renkleri; fetch: kıskaç bir şeyi alıp sepete
 # koyar). Sürüş: steering açıkken target'a doğru ivmelenir (en çok Settings.MAX_SPEED, yaklaşınca yavaşlar), bounds
 # dışına ve kayaların (obstacles) içine girmez (değince yumuşakça seker: bumped). Gittiği yöne döner (facing), hızla
-# hafif eğilir, durunca suda salınır.
+# hafif eğilir, durunca suda salınır. Takılı alet (tool): "makas" kolun ucunu makasa çevirir, "kiskac" kıskaç (alet
+# yoksa da kıskaç), "fener" burna büyük bir fener takar; lantern_on iken burundan beam_dir yönünde ışık konisi çıkar
+# (in_beam: bir nokta ışıkta mı).
 
 signal bumped
 
@@ -31,6 +33,9 @@ var floating: bool = true               # yüzeyde / durgun: hafif salınım
 var hatch_open: float = 0.0             # kapak 0 kapalı .. 1 açık
 var carrying: bool = false              # sepette ağ var
 var basket_colors: Array[Color] = []         # sepetteki çöplerin renkleri
+var tool: String = ""                   # takılı alet ("" yok)
+var lantern_on: bool = false
+var beam_dir: Vector2 = Vector2.RIGHT   # fener ışığının yönü (birim)
 var obstacles: Array = []               # [merkez, yarıçaplar (Vector2)]: elips kayalar (üst düğümün koordinatında)
 
 var arm_target: Vector2                 # kıskacın uzandığı yer (ekranda)
@@ -38,6 +43,7 @@ var arm_t: float = 0.0                  # 0 katlı .. 1 hedefte
 var claw: float = 1.0                   # 1 açık .. 0 kapalı
 
 var _rig: Node2D
+var _beam: Node2D
 var _arm: Node2D
 var _body: Node2D
 var _porthole: Node2D
@@ -51,6 +57,9 @@ var _arm_tween: Tween
 
 
 func _ready() -> void:
+	_beam = Node2D.new()
+	_beam.draw.connect(_draw_beam)
+	add_child(_beam)
 	_rig = Node2D.new()
 	add_child(_rig)
 	_arm = Node2D.new()
@@ -169,6 +178,19 @@ func _claw_local() -> Vector2:
 	return rest.lerp(_rig.to_local(arm_target), arm_t) if arm_t > 0.0 else rest
 
 
+## Fener ışığının başladığı yer (üst düğümün koordinatında)
+func beam_origin() -> Vector2:
+	return position + _rig.transform * (Vector2(0.44, -0.06) * unit)
+
+
+## point (üst düğümün koordinatında) fener ışığının içinde mi (kenarlar biraz pay bırakır)
+func in_beam(point: Vector2) -> bool:
+	if not lantern_on:
+		return false
+	var v := point - beam_origin()
+	return v.length() <= Settings.BEAM_LENGTH * 0.85 and absf(v.angle_to(beam_dir)) <= Settings.BEAM_HALF * 0.85
+
+
 func arm_busy() -> bool:
 	return _arm_tween != null and _arm_tween.is_running()
 
@@ -198,6 +220,7 @@ func _process(delta: float) -> void:
 	_rig.rotation = lerp_angle(_rig.rotation, clampf(velocity.y / Settings.MAX_SPEED, -1.0, 1.0) * 0.18 * facing, 1.0 - exp(-6.0 * delta))
 	_spin += delta * (4.0 + velocity.length() / 40.0)
 	_body.queue_redraw()
+	_beam.queue_redraw()
 	_arm.queue_redraw()
 	_glass.queue_redraw()
 
@@ -288,9 +311,17 @@ func _draw_body() -> void:
 		_body.draw_circle(c, u * 0.055, OUT)
 		_body.draw_circle(c, u * 0.045, METAL)
 		_body.draw_circle(c, u * 0.033, GLASS)
-	# Burun feneri
-	_body.draw_circle(Vector2(0.39, -0.06) * u, u * 0.035, OUT)
-	_body.draw_circle(Vector2(0.39, -0.06) * u, u * 0.024, Color("fff6b0"))
+	# Burun feneri (fener aleti takılıysa büyük fener)
+	if tool == "fener":
+		var lamp := Vector2(0.4, -0.06) * u
+		_body.draw_rect(Rect2(lamp + Vector2(-0.06, -0.05) * u, Vector2(0.08, 0.1) * u).grow(w * 0.6), OUT)
+		_body.draw_rect(Rect2(lamp + Vector2(-0.06, -0.05) * u, Vector2(0.08, 0.1) * u), STRIPE)
+		var glass := PackedVector2Array([lamp + Vector2(0.02, -0.05) * u, lamp + Vector2(0.06, -0.075) * u,
+			lamp + Vector2(0.06, 0.075) * u, lamp + Vector2(0.02, 0.05) * u])
+		_outlined(glass, Color("fff3a0") if lantern_on else Color("e8e0b0"), w * 0.7)
+	else:
+		_body.draw_circle(Vector2(0.39, -0.06) * u, u * 0.035, OUT)
+		_body.draw_circle(Vector2(0.39, -0.06) * u, u * 0.024, Color("fff6b0"))
 	# Sepet (arkada altta; içinde ağ)
 	var basket := Rect2(Vector2(-0.34, 0.15) * u, Vector2(0.18, 0.1) * u)
 	_body.draw_rect(basket.grow(w * 0.6), OUT)
@@ -349,6 +380,15 @@ func _draw_arm() -> void:
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
 	var open := 0.25 + claw * 0.45
+	if tool == "makas":
+		# Yuvarlak uçlu makas: iki düz ağız, ortada turuncu pim
+		for side in [-1.0, 1.0]:
+			var tip := goal + dir.rotated(side * open * 0.5) * u * 0.1
+			_arm.draw_line(goal, tip, OUT, w * 0.8 + 5.0, true)
+			_arm.draw_line(goal, tip, Color("e8e4f2"), w * 0.8, true)
+		_arm.draw_circle(goal, w * 0.7, OUT)
+		_arm.draw_circle(goal, w * 0.48, Color("ff9f40"))
+		return
 	for side in [-1.0, 1.0]:
 		var d := dir.rotated(side * open)
 		var tip := goal + d * u * 0.07
@@ -357,6 +397,20 @@ func _draw_arm() -> void:
 		_arm.draw_polyline(PackedVector2Array([goal, tip, hook]), STRIPE, w * 0.75, true)
 	_arm.draw_circle(goal, w * 0.6, OUT)
 	_arm.draw_circle(goal, w * 0.4, STRIPE_DARK)
+
+
+# Fener ışığı: burundan beam_dir yönünde, uca doğru solan sarı koni (gövdenin arkasında)
+func _draw_beam() -> void:
+	if not lantern_on:
+		return
+	var origin := beam_origin() - position
+	var pts := PackedVector2Array([origin])
+	var colors := PackedColorArray([Color(1.0, 0.95, 0.6, 0.42)])
+	for k in 13:
+		var a := -Settings.BEAM_HALF + Settings.BEAM_HALF * 2.0 * k / 12.0
+		pts.append(origin + beam_dir.rotated(a) * Settings.BEAM_LENGTH)
+		colors.append(Color(1.0, 0.95, 0.6, 0.0))
+	_beam.draw_polygon(pts, colors)
 
 
 func _capsule(rect: Rect2) -> PackedVector2Array:
