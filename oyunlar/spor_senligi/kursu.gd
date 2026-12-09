@@ -3,6 +3,8 @@ extends Node2D
 # çocuk madalyayı sürükleyip sporcunun göğsüne bırakır (göğüste parlayan halka yeri gösterir; uzağa bırakılan madalya
 # askıya döner). Madalya takılınca sporcu sevinir, sesini çıkarır, dans eder; konfeti, alkış, kalpler. Rekor kırıldıysa
 # yıldızlı rekor bayrağı kürsünün yanına dikilir, kutlama büyür. Kutlama bitince finished yayılır.
+# Kapanış töreni (closing): 12. gün bitince on hayvan aynı formayla uzun bir sahnede sırayla dans eder, gökyüzüne
+# balonlar yükselir (oyun konfeti ve final sesini verir, sonra final ekranı).
 # Düğüm tasarım alanının sol üstündedir; dokunmayı oyun iletir (touch_down / touch_move / touch_up).
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
@@ -25,6 +27,8 @@ var athlete: Animal
 var medal: Medal
 var worn: bool = false                 # madalya takıldı
 var record: bool = false               # bu dalda rekor kırıldı (bayrak dikilir)
+var closing_mode: bool = false         # kapanış töreni: kürsü ve madalya yok, bütün sporcular sahnede
+var cast: Array[Animal] = []           # kapanış töreninde sahnedeki sporcular
 var screen := Rect2(0, 0, 1280, 720)
 
 var _stands: Stands
@@ -59,6 +63,7 @@ func layout(screen_local: Rect2) -> void:
 ## Sporcu (formasıyla) kürsüde belirir, madalya askıda bekler
 func start(animal_id: String, kit: Dictionary, is_record: bool) -> void:
 	_run_id += 1
+	_clear_cast()
 	record = is_record
 	worn = false
 	_dragging = false
@@ -88,6 +93,58 @@ func start(animal_id: String, kit: Dictionary, is_record: bool) -> void:
 func stop() -> void:
 	_run_id += 1
 	_dragging = false
+
+
+## Kapanış töreni: on hayvan (forma kit, sporcu ortada) uzun sahnede dans eder
+func closing(animal_id: String, kit: Dictionary) -> void:
+	_run_id += 1
+	_clear_cast()
+	closing_mode = true
+	worn = true
+	if athlete:
+		athlete.queue_free()
+		athlete = null
+	if medal:
+		medal.queue_free()
+		medal = null
+	var ids: Array[String] = []
+	for id in Settings.ANIMALS:
+		if id != animal_id:
+			ids.append(id)
+	ids.insert(ids.size() / 2, animal_id)
+	var gap := 1060.0 / (ids.size() - 1)
+	for i in ids.size():
+		var a := Animal.new()
+		add_child(a)
+		move_child(a, _hud.get_index())
+		a.setup(Settings.animal(ids[i]), 150.0 if ids[i] == animal_id else 120.0)
+		a.set_kit(kit)
+		a.set_happy()
+		a.position = Vector2(110.0 + i * gap, Settings.PODIUM_TOP + 40.0)
+		a.come_out(0.3 + i * 0.05)
+		cast.append(a)
+	_stands.setup(Settings.spectators(animal_id), [] as Array[float])
+	_dance_loop(_run_id)
+	_front.queue_redraw()
+
+
+func _dance_loop(my_run: int) -> void:
+	var k := 0
+	while my_run == _run_id and closing_mode:
+		for i in cast.size():
+			cast[i].dance(i * 0.06, 2)
+		_stands.cheer(true)
+		sounds.play("alkis" if k % 2 == 0 else "kikir")
+		k += 1
+		await get_tree().create_timer(1.4).timeout
+
+
+func _clear_cast() -> void:
+	closing_mode = false
+	for a in cast:
+		if is_instance_valid(a):
+			a.queue_free()
+	cast.clear()
 
 
 ## Madalyanın askıdaki yeri (kancanın altında)
@@ -206,6 +263,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _dragging and medal:
 		medal.position = medal.position.lerp(_drag_target, 1.0 - exp(-28.0 * delta))
+	if closing_mode:
+		queue_redraw()
 	if medal and not worn:
 		medal.glow = 0.5 + 0.5 * sin(_time * 4.0)
 		medal.queue_redraw()
@@ -221,8 +280,15 @@ func _draw() -> void:
 		var y0 := lerpf(top, Settings.STAND_TOP, float(i) / bands)
 		var y1 := lerpf(top, Settings.STAND_TOP, float(i + 1) / bands)
 		draw_rect(Rect2(screen.position.x, y0, screen.size.x, y1 - y0 + 1.0), SKY_TOP.lerp(SKY_BOTTOM, float(i) / (bands - 1)))
-	# Gökte balonlar
-	for b in [Vector3(180, 120, 0), Vector3(380, 70, 1), Vector3(900, 90, 2), Vector3(1120, 150, 3)]:
+	# Gökte balonlar (kapanışta çok sayıda, yukarı süzülür)
+	var balloons: Array[Vector3] = [Vector3(180, 120, 0), Vector3(380, 70, 1), Vector3(900, 90, 2), Vector3(1120, 150, 3)]
+	if closing_mode:
+		balloons.clear()
+		for k in 14:
+			var span := Settings.STAND_TOP + 160.0 - screen.position.y
+			var y := Settings.STAND_TOP + 60.0 - fmod(_time * (50.0 + k * 7.0) + k * 97.0, span)
+			balloons.append(Vector3(fmod(k * 173.0, screen.size.x) + screen.position.x + 20.0 * sin(_time + k), y, k % 4))
+	for b in balloons:
 		var c: Color = [Color("ff5a6e"), Color("ffd23f"), Color("4fa8ff"), Color("5cc95c")][int(b.z)]
 		var at := Vector2(b.x, b.y)
 		draw_line(at + Vector2(0, 34), at + Vector2(6, 90), Color(OUT, 0.6), 2.0)
@@ -238,6 +304,17 @@ func _draw_front() -> void:
 	var right := screen.end.x + 10.0
 	var stand_bottom := Settings.STAND_TOP + Settings.STAND_ROWS * Settings.STAND_ROW_HEIGHT
 	_front.draw_rect(Rect2(left, stand_bottom, right - left, screen.end.y - stand_bottom + 10.0), GRASS)
+	if closing_mode:
+		# Kapanış sahnesi: ekran boyunca uzun mor sahne, önünde yıldızlar
+		var stage := Rect2(left, Settings.PODIUM_TOP + 40.0, right - left, 90.0)
+		_front.draw_rect(Rect2(stage.position + Vector2(0, -14), Vector2(stage.size.x, 20)), WOOD_LIGHT)
+		_front.draw_rect(Rect2(stage.position + Vector2(0, 6), Vector2(stage.size.x, stage.size.y - 6)), WOOD)
+		_front.draw_line(stage.position + Vector2(0, 6), stage.position + Vector2(stage.size.x, 6), OUT, 3.0)
+		var x := left - fmod(left, 120.0) + 60.0
+		while x < right:
+			_star(Vector2(x, stage.position.y + 50.0), 16.0, Color("ffcc33"))
+			x += 120.0
+		return
 	# Kürsü: üst yüz açık, ön yüz, ortada altın yıldız
 	var size := Settings.PODIUM_SIZE
 	var body := Rect2(Settings.PODIUM_X - size.x / 2.0, Settings.PODIUM_TOP, size.x, size.y)
@@ -279,7 +356,7 @@ func _star(c: Vector2, r: float, color: Color) -> void:
 
 func _draw_hud() -> void:
 	# Göğüste madalyanın yerini gösteren nabız gibi atan halka (madalya takılana kadar)
-	if worn or athlete == null:
+	if worn or athlete == null or closing_mode:
 		return
 	var c := to_local(athlete.chest_global())
 	var r := Settings.ATHLETE_SIZE * 0.115 + 6.0 * sin(_time * 5.0)
