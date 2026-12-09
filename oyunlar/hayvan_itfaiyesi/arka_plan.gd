@@ -79,9 +79,10 @@ func show_mode(new_mode: String) -> void:
 	queue_redraw()
 
 
-## Alarm lambasının yeri (istasyonda; çağrı balonunun kuyruğu buna bakar)
+## Alarm lambasının yeri (istasyonda; garaj kapısının üstünde)
 func alarm_point() -> Vector2:
-	return Vector2(_plan.get("pole_x", 170.0) + 150.0, _area.position.y + 140.0)
+	var truck: Vector2 = _plan.get("station_truck", Vector2(830.0, 640.0))
+	return Vector2(truck.x + float(_plan.get("truck", 500.0)) * 0.22, _area.position.y + 150.0)
 
 
 ## Dalın ucu (kurtarılacak hayvan burada oturur)
