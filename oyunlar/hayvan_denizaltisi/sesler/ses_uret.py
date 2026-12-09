@@ -12,6 +12,8 @@
 # - tut: kıskaç bir şeyi tuttu: yumuşak "tok".
 # - yuzey: yüzeye çıkış: yükselen kabarcıklı "vuup".
 # - vik: kaplumbağanın sevinci: tatlı, yükselen iki "vık".
+# - cik: yunus yavrusunun sevinci: hızlı tıkırtı ve yükselip inen ıslık.
+# - sepet: çöp sepete düştü: yumuşak hasır "tıkş" ve küçük çan.
 # - boing (kayaya değdi), tamam, pop, hayir, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -128,6 +130,23 @@ def turtle_voice() -> list:
     return lowpass(out, 4000)
 
 
+def dolphin_voice() -> list:
+    # Yunus yavrusu: kısa tıkırtılar, sonra yükselip inen tatlı ıslık
+    out = []
+    for k in range(4):
+        mix(out, envelope(bandpass(noise(0.02, 91 + k), 2500, 7000), 0.001, 160.0), k * 0.045, 0.5)
+    mix(out, sweep(1400, 2300, 0.16, 0.01, 4.0, 0.8), 0.2, 0.6)
+    mix(out, sweep(2300, 1700, 0.14, 0.005, 9.0, 1.0), 0.36, 0.5)
+    return lowpass(out, 5000)
+
+
+def basket() -> list:
+    # Çöp sepete düştü: yumuşak hasır "tıkş" ve küçük çan
+    out = [v * 0.6 for v in envelope(lowpass(bandpass(noise(0.12, 95), 600, 3500), 2500), 0.002, 30.0)]
+    mix(out, bell(note("E6"), 0.25, 14.0), 0.03, 0.3)
+    return out
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -145,6 +164,8 @@ if __name__ == "__main__":
     save("tut.wav", grab())
     save("yuzey.wav", surface())
     save("vik.wav", turtle_voice())
+    save("cik.wav", dolphin_voice())
+    save("sepet.wav", basket())
     save("boing.wav", tamir.boing())
     save("tamam.wav", tamir.happy())
     save("pop.wav", besle.pop())

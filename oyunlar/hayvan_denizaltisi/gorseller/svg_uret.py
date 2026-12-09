@@ -7,6 +7,9 @@
 # - baslik.svg: kafayı saran cam dalış fanusu (256'lık kafa tuvalinde; altında yaka halkası).
 # - canli_kaplumbaga.svg: deniz kaplumbağası (yandan, sağa bakar, gülümser; 256x192).
 # - gorev_ag.svg: görev balonundaki simge (ağa dolanmış kaplumbağa ve yuvarlak uçlu makas; 200x200).
+# - canli_yunus.svg: yunus yavrusu (yandan, sağa bakar, gülümser; 256x192).
+# - cop_sise.svg, cop_kutu.svg, cop_terlik.svg: dipteki çöpler (128x128; temiz, eski görünür ama iğrenç değil).
+# - gorev_cop.svg: görev simgesi (çöpler ve onları alan kıskaç, altında sepet; 216x200).
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
 
 import importlib.util
@@ -123,8 +126,122 @@ def mission_net() -> None:
     write("gorev_ag.svg", 216, 200, g, turtle_defs())
 
 
+DOLPHIN = ("#D8ECFA", "#8EC3EA", "#5E97C8")   # açık, ana, koyu
+BELLY = "#F4FAFF"
+
+
+def _dolphin(ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    # Yunus yavrusu (sağa bakar): kuyruk yüzgeci solda, sırt yüzgeci, yan yüzgeç, kısa burun, büyük göz, gülümseme
+    def p(x, y):
+        return f"{ox + x * k:.1f} {oy + y * k:.1f}"
+
+    def c(x, y):
+        return ox + x * k, oy + y * k
+    g = ""
+    # Uzak yan yüzgeç
+    g += f'  <path d="M{p(150, 120)} Q{p(150, 156)} {p(128, 166)} Q{p(160, 160)} {p(172, 122)} Z" fill="{DOLPHIN[2]}" {st(6 * k)}/>\n'
+    # Kuyruk yüzgeci
+    g += f'  <path d="M{p(44, 104)} Q{p(26, 70)} {p(10, 64)} Q{p(30, 96)} {p(24, 104)} Q{p(16, 132)} {p(8, 146)} Q{p(36, 130)} {p(50, 112)} Z" fill="url(#yunus)" {st(6 * k)}/>\n'
+    # Sırt yüzgeci
+    g += f'  <path d="M{p(106, 60)} Q{p(116, 38)} {p(136, 34)} Q{p(132, 48)} {p(140, 58)} Z" fill="url(#yunus)" {st(6 * k)}/>\n'
+    # Gövde (kalın, yuvarlak; burun sağda)
+    g += (f'  <path d="M{p(40, 110)} Q{p(58, 54)} {p(138, 50)} Q{p(212, 46)} {p(228, 92)} Q{p(246, 96)} {p(250, 106)} '
+          f'Q{p(248, 120)} {p(226, 120)} Q{p(204, 158)} {p(132, 154)} Q{p(64, 150)} {p(40, 110)} Z" fill="url(#yunus)" {st(7 * k)}/>\n')
+    # Karın
+    g += f'  <path d="M{p(66, 128)} Q{p(130, 156)} {p(204, 132)} Q{p(216, 126)} {p(226, 120)} Q{p(180, 138)} {p(66, 128)} Z" fill="{BELLY}"/>\n'
+    g += f'  <path d="M{p(222, 120)} Q{p(236, 120)} {p(246, 112)}" fill="none" stroke="{OUT}" stroke-width="{4 * k:.1f}" stroke-linecap="round"/>\n'
+    sx, sy = c(130, 78)
+    g += shine(sx, sy, 30 * k, 7 * k, -8, 0.7)
+    # Soluk deliği
+    hx, hy = c(172, 62)
+    g += f'  <ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{5 * k:.1f}" ry="{2.5 * k:.1f}" fill="{DOLPHIN[2]}"/>\n'
+    # Yakın yan yüzgeç
+    g += f'  <path d="M{p(150, 122)} Q{p(140, 160)} {p(112, 170)} Q{p(150, 168)} {p(176, 128)} Z" fill="url(#yunus)" {st(6 * k)}/>\n'
+    # Göz, yanak
+    ex, ey = c(202, 90)
+    g += f'  <ellipse cx="{ex:.1f}" cy="{ey:.1f}" rx="{10 * k:.1f}" ry="{12 * k:.1f}" fill="url(#goz)"/>\n'
+    g += f'  <circle cx="{ex + 2.5 * k:.1f}" cy="{ey - 3.5 * k:.1f}" r="{3.2 * k:.1f}" fill="#FFFFFF"/>\n'
+    bx, by = c(206, 110)
+    g += f'  <ellipse cx="{bx:.1f}" cy="{by:.1f}" rx="{9 * k:.1f}" ry="{5 * k:.1f}" fill="url(#yanak)"/>\n'
+    return g
+
+
+def dolphin_defs() -> str:
+    return radial("yunus", [(0, DOLPHIN[0]), (0.6, DOLPHIN[1]), (1, DOLPHIN[2])], 0.45, 0.3, 0.8) + besle.EYE_DEFS
+
+
+def dolphin() -> None:
+    write("canli_yunus.svg", 256, 192, _dolphin(0, 10), dolphin_defs())
+
+
+def _bottle(ox: float, oy: float, k: float, angle: float = 0) -> str:
+    # Yatık plastik şişe (yeşilimsi saydam), mavi kapak
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) rotate({angle}) scale({k})">\n'
+    g += f'    <path d="M-44 -18 Q-50 0 -44 18 L22 18 Q30 18 34 10 L44 8 L44 -8 L34 -10 Q30 -18 22 -18 Z" fill="#BDF0D8" fill-opacity="0.9" {st(6)}/>\n'
+    g += '    <path d="M-30 -10 L14 -10" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>\n'
+    g += f'    <rect x="-24" y="-18" width="26" height="36" fill="#7FD3F0" {st(4)}/>\n'
+    g += f'    <rect x="44" y="-11" width="12" height="22" rx="3" fill="#4D8FE8" {st(5)}/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def _can(ox: float, oy: float, k: float, angle: float = 0) -> str:
+    # Ezik içecek kutusu (kırmızı, gümüş kapak), dümdüz yazısız
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) rotate({angle}) scale({k})">\n'
+    g += f'    <path d="M-26 -36 L26 -36 L24 -6 L30 4 L26 36 L-26 36 L-30 4 L-24 -6 Z" fill="#FF6B6B" {st(6)}/>\n'
+    g += f'    <rect x="-28" y="-44" width="56" height="12" rx="5" fill="#D9D4E8" {st(5)}/>\n'
+    g += f'    <rect x="-28" y="32" width="56" height="10" rx="5" fill="#D9D4E8" {st(5)}/>\n'
+    g += '    <path d="M-26 -2 L26 -2" stroke="#FFD23F" stroke-width="8"/>\n'
+    g += '    <path d="M-14 -26 L-14 24" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def _slipper(ox: float, oy: float, k: float, angle: float = 0) -> str:
+    # Eski terlik (yandan üstten görünüş): turuncu taban, mavi bant
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) rotate({angle}) scale({k})">\n'
+    g += f'    <path d="M-50 4 Q-52 -18 -30 -20 L30 -14 Q54 -10 52 6 Q50 20 30 20 L-30 20 Q-50 22 -50 4 Z" fill="#FFB347" {st(6)}/>\n'
+    g += '    <path d="M-40 6 Q0 12 40 6" fill="none" stroke="#E08A20" stroke-width="4" stroke-linecap="round"/>\n'
+    g += f'    <path d="M0 -16 Q14 -40 30 -14" fill="none" stroke="{OUT}" stroke-width="14" stroke-linecap="round"/>\n'
+    g += '    <path d="M0 -16 Q14 -40 30 -14" fill="none" stroke="#5DADE2" stroke-width="7" stroke-linecap="round"/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def litter() -> None:
+    write("cop_sise.svg", 128, 128, _bottle(60, 66, 1.0, -18))
+    write("cop_kutu.svg", 128, 128, _can(64, 64, 1.15, 14))
+    write("cop_terlik.svg", 128, 128, _slipper(64, 70, 1.05, -8))
+
+
+def mission_litter() -> None:
+    # Görev simgesi: dipteki şişe, kutu, terlik; üstte onları alan kıskaç; sağda sepet (216x200)
+    g = f'  <path d="M6 170 Q108 150 210 172 L210 200 L6 200 Z" fill="#F2D59A" {st(5)}/>\n'
+    g += _slipper(52, 160, 0.62, -8)
+    g += _bottle(104, 150, 0.62, 12)
+    g += _can(70, 104, 0.62, -20)
+    # Kıskaç (üstten iner, kutuyu tutar)
+    g += f'  <path d="M70 6 L70 64" stroke="{OUT}" stroke-width="16" stroke-linecap="round"/>\n'
+    g += '  <path d="M70 6 L70 64" stroke="#C9C3D6" stroke-width="9" stroke-linecap="round"/>\n'
+    for side in (-1, 1):
+        g += f'  <path d="M70 64 L{70 + side * 24} 82 L{70 + side * 18} 94" fill="none" stroke="{OUT}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>\n'
+        g += f'  <path d="M70 64 L{70 + side * 24} 82 L{70 + side * 18} 94" fill="none" stroke="#2EC4B6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += f'  <circle cx="70" cy="64" r="9" fill="#1F978C" {st(5)}/>\n'
+    # Sepet ve içine giden ok
+    g += f'  <path d="M150 96 L204 96 L196 140 L158 140 Z" fill="#E8C98A" {st(6)}/>\n'
+    for x in (166, 177, 188):
+        g += f'  <path d="M{x} 100 L{x - 1} 136" stroke="#B8955A" stroke-width="4"/>\n'
+    g += f'  <path d="M104 40 Q150 20 172 74" fill="none" stroke="{OUT}" stroke-width="12" stroke-linecap="round"/>\n'
+    g += '  <path d="M104 40 Q150 20 172 74" fill="none" stroke="#FF8FA3" stroke-width="6" stroke-linecap="round"/>\n'
+    g += f'  <path d="M160 68 L174 84 L184 64 Z" fill="#FF8FA3" {st(4)}/>\n'
+    write("gorev_cop.svg", 216, 200, g)
+
+
 if __name__ == "__main__":
     animals()
     dome()
     turtle()
     mission_net()
+    dolphin()
+    litter()
+    mission_litter()

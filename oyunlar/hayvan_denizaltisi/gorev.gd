@@ -1,7 +1,7 @@
 extends RefCounted
 # Görev üretici (Mission; sahneden bağımsız, testler de kullanır). make() bir görev sözlüğü döndürür:
 #   mission: görev (ayarlar.gd MISSIONS), captain: günün kaptanı (Besle'nin hayvanı), creature: görevi veren deniz
-#   canlısı, knots: ağdaki düğüm sayısı.
+#   canlısı, count: görevin sayısı (ağdaki düğüm / dipteki çöp), litter: çöplerin türleri (count kadar; çöp görevinde).
 # steps(job) adımları verir: liman adımları (bin, dal, sür) ve görevin adımları.
 
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
@@ -11,12 +11,20 @@ const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: String = "") -> Dictionary:
 	if captain == "":
 		captain = Settings.ANIMALS[randi() % Settings.ANIMALS.size()]
-	var knots: Vector2i = level["knots"]
+	var range_: Vector2i = level["count"]
+	var count := randi_range(range_.x, range_.y)
+	var litter: Array[String] = []
+	if mission == "cop":
+		var kinds := Settings.LITTER.duplicate()
+		kinds.shuffle()
+		for i in count:
+			litter.append(kinds[i % kinds.size()])
 	return {
 		"mission": mission,
 		"captain": captain,
 		"creature": Settings.MISSIONS[mission]["creature"],
-		"knots": randi_range(knots.x, knots.y),
+		"count": count,
+		"litter": litter,
 	}
 
 
@@ -35,6 +43,11 @@ static func problems(job: Dictionary) -> Array[String]:
 		out.append("kaptan tanımsız: %s" % job["captain"])
 	if not Settings.CREATURES.has(job["creature"]):
 		out.append("canlı tanımsız: %s" % job["creature"])
-	if job["knots"] < 1 or job["knots"] > Settings.MAX_KNOTS:
-		out.append("düğüm sayısı geçersiz")
+	if job["count"] < 1 or job["count"] > Settings.MAX_COUNT:
+		out.append("sayı geçersiz")
+	if job["mission"] == "cop" and job["litter"].size() != job["count"]:
+		out.append("çöp sayısı tutmuyor")
+	for kind in job["litter"]:
+		if not kind in Settings.LITTER:
+			out.append("çöp tanımsız: %s" % kind)
 	return out
