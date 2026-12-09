@@ -21,6 +21,8 @@ extends SceneTree
 #     anneye gidince kavuşma olmaz; doğru anneye gidince kavuşurlar;
 #   - sandık görevi: yığın sayısı balondaki kadar; her yığına dokununca kıskaç kazar, balon bağlanır; kısa basılı
 #     tutmak balonu biraz şişirir (sandık kalkmaz), uzun basılı tutunca sandık yükselip açılır;
+#   - mercan görevi: yavru sayısı balondaki kadar; boşluğa bırakılan yavru yerine döner, yanlış renkteki yuvaya
+#     bırakılan yavru oturmaz; doğru yuvaya bırakılınca oturur; hepsi oturunca bahçe renklenir;
 #   - şamandıra ipleri: balondaki renkteki ip görev yerine gider; ikinci ipin yerine gidince kabuk sürprizi çıkar, görev
 #     sürer; görev yeri sağda ya da solda olabilir;
 #   - iki görevli dalışlar (ağ + çöp, sandık + çöp): iki alet de takılır, iki görev sırayla yapılır;
@@ -34,7 +36,7 @@ const GAME_SCENE := "res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
 const SAVES := ["user://ipucu_eli.cfg", "user://ipucu_eli.cfg.bak"]
 ## Oynanacak görevler sırayla (ilki rastgele gelir; sonra bu listeden sıradaki)
-const SEQUENCE := ["ag", "cop", "magara", "yavru", "sandik", "ag+cop", "sandik+cop"]
+const SEQUENCE := ["ag", "cop", "magara", "yavru", "sandik", "mercan", "ag+cop", "sandik+cop"]
 
 var out := ""
 var game: Node
@@ -70,7 +72,8 @@ func _initialize() -> void:
 		await _play_mission("5", true)
 		await _play_mission("6", true)
 		await _play_mission("7", true)
-		await _play_mission("8", false)
+		await _play_mission("8", true)
+		await _play_mission("9", false)
 		await _back_from_sea()
 		await _back_to_menu()
 	_finish()
@@ -179,18 +182,19 @@ func _play_mission(prefix: String, full: bool) -> void:
 		var bounds: Rect2 = game.plan["bounds"]
 		_check(bounds.grow(2.0).has_point(game.sub.position), "%s: denizaltı sınırı aştı (%s)" % [prefix, game.sub.position])
 		await _shot(prefix + "_05_kenarda")
-		# Kayaya sürülen denizaltı kayanın içine girmez
-		var rock: Vector2 = game.sea.site_rock()
-		game.sub.position = rock + Vector2(0.0, -300.0)
-		game.sub.velocity = Vector2.ZERO
-		_touch(game.to_screen(rock), true, 0)
-		for k in 120:
-			_drag_event(game.to_screen(rock), 0)
-			await _frames(1)
-		_touch_end(game.to_screen(rock))
-		var rel: Vector2 = (game.sub.position - rock) / Vector2(120.0, 96.0)
-		_check(rel.length() > 1.2, "%s: denizaltı kayanın içine girdi" % prefix)
-		_check(_kind() == Settings.Kind.STEER, "%s: kayada park etti" % prefix)
+		# Kayaya sürülen denizaltı kayanın içine girmez (mercan bahçesinde kaya yok)
+		if not game.sea.garden:
+			var rock: Vector2 = game.sea.site_rock()
+			game.sub.position = rock + Vector2(0.0, -300.0)
+			game.sub.velocity = Vector2.ZERO
+			_touch(game.to_screen(rock), true, 0)
+			for k in 120:
+				_drag_event(game.to_screen(rock), 0)
+				await _frames(1)
+			_touch_end(game.to_screen(rock))
+			var rel: Vector2 = (game.sub.position - rock) / Vector2(120.0, 96.0)
+			_check(rel.length() > 1.2, "%s: denizaltı kayanın içine girdi" % prefix)
+			_check(_kind() == Settings.Kind.STEER, "%s: kayada park etti" % prefix)
 		# İkinci ipin yerinde kabuk sürprizi; görev sürer
 		if game.job["decoy"] != "":
 			var spot: Vector2 = game.plan["decoy"]
@@ -235,6 +239,8 @@ func _play_mission(prefix: String, full: bool) -> void:
 				await _baby_mission(prefix, full)
 			"sandik":
 				await _chest_mission(prefix, full)
+			"mercan":
+				await _coral_mission(prefix, full)
 	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
 	if full:
 		await _frames(40)
@@ -440,6 +446,52 @@ func _litter_mission(prefix: String, full: bool) -> void:
 			break
 	await _frames(80)
 	_check(game.sea.bloom > 0.5 and game.sea.fish > 0.5, "%s: mercanlar renklenmedi / balıklar gelmedi" % prefix)
+
+
+func _coral_mission(prefix: String, full: bool) -> void:
+	_check(_kind() == Settings.Kind.PLANT, "%s: mercan sırası gelmedi" % prefix)
+	_check_hint(prefix + " mercan")
+	var corals: Node2D = game.corals
+	var count: int = corals.pieces.size()
+	_check(corals.visible and count == game.job["count"] and count == game.bubble.dots, "%s: mercan sayısı balondakinden farklı" % prefix)
+	_check(game.sea.bloom < 0.01, "%s: bahçe baştan renkli" % prefix)
+	for i in count:
+		var p: Vector2 = corals.piece_global(i)
+		_check(p.x > 40.0 and p.x < game._view.x - 40.0 and p.y < game._view.y, "%s: yavru mercan ekran dışında (%s)" % [prefix, p])
+		var b: Vector2 = corals.bed_global(i)
+		_check(b.x > 40.0 and b.x < game._view.x - 40.0 and b.y < game._view.y, "%s: yuva ekran dışında (%s)" % [prefix, b])
+	if full:
+		await _shot(prefix + "_07_mercanlar")
+		# Boşluğa bırakılan yavru yerine döner
+		var home: Vector2 = corals.pieces[0].position
+		await _drag(corals.piece_global(0), game.to_screen(game.plan["site"]) + Vector2(0, -300), 15)
+		await _frames(40)
+		_check(corals.remaining() == count and corals.pieces[0].position.distance_to(home) < 4.0, "%s: boşluğa bırakılan mercan dönmedi" % prefix)
+		# Yanlış renkteki yuvaya oturmaz
+		if count >= 2:
+			var wrong := -1
+			for j in count:
+				if corals.bed_ids[j] != corals.ids[0]:
+					wrong = j
+			await _drag(corals.piece_global(0), corals.bed_global(wrong) + Vector2(0, 30), 15)
+			await _frames(40)
+			_check(corals.remaining() == count and not corals.filled[wrong], "%s: yanlış yuvaya oturdu" % prefix)
+			_check(game.bubble.scale.x < 0.7, "%s: denizde balon büyüdü" % prefix)
+	for i in count:
+		var bed: int = corals.matching_bed(i)
+		await _drag(corals.piece_global(i), corals.bed_global(bed) + Vector2(0, 30), 15)
+		await _frames(30)
+		if full and i == 0:
+			await _shot(prefix + "_08_mercan_oturdu")
+		_check(corals.planted[i] == bed and corals.filled[bed], "%s: %d. mercan oturmadı" % [prefix, i + 1])
+		if i < count - 1:
+			_check_hint(prefix + " mercan %d" % (i + 1))
+	for k in 200:
+		await process_frame
+		if game.state == game.State.CELEBRATING:
+			break
+	await _frames(80)
+	_check(game.sea.bloom > 0.5 and game.sea.fish > 0.5, "%s: bahçe renklenmedi / balıklar gelmedi" % prefix)
 
 
 func _net_mission(prefix: String, full: bool) -> void:

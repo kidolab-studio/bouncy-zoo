@@ -10,8 +10,9 @@ extends RefCounted
 ## makas keser), GRAB (nesneye dokun: kıskaç alır, sepete koyar; "net": düşen ağ, "litter": dipteki çöplerin hepsi tek
 ## tek), LIGHT (feneri parmakla gezdir: karanlıktaki ışıltıların hepsini bul), PART (yosun öbeklerine dokun: kıskaç
 ## aralar, arkasında saklanan yavru çıkar), LEAD (arkandan gelen yavruyu denizaltıyla kendi annesine götür), DIG (kum
-## yığınlarına dokun: kıskaç kazar, sandık çıkar), INFLATE (balona basılı tut: şişer, sandık yükselir)
-enum Kind { BOARD, CHOOSE, DIVE, STEER, CUT, GRAB, LIGHT, PART, LEAD, DIG, INFLATE }
+## yığınlarına dokun: kıskaç kazar, sandık çıkar), INFLATE (balona basılı tut: şişer, sandık yükselir), PLANT (kumdaki
+## yavru mercanları aynı renkteki yuvalara sürükle)
+enum Kind { BOARD, CHOOSE, DIVE, STEER, CUT, GRAB, LIGHT, PART, LEAD, DIG, INFLATE, PLANT }
 
 ## Kaptanlar (Hayvanları Besle'deki 10 hayvan; çizimler gorseller/hayvanlar/, veri hayvanlar/<ad>.tres)
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -23,6 +24,7 @@ const CREATURES := {
 	"balina": {"voice": "uuu", "size": 1.05},
 	"fok": {"voice": "ork", "size": 0.95},
 	"yengec": {"voice": "tikir", "size": 0.75},
+	"denizati": {"voice": "piti", "size": 0.8},
 }
 ## Kaybolan yavru görevinin yavruları (anneleri aynı türün büyüğü)
 const BABIES: Array[String] = ["yunus", "balina", "fok"]
@@ -60,8 +62,11 @@ const MISSIONS := {
 		{"kind": Kind.DIG, "target": "sand"},
 		{"kind": Kind.INFLATE, "target": "balloon"},
 	]},
+	"mercan": {"creature": "denizati", "tool": "", "steps": [
+		{"kind": Kind.PLANT, "target": "beds"},
+	]},
 }
-const MISSION_ORDER: Array[String] = ["ag", "cop", "magara", "yavru", "sandik"]
+const MISSION_ORDER: Array[String] = ["ag", "cop", "magara", "yavru", "sandik", "mercan"]
 ## İki görevli dalışlar: aynı görev yerinde iki görev (ilkinin canlısı görevi verir; adımlar sırayla, aletler ikisi de)
 const DOUBLE_PAIRS: Array = [["ag", "cop"], ["sandik", "cop"]]
 ## Şamandıra ipleri: görev yerine giden yol balondaki renkte; ikinci ip (ropes 2) küçük bir sürprize gider
@@ -104,6 +109,15 @@ const CHEST_RISE := 300.0
 ## Çöplerin boyu (hayvan boyunun katı) ve dipte yayıldığı aralık (görev yerine göre x; denizaltının önü)
 const LITTER_SIZE := 0.42
 const LITTER_SPAN := Vector2(-440.0, -70.0)
+## Mercan bahçesi: renkler (sırası biçimi de verir: dallı, beyin, yelpaze, boru, top kümesi), yavru mercanın boyu (px),
+## yuvalar arası (görev yerinin altında) ve kumda bekleyen yavrular arası (öbür yanda) uzaklık; yavru yuvaya bu kadar
+## yakın bırakılınca oturur (px)
+const CORAL_COLORS := {"pembe": Color("ff8fa3"), "mor": Color("c68bff"), "turuncu": Color("ff9f40"),
+	"mavi": Color("5ec8f2"), "sari": Color("ffd23f")}
+const CORAL_SIZE := 92.0
+const BED_GAP := 118.0
+const TRAY_GAP := 104.0
+const BED_REACH := 95.0
 
 ## Boşta bu kadar kalınca sıradaki adımın yeri parlar (sn)
 const HINT_DELAY := 6.0
@@ -168,6 +182,9 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2, 
 		# Şamandıra iplerinin başı (dalışın bittiği yerin altı) ve ikinci ipin götürdüğü sürpriz yeri (öbür yanda)
 		"rope_start": Vector2(x0 + 600.0, water_y + 380.0),
 		"decoy": Vector2(x0 + 640.0 - side * 430.0, floor_y - 210.0),
+		# Mercan bahçesi: yuvaların ortası (görev yerinin altı) ve yavru mercanların ortası (öbür yanda); x, görev yerine göre
+		"beds_x": side * 20.0,
+		"tray_x": -side * 610.0,
 		"creature": animal_size * 1.05,
 		"bounds": Rect2(Vector2(left + sub * 0.5, water_y + sub * 0.55),
 			Vector2(screen.x - right_pad - sub * 0.5 - (left + sub * 0.5), floor_y - sub * 0.28 - (water_y + sub * 0.55))),
@@ -200,6 +217,8 @@ static func problems() -> Array[String]:
 		out.append("ip sayısı geçersiz")
 	if LEVEL["mothers"] < 2 or LEVEL["mothers"] > BABIES.size():
 		out.append("anne sayısı geçersiz")
+	if MAX_COUNT > CORAL_COLORS.size():
+		out.append("mercan rengi az")
 	for baby in BABIES:
 		if not CREATURES.has(baby):
 			out.append("yavru tanımsız: %s" % baby)

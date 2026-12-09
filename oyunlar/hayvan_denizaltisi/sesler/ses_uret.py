@@ -22,6 +22,7 @@
 # - tikir: yengeç: hızlı tıkır tıkır kıskaç.
 # - sisir: kaldırma balonu şişer: kısa yükselen hava sesi (basılı tutarken tekrar çalar).
 # - kum: kum savrulur: yumuşak "fşş".
+# - piti: denizatının sevinci: üç minik, yükselen "pit" ve kabarcık.
 # - boing (kayaya değdi), tamam, pop, hayir, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -216,6 +217,15 @@ def sand() -> list:
     return [v * 0.7 for v in envelope(lowpass(bandpass(noise(0.35, 131), 300, 3000), 2000), 0.01, 8.0)]
 
 
+def seahorse_voice() -> list:
+    # Denizatı: üç minik yükselen "pit", sonda küçük kabarcık
+    out = []
+    for k, f in enumerate((1100, 1300, 1600)):
+        mix(out, sweep(f, f * 1.35, 0.07, 0.004, 22.0, 0.5), k * 0.09, 0.7)
+    mix(out, _bubble(900, 0.08), 0.3, 0.5)
+    return lowpass(out, 4500)
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -243,6 +253,7 @@ if __name__ == "__main__":
     save("tikir.wav", crab_voice())
     save("sisir.wav", inflate())
     save("kum.wav", sand())
+    save("piti.wav", seahorse_voice())
     save("boing.wav", tamir.boing())
     save("tamam.wav", tamir.happy())
     save("pop.wav", besle.pop())

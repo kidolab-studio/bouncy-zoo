@@ -16,6 +16,8 @@
 # - canli_balina.svg, canli_fok.svg, canli_yengec.svg: balina yavrusu, fok yavrusu (sağa bakar), yengeç (önden).
 # - gorev_sandik.svg: görev simgesi (kumdaki sandık ve kaldırma balonu). Yavru görevinin simgesi yok: balon canlının
 #   küçük resmini ve kalbi gösterir.
+# - canli_denizati.svg: denizatı (yandan, sağa bakar, kıvrık kuyruk, gülümser; 256x192).
+# - gorev_mercan.svg: görev simgesi (kumdaki mercan, renkli yuvaya inen yavru mercan; 216x200).
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
 
 import importlib.util
@@ -514,6 +516,72 @@ def mission_chest() -> None:
     write("gorev_sandik.svg", 216, 200, g)
 
 
+HORSE = ("#FFEFB0", "#FFC94A", "#E39A1E")     # açık, ana, koyu
+
+
+def _seahorse(ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    # Denizatı (sağa bakar): dik gövde, karın çizgileri, sırtta yelpaze yüzgeç, başta tepecik, boru burun, kıvrık kuyruk
+    def p(x, y):
+        return f"{ox + x * k:.1f} {oy + y * k:.1f}"
+
+    def c(x, y):
+        return ox + x * k, oy + y * k
+    g = ""
+    tail = f"M{p(118, 146)} Q{p(124, 180)} {p(98, 182)} Q{p(78, 180)} {p(82, 162)} Q{p(88, 148)} {p(102, 156)} Q{p(108, 162)} {p(100, 168)}"
+    g += f'  <path d="{tail}" fill="none" stroke="{OUT}" stroke-width="{24 * k:.1f}" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += f'  <path d="{tail}" fill="none" stroke="{HORSE[1]}" stroke-width="{13 * k:.1f}" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    # Sırt yüzgeci
+    g += f'  <path d="M{p(100, 96)} Q{p(62, 104)} {p(70, 132)} Q{p(86, 126)} {p(100, 128)} Z" fill="{HORSE[0]}" {st(5 * k)}/>\n'
+    for (x, y) in ((76, 112), (78, 124)):
+        g += f'  <path d="M{p(98, 112)} L{p(x, y)}" stroke="{HORSE[2]}" stroke-width="{3 * k:.1f}" stroke-linecap="round" opacity="0.7"/>\n'
+    # Gövde
+    g += (f'  <path d="M{p(118, 66)} Q{p(164, 74)} {p(164, 110)} Q{p(164, 148)} {p(124, 152)} Q{p(96, 150)} {p(96, 120)} '
+          f'Q{p(96, 86)} {p(118, 66)} Z" fill="url(#denizati)" {st(7 * k)}/>\n')
+    for j in range(4):
+        y = 94 + j * 14
+        g += f'  <path d="M{p(128, y)} Q{p(146, y + 2)} {p(158, y - 4)}" fill="none" stroke="{HORSE[2]}" stroke-width="{3.5 * k:.1f}" stroke-linecap="round" opacity="0.6"/>\n'
+    # Başta tepecik
+    for (x, y) in ((104, 30), (114, 20), (128, 16)):
+        cx, cy = c(x, y)
+        g += f'  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{9 * k:.1f}" fill="{HORSE[2]}" {st(5 * k)}/>\n'
+    # Boru burun
+    g += f'  <path d="M{p(148, 38)} L{p(184, 46)} Q{p(196, 54)} {p(184, 64)} L{p(148, 70)} Z" fill="url(#denizati)" {st(6 * k)}/>\n'
+    hx, hy = c(128, 50)
+    g += f'  <circle cx="{hx:.1f}" cy="{hy:.1f}" r="{32 * k:.1f}" fill="url(#denizati)" {st(7 * k)}/>\n'
+    sx, sy = c(116, 32)
+    g += shine(sx, sy, 14 * k, 6 * k, -20, 0.7)
+    ex, ey = c(136, 46)
+    g += f'  <ellipse cx="{ex:.1f}" cy="{ey:.1f}" rx="{10 * k:.1f}" ry="{12 * k:.1f}" fill="url(#goz)"/>\n'
+    g += f'  <circle cx="{ex + 3 * k:.1f}" cy="{ey - 4 * k:.1f}" r="{3.6 * k:.1f}" fill="#FFFFFF"/>\n'
+    bx, by = c(120, 64)
+    g += f'  <ellipse cx="{bx:.1f}" cy="{by:.1f}" rx="{9 * k:.1f}" ry="{5 * k:.1f}" fill="url(#yanak)"/>\n'
+    g += f'  <path d="M{p(136, 66)} Q{p(146, 74)} {p(156, 64)}" fill="none" stroke="{OUT}" stroke-width="{4 * k:.1f}" stroke-linecap="round"/>\n'
+    return g
+
+
+def seahorse() -> None:
+    d = radial("denizati", [(0, HORSE[0]), (0.6, HORSE[1]), (1, HORSE[2])], 0.4, 0.3, 0.8) + besle.EYE_DEFS
+    write("canli_denizati.svg", 256, 192, _seahorse(20, 0), d)
+
+
+def mission_coral() -> None:
+    # Görev simgesi: kumda dikili pembe dallı mercan; yanında mor kesik çizgili yuva, üstünde ona inen mor yavru mercan
+    g = f'  <path d="M6 172 Q108 154 210 174 L210 200 L6 200 Z" fill="#F2D59A" {st(5)}/>\n'
+    for (dx, h) in ((-22, 70), (0, 92), (22, 66)):
+        g += f'  <path d="M58 172 L{58 + dx} {172 - h}" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+        g += f'  <path d="M58 172 L{58 + dx} {172 - h}" stroke="#FF8FA3" stroke-width="13" stroke-linecap="round"/>\n'
+        g += f'  <circle cx="{58 + dx}" cy="{172 - h}" r="9" fill="#FFC2CE" {st(4)}/>\n'
+    g += f'  <ellipse cx="156" cy="174" rx="38" ry="13" fill="none" stroke="#9B6BE0" stroke-width="7" stroke-dasharray="12 9"/>\n'
+    for (dx, h) in ((-16, 44), (0, 58), (16, 42)):
+        g += f'  <path d="M156 122 L{156 + dx} {122 - h}" stroke="{OUT}" stroke-width="18" stroke-linecap="round"/>\n'
+        g += f'  <path d="M156 122 L{156 + dx} {122 - h}" stroke="#C68BFF" stroke-width="10" stroke-linecap="round"/>\n'
+        g += f'  <circle cx="{156 + dx}" cy="{122 - h}" r="7" fill="#E2C6FF" {st(4)}/>\n'
+    g += f'  <path d="M156 128 L156 150" stroke="{OUT}" stroke-width="12" stroke-linecap="round"/>\n'
+    g += '  <path d="M156 128 L156 150" stroke="#8FE3FF" stroke-width="6" stroke-linecap="round"/>\n'
+    g += f'  <path d="M144 146 L156 162 L168 146 Z" fill="#8FE3FF" {st(4)}/>\n'
+    write("gorev_mercan.svg", 216, 200, g)
+
+
 if __name__ == "__main__":
     animals()
     dome()
@@ -528,3 +596,5 @@ if __name__ == "__main__":
     more_creatures()
     balloon_tool()
     mission_chest()
+    seahorse()
+    mission_coral()

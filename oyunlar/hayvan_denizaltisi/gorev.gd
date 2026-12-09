@@ -6,7 +6,8 @@ extends RefCounted
 #   yok ve alet kendiliğinden takılır), mothers: yavru görevinde annelerin türleri (doğrusu = creature; karışık), hide:
 #   yavrunun saklandığı yosun öbeği, dots: balondaki sayı noktaları (görevde sayı yoksa 0), side: görev yeri sağda (1)
 #   ya da solda (-1), rope: yolu gösteren ipin rengi, decoy: ikinci ipin rengi ("" yok), second: aynı yerdeki ikinci görev
-#   ("" yok; ör. ağ + çöp), tools: gereken bütün aletler (tool ilki).
+#   ("" yok; ör. ağ + çöp), tools: gereken bütün aletler (tool ilki), corals: mercan görevinde yavru mercanların
+#   renkleri (count kadar, hepsi ayrı), beds: yuvaların renkleri (aynı renkler, başka sırada).
 # steps(job) adımları verir: liman adımları (bin, alet seç, dal, sür) ve görevin adımları.
 
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
@@ -44,6 +45,14 @@ static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: S
 		for b in others.slice(0, level.get("mothers", 2) - 1):
 			mothers.append(b)
 		mothers.shuffle()
+	var corals: Array[String] = []
+	var beds: Array[String] = []
+	if mission == "mercan":
+		var colors := Settings.CORAL_COLORS.keys()
+		colors.shuffle()
+		corals.assign(colors.slice(0, count))
+		beds.assign(corals.duplicate())
+		beds.shuffle()
 	var tool: String = Settings.MISSIONS[mission]["tool"]
 	var tools: Array[String] = []
 	for m in [mission, second]:
@@ -74,6 +83,8 @@ static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: S
 		"second_dots": job_dots(second, litter.size()),
 		"tools": tools,
 		"litter": litter,
+		"corals": corals,
+		"beds": beds,
 		"tool": tool,
 		"options": options,
 	}
@@ -113,6 +124,16 @@ static func problems(job: Dictionary) -> Array[String]:
 		out.append("sayı geçersiz")
 	if (job["mission"] == "cop" or job["second"] == "cop") and job["litter"].is_empty():
 		out.append("çöp yok")
+	if job["mission"] == "mercan":
+		var sorted_corals: Array = job["corals"].duplicate()
+		var sorted_beds: Array = job["beds"].duplicate()
+		sorted_corals.sort()
+		sorted_beds.sort()
+		if job["corals"].size() != job["count"] or sorted_corals != sorted_beds:
+			out.append("mercanlar yuvalarla tutmuyor")
+		for c in job["corals"]:
+			if job["corals"].count(c) > 1:
+				out.append("aynı renkte iki mercan")
 	if job["mission"] == "cop" and job["litter"].size() != job["count"]:
 		out.append("çöp sayısı tutmuyor")
 	if job["tool"] != Settings.MISSIONS[job["mission"]]["tool"]:
