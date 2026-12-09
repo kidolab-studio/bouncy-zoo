@@ -11,6 +11,9 @@
 # - klak: merdivenin bir bölümü açıldı / kapandı.
 # - motor (araç gider), kapi (istasyon kapısı), tamam, yapis, pop, hayir, kikir, kurtar (kurtarılan hayvan sepete
 #   atladı: neşeli yükselen "hop").
+# - Su: baglan (hortum musluğa takıldı: Tamirhane kapak tıkı), pompa (pompa vuruşu) ve dolu (depo doldu: Tamirhane),
+#   su (hortumdan akan su, döngü: Hayvan Banyosu'nun duş döngüsü), pif (alev söndü: yumuşak "pıf" ve küçük çan),
+#   fan (fan dumanı dağıtır: yumuşak "vuuş").
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
 
@@ -36,6 +39,7 @@ def _load(name: str, path: str):
 
 besle = _load("besle_ses", os.path.join(BESLE, "ses_uret.py"))
 tamir = _load("tamir_ses", os.path.join(GAMES, "tamirhane", "sesler", "ses_uret.py"))
+banyo = _load("banyo_ses", os.path.join(GAMES, "hayvan_banyosu", "sesler", "ses_uret.py"))
 
 TARGET = 0.1
 VOICES = ["kedi", "kopek", "inek", "tavsan", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -96,6 +100,22 @@ def door() -> list:
     return lowpass(out, 4000)
 
 
+def puff_out() -> list:
+    # Alev söndü: yumuşak, aşağı inen "pıf" (hava) ve küçük tatlı çan
+    out = [v * 0.7 for v in envelope(lowpass(bandpass(noise(0.35, 311), 300, 3000), 2500), 0.01, 9.0)]
+    mix(out, sweep(700, 300, 0.18, 0.004, 10.0, 0.4), 0.0, 0.3)
+    mix(out, bell(note("E6"), 0.4, 7.0), 0.08, 0.25)
+    return out
+
+
+def fan_whoosh() -> list:
+    # Fan: yükselip alçalan yumuşak hava "vuuuş"
+    sec = 1.0
+    out = lowpass(bandpass(noise(sec, 321), 250, 3000), 2200)
+    n = len(out)
+    return [v * math.sin(math.pi * i / n) ** 1.5 for i, v in enumerate(out)]
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -117,6 +137,12 @@ if __name__ == "__main__":
     save("pop.wav", besle.pop())
     save("hayir.wav", besle.refuse())
     save("kikir.wav", besle.giggle())
+    save("baglan.wav", tamir.cap_click())
+    save("pompa.wav", tamir.pump_stroke())
+    save("dolu.wav", tamir.full_tire())
+    save("su.wav", banyo.shower_loop())
+    save("pif.wav", puff_out())
+    save("fan.wav", fan_whoosh())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

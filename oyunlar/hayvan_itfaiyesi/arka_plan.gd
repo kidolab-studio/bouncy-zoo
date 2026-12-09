@@ -3,6 +3,7 @@ extends Node2D
 #   "station": itfaiye istasyonu: tuğla duvar, beton zemin, tavandaki delikten inen kayma direği, takım askısı,
 #   duvarda alarm lambası (çalarken döner ve kırmızı yanar), sağda aracın durduğu büyük kapı (açık, dışarısı görünür).
 #   "agac": sokak: gökyüzü, bulutlar, uzakta evler, çimen ve kaldırım, sağda büyük ağaç ve sola uzanan dalı.
+#   "cop": aynı sokak, ağaç yerine kaldırımda tekerlekli büyük yeşil çöp kutusu (alevler oyunun düğümleri).
 
 const OUT := Color("3b2f6b")
 const BRICK := Color("f2b48f")
@@ -21,6 +22,9 @@ const TRUNK := Color("b07a4f")
 const TRUNK_DARK := Color("8a5a38")
 const LEAF := [Color("6fcf5a"), Color("58b84a"), Color("84de6c")]
 const HOUSES := [Color("ffd6a5"), Color("cdb4ff"), Color("a0e7e5"), Color("ffc8dd"), Color("fdffb6")]
+const BIN := Color("5cc95c")
+const BIN_DARK := Color("3fa35a")
+const BIN_LIGHT := Color("8fe09a")
 const ROOFS := [Color("e76f51"), Color("8a6fd1"), Color("3fa7a3"), Color("e07aa0"), Color("e0b84a")]
 
 var mode: String = "station"
@@ -180,7 +184,40 @@ func _draw_street() -> void:
 	while sx < _screen.x:
 		draw_line(Vector2(sx, floor_y + 4.0), Vector2(sx, _screen.y), FLOOR_DARK, 3.0)
 		sx += 120.0
-	_draw_tree()
+	if mode == "agac":
+		_draw_tree()
+	elif mode == "cop":
+		_draw_bin()
+
+
+## Çöp kutusunun ağzı (alevler bunun üstünde yanar; ekranda)
+func bin_top() -> Vector2:
+	var bin: Vector2 = _plan.get("bin", Vector2.ZERO)
+	return bin + Vector2(0.0, -float(_plan.get("bin_size", 170.0)) * 0.92)
+
+
+func _draw_bin() -> void:
+	var at: Vector2 = _plan["bin"]
+	var h: float = _plan["bin_size"]
+	var w := 5.0
+	# Tekerlekler, gövde (aşağı doğru daralır), oluklar, kapak (arkaya açık)
+	for side in [-1.0, 1.0]:
+		draw_circle(at + Vector2(side * h * 0.3, -h * 0.07), h * 0.08, OUT)
+		draw_circle(at + Vector2(side * h * 0.3, -h * 0.07), h * 0.05, Color("8f86b8"))
+	var body := PackedVector2Array([Vector2(at.x - h * 0.46, at.y - h * 0.86), Vector2(at.x + h * 0.46, at.y - h * 0.86),
+		Vector2(at.x + h * 0.38, at.y - h * 0.1), Vector2(at.x - h * 0.38, at.y - h * 0.1)])
+	draw_polygon(body, PackedColorArray([BIN_LIGHT, BIN, BIN_DARK, BIN]))
+	var closed := body.duplicate()
+	closed.append(body[0])
+	draw_polyline(closed, OUT, w, true)
+	for k in 3:
+		var x := (k - 1) * h * 0.22
+		draw_line(at + Vector2(x * 1.05, -h * 0.74), at + Vector2(x * 0.9, -h * 0.22), BIN_DARK, 8.0, true)
+	var lid := Rect2(at.x - h * 0.52, at.y - h * 0.95, h * 1.04, h * 0.1)
+	draw_rect(lid.grow(w * 0.6), OUT)
+	draw_rect(lid, BIN)
+	draw_rect(Rect2(lid.position.x, lid.position.y, lid.size.x, lid.size.y * 0.35), BIN_LIGHT)
+	draw_rect(Rect2(at.x + h * 0.36, at.y - h * 0.92, h * 0.14, h * 0.06), OUT)
 
 
 func _draw_tree() -> void:

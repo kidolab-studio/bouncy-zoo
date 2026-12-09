@@ -9,6 +9,10 @@ extends SceneTree
 #   - merdivenin ucundan uzak dokunuş merdiveni tutmaz; ucu tutup sürükleyince merdiven döner ve uzar (sınırlarda
 #     kalır, bölüm sınırlarında klak); dalın yanına gelince oturur; hayvana dokununca sepete atlar; merdiven araca
 #     inince hayvan sahibine koşar, kutlama; araç istasyona döner, sıradaki çağrı gelir;
+#   - yanan çöp kutusu: itfaiyeci lansla iner; boşluğa bırakılan hortum yerine kayar, musluğa bırakılan takılır;
+#     pompa kolu çekildikçe depo dolar, dolunca sıkma sırası gelir; basılı tutunca su akar, depo boşalır; boşluğa sıkılan
+#     su alev söndürmez; alevlere sıkınca hepsi söner, dumana döner; depo biterse pompa parlar ve yeniden doldurulur;
+#     fana dokununca duman dağılır, kutlama, sıradaki çağrı;
 #   - olay yerinde çift dokunuşlu geri istasyona döner (yeni çağrı); istasyonda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -41,9 +45,19 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		game.next_incident = "agac"
+		game._new_call()
 		await _wait_hint("01_ipucu")
 		await _play_call("1", true)
-		await _play_call("2", false)
+		game.next_incident = "cop"
+		game._new_call()
+		await _play_call("2", true)
+		game.next_incident = "cop"
+		game._new_call()
+		await _play_call("3", false)
+		game.next_incident = "agac"
+		game._new_call()
+		await _play_call("4", false)
 		await _back_from_scene()
 		await _back_to_menu()
 	_finish()
@@ -114,8 +128,28 @@ func _play_call(prefix: String, full: bool) -> void:
 		await _frames(30)
 		await _shot(prefix + "_05_yola_cikti")
 	await _wait_playing()
-	_check(game.screen == "scene" and is_instance_valid(game.pet) and is_instance_valid(game.rider), "%s: olay yeri açılmadı" % prefix)
 	_check(game.truck.global_position.distance_to(game.plan["scene_truck"]) < 2.0, "%s: araç olay yerinde durmadı" % prefix)
+	if game.incident == "cop":
+		await _play_bin(prefix, full)
+	else:
+		await _play_tree(prefix, full)
+	for k in 200:
+		if game.state == game.State.CELEBRATING:
+			break
+		await process_frame
+	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
+	if full:
+		await _frames(40)
+		await _shot(prefix + "_10_kutlama")
+	for k in 700:
+		if game.screen == "station" and game.state == game.State.PLAYING:
+			break
+		await process_frame
+	_check(game.screen == "station" and game.step == 0, "%s: sıradaki çağrı gelmedi" % prefix)
+
+
+func _play_tree(prefix: String, full: bool) -> void:
+	_check(game.screen == "scene" and is_instance_valid(game.pet) and is_instance_valid(game.rider), "%s: olay yeri açılmadı" % prefix)
 	_check_hint(prefix + " merdiven")
 	var ladder: Node2D = game.ladder
 	if full:
@@ -162,20 +196,121 @@ func _play_call(prefix: String, full: bool) -> void:
 		if game.state == game.State.CELEBRATING:
 			break
 		await process_frame
-	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
 	_check(game.pet.get_parent() == game.animals and absf(game.pet.position.y - game.plan["floor_y"]) < 2.0, "%s: hayvan sahibinin yanına inmedi" % prefix)
+
+
+# Yanan çöp kutusu: hortumu tak, pompala, sık, fana dokun
+func _play_bin(prefix: String, full: bool) -> void:
+	_check(game.screen == "scene" and is_instance_valid(game.firefighter) and game.hose.attack_on, "%s: çöp kutusu açılmadı" % prefix)
+	var flames: int = game.fire.get_child_count()
+	_check(flames >= Settings.FLAMES.x and flames <= Settings.FLAMES.y, "%s: alev sayısı tabloya uymuyor (%d)" % [prefix, flames])
+	_check(int(game._current()["kind"]) == Settings.Kind.CONNECT, "%s: hortum sırası gelmedi" % prefix)
+	_check_hint(prefix + " hortum")
+	var outlet: Vector2 = game.hydrant.outlet_global()
 	if full:
-		await _frames(40)
-		await _shot(prefix + "_10_kutlama")
-	for k in 600:
-		if game.screen == "station" and game.state == game.State.PLAYING:
+		await _shot(prefix + "_06_cop")
+		await _drag(game.hose.supply_end, game.plan["hose_end"] + Vector2(-60, -260))
+		await _frames(30)
+		_check(not game.hose.connected and game.hose.supply_end.distance_to(game.plan["hose_end"]) < 3.0, "%s: boşluğa bırakılan hortum yerine dönmedi" % prefix)
+	await _drag(game.hose.supply_end, outlet, 25, true)
+	await _frames(5)
+	_touch_end(outlet)
+	_check(game.hose.connected, "%s: hortum musluğa takılmadı" % prefix)
+	await _wait_playing()
+	_check(int(game._current()["kind"]) == Settings.Kind.PUMP and game.pump.active, "%s: pompa sırası gelmedi" % prefix)
+	_check_hint(prefix + " pompa")
+	await _pump_full(prefix, full)
+	_check(game.tank >= 1.0 and int(game._current()["kind"]) == Settings.Kind.SPRAY, "%s: depo dolmadı / sıkma sırası gelmedi" % prefix)
+	_check_hint(prefix + " sık")
+	# Boşluğa sıkılan su alevleri söndürmez, depo boşalır
+	var empty_spot: Vector2 = game.plan["nozzle_crew"] + Vector2(-120, -420)
+	_touch(empty_spot, true, 0)
+	await _frames(40)
+	if full:
+		await _shot(prefix + "_07_bosluga_su")
+	_touch_end(empty_spot)
+	_check(game.tank < 1.0 and _burning() == flames, "%s: boşluğa sıkılan su depo / alev hatası" % prefix)
+	# Depoyu bitir: pompa parlar, su akmaz; yeniden doldur
+	if full:
+		game.tank = 0.02
+		_touch(empty_spot, true, 0)
+		await _frames(20)
+		_touch_end(empty_spot)
+		_check(game.tank == 0.0 and game.pump.active and not game.hose.spraying, "%s: boş depoda pompa parlamadı" % prefix)
+		_check_hint(prefix + " boş depo")
+		await _pump_full(prefix + "b", false)
+		_check(game.tank >= 1.0 and not game.pump.active, "%s: depo yeniden dolmadı" % prefix)
+	# Alevlere sırayla sık
+	for k in flames:
+		var flame: Node2D = null
+		for f in game.fire.get_children():
+			if f.burning():
+				flame = f
+				break
+		if flame == null:
 			break
-		await process_frame
-	_check(game.screen == "station" and game.step == 0, "%s: sıradaki çağrı gelmedi" % prefix)
+		var at: Vector2 = flame.hit_center()
+		_touch(at, true, 0)
+		for n in 240:
+			await process_frame
+			if not flame.burning():
+				break
+			_drag_event(flame.hit_center(), 0)
+			if game.tank <= 0.0:
+				_touch_end(at)
+				await _pump_full(prefix + "c", false)
+				_touch(flame.hit_center(), true, 0)
+		if full and k == 0:
+			await _shot(prefix + "_08_su")
+		_touch_end(at)
+		await _frames(5)
+	_check(_burning() == 0, "%s: alevler sönmedi" % prefix)
+	await _wait_playing()
+	_check(int(game._current()["kind"]) == Settings.Kind.TAP and game.fan.visible, "%s: fan sırası gelmedi" % prefix)
+	_check_hint(prefix + " fan")
+	if full:
+		await _frames(20)
+		await _shot(prefix + "_09_duman")
+	_tap(game.fan.head_global())
+	await _frames(30)
+	_check(game.fan.spinning, "%s: fan dönmedi" % prefix)
+
+
+func _burning() -> int:
+	var n := 0
+	for f in game.fire.get_children():
+		if f.burning():
+			n += 1
+	return n
+
+
+# Pompa kolunu aşağı yukarı çekerek depoyu doldurur
+func _pump_full(prefix: String, shot: bool) -> void:
+	var top: Vector2 = game.pump.knob_global()
+	var bottom: Vector2 = top + Vector2(0, game.plan["truck"] * 0.17)
+	_touch(top, true, 0)
+	await _frames(2)
+	for k in 30:
+		if game.tank >= 1.0:
+			break
+		for n in 6:
+			_drag_event(top.lerp(bottom, (n + 1) / 6.0), 0)
+			await _frames(1)
+		if shot and k == 1:
+			await _shot(prefix + "_pompa")
+		for n in 6:
+			_drag_event(bottom.lerp(top, (n + 1) / 6.0), 0)
+			await _frames(1)
+	_touch_end(top)
+	await _frames(5)
+	_check(game.tank >= 1.0, "%s: pompa depoyu doldurmadı (%.2f)" % [prefix, game.tank])
 
 
 # Olay yerinde çift dokunuşlu geri istasyona döner
 func _back_from_scene() -> void:
+	await _wait_playing()
+	game.next_incident = "cop"
+	game._new_call()
 	await _wait_playing()
 	await _drag(game.gear.global_position, game.firefighter.center_global(), 20)
 	_touch_end(game.firefighter.center_global())
