@@ -9,10 +9,14 @@
 #   Postacısı'nın happy_face'i: kapalı yay gözler, pembe yanaklar, gülen ağız).
 # - kart_antrenor.svg: final ekranı karakteri (ve ileride menü kapağının ortası): kanguru antrenör (açık kahve tüy,
 #   krem göbek ve kese, uzun kulaklar, kırmızı kep, boynunda iple sarı düdük, büyük ayaklar ve kuyruk).
+# - Menü kapağının parçaları (yalnızca ana_menu/svg_uret.py kullanır): kart_<hayvan>.svg (kedi, tavsan, kopek, panda:
+#   Besle çizimi + mutlu yüz + renkli atlet + göğsünde altın madalya), kart_madalya.svg, kart_top.svg (basket topu),
+#   kart_bayrak.svg (direkte dama desenli bitiş bayrağı).
 # - yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 # Pist, kum havuzu, tribün, kürsü ve madalya kodla çizilir (dallar/uzun_atlama.gd, kursu.gd, madalya.gd).
 
 import importlib.util
+import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -99,9 +103,79 @@ def coach() -> None:
     write("kart_antrenor.svg", 256, 256, b, defs)
 
 
+KART_FORMALARI = {"kedi": "#F05A5A", "tavsan": "#A274F0", "kopek": "#4F9DF0", "panda": "#5CC24A"}
+
+
+def medal_svg(cx: float, cy: float, r: float) -> str:
+    st = besle.st
+    out = f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#altin)" {st(4)}/>\n'
+    out += f'  <circle cx="{cx}" cy="{cy}" r="{r * 0.7}" fill="none" stroke="#D99A1E" stroke-width="3"/>\n'
+    pts = []
+    for k in range(10):
+        rr = r * (0.48 if k % 2 == 0 else 0.2)
+        a = -math.pi / 2 + math.pi * k / 5
+        pts.append(f'{cx + math.cos(a) * rr:.1f},{cy + math.sin(a) * rr:.1f}')
+    out += f'  <polygon points="{" ".join(pts)}" fill="#D99A1E"/>\n'
+    out += besle.shine(cx - r * 0.35, cy - r * 0.4, r * 0.18, r * 0.09)
+    return out
+
+
+def card_athlete(name: str) -> None:
+    # Menü kapağındaki sporcu (256 tuval): Besle çizimi, renkli atlet (gövde elipsine kırpılır), boynunda kurdeleli
+    # altın madalya, mutlu yüz
+    st = besle.st
+    bd, b, hd, h = besle.ANIMALS[name]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    color = KART_FORMALARI[name]
+    defs = bd + head_defs + besle.EYE_DEFS + besle.ten("altin", "#FFCC33")
+    defs += '    <clipPath id="atlet"><rect x="0" y="0" width="256" height="228"/></clipPath>\n'
+    shirt = f'  <ellipse cx="128" cy="210" rx="{32 if name == "kus" else 52}" ry="32" fill="{color}" clip-path="url(#atlet)" {st(5)}/>\n'
+    shirt += f'  <path d="M78 222 L178 222" stroke="#FFFFFF" stroke-width="6" opacity="0.8"/>\n'
+    ribbon = '  <path d="M118 216 L104 186 L114 182 L126 210 Z" fill="#FF5A7A"/>\n'
+    ribbon += '  <path d="M138 216 L152 186 L142 182 L130 210 Z" fill="#D93A5E"/>\n'
+    write(f"kart_{name}.svg", 256, 256, b + shirt + ribbon + medal_svg(128, 218, 16) + h + posta.happy_face(name), defs)
+
+
+def card_medal() -> None:
+    defs = besle.ten("altin", "#FFCC33")
+    b = '  <path d="M92 30 L120 120 L136 112 L118 30 Z" fill="#FF5A7A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round"/>\n'
+    b += '  <path d="M164 30 L136 120 L120 112 L138 30 Z" fill="#D93A5E" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round"/>\n'
+    b += medal_svg(128, 160, 70)
+    write("kart_madalya.svg", 256, 256, b, defs)
+
+
+def card_ball() -> None:
+    st = besle.st
+    defs = besle.ten("top", "#FF8A3D")
+    b = f'  <circle cx="128" cy="128" r="100" fill="url(#top)" {st(8)}/>\n'
+    for d in ('M28 128 L228 128', 'M128 28 L128 228', 'M62 54 Q100 128 62 202', 'M194 54 Q156 128 194 202'):
+        b += f'  <path d="{d}" fill="none" stroke="#C45A1E" stroke-width="7" stroke-linecap="round"/>\n'
+    b += besle.shine(88, 80, 22, 11)
+    write("kart_top.svg", 256, 256, b, defs)
+
+
+def card_flag() -> None:
+    # Direkte dama desenli bitiş bayrağı; direğin dibi (60, 246)
+    st = besle.st
+    b = f'  <rect x="54" y="30" width="12" height="216" rx="5" fill="#FFB347" {st(5)}/>\n'
+    cell = 24
+    for row in range(4):
+        for col in range(6):
+            fill = '#FFFFFF' if (row + col) % 2 == 0 else '#3B2F6B'
+            b += f'  <rect x="{66 + col * cell}" y="{36 + row * cell}" width="{cell}" height="{cell}" fill="{fill}"/>\n'
+    b += f'  <rect x="66" y="36" width="{6 * cell}" height="{4 * cell}" fill="none" {st(5)}/>\n'
+    b += f'  <circle cx="60" cy="28" r="12" fill="#FFCC33" {st(4)}/>\n'
+    write("kart_bayrak.svg", 256, 256, b)
+
+
 if __name__ == "__main__":
     animals()
     faces()
     coach()
+    for name in KART_FORMALARI:
+        card_athlete(name)
+    card_medal()
+    card_ball()
+    card_flag()
     for name in ("yildiz.svg", "isilti.svg", "kalp.svg"):
         copy(os.path.join("hayvan_besle", "gorseller", name), name)

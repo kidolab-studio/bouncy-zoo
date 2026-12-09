@@ -91,6 +91,7 @@ Projede başka yazı tipi yok. SVG'lerin hiçbirinde yazı ya da yazı tipi adı
 | Uygulama adı "Bouncy Zoo" (eski adı "Minik Oyunlar") | aramada birebir aynı adlı bir uygulama çıkmadı, ama bu kesin kanıt değil | **kontrol edilmeli** |
 | İngilizce uygulama adı "Tiny Games" | Google Play'de aynı adlı bir çocuk etkinlik uygulaması var ("Tiny Games - play everyday"); "Minik Games" adı da başka bir çocuk uygulamasında kullanılıyor | **düzeltildi**: "Bouncy Zoo: Kids Games 4-8". Önce düşünülen "Tumble Zoo" adıyla bir oyun olduğu için bu seçildi. Google Play'de çok benzer adlı "Bouncy Zoo Escape" adlı bir hayvan oyunu var; birebir aynı değil, ama mağaza ve marka aramasında bakılmalı (aşağıda "Manuel kontrol gerekenler" 1) |
 | Hafıza'nın İngilizce adı "Memory" | "memory®" Ravensburger'in birçok ülkede tescilli markası; şirket adında bu sözcük geçen uygulamalara itiraz etti, 2017'de Amsterdam İstinaf Mahkemesi markayı korudu | **düzeltildi**: "Find the Pairs" |
+| Hayvan Spor Şenliği (premium): spor şenliği teması | "Olympic / Olimpiyat" sözcükleri, beş halka ve meşale uluslararası olarak korunur (IOC); oyunda ve adında yok, kapanışta ateş yerine konfeti ve balon; formalarda gerçek spor markası çağrışımı (üç paralel şerit, kıvrık tik) yok | uygun; `lisans_denetle.py` `MARKALAR`'a "olymp", "olimpiyat" eklendi |
 | Gölge Eşleştirme: bir oyuncak bloğun dosya adı tescilli bir oyuncak markasıydı | yalnızca dosya adında, ekranda görünmüyordu | **düzeltildi**: `blok` |
 | Köstebek: sınıf adları tescilli bir oyun adını ("Whac-A-Mole") çağrıştırıyordu | yalnızca kod içinde | **düzeltildi**: `Mole...` |
 
@@ -141,10 +142,10 @@ Projede başka yazı tipi yok. SVG'lerin hiçbirinde yazı ya da yazı tipi adı
 	`tren_fren.ogg` kondu; eski dört `.wav` dosyası ve üretim kodu projeden silindi. Ayrıntı `SESLER.md`'de.
 12. **İngilizce adlar ve denetim** (2 Ekim 2026, üçüncü tur). Çeviri tablosunda uygulama adı "Tiny Games" →
 	"Bouncy Zoo: Kids Games 4-8" (`project.godot` `config/name_localized`; menü başlığı "Bouncy Zoo"), Hafıza'nın
-    adı "Memory" → "Find the Pairs". Lisanslar ekranının İngilizce girişindeki "Nearly all drawings" Türkçesiyle
-    aynı olacak şekilde "All drawings" yapıldı (bütün çizimler özgün). `lisans_denetle.py` artık `.csv` dosyalarını
-    da tarıyor; marka listesine "memory", oyuncak markaları (Jenga, Brio, Duplo, Playmobil...), Türk çocuk çizgi
-    filmleri (Pepee, Niloya, Rafadan Tayfa, Kral Şakir) ve Algida eklendi.
+	adı "Memory" → "Find the Pairs". Lisanslar ekranının İngilizce girişindeki "Nearly all drawings" Türkçesiyle
+	aynı olacak şekilde "All drawings" yapıldı (bütün çizimler özgün). `lisans_denetle.py` artık `.csv` dosyalarını
+	da tarıyor; marka listesine "memory", oyuncak markaları (Jenga, Brio, Duplo, Playmobil...), Türk çocuk çizgi
+	filmleri (Pepee, Niloya, Rafadan Tayfa, Kral Şakir) ve Algida eklendi.
 13. **Ana menü müziği değiştirildi** (20 Ekim 2026). "Happy Clappy Loop" (OwlishMedia) beğenilmediği için
 	çıkarıldı; yerine OpenGameArt'tan "Children's Game Music 3 - Home" (heartade, CC0,
 	https://opengameart.org/content/childrens-game-music-3-home) kondu. Sayfa ve 12 Aralık 2025 tarihli arşiv

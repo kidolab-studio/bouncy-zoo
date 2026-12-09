@@ -32,7 +32,9 @@ MARKALAR = ("flappy", "lego", "whack", "mario", "nintendo", "pokemon", "pikachu"
             # itfaiye temalı tanınan çizgi filmler (Hayvan İtfaiyesi)
             "fireman sam", "itfaiyeci sam", "robocar", "firehouse tales",
             # "memory" Ravensburger'in tescilli markası (eşleştirme kartı oyunu); oyun adında kullanılmaz
-            "memory")
+            "memory",
+    # Uluslararası olimpiyat adı ve halkaları korumalıdır; Hayvan Spor Şenliği bu sözcükleri kullanmaz
+    "olymp", "olimpiyat")
 AG_VE_IZIN = ("HTTPRequest", "HTTPClient", "WebSocketPeer", "StreamPeerTCP", "PacketPeerUDP", "ENetConnection",
               "ENetMultiplayerPeer", "WebRTC", "TCPServer", "UDPServer", "UPNP", "JavaScriptBridge", "shell_open",
               "vibrate_handheld", "AudioStreamMicrophone", "AudioEffectRecord", "AudioEffectCapture", "CameraFeed",

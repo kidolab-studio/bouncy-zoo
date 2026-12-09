@@ -46,6 +46,8 @@ const OYUNLAR := {
 	"hayvan_insaatcilari": {"giris": [], "bolum": "day"},
 	# Hayvan Postacısı: bölüm = gün; F9 bugünü bitirir
 	"hayvan_postacisi": {"giris": [], "bolum": "day"},
+	# Hayvan Spor Şenliği: bölüm = gün; F9 (şenlik alanında) bugünü bitirir
+	"spor_senligi": {"giris": [], "bolum": "day"},
 	# Hayvan İtfaiyesi: bölüm = gün; F9 (çağrı sürerken) günü bitirir
 	"hayvan_itfaiyesi": {"giris": [], "bolum": "day"},
 }
