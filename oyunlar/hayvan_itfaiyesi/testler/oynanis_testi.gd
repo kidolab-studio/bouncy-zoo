@@ -1,0 +1,286 @@
+extends SceneTree
+# Hayvan İtfaiyesi oynanış testi (pencereli). Proje kökünden:
+#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_itfaiyesi/testler/oynanis_testi.gd -- <klasör>
+# Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
+#   - ayarlar.gd problems() boş; ekran yatay; alarmda çağrı balonu açılır, itfaiyeci direkten kayar; ilk açılışta
+#     ipucu eli görünür, her adımda bir hareket gösterir;
+#   - boşluğa bırakılan takım askıya döner, itfaiyeci giyinmez; itfaiyeciye bırakılan takım giyilir, itfaiyeci araca
+#     biner; siren düğmesinin dışına dokunmak işe yaramaz; sirene dokununca araç gider, olay yeri açılır;
+#   - merdivenin ucundan uzak dokunuş merdiveni tutmaz; ucu tutup sürükleyince merdiven döner ve uzar (sınırlarda
+#     kalır, bölüm sınırlarında klak); dalın yanına gelince oturur; hayvana dokununca sepete atlar; merdiven araca
+#     inince hayvan sahibine koşar, kutlama; araç istasyona döner, sıradaki çağrı gelir;
+#   - olay yerinde çift dokunuşlu geri istasyona döner (yeni çağrı); istasyonda ana menüye.
+# <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
+
+const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
+const GAME_SCENE := "res://oyunlar/hayvan_itfaiyesi/hayvan_itfaiyesi.tscn"
+const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
+const SAVES := ["user://hayvan_itfaiyesi.cfg", "user://ipucu_eli.cfg"]
+
+var out := ""
+var game: Node
+var _fails := 0
+var _backups := {}
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_fails += 1
+		printerr("HATA: " + message)
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(out)
+	for path in SAVES:
+		if FileAccess.file_exists(path):
+			_backups[path] = FileAccess.get_file_as_bytes(path)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
+	await _open()
+	if game != null:
+		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		await _wait_hint("01_ipucu")
+		await _play_call("1", true)
+		await _play_call("2", false)
+		await _back_from_scene()
+		await _back_to_menu()
+	_finish()
+
+
+func _finish() -> void:
+	for path in SAVES:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if _backups.has(path):
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_buffer(_backups[path])
+			file.close()
+	print("hayvan_itfaiyesi oynanis_testi: " + ("TAMAM" if _fails == 0 else "%d hata" % _fails))
+	quit(1 if _fails > 0 else 0)
+
+
+func _open() -> void:
+	var menu: Node = load(MENU_SCENE).instantiate()
+	root.add_child(menu)
+	current_scene = menu
+	await _frames(90)
+	root.get_node("SahneGecis").sahne_degistir(GAME_SCENE)
+	for k in 400:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == GAME_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == GAME_SCENE, "oyun açılmadı")
+	if current_scene and current_scene.has_method("_new_call"):
+		game = current_scene
+	else:
+		_check(false, "oyun script'i yüklenemedi")
+
+
+# Bir çağrı baştan sona: giyin, siren, merdiven, kurtar, indir; full: yanlış hareketler ve ekran görüntüleri
+func _play_call(prefix: String, full: bool) -> void:
+	await _wait_playing()
+	_check(game.screen == "station" and game.bubble.shown, "%s: istasyonda çağrı balonu açık değil" % prefix)
+	_check(is_instance_valid(game.firefighter) and absf(game.firefighter.position.y - game.plan["floor_y"]) < 1.0, "%s: itfaiyeci direkten inmedi (%s)" % [prefix, game.firefighter.position if is_instance_valid(game.firefighter) else "yok"])
+	_check_hint(prefix + " giyinme")
+	if full:
+		await _shot(prefix + "_01_istasyon")
+		# Boşluğa bırakılan takım askıya döner
+		await _drag(game.gear.global_position, game.plan["siren"] + Vector2(0, -200))
+		await _frames(40)
+		_check(not game.firefighter.dressed and game.gear.global_position.distance_to(game.plan["gear"]) < 4.0, "%s: boşluğa bırakılan takım askıya dönmedi" % prefix)
+	await _drag(game.gear.global_position, game.firefighter.center_global() + Vector2(0, 30), 30, full)
+	if full:
+		await _shot(prefix + "_02_suruklenen_takim")
+	_touch_end(game.firefighter.center_global() + Vector2(0, 30))
+	await _frames(20)
+	_check(is_instance_valid(game.firefighter) and game.firefighter.dressed, "%s: itfaiyeci giyinmedi" % prefix)
+	if full:
+		await _frames(20)
+		await _shot(prefix + "_03_giyindi")
+	await _wait_playing()
+	_check(game.firefighter == null and not game.truck.cab_empty, "%s: itfaiyeci araca binmedi" % prefix)
+	_check(int(game._current()["kind"]) == Settings.Kind.SIREN and game.siren_button.active, "%s: siren sırası gelmedi" % prefix)
+	_check_hint(prefix + " siren")
+	if full:
+		_tap(game.siren_button.global_position + Vector2(-game.siren_button.radius * 3.0, 0))
+		await _frames(10)
+		_check(game.state == game.State.PLAYING, "%s: siren düğmesinin dışı sireni çaldı" % prefix)
+		await _shot(prefix + "_04_siren")
+	_tap(game.siren_button.global_position)
+	await _frames(30)
+	_check(game.truck.siren, "%s: siren yanmadı" % prefix)
+	if full:
+		await _frames(30)
+		await _shot(prefix + "_05_yola_cikti")
+	await _wait_playing()
+	_check(game.screen == "scene" and is_instance_valid(game.pet) and is_instance_valid(game.rider), "%s: olay yeri açılmadı" % prefix)
+	_check(game.truck.global_position.distance_to(game.plan["scene_truck"]) < 2.0, "%s: araç olay yerinde durmadı" % prefix)
+	_check_hint(prefix + " merdiven")
+	var ladder: Node2D = game.ladder
+	if full:
+		await _shot(prefix + "_06_olay_yeri")
+		# Uçtan uzak dokunuş merdiveni tutmaz
+		var far: Vector2 = ladder.tip_global() + Vector2(0, Settings.GRAB_REACH + 60.0)
+		var before: Vector2 = ladder.tip_global()
+		await _drag(far, far + Vector2(200, -200))
+		await _frames(20)
+		_check(ladder.tip_global().distance_to(before) < 2.0, "%s: uçtan uzak dokunuş merdiveni oynattı" % prefix)
+		# Sınırların ötesine çekilen merdiven sınırda kalır
+		await _drag(ladder.tip_global(), ladder.global_position + Vector2(-400, -900), 30, true)
+		await _frames(30)
+		var reach: float = ladder.tip_global().distance_to(ladder.global_position)
+		_check(reach <= ladder.max_extent() + 2.0 and ladder.angle >= Settings.LADDER_ANGLE.x - 0.5, "%s: merdiven sınırı aştı (boy %.0f, açı %.1f)" % [prefix, reach, ladder.angle])
+		await _shot(prefix + "_07_merdiven_uzun")
+		_touch_end(ladder.global_position + Vector2(-400, -900))
+		await _frames(10)
+		_check(game.step == 2, "%s: merdiven sınırdayken yanlışlıkla oturdu" % prefix)
+	var goal: Vector2 = game._ladder_goal()
+	await _drag(ladder.tip_global(), goal, 40, true)
+	await _frames(30)
+	_touch_end(goal)
+	_check(int(game._current()["kind"]) == Settings.Kind.TAP, "%s: merdiven dalın yanına oturmadı" % prefix)
+	await _wait_playing()
+	_check_hint(prefix + " kurtar")
+	if full:
+		await _shot(prefix + "_08_merdiven_dalda")
+		_tap(game.caller.center_global())
+		await _frames(10)
+		_check(game.pet.get_parent() == game.animals, "%s: sahibine dokununca hayvan atladı" % prefix)
+	_tap(game.pet.center_global())
+	await _wait_playing()
+	_check(game.pet.get_parent() == ladder.inside, "%s: hayvan sepete girmedi" % prefix)
+	_check(String(game._current()["target"]) == "home", "%s: indirme sırası gelmedi" % prefix)
+	_check_hint(prefix + " indir")
+	if full:
+		await _shot(prefix + "_09_sepette")
+	var home: Vector2 = ladder.rest_tip_global()
+	await _drag(ladder.tip_global(), home, 40, true)
+	await _frames(30)
+	_touch_end(home)
+	for k in 200:
+		if game.state == game.State.CELEBRATING:
+			break
+		await process_frame
+	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
+	_check(game.pet.get_parent() == game.animals and absf(game.pet.position.y - game.plan["floor_y"]) < 2.0, "%s: hayvan sahibinin yanına inmedi" % prefix)
+	if full:
+		await _frames(40)
+		await _shot(prefix + "_10_kutlama")
+	for k in 600:
+		if game.screen == "station" and game.state == game.State.PLAYING:
+			break
+		await process_frame
+	_check(game.screen == "station" and game.step == 0, "%s: sıradaki çağrı gelmedi" % prefix)
+
+
+# Olay yerinde çift dokunuşlu geri istasyona döner
+func _back_from_scene() -> void:
+	await _wait_playing()
+	await _drag(game.gear.global_position, game.firefighter.center_global(), 20)
+	_touch_end(game.firefighter.center_global())
+	await _wait_playing()
+	_tap(game.siren_button.global_position)
+	for k in 600:
+		if game.screen == "scene" and game.state == game.State.PLAYING:
+			break
+		await process_frame
+	_check(game.screen == "scene", "geri testi: olay yeri açılmadı")
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	for k in 300:
+		if game.screen == "station" and game.state == game.State.PLAYING:
+			break
+		await process_frame
+	_check(game.screen == "station" and current_scene == game, "olay yerinde geri istasyona dönmedi")
+
+
+func _back_to_menu() -> void:
+	await _wait_playing()
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	for k in 200:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == MENU_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == MENU_SCENE, "geri düğmesi ana menüye dönmedi")
+
+
+func _wait_hint(shot: String) -> void:
+	var hand: IpucuEli = null
+	for child in game.get_children():
+		if child is IpucuEli:
+			hand = child
+	_check(hand != null, "ipucu eli eklenmemiş")
+	if hand == null:
+		return
+	for k in 600:
+		await process_frame
+		if hand._gosteriyor:
+			break
+	_check(hand._gosteriyor, "ilk açılışta ipucu eli görünmedi")
+	await _frames(40)
+	await _shot(shot)
+
+
+func _check_hint(name: String) -> void:
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % name)
+
+
+func _wait_playing() -> void:
+	for k in 900:
+		if game.state == game.State.PLAYING:
+			return
+		await process_frame
+	_check(false, "oyun oynanır duruma gelmedi (durum %d)" % game.state)
+
+
+# Parmağı from'dan to'ya sürükler; hold: bırakmaz (sonra _touch_end)
+func _drag(from: Vector2, to: Vector2, steps: int = 20, hold: bool = false) -> void:
+	_touch(from, true, 0)
+	await _frames(2)
+	for k in steps:
+		_drag_event(from.lerp(to, (k + 1) / float(steps)), 0)
+		await _frames(1)
+	if not hold:
+		_touch(to, false, 0)
+
+
+func _touch_end(pos: Vector2) -> void:
+	_touch(pos, false, 0)
+
+
+func _touch(pos: Vector2, pressed: bool, index: int) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = pos
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func _tap(pos: Vector2) -> void:
+	_touch(pos, true, 0)
+	_touch(pos, false, 0)
+
+
+func _drag_event(pos: Vector2, index: int) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = pos
+	root.push_input(event, true)
+
+
+func _frames(count: int) -> void:
+	for k in count:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])

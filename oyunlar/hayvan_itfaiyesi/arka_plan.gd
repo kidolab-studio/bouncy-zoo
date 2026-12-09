@@ -1,0 +1,260 @@
+extends Node2D
+# Arka plan (Backdrop): iki ekran, kodla çizilir ve görünen alanın tamamını kaplar.
+#   "station": itfaiye istasyonu: tuğla duvar, beton zemin, tavandaki delikten inen kayma direği, takım askısı,
+#   duvarda alarm lambası (çalarken döner ve kırmızı yanar), sağda aracın durduğu büyük kapı (açık, dışarısı görünür).
+#   "agac": sokak: gökyüzü, bulutlar, uzakta evler, çimen ve kaldırım, sağda büyük ağaç ve sola uzanan dalı.
+
+const OUT := Color("3b2f6b")
+const BRICK := Color("f2b48f")
+const BRICK_LINE := Color("dc9672")
+const FLOOR := Color("cfc8c0")
+const FLOOR_DARK := Color("b8b0a7")
+const POLE := Color("f3c94e")
+const POLE_LIGHT := Color("fff0a8")
+const METAL := Color("c9c3d6")
+const SKY_TOP := Color("8fd3ff")
+const SKY_BOTTOM := Color("dff4ff")
+const GRASS := Color("8fd66b")
+const GRASS_DARK := Color("6fbd4f")
+const WALK := Color("e2dcd2")
+const TRUNK := Color("b07a4f")
+const TRUNK_DARK := Color("8a5a38")
+const LEAF := [Color("6fcf5a"), Color("58b84a"), Color("84de6c")]
+const HOUSES := [Color("ffd6a5"), Color("cdb4ff"), Color("a0e7e5"), Color("ffc8dd"), Color("fdffb6")]
+const ROOFS := [Color("e76f51"), Color("8a6fd1"), Color("3fa7a3"), Color("e07aa0"), Color("e0b84a")]
+
+var mode: String = "station"
+var alarm: bool = false:
+	set(value):
+		alarm = value
+		queue_redraw()
+
+var _screen: Vector2
+var _plan: Dictionary = {}
+var _area: Rect2
+var _time: float = 0.0
+
+
+func layout(screen: Vector2, area: Rect2, plan: Dictionary) -> void:
+	_screen = screen
+	_area = area
+	_plan = plan
+	queue_redraw()
+
+
+func show_mode(new_mode: String) -> void:
+	mode = new_mode
+	queue_redraw()
+
+
+## Alarm lambasının yeri (istasyonda; çağrı balonunun kuyruğu buna bakar)
+func alarm_point() -> Vector2:
+	return Vector2(_plan.get("pole_x", 170.0) + 150.0, _area.position.y + 70.0)
+
+
+## Dalın ucu (kurtarılacak hayvan burada oturur)
+func branch_tip() -> Vector2:
+	return _plan.get("branch", Vector2.ZERO)
+
+
+func _process(delta: float) -> void:
+	if alarm and mode == "station":
+		_time += delta
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _plan.is_empty():
+		return
+	if mode == "station":
+		_draw_station()
+	else:
+		_draw_street()
+
+
+# --- İstasyon ---
+
+func _draw_station() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var u: float = _plan["truck"]
+	var w := 4.0
+	draw_rect(Rect2(0.0, 0.0, _screen.x, floor_y), BRICK)
+	# Tuğla sıraları
+	var row := 34.0
+	var y := floor_y - row
+	var line := 0
+	while y > -row:
+		draw_line(Vector2(0.0, y), Vector2(_screen.x, y), BRICK_LINE, 3.0)
+		var x := -fmod(_area.position.x, 80.0) + (40.0 if line % 2 == 1 else 0.0)
+		while x < _screen.x:
+			draw_line(Vector2(x, y), Vector2(x, y + row), BRICK_LINE, 3.0)
+			x += 80.0
+		y -= row
+		line += 1
+	# Aracın büyük kapısı: açık, dışarıda gökyüzü ve sokak
+	var truck: Vector2 = _plan["station_truck"]
+	var door := Rect2(truck.x - u * 0.62, floor_y - u * 0.78, u * 1.24 + _screen.x, u * 0.78)
+	draw_rect(Rect2(door.position.x - 22.0, door.position.y - 22.0, door.size.x + 22.0, door.size.y + 22.0), OUT)
+	draw_rect(Rect2(door.position.x - 18.0, door.position.y - 18.0, door.size.x + 18.0, door.size.y + 18.0), Color("e8e3f2"))
+	_gradient(door, SKY_TOP, SKY_BOTTOM)
+	draw_rect(Rect2(door.position.x, floor_y - u * 0.16, door.size.x, u * 0.16), GRASS)
+	for k in 4:
+		var hx := door.position.x + 40.0 + k * 190.0
+		_house(Vector2(hx, floor_y - u * 0.16), 110.0, k)
+	# Toplanmış kepenk (kapının üstünde)
+	draw_rect(Rect2(door.position.x, door.position.y, door.size.x, u * 0.07), Color("e06a5c"))
+	for k in 3:
+		draw_line(Vector2(door.position.x, door.position.y + 12.0 * (k + 1)), Vector2(door.end.x, door.position.y + 12.0 * (k + 1)), Color("b8262a"), 2.0)
+	# Zemin
+	draw_rect(Rect2(0.0, floor_y, _screen.x, _screen.y - floor_y), FLOOR)
+	draw_line(Vector2(0.0, floor_y), Vector2(_screen.x, floor_y), OUT, w)
+	var x0 := -fmod(_area.position.x, 160.0)
+	while x0 < _screen.x:
+		draw_line(Vector2(x0, floor_y + 6.0), Vector2(x0 - 40.0, _screen.y), FLOOR_DARK, 3.0)
+		x0 += 160.0
+	# Kayma direği ve tavan deliği
+	var pole_x: float = _plan["pole_x"]
+	_ellipse(Vector2(pole_x, 0.0), Vector2(70.0, 26.0), OUT)
+	_ellipse(Vector2(pole_x, 0.0), Vector2(64.0, 21.0), Color("5b4d8a"))
+	draw_rect(Rect2(pole_x - 13.0, 0.0, 26.0, floor_y), OUT)
+	draw_rect(Rect2(pole_x - 9.0, 0.0, 18.0, floor_y), POLE)
+	draw_rect(Rect2(pole_x - 5.0, 0.0, 5.0, floor_y), POLE_LIGHT)
+	_ellipse(Vector2(pole_x, floor_y), Vector2(44.0, 12.0), OUT)
+	_ellipse(Vector2(pole_x, floor_y - 2.0), Vector2(38.0, 8.0), METAL)
+	# Takım askısı: duvara çakılı askı, takım bunun üstünde durur
+	var gear: Vector2 = _plan["gear"]
+	var a := _plan["animal"] as float
+	draw_rect(Rect2(gear.x - a * 0.32, gear.y - a * 0.36, a * 0.64, a * 0.08), OUT)
+	draw_rect(Rect2(gear.x - a * 0.32 + 4.0, gear.y - a * 0.36 + 4.0, a * 0.64 - 8.0, a * 0.08 - 8.0), Color("c98d5a"))
+	draw_line(Vector2(gear.x, gear.y - a * 0.28), Vector2(gear.x, gear.y - a * 0.2), OUT, 6.0, true)
+	_ellipse(Vector2(gear.x, gear.y - a * 0.2), Vector2(9.0, 9.0), METAL)
+	# Çizme rafı (takımın altında, yerde)
+	draw_rect(Rect2(gear.x - a * 0.34, floor_y - a * 0.12, a * 0.68, a * 0.12), OUT)
+	draw_rect(Rect2(gear.x - a * 0.34 + 4.0, floor_y - a * 0.12 + 4.0, a * 0.68 - 8.0, a * 0.12 - 4.0), Color("c98d5a"))
+	# Alarm lambası
+	var lamp := alarm_point()
+	var spin := sin(_time * 10.0)
+	if alarm:
+		for k in 2:
+			var dir := Vector2(spin * (1.0 if k == 0 else -1.0), 0.25).normalized()
+			var tip := lamp + dir * 120.0
+			var side := Vector2(-dir.y, dir.x) * 34.0
+			draw_colored_polygon(PackedVector2Array([lamp, tip + side, tip - side]), Color(1.0, 0.35, 0.3, 0.3))
+	draw_rect(Rect2(lamp.x - 34.0, lamp.y + 12.0, 68.0, 18.0), OUT)
+	draw_rect(Rect2(lamp.x - 30.0, lamp.y + 15.0, 60.0, 12.0), METAL)
+	var dome := PackedVector2Array()
+	for k in 17:
+		var t := PI + PI * k / 16.0
+		dome.append(lamp + Vector2(cos(t) * 28.0, sin(t) * 34.0 + 14.0))
+	draw_colored_polygon(dome, Color("ff4a3d") if alarm and int(_time * 6.0) % 2 == 0 else Color("ff9a8f"))
+	var closed := dome.duplicate()
+	closed.append(dome[0])
+	draw_polyline(closed, OUT, 4.0, true)
+
+
+# --- Sokak (ağaçta kedi) ---
+
+func _draw_street() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var horizon := floor_y - 120.0
+	_gradient(Rect2(0.0, 0.0, _screen.x, horizon), SKY_TOP, SKY_BOTTOM)
+	# Güneş ve bulutlar
+	var sun := Vector2(_area.position.x + 640.0, _area.position.y + 90.0)
+	draw_circle(sun, 52.0, Color(1.0, 0.95, 0.6, 0.5))
+	draw_circle(sun, 40.0, Color("ffe066"))
+	for c in [Vector2(0.15, 0.16), Vector2(0.45, 0.1), Vector2(0.78, 0.2)]:
+		_cloud(Vector2(_screen.x * c.x, _area.position.y + _area.size.y * c.y), 46.0)
+	# Uzakta evler
+	var x := -fmod(_area.position.x, 200.0) - 60.0
+	var k := 0
+	while x < _screen.x:
+		_house(Vector2(x, horizon + 8.0), 120.0 + 30.0 * (k % 2), k)
+		x += 200.0
+		k += 1
+	# Çimen ve kaldırım
+	draw_rect(Rect2(0.0, horizon, _screen.x, floor_y - horizon), GRASS)
+	draw_line(Vector2(0.0, horizon), Vector2(_screen.x, horizon), GRASS_DARK, 4.0)
+	draw_rect(Rect2(0.0, floor_y, _screen.x, _screen.y - floor_y), WALK)
+	draw_line(Vector2(0.0, floor_y), Vector2(_screen.x, floor_y), OUT, 4.0)
+	var sx := -fmod(_area.position.x, 120.0)
+	while sx < _screen.x:
+		draw_line(Vector2(sx, floor_y + 4.0), Vector2(sx, _screen.y), FLOOR_DARK, 3.0)
+		sx += 120.0
+	_draw_tree()
+
+
+func _draw_tree() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var tree_x: float = _plan["tree_x"]
+	var tip: Vector2 = _plan["branch"]
+	# Taç (dalın arkasında, sağ üstte)
+	var crown := [Vector3(tree_x + 20.0, tip.y - 150.0, 150.0), Vector3(tree_x + 140.0, tip.y - 70.0, 115.0),
+		Vector3(tree_x - 80.0, tip.y - 190.0, 105.0), Vector3(tree_x + 110.0, tip.y - 210.0, 100.0)]
+	for c: Vector3 in crown:
+		draw_circle(Vector2(c.x, c.y), c.z + 5.0, OUT)
+	for i in crown.size():
+		var c: Vector3 = crown[i]
+		draw_circle(Vector2(c.x, c.y), c.z, LEAF[i % 3])
+	# Gövde
+	var trunk := PackedVector2Array([Vector2(tree_x - 48.0, floor_y + 6.0), Vector2(tree_x - 34.0, tip.y - 120.0),
+		Vector2(tree_x + 34.0, tip.y - 120.0), Vector2(tree_x + 52.0, floor_y + 6.0)])
+	_outlined(trunk, TRUNK, 5.0)
+	draw_line(Vector2(tree_x + 8.0, floor_y - 40.0), Vector2(tree_x + 4.0, tip.y + 60.0), TRUNK_DARK, 6.0, true)
+	# Dal: gövdeden sola, ucu hafif yukarı
+	var branch := PackedVector2Array([Vector2(tree_x - 30.0, tip.y + 30.0), Vector2(tip.x + 10.0, tip.y + 12.0),
+		Vector2(tip.x - 6.0, tip.y + 2.0), Vector2(tip.x + 12.0, tip.y - 10.0), Vector2(tree_x - 30.0, tip.y - 12.0)])
+	_outlined(branch, TRUNK, 5.0)
+	# Dalın ucundaki küçük filiz ve yaprak (hayvanın arkasında)
+	draw_line(Vector2(tip.x + 40.0, tip.y - 4.0), Vector2(tip.x + 22.0, tip.y - 34.0), OUT, 9.0, true)
+	draw_line(Vector2(tip.x + 40.0, tip.y - 4.0), Vector2(tip.x + 22.0, tip.y - 34.0), TRUNK, 4.0, true)
+	_leaf(Vector2(tip.x + 14.0, tip.y - 44.0), -0.7)
+	_leaf(Vector2(tip.x + 4.0, tip.y + 4.0), 0.5)
+
+
+# --- Yardımcılar ---
+
+func _house(base: Vector2, height: float, k: int) -> void:
+	var wd := height * 0.95
+	var body := Rect2(base.x, base.y - height, wd, height)
+	draw_rect(body, HOUSES[k % HOUSES.size()])
+	var roof := PackedVector2Array([Vector2(base.x - 12.0, base.y - height), Vector2(base.x + wd * 0.5, base.y - height * 1.45),
+		Vector2(base.x + wd + 12.0, base.y - height)])
+	draw_colored_polygon(roof, ROOFS[k % ROOFS.size()])
+	draw_rect(Rect2(base.x + wd * 0.2, base.y - height * 0.72, wd * 0.24, wd * 0.24), Color("bfe8ff"))
+	draw_rect(Rect2(base.x + wd * 0.58, base.y - height * 0.72, wd * 0.24, wd * 0.24), Color("bfe8ff"))
+
+
+func _cloud(center: Vector2, r: float) -> void:
+	for c in [Vector3(-r, 0.2 * r, 0.7 * r), Vector3(0.0, -0.1 * r, r), Vector3(r, 0.2 * r, 0.75 * r)]:
+		draw_circle(center + Vector2(c.x, c.y), c.z, Color(1, 1, 1, 0.92))
+
+
+# Yaprak: iki ucu sivri badem şekli (açı radyan)
+func _leaf(center: Vector2, angle: float) -> void:
+	var points := PackedVector2Array()
+	for side in [-1.0, 1.0]:
+		for k in 9:
+			var t := k / 8.0 if side < 0.0 else 1.0 - k / 8.0
+			points.append(center + Vector2(-22.0 + 44.0 * t, side * 12.0 * sin(t * PI)).rotated(angle))
+	_outlined(points, LEAF[2], 3.0)
+	draw_line(center + Vector2(-16.0, 0.0).rotated(angle), center + Vector2(16.0, 0.0).rotated(angle), LEAF[1], 2.5, true)
+
+
+func _gradient(rect: Rect2, top: Color, bottom: Color) -> void:
+	draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
+		PackedColorArray([top, top, bottom, bottom]))
+
+
+func _outlined(points: PackedVector2Array, color: Color, width: float) -> void:
+	draw_colored_polygon(points, color)
+	var closed := points.duplicate()
+	closed.append(points[0])
+	draw_polyline(closed, OUT, width, true)
+
+
+func _ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for k in 32:
+		var a := TAU * k / 32.0
+		points.append(center + Vector2(cos(a) * radius.x, sin(a) * radius.y))
+	draw_colored_polygon(points, color)
