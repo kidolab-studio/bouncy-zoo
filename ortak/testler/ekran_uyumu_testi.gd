@@ -82,6 +82,10 @@ const ADIMLAR := {
 	# albüm; geri düğmesine çift dokunuş albümü kapatır (yol ve olay yerlerinin yerleşimi oyunun tablo testinde
 	# 7 oran × çentik için denetlenir)
 	"hayvan_itfaiyesi": [240, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
+	# Hayvan Spor Şenliği: şenlik alanı ilk ekran (açılış kutlaması); albüm düğmesi (sağ üst) → albüm; geri düğmesine
+	# çift dokunuş albümü kapatır (soyunma odası, dallar ve kürsünün yerleşimi oyunun tablo testinde 7 oran × çentik için
+	# denetlenir)
+	"spor_senligi": [180, Vector2(0.93, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
 }
 
 var gecis: Node

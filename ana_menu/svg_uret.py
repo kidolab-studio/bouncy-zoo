@@ -678,9 +678,38 @@ def hayvan_itfaiyesi():
     ]
 
 
+def spor_senligi():
+    # Hayvan Spor Şenliği: ortada düdüklü kanguru antrenör; iki yanında formalı, madalyalı sporcular (kedi, tavşan,
+    # köpek, panda); solda dama desenli bitiş bayrağı, sağda basket topu; yukarıda madalyalar; kalpler, yıldızlar
+    g = "spor_senligi/gorseller/"
+    yer = 84
+    ayak = (128, 246)
+    return [
+        '<ellipse cx="0" cy="86" rx="560" ry="14" fill="#FFFFFF" opacity="0.6"/>\n',
+        parca(g + "kart_bayrak.svg", 120, (-520, yer), merkez=(60, 246)),
+        parca(g + "kart_top.svg", 92, (526, yer - 40)),
+        parca(g + "kart_madalya.svg", 74, (-306, -50), -0.2),
+        parca(g + "kart_madalya.svg", 66, (-124, -56), -0.1),
+        parca(g + "kart_madalya.svg", 66, (124, -56), 0.1),
+        parca(g + "kart_madalya.svg", 74, (306, -50), 0.2),
+        parca(g + "kalp.svg", 30, (-118, 26), -0.25),
+        parca(g + "kalp.svg", 28, (120, 24), 0.3),
+        parca(g + "yildiz.svg", 28, (-470, -56), -0.3),
+        parca(g + "yildiz.svg", 30, (470, -56), 0.3),
+        parca(g + "isilti.svg", 26, (-300, 32)),
+        parca(g + "isilti.svg", 26, (300, 34)),
+        parca(g + "kart_kedi.svg", 160, (-392, yer), merkez=ayak),
+        parca(g + "kart_tavsan.svg", 160, (-218, yer), merkez=ayak),
+        parca(g + "kart_kopek.svg", 166, (218, yer), merkez=ayak),
+        parca(g + "kart_panda.svg", 160, (392, yer), merkez=ayak),
+        parca(g + "kart_antrenor.svg", 212, (0, yer + 4), merkez=ayak),
+    ]
+
+
 GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi, "tamirhane": tamirhane,
                  "hayvan_kuaforu": hayvan_kuaforu, "hayvan_insaatcilari": hayvan_insaatcilari,
-                 "hayvan_postacisi": hayvan_postacisi, "hayvan_itfaiyesi": hayvan_itfaiyesi}
+                 "hayvan_postacisi": hayvan_postacisi, "hayvan_itfaiyesi": hayvan_itfaiyesi,
+                 "spor_senligi": spor_senligi}
 
 
 KARTLAR = {
