@@ -14,12 +14,18 @@ const TIRE := Color("2d2447")
 var phase: Phase = Phase.DONE
 var bike_x: float = 0.0                # iki tekerin ortası
 var crank_angle: float = 0.0           # pedalın toplam dönüşü (radyan)
+var crank := Settings.CRANK            # pedal düğmesinin yeri (sağ kenar payına göre, layout)
 var pedaled: float = 0.0               # parmakla çevrilen toplam
 
 var _finger_at := Vector2.ZERO
 var _holding: bool = false
 var _activity: float = 0.0             # pedal çevrilirken 1'e çıkar, yavaşça söner
 var _click: float = 0.0                # bir sonraki pedal tıkı (çeyrek tur)
+
+
+func layout(screen_local: Rect2) -> void:
+	super.layout(screen_local)
+	crank = Hesap.crank_center(screen_local.end.x, side_pad.y)
 
 
 func _begin() -> void:
@@ -47,7 +53,7 @@ func touch_move(point: Vector2) -> void:
 	if not _holding or phase != Phase.RIDE:
 		return
 	var p := to_local(point)
-	var turn := Hesap.crank_turn(_finger_at, p)
+	var turn := Hesap.crank_turn(_finger_at, p, crank)
 	_finger_at = p
 	if turn > 0.0:
 		pedal(turn)
@@ -69,7 +75,7 @@ func stop() -> void:
 
 func hint() -> Dictionary:
 	if phase == Phase.RIDE and pedaled < TAU * 2.0:
-		return IpucuEli.daire(to_screen(Settings.CRANK), Settings.CRANK_RADIUS * 0.9)
+		return IpucuEli.daire(to_screen(crank), Settings.CRANK_RADIUS * 0.9)
 	return {}
 
 
@@ -206,7 +212,7 @@ func _draw_bike() -> void:
 
 func _draw_hud() -> void:
 	# Büyük pedal düğmesi: dişli halka, dönen kol, çevresinde yön oku; çevrilirken parlar
-	var c := Settings.CRANK
+	var c := crank
 	var r := Settings.CRANK_RADIUS
 	if _activity > 0.0 or phase == Phase.RIDE:
 		_hud.draw_circle(c, r + 14.0, Color(GOLD, 0.25 + 0.4 * _activity))

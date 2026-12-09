@@ -133,6 +133,16 @@ func _bike() -> void:
 	_check(turns >= 6.0 and turns <= 18.0, "bisiklet çok kısa / uzun: %.1f tur" % turns)
 	var crank_box := Rect2(c - Vector2.ONE * (Settings.CRANK_RADIUS + 40.0), Vector2.ONE * (Settings.CRANK_RADIUS + 40.0) * 2.0)
 	_check(Rect2(40, 0, 1200, 720).encloses(crank_box), "pedal düğmesi ekranın kenarında")
+	# Çentikli ve geniş ekranlarda pedal düğmesi sağ kenar payının içinde, yüzme kulaç simgeleri iki payın içinde
+	for screen in SCREENS:
+		var left := (screen.x - 1280.0) / 2.0
+		for pad in [40.0, 110.0]:
+			var cc := Hesap.crank_center(screen.x - left, pad)
+			_check(cc.x + Settings.CRANK_RADIUS + 40.0 <= screen.x - left - pad + 0.5 and cc.x - Settings.CRANK_RADIUS - 40.0 > Settings.ROAD_END + Settings.WHEEL_BASE * 0.5,
+				"pedal düğmesi kenar payında ya da bitişin üstünde (%s, %d)" % [screen, pad])
+			var b := Settings.STROKE_BUTTON
+			_check(b.x - Settings.STROKE_BUTTON_RADIUS >= -left + pad and 1280.0 - b.x + Settings.STROKE_BUTTON_RADIUS <= screen.x - left - pad,
+				"kulaç simgesi kenar payında (%s, %d)" % [screen, pad])
 	_check(Settings.ROAD_END + Settings.WHEEL_BASE < crank_box.position.x, "bitiş pedal düğmesinin altında kalıyor")
 
 

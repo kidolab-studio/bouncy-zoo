@@ -178,6 +178,9 @@ func _layout() -> void:
 	var screen := get_viewport_rect().size
 	var area := EkranYardimcisi.tasarim_alani()
 	var local := Rect2(-area.position, screen)
+	var pads := Vector2(EkranYardimcisi.kenar_payi(SIDE_LEFT, 40.0), EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0))
+	for node: Node2D in events.values():
+		node.side_pad = pads
 	for node in [field, podium] + events.values():
 		node.position = area.position
 		node.layout(local)

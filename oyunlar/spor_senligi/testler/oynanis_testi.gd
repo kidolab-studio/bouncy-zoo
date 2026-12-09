@@ -425,7 +425,7 @@ func _basket() -> void:
 
 func _bike() -> void:
 	var ev: Node2D = game.event
-	var c: Vector2 = ev.to_global(Settings.CRANK)
+	var c: Vector2 = ev.to_global(ev.crank)
 	await _shot("15_bisiklet")
 	# Pedaldan uzakta daire: ilerlemez
 	var x0: float = ev.bike_x
