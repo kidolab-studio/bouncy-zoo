@@ -7,7 +7,10 @@ extends SceneTree
 # başlar, inişte yere değer, hep yerin üstündedir; şerit tahtadan hemen öncedir; hiç bırakmayan ve hiç basılı tutmayan
 # çocuk da tahtaya varır (her deneme biter); forma: normalize eksik / bozuk alanları varsayılana döndürür, atlet
 # çokgeni gövdede ve ayakların üstünde; soyunma odası: 7 ekran oranında ve geniş sağ kenar payında sekmeler, hücreler
-# ve düdük ekranda, birbirine değmez, dokunma hedefleri büyük, büyük sporcu ekranda.
+# ve düdük ekranda, birbirine değmez, dokunma hedefleri büyük, büyük sporcu ekranda; çuval: halka hedefte biter,
+# ritim penceresi doğru yerde, hop'larla bitişe varılır; yüzme: sıralı kulaç güçlü, aynı taraf zayıf, duvara varılır;
+# basket: ipucu atışı basket olur ve parmak ekranda kalır, ters / zayıf atış girmez, panoya çarpan top geri seker,
+# her atış SHOT_TIME içinde biter; dal sırası EVENTS'te.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Hesap := preload("res://oyunlar/spor_senligi/hesap.gd")
@@ -39,11 +42,60 @@ func _initialize() -> void:
 	_long_jump()
 	_kit()
 	_locker()
+	_sack()
+	_swim()
+	_basket()
 	if _fails == 0:
 		print("Tablo testi: hepsi tamam")
 	else:
 		print("Tablo testi: %d hata" % _fails)
 	quit(1 if _fails > 0 else 0)
+
+
+func _sack() -> void:
+	_check(is_equal_approx(Hesap.ring_scale(0.0), Settings.RING_START) and is_equal_approx(Hesap.ring_scale(Settings.BEAT_TIME), 1.0),
+		"halka hedefte bitmiyor")
+	_check(not Hesap.on_beat(0.1) and Hesap.on_beat(Settings.BEAT_TIME) and Hesap.on_beat(Settings.BEAT_TIME - Settings.BEAT_EARLY * 0.5)
+		and not Hesap.on_beat(Settings.BEAT_TIME + Settings.BEAT_LATE + 0.05), "ritim penceresi yanlış")
+	var hops := ceili((Settings.FINISH_X - Settings.SACK_START_X) / Settings.HOP_DISTANCE)
+	_check(hops >= 10 and hops <= 24, "çuval yarışı çok kısa / uzun: %d hop" % hops)
+
+
+func _swim() -> void:
+	_check(Hesap.stroke_distance(1, 0) == Settings.STROKE_DISTANCE and Hesap.stroke_distance(0, -1) == Settings.STROKE_DISTANCE
+		and Hesap.stroke_distance(0, 0) == Settings.WEAK_DISTANCE, "kulaç uzunlukları yanlış")
+	var strokes := ceili((Settings.WALL_X - Settings.ATHLETE_SIZE * 0.32 - Settings.SWIM_START_X) / Settings.STROKE_DISTANCE)
+	_check(strokes >= 8 and strokes <= 20, "yüzme çok kısa / uzun: %d kulaç" % strokes)
+	_check(Settings.STROKE_BUTTON.x - Settings.STROKE_BUTTON_RADIUS >= 40.0 and Settings.STROKE_BUTTON.y + Settings.STROKE_BUTTON_RADIUS <= 720.0,
+		"kulaç simgesi ekranın kenarında")
+
+
+func _basket() -> void:
+	var drag := Hesap.ideal_drag()
+	var finger := Settings.BALL_HOME + drag
+	_check(Rect2(40, 40, 1200, 640).has_point(finger), "ipucu atışının parmağı ekran dışında: %s" % finger)
+	_check(Hesap.simulate_shot(Hesap.throw_velocity(drag))["scored"], "ipucu atışı basket olmuyor")
+	_check(Hesap.find_throw() != Vector2.ZERO, "basket olan atış bulunamadı")
+	for bad in [Vector2(-200, -100), Vector2(60, -20), Vector2(70, -110), Vector2(40, 200)]:
+		_check(not Hesap.simulate_shot(Hesap.throw_velocity(bad))["scored"], "yanlış atış basket oldu: %s" % bad)
+	# Panoya doğru güçlü atış geri seker
+	var board := Hesap.simulate_shot(Hesap.throw_velocity(Vector2(330, -200)))
+	_check(board["board"], "panoya giden top sekmedi")
+	var scored := 0
+	for x in range(60, 400, 20):
+		for y in range(-60, -400, -20):
+			var shot := Hesap.new_shot(Hesap.throw_velocity(Vector2(x, y)))
+			var steps := 0
+			while not shot["done"]:
+				Hesap.ball_step(shot, 1.0 / 60.0)
+				steps += 1
+			_check(steps <= ceili(Settings.SHOT_TIME * 60.0) + 1, "atış bitmiyor")
+			if shot["scored"]:
+				scored += 1
+	# Kolay ama bedava değil: denenen atışların bir kısmı girer
+	_check(scored >= 8 and scored <= 150, "basket olan atış sayısı tuhaf: %d / 289" % scored)
+	for id in Settings.EVENT_ORDER:
+		_check(Settings.EVENTS.has(id), "dal sırasında bilinmeyen dal: %s" % id)
 
 
 func _kit() -> void:

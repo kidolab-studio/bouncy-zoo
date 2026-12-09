@@ -4,21 +4,23 @@ extends SceneTree
 # centik: iki yanda 100, altta 30 piksellik güvensiz bölge taklit edilir (EkranYardimcisi.deneme_bosluklari).
 # Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
 #   - ayarlar.gd problems() boş; ekran yatay; kayıtsız açılışta soyunma odası varsayılan sporcu ve formayla açılır;
-#     ipucu eli eklenmiş ve düdüğü gösterir;
+#     ipucu eli eklenmiş ve düdüğü gösterir; düdükte sıradaki dalın rozeti (çuval);
 #   - soyunma odası: hayvan düğmesi sporcuyu değiştirir (panda); renk, desen, amblem, aksesuar sekmeleri ızgarayı
-#     değiştirir, seçenekler büyük sporcunun formasına geçer; düdük seçimi kaydeder ve uzun atlamayı açar (sporcu
-#     panda, formasıyla); sporcu koşu başlangıcında bekler; ipucu eli basılı tutmayı gösterir;
-#   - 1. deneme: tahtaya kadar basılı tutulur: sporcu hızlanır, tahtada sıçrar, kuma iner (iz kalır);
-#   - 2. deneme: kısa dokunuş: sporcu yavaşlasa da tahtaya koşar ve sıçrar; atlayış 1.'den kısa;
-#   - 3. deneme: parlak şeritte bırakılır: tam zamanında, atlayış 1.'den uzun;
-#   - üç denemeden sonra tören açılır (sporcu formasıyla); ilk açılışta rekor kaydedilir (en iyi atlayış, panda);
-#   - uzağa bırakılan madalya askıya döner; göğse bırakılan madalya takılır; kutlamadan sonra soyunma odasına dönülür
-#     (son seçimle); düdükle dal yeniden başlar ve kumda rekor bayrağı vardır; rekordan kısa atlayışlarda rekor
-#     değişmez;
-#   - törende (madalya takılmadan) ve dalın ortasında çift dokunuşlu geri: soyunma odası (madalya yok); soyunma
-#     odasında geri: ana menü;
+#     değiştirir, seçenekler büyük sporcunun formasına geçer; düdük seçimi kaydeder ve sıradaki dalı açar (sporcu panda,
+#     formasıyla);
+#   - dallar sırayla gelir (çuval, uzun atlama, yüzme, basket), her dalda ipucu eli bir hareket gösterir:
+#     - çuval: halka varmadan dokununca normal hop, halka hedefteyken süper hop; bitişte kurdele kopar, süper hop sayısı
+#       rekor olarak kaydedilir;
+#     - uzun atlama: tahtaya kadar basılı tutma, kısa dokunuş (daha kısa), parlak şeritte bırakma (daha uzun); rekor;
+#     - yüzme: sol-sağ sırayla kulaç güçlü, aynı taraf üst üste zayıf; duvara varınca biter, rekor yok;
+#     - basket: kısa çekiş atış sayılmaz, yanlış atış girmez, ipucu atışı basket olur; giren atış sayısı rekor;
+#   - tören: sporcu formasıyla; uzağa bırakılan madalya askıya döner, göğse bırakılan takılır; kutlamadan sonra soyunma
+#     odası (son seçimle);
+#   - ikinci çuvalda yalnızca normal hop'lar: rekor değişmez; törende (madalya takılmadan) ve dalın ortasında çift
+#     dokunuşlu geri: soyunma odası; soyunma odasında geri: ana menü;
 #   - oyun yeniden açılınca soyunma odası kayıtlı sporcu ve formayla açılır.
-# Kullanıcının kayıtları yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
+# Kullanıcının kayıtları yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder. Test penceresi odağı kaybederse
+# oyun parmağı bırakılmış sayar; baskette iptal olan atış yazılır ve yeniden denenir.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Hesap := preload("res://oyunlar/spor_senligi/hesap.gd")
@@ -54,9 +56,18 @@ func _initialize() -> void:
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _locker()
+		await _sack()
+		await _podium(true)
+		await _start_next("uzun_atlama")
 		await _long_jump()
-		await _podium()
-		await _second_round()
+		await _podium(false)
+		await _start_next("yuzme")
+		await _swim()
+		await _podium(false)
+		await _start_next("basket")
+		await _basket()
+		await _podium(false)
+		await _second_sack()
 		await _back_from_event()
 		await _back_to_menu()
 		await _open()
@@ -98,8 +109,9 @@ func _open() -> void:
 func _locker() -> void:
 	var lk: Node2D = game.locker
 	await _frames(40)
-	_check(game.state == game.State.LOCKER and lk.visible and not game.event.visible, "soyunma odası açılmadı")
+	_check(game.state == game.State.LOCKER and lk.visible, "soyunma odası açılmadı")
 	_check(lk.athlete_id == Settings.DEFAULT_ATHLETE and lk.kit == Settings.DEFAULT_KIT, "kayıtsız açılışta varsayılan sporcu / forma yok")
+	_check(lk.next_event == Settings.EVENT_ORDER[0], "düdükte sıradaki dalın rozeti yok")
 	var hand: IpucuEli = null
 	for child in game.get_children():
 		if child is IpucuEli:
@@ -107,10 +119,8 @@ func _locker() -> void:
 	_check(hand != null, "ipucu eli eklenmemiş")
 	_check(not game._ipucu().is_empty(), "soyunma odası: ipucu eli hareket göstermiyor")
 	await _shot("0_soyunma_hayvan")
-	# Hayvan seç
 	await _tap_locker(lk.cell_center(Settings.ANIMALS.find("panda")))
 	_check(lk.athlete_id == "panda" and lk.preview.data.id == &"panda", "hayvan düğmesi sporcuyu değiştirmedi")
-	# Sekmeler ve forma seçenekleri
 	var picks := {"color": "mavi", "pattern": "cizgili", "emblem": "kalp", "accessory": "sapka"}
 	for tab: String in picks:
 		await _tap_locker(lk.tab_center(tab))
@@ -122,14 +132,13 @@ func _locker() -> void:
 		await _shot("0_soyunma_%s" % tab)
 	_check(lk.preview._body_kit.visible and lk.preview._body_kit.kit["color"] == "mavi" and lk.preview._head_kit.kit["accessory"] == "sapka",
 		"büyük sporcunun forması değişmedi")
-	# Düdük: kaydedilir, uzun atlama açılır
 	await _tap_locker(lk.plan["ready"])
 	await _wait_state(game.State.EVENT, 200)
 	var last := _saved().get_value("forma", "son", {}) as Dictionary
 	_check(last.get("hayvan", "") == "panda" and last.get("color", "") == "mavi" and last.get("accessory", "") == "sapka",
 		"seçim kaydedilmedi: %s" % last)
-	_check(game.event.athlete_id == "panda" and game.event.athlete._body_kit.visible and game.event.kit["emblem"] == "kalp",
-		"dalda sporcu ya da forması yanlış")
+	_check(game.event_id == "cuval" and game.event.athlete_id == "panda" and game.event.athlete._body_kit.visible
+		and game.event.kit["emblem"] == "kalp", "dal ya da sporcu / forma yanlış")
 
 
 func _tap_locker(local: Vector2) -> void:
@@ -137,31 +146,82 @@ func _tap_locker(local: Vector2) -> void:
 	await _frames(8)
 
 
+# Törenden sonra soyunma odası (son seçimle, rozette sıradaki dal); düdükle sıradaki dal açılır
+func _start_next(id: String) -> void:
+	await _wait_state(game.State.LOCKER, 600)
+	_check(game.locker.athlete_id == "panda" and game.locker.kit["color"] == "mavi", "törenden sonra soyunma odası son seçimle açılmadı")
+	_check(game.locker.next_event == id, "düdükte sıradaki dal yanlış: %s" % game.locker.next_event)
+	await _frames(30)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	_check(game.event_id == id and game.event.visible, "sıradaki dal açılmadı: %s" % id)
+	await _frames(30)
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % id)
+
+
+func _sack() -> void:
+	var ev: Node2D = game.event
+	await _frames(30)
+	_check(not game._ipucu().is_empty(), "çuval: ipucu eli hareket göstermiyor")
+	await _shot("1_cuval")
+	# Halka varmadan: normal hop
+	_tap(PRESS)
+	await _frames(2)
+	_check(ev.phase == ev.Phase.HOP and not ev.super_hop and ev.supers == 0, "erken dokunuş normal hop değil")
+	await _wait_sack_phase(ev.Phase.WAIT)
+	# Halka hedefteyken: süper hop (bitişe kadar)
+	var shots := 0
+	while ev.phase != ev.Phase.DONE:
+		await _wait_beat()
+		if ev.phase != ev.Phase.WAIT:
+			break
+		_tap(PRESS)
+		await _frames(2)
+		_check(ev.super_hop, "ritimde dokunuş süper hop değil")
+		if shots == 1:
+			await _frames(6)
+			await _shot("2_cuval_super")
+		shots += 1
+		await _wait_sack_phase(ev.Phase.WAIT, ev.Phase.DONE)
+	_check(ev.supers == shots and ev._ribbon_broken and is_equal_approx(ev.athlete.position.x, Settings.FINISH_X), "çuval bitmedi ya da süper hop sayısı yanlış")
+	await _frames(20)
+	await _shot("3_cuval_bitis")
+	await _wait_state(game.State.PODIUM, 400)
+	var saved := _saved().get_value("rekor", "cuval", {}) as Dictionary
+	_check(int(saved.get("deger", -1)) == shots and saved.get("hayvan", "") == "panda", "çuval rekoru kaydedilmedi: %s" % saved)
+
+
+func _wait_sack_phase(a: int, b: int = -1) -> void:
+	for k in 200:
+		await process_frame
+		if game.event.phase == a or game.event.phase == b:
+			return
+	_check(false, "çuval evresi gelmedi")
+
+
+func _wait_beat() -> void:
+	for k in 200:
+		await process_frame
+		var ev: Node2D = game.event
+		if ev.phase != ev.Phase.WAIT or (Hesap.on_beat(ev.beat_time) and Hesap.on_beat(ev.beat_time + 0.05)):
+			return
+
+
 func _long_jump() -> void:
 	var ev: Node2D = game.event
-	await _frames(40)
-	_check(game.state == game.State.EVENT and ev.visible, "uzun atlama açılmadı")
 	_check(ev.phase == ev.Phase.READY and is_equal_approx(ev.athlete.position.x, Settings.RUN_START_X), "sporcu koşu başlangıcında değil")
-	_check(not game._ipucu().is_empty(), "uzun atlama: ipucu eli hareket göstermiyor")
-	await _shot("1_uzun_atlama")
-
-	# 1. deneme: tahtaya kadar basılı tut
+	await _shot("4_uzun_atlama")
 	_touch(PRESS, true, 0)
 	await _frames(30)
 	_check(ev.phase == ev.Phase.RUN and ev.speed > Settings.JOG_SPEED, "basılı tutunca sporcu hızlanmıyor")
-	await _shot("2_kosu")
 	await _wait_phase(ev.Phase.AIR)
 	await _frames(12)
-	await _shot("3_havada")
+	await _shot("5_havada")
 	_touch(PRESS, false, 0)
 	await _wait_phase(ev.Phase.LANDED)
 	var first: float = ev.results[0]
 	_check(ev.marks.size() == 1 and absf(ev.marks[0] - (Settings.BOARD_X + Hesap.jump_length(first))) < 2.0, "iz iniş yerinde değil")
 	_check(not ev.perfect and first > 0.6, "tahtaya kadar basılı tutunca atlayış kısa: %.2f" % first)
-	await _frames(20)
-	await _shot("4_kuma_indi")
-
-	# 2. deneme: kısa dokunuş, sporcu yine de tahtaya koşar
 	await _wait_phase(ev.Phase.READY, 400)
 	await _frames(20)
 	_touch(PRESS, true, 0)
@@ -169,8 +229,6 @@ func _long_jump() -> void:
 	_touch(PRESS, false, 0)
 	await _wait_phase(ev.Phase.LANDED, 600)
 	_check(ev.results.size() == 2 and ev.results[1] < first, "kısa dokunuşta atlayış kısalmadı")
-
-	# 3. deneme: parlak şeritte bırak
 	await _wait_phase(ev.Phase.READY, 400)
 	await _frames(20)
 	_touch(PRESS, true, 0)
@@ -183,53 +241,126 @@ func _long_jump() -> void:
 	_check(ev.perfect, "parlak şeritte bırakınca tam zamanında sayılmadı")
 	await _wait_phase(ev.Phase.LANDED, 600)
 	_check(ev.results.size() == 3 and ev.results[2] > first, "tam zamanında atlayış daha uzun değil")
-
-
-func _podium() -> void:
 	await _wait_state(game.State.PODIUM, 600)
+	var saved := _saved().get_value("rekor", "uzun_atlama", {}) as Dictionary
+	_check(absf(float(saved.get("deger", -1.0)) - ev.best()) < 0.001, "uzun atlama rekoru kaydedilmedi: %s" % saved)
+
+
+func _swim() -> void:
+	var ev: Node2D = game.event
+	await _shot("6_yuzme")
+	var left := Vector2(300, 420)
+	var right := Vector2(980, 420)
+	_tap(left)
+	await _frames(10)
+	_tap(right)
+	await _frames(10)
+	_check(ev.strokes == 2 and ev.strong == 2 and ev.last_side == 1, "sol-sağ kulaç güçlü sayılmadı")
+	_tap(right)
+	await _frames(10)
+	_check(ev.strokes == 3 and ev.strong == 2, "aynı taraf üst üste zayıf kulaç olmadı")
+	await _frames(6)
+	await _shot("7_yuzme_kulac")
+	var side := 0
+	for k in 60:
+		if ev.phase == ev.Phase.DONE:
+			break
+		_tap(left if side == 0 else right)
+		side = 1 - side
+		await _frames(14)
+	await _frames(60)
+	_check(ev.phase == ev.Phase.DONE and ev.athlete.position.x >= ev.finish_x() - 8.0, "yüzücü duvara varmadı")
+	await _shot("8_yuzme_bitis")
+	await _wait_state(game.State.PODIUM, 400)
+	_check(not game.podium.record and not _saved().has_section_key("rekor", "yuzme"), "yüzmede rekor yazıldı")
+
+
+func _basket() -> void:
+	var ev: Node2D = game.event
+	var home: Vector2 = ev.to_global(Settings.BALL_HOME)
+	await _shot("9_basket")
+	# Kısa çekiş atış sayılmaz
+	await _drag_raw(home, home + Vector2(15, -10))
+	await _frames(5)
+	_check(ev.phase == ev.Phase.READY and ev.shot_index == 0, "kısa çekiş atış sayıldı")
+	# Yanlış atış girmez
+	await _drag_raw(home, home + Vector2(60, -20))
+	_check(ev.phase == ev.Phase.FLY, "atış yapılmadı")
+	await _wait_basket_ready(1)
+	_check(ev.results == [false], "yanlış atış basket oldu")
+	# İpucu atışı basket olur (önce nişan görüntüsü)
+	_touch(home, true, 0)
+	await _frames(3)
+	_drag_event(home + Hesap.ideal_drag(), 0)
+	await _frames(10)
+	await _shot("10_basket_nisan")
+	_touch(home + Hesap.ideal_drag(), false, 0)
+	await _frames(40)
+	await _shot("11_basket_ucus")
+	await _wait_basket_ready(2)
+	_check(ev.results == [false, true], "ipucu atışı basket olmadı: %s" % [ev.results])
+	var tries := 0
+	while ev.shot_index < ev.shots() and tries < 12:
+		tries += 1
+		await _drag_raw(home, home + Hesap.ideal_drag())
+		if ev.phase != ev.Phase.FLY:
+			# Test penceresi odağı kaybederse oyun parmağı bırakılmış sayar, nişan iptal olur: yeniden dene
+			print("Not: atış iptal oldu (pencere odağı?), yeniden deneniyor")
+			await _frames(10)
+			continue
+		await _wait_basket_ready(ev.shot_index + 1)
+	await _wait_state(game.State.PODIUM, 400)
+	var saved := _saved().get_value("rekor", "basket", {}) as Dictionary
+	_check(int(saved.get("deger", -1)) == ev.shots() - 1, "basket rekoru yanlış: %s" % saved)
+
+
+func _wait_basket_ready(count: int) -> void:
+	for k in 400:
+		await process_frame
+		var ev: Node2D = game.event
+		if ev.results.size() >= count and (ev.phase == ev.Phase.READY or ev.shot_index >= ev.shots()):
+			return
+	_check(false, "basket atışı bitmedi")
+
+
+# Tören: sporcu formasıyla; uzağa bırakılan madalya döner (first: yalnızca ilk törende denenir), göğse takılır
+func _podium(first: bool) -> void:
 	await _frames(40)
 	var pod: Node2D = game.podium
-	var saved := _saved().get_value("rekor", "uzun_atlama", {}) as Dictionary
-	_check(pod.record and absf(float(saved.get("deger", -1.0)) - game.event.best()) < 0.001 and saved.get("hayvan", "") == "panda",
-		"ilk dalda rekor kaydedilmedi: %s" % saved)
-	_check(not game._ipucu().is_empty(), "tören: ipucu eli hareket göstermiyor")
 	_check(pod.athlete.data.id == &"panda" and pod.athlete._head_kit.visible, "törende sporcu ya da forması yok")
-	await _shot("5_toren")
-	# Uzağa bırakılan madalya askıya döner
+	_check(not game._ipucu().is_empty(), "tören: ipucu eli hareket göstermiyor")
 	var medal_at: Vector2 = pod.medal.global_position
-	await _drag(medal_at, Vector2(300, 640))
-	await _frames(40)
-	_check(not pod.worn and pod.medal.global_position.distance_to(medal_at) < 3.0, "uzağa bırakılan madalya askıya dönmedi")
-	# Göğse bırakılan takılır
+	if first:
+		_check(pod.record, "ilk çuvalda rekor sayılmadı")
+		await _shot("12_toren")
+		await _drag(medal_at, Vector2(300, 640))
+		await _frames(40)
+		_check(not pod.worn and pod.medal.global_position.distance_to(medal_at) < 3.0, "uzağa bırakılan madalya askıya dönmedi")
 	await _drag(medal_at, pod.athlete.chest_global())
 	await _frames(30)
 	_check(pod.worn and pod.medal.get_parent() != pod, "göğse bırakılan madalya takılmadı")
-	await _frames(40)
-	await _shot("6_madalya")
+	if first:
+		await _frames(40)
+		await _shot("13_madalya")
 
 
-# Kutlamadan sonra soyunma odası (son seçimle); düdükle dal yeniden başlar: kumda rekor bayrağı; kısa atlayışlarla
-# rekor değişmez
-func _second_round() -> void:
-	await _wait_state(game.State.LOCKER, 600)
-	_check(game.locker.athlete_id == "panda" and game.locker.kit["color"] == "mavi", "törenden sonra soyunma odası son seçimle açılmadı")
-	await _frames(30)
-	await _tap_locker(game.locker.plan["ready"])
-	await _wait_state(game.State.EVENT, 200)
+# İkinci çuval: yalnızca normal hop (halkayı beklemeden dokunulur); rekor değişmez
+func _second_sack() -> void:
+	await _start_next("cuval")
 	var ev: Node2D = game.event
-	var record: float = game.record_value("uzun_atlama")
-	_check(ev.record > 0.0 and is_equal_approx(ev.record, record) and ev.results.is_empty(), "dal yeniden başlamadı ya da rekor bayrağı yok")
-	await _frames(40)
-	await _shot("7_rekor_bayragi")
-	for i in 3:
-		await _wait_phase(ev.Phase.READY, 400)
-		await _frames(10)
-		_touch(PRESS, true, 0)
-		await _frames(3)
-		_touch(PRESS, false, 0)
-		await _wait_phase(ev.Phase.LANDED, 600)
-	await _wait_state(game.State.PODIUM, 600)
-	_check(not game.podium.record and is_equal_approx(game.record_value("uzun_atlama"), record), "kısa atlayışlar rekoru değiştirdi")
+	var record: float = game.record_value("cuval")
+	_check(is_equal_approx(ev.record, record), "çuvalda rekor yuvaları yok")
+	await _shot("14_cuval_rekor")
+	for k in 40:
+		if ev.phase == ev.Phase.DONE:
+			break
+		await _wait_sack_phase(ev.Phase.WAIT, ev.Phase.DONE)
+		if ev.phase == ev.Phase.WAIT:
+			_tap(PRESS)
+			await _frames(2)
+	_check(ev.supers == 0, "beklemeden dokunuşlar süper hop oldu")
+	await _wait_state(game.State.PODIUM, 400)
+	_check(not game.podium.record and is_equal_approx(game.record_value("cuval"), record), "normal hop'lar rekoru değiştirdi")
 
 
 # Törende ve dalın ortasında geri: soyunma odası, madalya yok
@@ -250,7 +381,6 @@ func _back_from_event() -> void:
 	_check(current_scene == game and game.locker.visible and not game.podium.visible, "dalda geri soyunma odasına dönmedi")
 
 
-# Yeniden açılış: kayıtlı sporcu ve forma
 func _reopened() -> void:
 	await _frames(30)
 	_check(game.state == game.State.LOCKER and game.locker.athlete_id == "panda" and game.locker.kit["pattern"] == "cizgili"
@@ -259,10 +389,7 @@ func _reopened() -> void:
 
 func _back_to_menu() -> void:
 	await _frames(30)
-	var c: Vector2 = game.back_button.get_global_rect().get_center()
-	_tap(c)
-	await _frames(30)
-	_tap(c)
+	await _double_back()
 	for k in 300:
 		await process_frame
 		if current_scene and current_scene.scene_file_path == MENU_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
@@ -299,6 +426,7 @@ func _saved() -> ConfigFile:
 	return config
 
 
+# Madalya sürükleme (madalya parmağın MEDAL_LIFT üstünde durur)
 func _drag(from: Vector2, to: Vector2) -> void:
 	_touch(from, true, 0)
 	await _frames(3)
@@ -308,6 +436,17 @@ func _drag(from: Vector2, to: Vector2) -> void:
 	await _frames(12)
 	_touch(to + Vector2(0.0, Settings.MEDAL_LIFT), false, 0)
 	await _frames(3)
+
+
+# Düz sürükleme (top)
+func _drag_raw(from: Vector2, to: Vector2) -> void:
+	_touch(from, true, 0)
+	await _frames(3)
+	for k in 8:
+		_drag_event(from.lerp(to, (k + 1) / 8.0), 0)
+		await process_frame
+	_touch(to, false, 0)
+	await _frames(2)
 
 
 func _touch(pos: Vector2, pressed: bool, index: int) -> void:

@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://oyunlar/spor_senligi/spor_senligi.gd" id="1_oyun"]
-[ext_resource type="Script" path="res://oyunlar/spor_senligi/dallar/uzun_atlama.gd" id="2_dal"]
 [ext_resource type="Script" path="res://oyunlar/spor_senligi/kursu.gd" id="3_kursu"]
 [ext_resource type="Script" path="res://oyunlar/spor_senligi/efektler.gd" id="4_efekt"]
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="5_geri"]
@@ -21,10 +20,6 @@ script = ExtResource("1_oyun")
 
 [node name="Locker" type="Node2D" parent="."]
 script = ExtResource("7_soyunma")
-
-[node name="Event" type="Node2D" parent="."]
-visible = false
-script = ExtResource("2_dal")
 
 [node name="Podium" type="Node2D" parent="."]
 visible = false

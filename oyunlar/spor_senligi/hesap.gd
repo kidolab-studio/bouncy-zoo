@@ -1,6 +1,7 @@
 extends RefCounted
 # Hayvan Spor Şenliği: sahneden bağımsız saf hesaplar (headless test edilir; testler/tablo_testi.gd).
-# Uzun atlama: koşu hızı (basılı tut / bırak), atlayışın oranı ve uzunluğu, havadaki yay.
+# Uzun atlama: koşu hızı (basılı tut / bırak), atlayışın oranı ve uzunluğu, havadaki yay. Çuval: ritim halkası.
+# Yüzme: kulacın uzunluğu. Basket: atış hızı, topun bir adımı (pano, çember, basket), atış sonucu, bulunabilir atış.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 
@@ -43,3 +44,114 @@ static func flight_time(ratio: float) -> float:
 static func flight_point(ratio: float, t: float) -> Vector2:
 	var height := lerpf(Settings.FLIGHT_HEIGHT.x, Settings.FLIGHT_HEIGHT.y, ratio)
 	return Vector2(Settings.BOARD_X + jump_length(ratio) * t, Settings.GROUND_Y - 4.0 * height * t * (1.0 - t))
+
+
+# --- Çuval yarışı ---
+
+# Halkanın döngüdeki zamanı: inişten sonra BEAT_TIME'da sporcuya küçülür, BEAT_LATE bekler, yeniden başlar
+static func _beat_phase(t: float) -> float:
+	return fmod(maxf(t, 0.0), Settings.BEAT_TIME + Settings.BEAT_LATE)
+
+
+## Halkanın boyu (1 = hedef halka)
+static func ring_scale(t: float) -> float:
+	return lerpf(Settings.RING_START, 1.0, clampf(_beat_phase(t) / Settings.BEAT_TIME, 0.0, 1.0))
+
+
+## İnişten t saniye sonra dokunmak ritimde mi (süper hop)
+static func on_beat(t: float) -> bool:
+	return _beat_phase(t) >= Settings.BEAT_TIME - Settings.BEAT_EARLY
+
+
+# --- Yüzme ---
+
+## Kulacın uzunluğu: sırayla (sol-sağ) güçlü, aynı taraf üst üste zayıf; ilk kulaç her zaman güçlü
+static func stroke_distance(side: int, last_side: int) -> float:
+	return Settings.WEAK_DISTANCE if side == last_side else Settings.STROKE_DISTANCE
+
+
+# --- Basket ---
+
+## Atış hızı: parmağın toptan uzaklığı (drag = parmak - top) x güç, en çok THROW_MAX
+static func throw_velocity(drag: Vector2) -> Vector2:
+	return (drag * Settings.THROW_POWER).limit_length(Settings.THROW_MAX)
+
+
+static func ball_point(start: Vector2, velocity: Vector2, t: float) -> Vector2:
+	return start + velocity * t + Vector2(0.0, 0.5 * Settings.BALL_GRAVITY * t * t)
+
+
+## Yeni atışın durumu (ball_step günceller)
+static func new_shot(velocity: Vector2) -> Dictionary:
+	return {"pos": Settings.BALL_HOME, "vel": velocity, "time": 0.0, "scored": false, "rim": false, "board": false,
+		"bounces": 0, "done": false}
+
+
+## Topun bir adımı (oyun ve testler aynısını kullanır): yerçekimi; panoya çarpınca geri seker; çember düzlemini aşağı
+## geçerken ortası çembere yakınsa basket (top filenin içinden düşer), çemberin kenarına değerse seker; yerde seker,
+## iki sekmeden sonra, ekrandan çıkınca ya da SHOT_TIME dolunca atış biter.
+static func ball_step(shot: Dictionary, delta: float) -> void:
+	if shot["done"]:
+		return
+	var pos: Vector2 = shot["pos"]
+	var vel: Vector2 = shot["vel"]
+	vel.y += Settings.BALL_GRAVITY * delta
+	var next := pos + vel * delta
+	var r := Settings.BALL_RADIUS
+	var board := Settings.BACKBOARD
+	if vel.x > 0.0 and next.x + r >= board.position.x and pos.x + r < board.position.x + 4.0 \
+			and next.y > board.position.y - r * 0.5 and next.y < board.end.y + r * 0.5:
+		vel.x = -absf(vel.x) * 0.55
+		next.x = board.position.x - r
+		shot["board"] = true
+	var rim := Settings.RIM
+	if vel.y > 0.0 and pos.y < rim.y and next.y >= rim.y and not shot["scored"]:
+		var k := (rim.y - pos.y) / (next.y - pos.y)
+		var x := lerpf(pos.x, next.x, k)
+		var off := absf(x - rim.x)
+		if off <= Settings.SCORE_HALF:
+			shot["scored"] = true
+			vel = Vector2(vel.x * 0.25, minf(vel.y, 420.0))
+			next.x = lerpf(next.x, rim.x, 0.4)
+		elif off <= Settings.RIM_HALF + r:
+			# Çemberin kenarı: dışa doğru seker
+			shot["rim"] = true
+			vel.y = -absf(vel.y) * 0.45
+			vel.x = signf(x - rim.x) * maxf(absf(vel.x) * 0.5, 120.0)
+			next.y = rim.y - 1.0
+	var floor_y := Settings.GROUND_Y - r
+	if next.y >= floor_y and vel.y > 0.0:
+		next.y = floor_y
+		vel.y = -vel.y * 0.5
+		vel.x *= 0.7
+		shot["bounces"] += 1
+	shot["pos"] = next
+	shot["vel"] = vel
+	shot["time"] += delta
+	if shot["bounces"] >= 2 or next.x < -300.0 or next.x > 1600.0 or shot["time"] >= Settings.SHOT_TIME:
+		shot["done"] = true
+
+
+## Atışı baştan sona dener (sabit adımla); sonuç durumu döner
+static func simulate_shot(velocity: Vector2) -> Dictionary:
+	var shot := new_shot(velocity)
+	while not shot["done"]:
+		ball_step(shot, 1.0 / 120.0)
+	return shot
+
+
+## Basket olan bir parmak yeri (drag = parmak - top) arar: tasarım alanında, toptan uzanılabilecek yerlerde
+static func find_throw() -> Vector2:
+	for y in range(-40, -420, -10):
+		for x in range(40, 520, 10):
+			var drag := Vector2(x, y)
+			if simulate_shot(throw_velocity(drag))["scored"]:
+				return drag
+	return Vector2.ZERO
+
+
+## İpucu için basket olan parmak yeri (drag = parmak - top): top çemberin ortasına FLIGHT süre sonra varır
+static func ideal_drag(flight: float = 1.0) -> Vector2:
+	var to := Settings.RIM - Settings.BALL_HOME
+	var v := Vector2(to.x / flight, (to.y - 0.5 * Settings.BALL_GRAVITY * flight * flight) / flight)
+	return v / Settings.THROW_POWER
