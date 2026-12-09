@@ -52,6 +52,10 @@ var flood: float = 1.0:                 # bodrumdaki su (1 dolu, 0 boş)
 	set(value):
 		flood = value
 		queue_redraw()
+var tree: float = 1.0:                  # dalın yüksekliği (0 alçak .. 1 yüksek)
+	set(value):
+		tree = value
+		queue_redraw()
 var route_colors: Array = []:           # tabeladaki evlerin renkleri [yokuş, düz]
 	set(value):
 		route_colors = value
@@ -77,12 +81,12 @@ func show_mode(new_mode: String) -> void:
 
 ## Alarm lambasının yeri (istasyonda; çağrı balonunun kuyruğu buna bakar)
 func alarm_point() -> Vector2:
-	return Vector2(_plan.get("pole_x", 170.0) + 150.0, _area.position.y + 70.0)
+	return Vector2(_plan.get("pole_x", 170.0) + 150.0, _area.position.y + 140.0)
 
 
 ## Dalın ucu (kurtarılacak hayvan burada oturur)
 func branch_tip() -> Vector2:
-	return _plan.get("branch", Vector2.ZERO)
+	return _plan.get("branch", Vector2.ZERO) + Vector2(0.0, (1.0 - tree) * 140.0)
 
 
 ## Evin k. katının soldaki penceresi (ekranda; k 1..4)
@@ -659,7 +663,7 @@ func _draw_bin() -> void:
 func _draw_tree() -> void:
 	var floor_y: float = _plan["floor_y"]
 	var tree_x: float = _plan["tree_x"]
-	var tip: Vector2 = _plan["branch"]
+	var tip := branch_tip()
 	# Taç (dalın arkasında, sağ üstte)
 	var crown := [Vector3(tree_x + 20.0, tip.y - 150.0, 150.0), Vector3(tree_x + 140.0, tip.y - 70.0, 115.0),
 		Vector3(tree_x - 80.0, tip.y - 190.0, 105.0), Vector3(tree_x + 110.0, tip.y - 210.0, 100.0)]

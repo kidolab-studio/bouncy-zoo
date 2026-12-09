@@ -64,6 +64,12 @@ func drive_to(target: Vector2, time: float, done: Callable = Callable(), ease_in
 		_drive.tween_callback(done)
 
 
+## Sürüşü yarıda keser (çağrı değişince)
+func stop() -> void:
+	if _drive:
+		_drive.kill()
+
+
 ## Küçük zıplama (motor çalışınca, sirene basınca)
 func bounce() -> void:
 	var tween := create_tween()

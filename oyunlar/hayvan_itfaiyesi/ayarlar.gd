@@ -77,9 +77,42 @@ const TOOLS: Array[String] = ["fener", "halat", "ag"]
 
 ## Yangın musluklarının renkleri (hortumun ucundaki bilezik de bu renkte)
 const HYDRANT_COLORS := {"kirmizi": Color("f0483c"), "mavi": Color("4fa8ff"), "sari": Color("ffd23f"), "yesil": Color("5cc95c")}
-## Zorluk (5. adımda günlere bağlanır): çöp kutusundaki alev sayısı (en az, en çok), pencerenin katı, musluk ve alet
-## seçeneklerinin sayısı (1: seçim yok), kavşak (route), iki olaylı çağrı olasılığı (double, 0..1)
-const LEVEL := {"flames": Vector2i(1, 3), "floors": Vector2i(1, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.3}
+## Zorluk: çöp kutusundaki alev sayısı (en az, en çok), pencerenin katı, musluk ve alet seçeneklerinin sayısı (1: seçim
+## yok), kavşak (route), iki olaylı çağrı olasılığı (double, 0..1), ağacın dalının yüksekliği (tree: 0 alçak .. 1 yüksek,
+## aralıktan rastgele)
+## Günler (bölümler): her gün DAY_CALLS çağrı. incidents: o gün gelebilecek olaylar; new: o gün ilk kez gelen olay
+## (günün ilk çağrısı olur ve o gün başka olayla birlikte gelmez); level: zorluk. Günün itfaiyecisi bütün gün aynıdır,
+## bir günde aynı hayvan iki kez çağırmaz.
+const DAY_CALLS := 3
+const DAYS: Array[Dictionary] = [
+	{"incidents": ["agac", "cop"], "new": "agac", "level": {"flames": Vector2i(1, 2), "floors": Vector2i(1, 1),
+		"hydrants": 1, "tools": 1, "route": false, "double": 0.0, "tree": Vector2(0.0, 0.2)}},
+	{"incidents": ["agac", "cop", "cati"], "new": "cati", "level": {"flames": Vector2i(1, 2), "floors": Vector2i(1, 1),
+		"hydrants": 1, "tools": 1, "route": false, "double": 0.0, "tree": Vector2(0.2, 0.4)}},
+	{"incidents": ["agac", "cop", "cati", "pencere"], "new": "pencere", "level": {"flames": Vector2i(1, 3),
+		"floors": Vector2i(1, 2), "hydrants": 2, "tools": 2, "route": false, "double": 0.0, "tree": Vector2(0.3, 0.5)}},
+	{"incidents": ["agac", "cop", "cati", "pencere"], "new": "", "level": {"flames": Vector2i(1, 3), "floors": Vector2i(1, 3),
+		"hydrants": 2, "tools": 2, "route": true, "double": 0.0, "tree": Vector2(0.4, 0.6)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum"], "new": "bodrum", "level": {"flames": Vector2i(2, 3),
+		"floors": Vector2i(1, 3), "hydrants": 2, "tools": 2, "route": true, "double": 0.0, "tree": Vector2(0.5, 0.7)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "kopru", "level": {"flames": Vector2i(2, 3),
+		"floors": Vector2i(1, 3), "hydrants": 2, "tools": 2, "route": true, "double": 0.0, "tree": Vector2(0.5, 0.8)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "", "level": {"flames": Vector2i(2, 4),
+		"floors": Vector2i(2, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.0, "tree": Vector2(0.6, 0.9)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "", "level": {"flames": Vector2i(2, 4),
+		"floors": Vector2i(2, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.0, "tree": Vector2(0.7, 1.0)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "", "level": {"flames": Vector2i(2, 4),
+		"floors": Vector2i(2, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.34, "tree": Vector2(0.7, 1.0)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "", "level": {"flames": Vector2i(3, 5),
+		"floors": Vector2i(2, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.34, "tree": Vector2(0.8, 1.0)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "", "level": {"flames": Vector2i(3, 5),
+		"floors": Vector2i(2, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.5, "tree": Vector2(0.8, 1.0)}},
+	{"incidents": ["agac", "cop", "cati", "pencere", "bodrum", "kopru"], "new": "", "level": {"flames": Vector2i(3, 5),
+		"floors": Vector2i(2, 4), "hydrants": 2, "tools": 3, "route": true, "double": 0.67, "tree": Vector2(0.9, 1.0)}},
+]
+## Sonsuz itfaiye (oyun bittikten sonra): bütün olaylar, rastgele zorluk bu aralıklarda
+const ENDLESS_LEVEL := {"flames": Vector2i(1, 5), "floors": Vector2i(1, 4), "hydrants": 2, "tools": 3, "route": true,
+	"double": 0.4, "tree": Vector2(0.0, 1.0)}
 const MAX_FLAMES := 5
 const MAX_FLOORS := 4
 const MAX_HYDRANTS := 2
@@ -121,10 +154,20 @@ const DRIVE_TIME := 1.6
 const CELEBRATION_TIME := 2.2
 ## Ekranlar arası kararma (sn, yarısı kararır yarısı açılır)
 const FADE_TIME := 0.7
+## Gün sonu kutlaması ve final kutlaması (sn)
+const DAY_END_TIME := 2.8
+const FINALE_TIME := 5.0
 
 
 static func animal(id: String) -> FireAnimalData:
 	return load("res://oyunlar/hayvan_itfaiyesi/hayvanlar/%s.tres" % id) as FireAnimalData
+
+
+## Günün bilgisi (index: 0'dan; sonsuzda bütün olaylar, ENDLESS_LEVEL)
+static func day_info(index: int, endless: bool = false) -> Dictionary:
+	if endless:
+		return {"incidents": INCIDENT_ORDER, "new": "", "level": ENDLESS_LEVEL}
+	return DAYS[clampi(index, 0, DAYS.size() - 1)]
 
 
 static func texture(id: String) -> Texture2D:
@@ -174,6 +217,9 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"station_truck": station_truck,
 		"bubble": Vector2(x0 + 650.0, maxf(area.position.y + 200.0, back.end.y + 120.0)),
 		"bubble_size": clampf(area.size.y * 0.3, 190.0, 230.0),
+		# Gün yıldızları (üstte ortada; geri düğmesinin hizasında)
+		"stars_center": Vector2(area.get_center().x, back.get_center().y),
+		"stars_width": minf(560.0, area.size.x - 2.0 * (back.end.x - area.position.x) - 80.0),
 		# Olay yeri
 		"scene_truck": scene_truck,
 		"scene_trucks": {"agac": scene_truck, "cop": Vector2(x0 + 300.0, floor_y), "ev": Vector2(x0 + 430.0, floor_y),
@@ -241,7 +287,28 @@ static func problems() -> Array[String]:
 		out.append("merdiven boyları geçersiz")
 	if LADDER_ANGLE.x >= LADDER_ANGLE.y:
 		out.append("merdiven açıları geçersiz")
-	out.append_array(level_problems(LEVEL, "LEVEL"))
+	out.append_array(level_problems(ENDLESS_LEVEL, "ENDLESS_LEVEL"))
+	var seen: Array = []
+	for i in DAYS.size():
+		var info: Dictionary = DAYS[i]
+		var name := "%d. gün" % (i + 1)
+		out.append_array(level_problems(info["level"], name))
+		for id: String in info["incidents"]:
+			if not INCIDENTS.has(id):
+				out.append("%s: olay tanımsız: %s" % [name, id])
+		var new: String = info["new"]
+		if new != "" and (not new in info["incidents"] or new in seen):
+			out.append("%s: yeni olay geçersiz: %s" % [name, new])
+		for id: String in info["incidents"]:
+			if not id in seen and id != new and i > 0:
+				out.append("%s: %s ilk kez geliyor ama yeni olay değil" % [name, id])
+			if not id in seen:
+				seen.append(id)
+		if float(info["level"]["double"]) > 0.0 and day_pairs(info).is_empty():
+			out.append("%s: iki olaylı çağrı için uygun çift yok" % name)
+	for id in INCIDENT_ORDER:
+		if not id in seen:
+			out.append("olay hiçbir günde gelmiyor: %s" % id)
 	for id in INCIDENTS:
 		if not INCIDENTS[id]["crew"] in ["basket", "ground"]:
 			out.append("itfaiyecinin yeri geçersiz: %s" % id)
@@ -287,4 +354,13 @@ static func level_problems(level: Dictionary, name: String) -> Array[String]:
 	var double: float = level.get("double", -1.0)
 	if double < 0.0 or double > 1.0:
 		out.append("%s: iki olay olasılığı geçersiz" % name)
+	var tree: Vector2 = level.get("tree", Vector2(-1.0, -1.0))
+	if tree.x < 0.0 or tree.y > 1.0 or tree.x > tree.y:
+		out.append("%s: dal yüksekliği geçersiz" % name)
 	return out
+
+
+## Günün iki olaylı çiftleri: iki olay da o gün gelebilir, hiçbiri o günün yeni olayı değil
+static func day_pairs(info: Dictionary) -> Array:
+	return DOUBLE_PAIRS.filter(func(pair: Array) -> bool:
+		return pair[0] in info["incidents"] and pair[1] in info["incidents"] and not info["new"] in pair)

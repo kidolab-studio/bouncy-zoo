@@ -4,20 +4,25 @@ extends RefCounted
 #   flames: çöp kutusundaki alev sayısı, floor: yanan pencerenin katı (1-4), hydrant: doğru musluğun rengi,
 #   hydrants: kaldırımdaki muslukların renkleri (sırasıyla), tool: istasyondan alınacak alet ("" yok),
 #   tools: raftaki aletler (sırasıyla), route: kavşakta gidilecek evin rengi ("" kavşak yok), routes: tabeladaki iki
-#   rengin sırası [yokuş, düz], next: iki olaylı çağrıda ikinci olayın çağrısı (yoksa anahtar yok).
-# Zorluk (level) ayarlar.gd LEVEL biçiminde. steps(job) adımları verir.
+#   rengin sırası [yokuş, düz], tree: ağacın dalının yüksekliği (0..1), next: iki olaylı çağrıda ikinci olayın çağrısı
+#   (yoksa anahtar yok).
+# Zorluk (level) ayarlar.gd ENDLESS_LEVEL / DAYS "level" biçiminde. make_day() bir günün çağrılarını, steps(job)
+# adımları verir.
 
 const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
 
 
-## avoid: bu hayvanlar çağıran olmasın (aynı gün iki kez gelmesin)
-static func make(incident: String, level: Dictionary = Settings.LEVEL, avoid: Array = []) -> Dictionary:
-	var pet: String = Settings.PETS[randi() % Settings.PETS.size()]
-	var others := Settings.ANIMALS.filter(func(a: String) -> bool: return a != pet)
+## avoid: bu hayvanlar çağıran olmasın (aynı gün iki kez gelmesin); crew: itfaiyeci (boşsa rastgele)
+static func make(incident: String, level: Dictionary = Settings.ENDLESS_LEVEL, avoid: Array = [], crew: String = "") -> Dictionary:
+	var pets := Settings.PETS.filter(func(a: String) -> bool: return a != crew)
+	var pet: String = pets[randi() % pets.size()]
+	var others := Settings.ANIMALS.filter(func(a: String) -> bool: return a != pet and a != crew)
 	others.shuffle()
 	var callers := others.filter(func(a: String) -> bool: return not a in avoid)
 	var caller: String = callers[0] if not callers.is_empty() else others[0]
 	others.erase(caller)
+	if crew == "":
+		crew = others[0]
 	var flames: Vector2i = level["flames"]
 	var floors: Vector2i = level["floors"]
 	var colors := Settings.HYDRANT_COLORS.keys()
@@ -33,9 +38,10 @@ static func make(incident: String, level: Dictionary = Settings.LEVEL, avoid: Ar
 		tools.shuffle()
 	var houses := Settings.ROUTE_COLORS.keys()
 	houses.shuffle()
+	var tree: Vector2 = level["tree"]
 	return {
 		"incident": incident,
-		"crew": others[0],
+		"crew": crew,
 		"caller": caller,
 		"pet": pet,
 		"flames": randi_range(flames.x, flames.y),
@@ -46,25 +52,51 @@ static func make(incident: String, level: Dictionary = Settings.LEVEL, avoid: Ar
 		"tools": tools,
 		"route": houses[0] if level["route"] else "",
 		"routes": [houses[0], houses[1]] if randi() % 2 == 0 else [houses[1], houses[0]],
+		"tree": randf_range(tree.x, tree.y),
 	}
 
 
 ## İki olaylı çağrı: ilk olayın çağrısı, ikincisi "next" içinde. İtfaiyeci aynı; istasyonda alınacak alet (varsa)
 ## ilk çağrıya taşınır; kavşak yalnızca ilk olaya giderken.
-static func make_double(pair: Array, level: Dictionary = Settings.LEVEL, avoid: Array = []) -> Dictionary:
-	var first := make(pair[0], level, avoid)
-	var second := {}
-	for k in 20:                            # kurtarılan hayvan itfaiyeciyle aynı olmasın
-		second = make(pair[1], level, avoid + [first["caller"], first["crew"]])
-		if second["pet"] != first["crew"]:
-			break
-	second["crew"] = first["crew"]
+static func make_double(pair: Array, level: Dictionary = Settings.ENDLESS_LEVEL, avoid: Array = [], crew: String = "") -> Dictionary:
+	var first := make(pair[0], level, avoid, crew)
+	var second := make(pair[1], level, avoid + [first["caller"]], first["crew"])
 	second["route"] = ""
 	if second["tool"] != "":
 		first["tool"] = second["tool"]
 		first["tools"] = second["tools"]
 	first["next"] = second
 	return first
+
+
+## Bir günün çağrıları (index: 0'dan; endless: sonsuz itfaiye). Günün itfaiyecisi hep aynı, çağıranlar hep farklı;
+## günün yeni olayı ilk çağrıdır ve tek başına gelir; art arda aynı olay gelmez (olabildiğince).
+static func make_day(index: int, endless: bool = false) -> Array:
+	var info := Settings.day_info(index, endless)
+	var level: Dictionary = info["level"]
+	var pairs := Settings.day_pairs(info)
+	var crew: String = Settings.ANIMALS[randi() % Settings.ANIMALS.size()]
+	var out: Array = []
+	var avoid: Array = []
+	var last := ""
+	for k in Settings.DAY_CALLS:
+		var job: Dictionary
+		if k == 0 and info["new"] != "":
+			job = make(info["new"], level, avoid, crew)
+		elif not pairs.is_empty() and randf() < float(level["double"]):
+			var pair: Array = pairs[randi() % pairs.size()]
+			job = make_double(pair, level, avoid, crew)
+		else:
+			var pool: Array = info["incidents"].filter(func(id: String) -> bool: return id != last)
+			job = make(pool[randi() % pool.size()], level, avoid, crew)
+		avoid.append(job["caller"])
+		if job.has("next"):
+			avoid.append(job["next"]["caller"])
+			last = job["next"]["incident"]
+		else:
+			last = job["incident"]
+		out.append(job)
+	return out
 
 
 ## İstasyon adımları (giyinme, varsa alet seçimi, siren, varsa kavşak) ve olayın adımları
@@ -114,6 +146,8 @@ static func problems(job: Dictionary) -> Array[String]:
 		out.append("olayın istediği alet seçilmemiş")
 	if job["route"] != "" and (not job["route"] in job["routes"] or job["routes"].size() != 2 or job["routes"][0] == job["routes"][1]):
 		out.append("kavşak renkleri geçersiz")
+	if job["tree"] < 0.0 or job["tree"] > 1.0:
+		out.append("dal yüksekliği geçersiz")
 	if job.has("next"):
 		var second: Dictionary = job["next"]
 		for problem in problems(second):
