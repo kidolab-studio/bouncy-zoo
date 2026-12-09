@@ -1,0 +1,35 @@
+extends "res://ortak/ses_havuzu.gd"
+# Hayvan Spor Şenliği sesleri (ortak ses havuzu; Hayvan Postacısı sesler.gd uyarlaması). Sesler sesler/ses_uret.py ile
+# üretildi; hayvan sesleri Hayvanları Besle'den kopya.
+
+const S := "res://oyunlar/spor_senligi/sesler/"
+const STREAMS := {
+	"duduk": preload(S + "duduk.wav"),
+	"kosu": preload(S + "kosu.wav"),
+	"zipla": preload(S + "zipla.wav"),
+	"kum": preload(S + "kum.wav"),
+	"alkis": preload(S + "alkis.wav"),
+	"madalya": preload(S + "madalya.wav"),
+	"rekor": preload(S + "rekor.wav"),
+	"temiz": preload(S + "temiz.wav"),
+	"adim": preload(S + "adim.wav"),
+	"pop": preload(S + "pop.wav"),
+	"kikir": preload(S + "kikir.wav"),
+	"gun_sonu": preload(S + "gun_sonu.wav"),
+	"final": preload(S + "final.wav"),
+}
+const VOLUMES := {"duduk": -10.0, "kosu": -12.0, "zipla": -8.0, "kum": -7.0, "alkis": -9.0, "madalya": -7.0,
+	"rekor": -7.0, "temiz": -9.0, "adim": -7.0, "pop": -9.0, "kikir": -9.0, "gun_sonu": -6.0, "final": -5.0}
+const VOICE_VOLUME := -6.0
+
+
+func _init() -> void:
+	streams = STREAMS.duplicate()
+	volumes = VOLUMES.duplicate()
+	player_count = 10
+
+
+# Hayvanın sesi ("ses")
+func set_voice(animal: SportAnimalData) -> void:
+	streams["ses"] = animal.voice
+	volumes["ses"] = VOICE_VOLUME
