@@ -2,7 +2,7 @@
 
 Sahibi: **mem1nce**. Kategori: Hareket. Plan: kök `ROADMAP.md` 15. bölüm (8 adım; bitenler: 1. iskelet + ağaçta kedi,
 2. su + yanan çöp kutusu, 3. ev: dumanlı pencere + çatıdaki hayvan, alet seçimi, doğru musluk, 4. bodrum, köprü,
-kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye, 6. rozet albümü ve teşekkür panosu).
+kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye, 6. rozet albümü ve teşekkür panosu, 7. tablo testi).
 
 İstasyonda alarm çalar, çağrı balonu (yardım isteyen hayvan + olay simgesi; evde kat noktaları, gerekiyorsa alet
 rozeti) açılır, itfaiyeci direkten kayar. Çocuk askıdaki takımı itfaiyeciye sürükler; çağrı alet istiyorsa raftan
@@ -62,6 +62,10 @@ Kaydırınca ya da oklara dokununca sayfa döner; geri düğmesi önce albümü 
   kopya). Yeni SVG'yi 2x + mipmap, yeni WAV'ı `compress/mode=0` ile içe aktar.
 
 ## Test
+
+`godot --headless --path . -s res://oyunlar/hayvan_itfaiyesi/testler/tablo_testi.gd` (headless; `problems()`, 12 gün +
+sonsuz için binlerce çağrı, 7 ekran oranında çentikli / çentiksiz yerleşim, merdivenin her sahnede (dalın her
+yüksekliği, 1-4. kat, çatı) duvara çarpmadan kurtarma noktasına yetişmesi).
 
 `godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_itfaiyesi/testler/oynanis_testi.gd -- <klasör>`
 (pencereli; her olay ve iki olaylı çağrı baştan sona, yüzlerce rastgele çağrının denetimi, yanlış alet / musluk /

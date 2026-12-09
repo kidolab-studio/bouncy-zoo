@@ -229,8 +229,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"stars_width": minf(560.0, 2.0 * minf(area.get_center().x - back.end.x, album_at.x - album_r - area.get_center().x) - 70.0),
 		"album_at": album_at,
 		"album_radius": album_r,
-		# Teşekkür panosu: direğin sağında, takım askısının üstünde
-		"board": Rect2(x0 + 200.0, back.end.y - 6.0, 214.0, floor_y - animal_size * 1.41 - 16.0 - (back.end.y - 6.0)),
+		# Teşekkür panosu: direğin sağında (çentikte geri düğmesinin sağında), takım askısının üstünde
+		"board": Rect2(maxf(x0 + 200.0, back.end.x + 14.0), back.end.y - 6.0, 214.0, floor_y - animal_size * 1.41 - 16.0 - (back.end.y - 6.0)),
 		# Olay yeri
 		"scene_truck": scene_truck,
 		"scene_trucks": {"agac": scene_truck, "cop": Vector2(x0 + 300.0, floor_y), "ev": Vector2(x0 + 430.0, floor_y),
