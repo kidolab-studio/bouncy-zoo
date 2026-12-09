@@ -189,6 +189,16 @@ func _field() -> void:
 	var r := Settings.VENUE_RADIUS
 	_check(r * 2.0 >= 120.0, "mekân küçük")
 	var stars := Rect2(Settings.STARS_CENTER - Vector2(Settings.STARS_WIDTH / 2.0 + 30.0, 30.0), Vector2(Settings.STARS_WIDTH + 60.0, 60.0))
+	# Albüm düğmesi: 7 ekran oranı x iki sağ payda ekranda, yıldızlara ve mekânlara değmez
+	for screen in SCREENS:
+		for right in [40.0, 110.0]:
+			var b := Settings.album_button(screen, right, Rect2(36, 20, 100, 100))
+			var area := Vector2((screen.x - 1280.0) / 2.0, (screen.y - 720.0) / 2.0)
+			var box := Rect2(b - Vector2.ONE * Settings.ALBUM_BUTTON_RADIUS * 1.25, Vector2.ONE * Settings.ALBUM_BUTTON_RADIUS * 2.5)
+			_check(box.end.x <= screen.x - right + 15.0 and not box.intersects(Rect2(stars.position + area, stars.size)), "albüm düğmesi yerinde değil (%s)" % screen)
+			for id: String in Settings.VENUES:
+				var c: Vector2 = Settings.VENUES[id]["at"] + area
+				_check(c.distance_to(b) > r + Settings.ALBUM_BUTTON_RADIUS * 1.25 + 40.0, "albüm düğmesi mekâna değiyor: %s" % id)
 	var ids: Array = Settings.VENUES.keys()
 	for i in ids.size():
 		var c: Vector2 = Settings.VENUES[ids[i]]["at"]

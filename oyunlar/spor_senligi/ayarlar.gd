@@ -61,6 +61,7 @@ const STARS_WIDTH := 560.0
 const DAY_END_TIME := 2.6
 const FINALE_TIME := 3.2
 const OPENING_TIME := 1.2
+const ALBUM_BUTTON_RADIUS := 50.0       # şenlik alanının sağ üstündeki albüm düğmesi
 const RELAY := "bayrak_kosusu"         # meydanda yapılan dal (mekânı yok)
 
 # --- Bayrak koşusu ---
@@ -298,6 +299,11 @@ static func opened_today(day: int) -> Array[String]:
 		if not before.has(id):
 			out.append(id)
 	return out
+
+
+## Albüm düğmesinin ortası (ekranda): sağ üst köşe, geri düğmesiyle aynı yükseklik
+static func album_button(screen: Vector2, right_pad: float, back: Rect2) -> Vector2:
+	return Vector2(screen.x - right_pad - ALBUM_BUTTON_RADIUS, back.get_center().y)
 
 
 static func animal(id: String) -> SportAnimalData:
