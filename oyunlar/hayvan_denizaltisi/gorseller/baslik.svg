@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="cam" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#CFF1FF"/><stop offset="1" stop-color="#8FD6F5"/></radialGradient>
+  </defs>
+  <circle cx="128" cy="122" r="112" fill="url(#cam)" opacity="0.28"/>
+  <circle cx="128" cy="122" r="112" fill="none" stroke="#3B2F6B" stroke-width="9"/>
+  <circle cx="128" cy="122" r="106" fill="none" stroke="#BFEFFF" stroke-width="5" opacity="0.9"/>
+  <path d="M62 70 Q82 36 124 28" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="186" cy="66" r="7" fill="#FFFFFF" opacity="0.8"/>
+  <path d="M52 214 Q128 246 204 214 L204 232 Q128 262 52 232 Z" fill="#FF9F40" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="82" cy="230" r="6" fill="#FFE3B8" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="128" cy="236" r="6" fill="#FFE3B8" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="174" cy="230" r="6" fill="#FFE3B8" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

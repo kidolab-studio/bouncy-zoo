@@ -1,0 +1,318 @@
+extends SceneTree
+# Hayvan Denizaltısı oynanış testi (pencereli). Proje kökünden:
+#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_denizaltisi/testler/oynanis_testi.gd -- <klasör>
+# Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
+#   - ayarlar.gd problems() boş; gorev.gd: yüzlerce rastgele görev problems() boş, adımlar binişle başlar;
+#   - ekran yatay; limanda canlı sudan çıkar, görev balonu açılır; ilk açılışta ipucu eli görünür, her adımda bir
+#     hareket gösterir;
+#   - kaptan boşluğa bırakılınca iskeleye döner; binmeden dalış simidi çalışmaz; kapağa bırakılan kaptan biner, lombozda
+#     görünür; simidin dışına dokunmak işe yaramaz, simide dokununca denizaltı dalar, kamera aşağı iner;
+#   - parmak ekranın köşesinde tutulunca denizaltı sınırların içinde kalır; görev yerine sürülünce park eder;
+#   - boşluğa ve canlıya dokunmak düğüm kesmez; her düğüme dokununca kıskaç keser; hepsi kesilince ağ dibe düşer;
+#   - yığından uzağa dokunmak işe yaramaz; yığına dokununca kıskaç ağı sepete alır; kutlama, yüzeye çıkış, sıradaki
+#     görev limanda başlar;
+#   - denizde çift dokunuşlu geri limana döner (yeni görev); limanda ana menüye.
+# <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
+
+const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
+const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
+const GAME_SCENE := "res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.tscn"
+const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
+const SAVES := ["user://ipucu_eli.cfg", "user://ipucu_eli.cfg.bak"]
+
+var out := ""
+var game: Node
+var _fails := 0
+var _backups := {}
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_fails += 1
+		printerr("HATA: " + message)
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(out)
+	for path in SAVES:
+		if FileAccess.file_exists(path):
+			_backups[path] = FileAccess.get_file_as_bytes(path)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
+	_check_missions()
+	await _open()
+	if game != null:
+		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		await _wait_hint("01_ipucu")
+		await _play_mission("1", true)
+		await _play_mission("2", false)
+		await _back_from_sea()
+		await _back_to_menu()
+	_finish()
+
+
+func _check_missions() -> void:
+	for k in 300:
+		var job := Mission.make(Settings.MISSION_ORDER[k % Settings.MISSION_ORDER.size()])
+		for problem in Mission.problems(job):
+			_check(false, "görev: " + problem)
+		var steps := Mission.steps(job)
+		_check(steps[0]["kind"] == Settings.Kind.BOARD and steps[1]["kind"] == Settings.Kind.DIVE, "görev binişle başlamıyor")
+
+
+func _finish() -> void:
+	for path in SAVES:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if _backups.has(path):
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_buffer(_backups[path])
+			file.close()
+	print("hayvan_denizaltisi oynanis_testi: " + ("TAMAM" if _fails == 0 else "%d hata" % _fails))
+	quit(1 if _fails > 0 else 0)
+
+
+func _open() -> void:
+	var menu: Node = load(MENU_SCENE).instantiate()
+	root.add_child(menu)
+	current_scene = menu
+	await _frames(90)
+	root.get_node("SahneGecis").sahne_degistir(GAME_SCENE)
+	for k in 400:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == GAME_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == GAME_SCENE, "oyun açılmadı")
+	if current_scene and current_scene.has_method("_new_mission"):
+		game = current_scene
+	else:
+		_check(false, "oyun script'i yüklenemedi")
+
+
+func _kind() -> int:
+	return int(game._current().get("kind", -1))
+
+
+# Bir görev baştan sona; full: yanlış hareketler ve ekran görüntüleri
+func _play_mission(prefix: String, full: bool) -> void:
+	await _wait_playing()
+	_check(game.screen == "dock" and _kind() == Settings.Kind.BOARD, "%s: limanda biniş sırası yok" % prefix)
+	_check(game.bubble.shown, "%s: görev balonu açılmadı" % prefix)
+	_check_hint(prefix + " biniş")
+	if full:
+		await _shot(prefix + "_01_liman")
+		# Binmeden dalış simidi çalışmaz
+		_tap(game.dive_button.global_position)
+		await _frames(20)
+		_check(game.screen == "dock" and _kind() == Settings.Kind.BOARD, "%s: binmeden dalındı" % prefix)
+		# Boşluğa bırakılan kaptan iskeleye döner
+		var home: Vector2 = game.captain.global_position
+		await _drag(game.captain.center_global(), Vector2(game.plan["dive"].x, 150.0), 20)
+		await _frames(50)
+		_check(is_instance_valid(game.captain) and game.captain.global_position.distance_to(home) < 8.0, "%s: kaptan iskeleye dönmedi" % prefix)
+		_check(_kind() == Settings.Kind.BOARD, "%s: boşluğa bırakınca bindi" % prefix)
+	await _drag(game.captain.center_global(), game.sub.hatch_global(), 20, true)
+	if full:
+		await _shot(prefix + "_02_kaptan_tasiniyor")
+	_touch_end(game.sub.hatch_global())
+	await _wait_playing()
+	_check(_kind() == Settings.Kind.DIVE and is_instance_valid(game.sub.captain()), "%s: kaptan binmedi" % prefix)
+	_check(game.dive_button.active, "%s: dalış simidi parlamadı" % prefix)
+	_check_hint(prefix + " dalış")
+	if full:
+		await _frames(30)
+		await _shot(prefix + "_03_bindi")
+		_tap(game.dive_button.global_position + Vector2(-260, 0))
+		await _frames(10)
+		_check(game.screen == "dock", "%s: simidin dışına dokununca dalındı" % prefix)
+	_tap(game.dive_button.global_position)
+	await _frames(20)
+	_check(game.screen == "sea", "%s: simide dokununca dalınmadı" % prefix)
+	await _wait_playing()
+	_check(_kind() == Settings.Kind.STEER, "%s: sürüş sırası gelmedi" % prefix)
+	_check(game.camera > 50.0, "%s: kamera aşağı inmedi (%.0f)" % [prefix, game.camera])
+	_check_hint(prefix + " sürüş")
+	if full:
+		await _shot(prefix + "_04_dalis")
+		# Köşede tutulan parmak: denizaltı sınırda kalır
+		var corner := Vector2(4, 4)
+		_touch(corner, true, 0)
+		for k in 90:
+			_drag_event(corner, 0)
+			await _frames(1)
+		_touch_end(corner)
+		var bounds: Rect2 = game.plan["bounds"]
+		_check(bounds.grow(2.0).has_point(game.sub.position), "%s: denizaltı sınırı aştı (%s)" % [prefix, game.sub.position])
+		await _shot(prefix + "_05_kenarda")
+	# Görev yerine sür (parmak hep park noktasının ekrandaki yerinde)
+	var goal: Vector2 = game.to_screen(game.plan["park"])
+	_touch(goal, true, 0)
+	for k in 900:
+		if _kind() != Settings.Kind.STEER:
+			break
+		goal = game.to_screen(game.plan["park"])
+		_drag_event(goal, 0)
+		await _frames(1)
+		if full and k == 40:
+			await _shot(prefix + "_06_suruluyor")
+	_touch_end(goal)
+	await _wait_playing()
+	_check(_kind() == Settings.Kind.CUT, "%s: görev yerinde park etmedi" % prefix)
+	_check(game.sub.position.distance_to(game.plan["park"]) < 6.0, "%s: park yeri yanlış" % prefix)
+	_check_hint(prefix + " kes")
+	var net: Node2D = game.net
+	if full:
+		await _shot(prefix + "_07_gorev_yeri")
+		var before: int = net.remaining()
+		_tap(game.to_screen(game.plan["site"]) + Vector2(0, -game.plan["creature"] * 1.3))
+		await _frames(30)
+		_tap(game.creature.global_position)
+		await _frames(30)
+		_check(net.remaining() == before, "%s: boşluğa / canlıya dokununca düğüm kesildi" % prefix)
+	var count: int = net.knots.size()
+	_check(count == game.job["knots"], "%s: düğüm sayısı balondakinden farklı" % prefix)
+	for i in count:
+		_tap(net.knot_global(i))
+		for k in 120:
+			await process_frame
+			if not game.sub.arm_busy():
+				break
+		_check(net.cut[i], "%s: %d. düğüm kesilmedi" % [prefix, i + 1])
+		if full and i == 0:
+			await _shot(prefix + "_08_kesildi")
+	await _wait_playing()
+	_check(_kind() == Settings.Kind.GRAB and net.fallen >= 1.0, "%s: ağ dibe düşmedi" % prefix)
+	_check_hint(prefix + " ağı al")
+	if full:
+		await _shot(prefix + "_09_ag_dustu")
+		_tap(net.pile_global() + Vector2(0, -260))
+		await _frames(30)
+		_check(not net.taken, "%s: uzağa dokununca ağ alındı" % prefix)
+	_tap(net.pile_global())
+	for k in 200:
+		await process_frame
+		if game.state == game.State.CELEBRATING:
+			break
+	_check(net.taken and game.sub.carrying, "%s: ağ sepete alınmadı" % prefix)
+	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
+	if full:
+		await _frames(40)
+		await _shot(prefix + "_10_kutlama")
+	# Yüzeye çıkış ve sıradaki görev
+	for k in 900:
+		await process_frame
+		if game.screen == "dock" and game.state == game.State.PLAYING:
+			break
+	_check(game.screen == "dock" and game.state == game.State.PLAYING, "%s: sıradaki görev başlamadı" % prefix)
+	_check(game.camera < 5.0, "%s: kamera limana dönmedi" % prefix)
+
+
+func _back_from_sea() -> void:
+	await _wait_playing()
+	await _drag(game.captain.center_global(), game.sub.hatch_global(), 15)
+	await _wait_playing()
+	_tap(game.dive_button.global_position)
+	for k in 300:
+		await process_frame
+		if game.screen == "sea" and game.state == game.State.PLAYING:
+			break
+	_check(game.screen == "sea", "geri testi: dalınmadı")
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	for k in 300:
+		if game.screen == "dock" and game.state == game.State.PLAYING:
+			break
+		await process_frame
+	_check(game.screen == "dock" and current_scene == game, "denizde geri limana dönmedi")
+
+
+func _back_to_menu() -> void:
+	await _wait_playing()
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	for k in 200:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == MENU_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == MENU_SCENE, "geri düğmesi ana menüye dönmedi")
+
+
+func _wait_hint(shot: String) -> void:
+	var hand: IpucuEli = null
+	for child in game.get_children():
+		if child is IpucuEli:
+			hand = child
+	_check(hand != null, "ipucu eli eklenmemiş")
+	if hand == null:
+		return
+	for k in 600:
+		await process_frame
+		if hand._gosteriyor:
+			break
+	_check(hand._gosteriyor, "ilk açılışta ipucu eli görünmedi")
+	await _frames(40)
+	await _shot(shot)
+
+
+func _check_hint(name: String) -> void:
+	_check(not game._ipucu().is_empty(), "%s: ipucu eli hareket göstermiyor" % name)
+
+
+func _wait_playing() -> void:
+	for k in 900:
+		if game.state == game.State.PLAYING:
+			return
+		await process_frame
+	_check(false, "oyun oynanır duruma gelmedi (durum %d)" % game.state)
+
+
+# Parmağı from'dan to'ya sürükler; hold: bırakmaz (sonra _touch_end)
+func _drag(from: Vector2, to: Vector2, steps: int = 20, hold: bool = false) -> void:
+	_touch(from, true, 0)
+	await _frames(2)
+	for k in steps:
+		_drag_event(from.lerp(to, (k + 1) / float(steps)), 0)
+		await _frames(1)
+	if not hold:
+		_touch(to, false, 0)
+
+
+func _touch_end(pos: Vector2) -> void:
+	_touch(pos, false, 0)
+
+
+func _touch(pos: Vector2, pressed: bool, index: int) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = pos
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func _tap(pos: Vector2) -> void:
+	_touch(pos, true, 0)
+	_touch(pos, false, 0)
+
+
+func _drag_event(pos: Vector2, index: int) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = pos
+	root.push_input(event, true)
+
+
+func _frames(count: int) -> void:
+	for k in count:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])

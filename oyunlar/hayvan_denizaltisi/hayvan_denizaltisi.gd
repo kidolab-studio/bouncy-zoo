@@ -1,0 +1,533 @@
+extends Control
+# Hayvan Denizaltısı (SubGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 16. bölüm).
+# Limanda iskelede günün kaptanı (cam dalış başlıklı hayvan), suda turuncu denizaltı; sağda bir deniz canlısı sudan
+# başını çıkarır ve üstte görev balonu açılır (canlı + görevin simgesi + sayı noktaları). Çocuk kaptanı denizaltının
+# kapağına sürükler (biner, lombozda görünür), dalış simidine dokunur: denizaltı dalar, kamera onu izleyerek aşağı
+# kayar, balon sağ üst köşeye küçülür. Çocuk denizaltıyı parmağıyla sürer (parmağı yumuşakça izler; kayalara,
+# yüzeye ve kenarlara değince seker). Görev yerine yaklaşınca denizaltı kendiliğinden park eder. Görevler (gorev.gd):
+#   Ağa dolanan kaplumbağa: ağın düğümlerine dokun (kıskaç uzanıp keser; düğüm sayısı balondaki noktalar kadar),
+#   ağ çözülüp dibe düşer, kaplumbağa sevinir; dipteki ağa dokun, kıskaç onu sepete alır.
+# Sonunda canlı denizaltının çevresinde yüzer, kalpler; denizaltı yüzeye çıkar, sıradaki görev gelir. Skor, süre,
+# can, oksijen yok.
+#
+# Ayarlar ayarlar.gd'de. Dünya (World) tek uzun sahne: yukarıda liman, aşağısı deniz; kamera (camera) dünyanın
+# ekranın tepesindeki yeri. Dokunmayı bu script okur: aynı anda tek parmak, geri düğmesine düşen dokunuş düğmeye
+# gider. Denizde geri düğmesi limana (yeni görev), limanda ana menüye döner.
+
+const Animal := preload("res://oyunlar/hayvan_denizaltisi/hayvan.gd")
+const Sub := preload("res://oyunlar/hayvan_denizaltisi/denizalti.gd")
+const Sea := preload("res://oyunlar/hayvan_denizaltisi/deniz.gd")
+const Net := preload("res://oyunlar/hayvan_denizaltisi/ag.gd")
+const Creature := preload("res://oyunlar/hayvan_denizaltisi/canli.gd")
+const Bubble := preload("res://oyunlar/hayvan_denizaltisi/gorev_balonu.gd")
+const DiveButton := preload("res://oyunlar/hayvan_denizaltisi/dalis_dugmesi.gd")
+const Effects := preload("res://oyunlar/hayvan_denizaltisi/efektler.gd")
+const Sounds := preload("res://oyunlar/hayvan_denizaltisi/sesler.gd")
+const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
+const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
+const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+
+enum State { TRANSITION, PLAYING, CELEBRATING }
+
+@export_enum("dikey", "yatay") var ekran_yonu: String = "yatay"
+
+@onready var world: Node2D = $World
+@onready var sea: Sea = $World/Sea
+@onready var creature: Creature = $World/Creature
+@onready var net: Net = $World/Net
+@onready var sub: Sub = $World/Sub
+@onready var animals: Node2D = $World/Animals
+@onready var dive_button: DiveButton = $World/DiveButton
+@onready var effects: Effects = $World/Effects
+@onready var bubble: Bubble = $Bubble
+@onready var curtain: ColorRect = $Curtain
+@onready var back_button: HoldButton = $BackButton
+@onready var sounds: Sounds = $Sounds
+
+var state: State = State.TRANSITION
+var screen: String = "dock"             # "dock" (liman) ya da "sea" (dalış)
+var next_mission: String = ""           # boş değilse sıradaki görev bu olur (testler)
+var job: Dictionary = {}                # görev (gorev.gd make)
+var steps: Array = []
+var step: int = 0
+var plan: Dictionary = {}               # yerleşim (ayarlar.gd layout)
+var camera: float = 0.0                 # dünyanın ekranın tepesindeki yeri (y)
+var idle_time: float = 0.0
+var run_id: int = 0                     # görev değişince eski beklemeler devam etmesin
+
+var captain: Animal                     # iskeledeki kaptan (binince silinir; lombozda yenisi görünür)
+
+var _finger: int = -1
+var _holding_captain: bool = false
+var _view: Vector2
+var _area: Rect2
+
+
+func _ready() -> void:
+	for problem in Settings.problems():
+		push_error("Hayvan Denizaltısı ayarları: " + problem)
+	back_button.completed.connect(_on_back)
+	sub.bumped.connect(func() -> void: sounds.play("boing", randf_range(0.95, 1.1)))
+	_layout()
+	EkranYardimcisi.degisince(_layout)
+	get_viewport().size_changed.connect(_layout)
+	_new_mission()
+	IpucuEli.ekle(self, "hayvan_denizaltisi", _ipucu)
+
+
+func _exit_tree() -> void:
+	_set_back_capture(false)
+
+
+func _on_back() -> void:
+	if screen != "dock":
+		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
+		_back_to_dock()
+	else:
+		SahneGecis.ana_menuye_don()
+
+
+# Denizdeyken Android geri tuşu / Escape limana döner
+func _set_back_capture(on: bool) -> void:
+	if on:
+		SahneGecis.geri_yakalayici = _back_to_dock
+	elif SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
+		SahneGecis.geri_yakalayici = Callable()
+
+
+func _back_to_dock() -> void:
+	if screen == "dock":
+		return
+	_release()
+	run_id += 1
+	state = State.TRANSITION
+	var id := run_id
+	await _fade(1.0)
+	if id == run_id:
+		_new_mission()
+
+
+func _current() -> Dictionary:
+	return steps[step] if step < steps.size() else {}
+
+
+## Dünyadaki bir noktanın ekrandaki yeri
+func to_screen(point: Vector2) -> Vector2:
+	return world.to_global(point)
+
+
+# Başlangıç ipucu eli: kaptanı kapağa sürükle; dalış simidine dokun; denizaltıyı görev yerine sür; düğüme / ağa dokun
+func _ipucu() -> Dictionary:
+	if state != State.PLAYING or _finger != -1:
+		return {}
+	match _current().get("kind", -1):
+		Settings.Kind.BOARD:
+			if is_instance_valid(captain):
+				return IpucuEli.surukle(captain.center_global(), sub.hatch_global())
+		Settings.Kind.DIVE:
+			return IpucuEli.dokun(dive_button.global_position)
+		Settings.Kind.STEER:
+			return IpucuEli.surukle(sub.global_position, to_screen(plan["park"]))
+		Settings.Kind.CUT:
+			var i := net.first_knot()
+			if i >= 0:
+				return IpucuEli.dokun(net.knot_global(i))
+		Settings.Kind.GRAB:
+			return IpucuEli.dokun(net.pile_global())
+	return {}
+
+
+# --- Yerleşim ---
+
+func _layout() -> void:
+	_view = get_viewport_rect().size
+	_area = EkranYardimcisi.tasarim_alani()
+	var back := Rect2(back_button.position, back_button.size)
+	plan = Settings.layout(_view, _area, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), back)
+	sea.layout(_view, _area, plan)
+	curtain.size = _view
+	sub.setup(plan["sub"])
+	sub.bounds = plan["bounds"]
+	dive_button.radius = plan["dive_radius"]
+	dive_button.position = plan["dive"]
+	_place_bubble()
+	if state == State.PLAYING and screen == "dock":
+		if not sub.steering:
+			sub.position = plan["dock_sub"]
+		creature.position = plan["dock_creature"]
+		if is_instance_valid(captain) and not _holding_captain:
+			captain.position = plan["captain"]
+	elif screen == "sea" and steps.size() > 0:
+		net.position = plan["site"]
+		if not net.fallen > 0.0:
+			creature.position = plan["site"]
+		if int(_current().get("kind", -1)) != Settings.Kind.STEER:
+			sub.position = plan["park"]
+
+
+# Balon: limanda üstte büyük; denizde sağ üst köşede küçük
+func _place_bubble() -> void:
+	var size: float = plan["bubble_size"]
+	if screen == "dock":
+		bubble.position = plan["bubble"]
+		return
+	var k := 0.55
+	var back := Rect2(back_button.position, back_button.size)
+	var pad := EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0)
+	bubble.position = Vector2(_view.x - pad - size * 1.75 * k * 0.5 - 6.0, back.position.y + size * k * 0.5 + 4.0)
+
+
+# --- Görev akışı ---
+
+func _new_mission() -> void:
+	run_id += 1
+	var id := run_id
+	state = State.TRANSITION
+	screen = "dock"
+	_set_back_capture(false)
+	_release()
+	var mission := next_mission if next_mission != "" else Settings.MISSION_ORDER[randi() % Settings.MISSION_ORDER.size()]
+	next_mission = ""
+	job = Mission.make(mission)
+	for problem in Mission.problems(job):
+		push_error("Hayvan Denizaltısı görevi: " + problem)
+	steps = Mission.steps(job)
+	step = 0
+	idle_time = 0.0
+	camera = 0.0
+	world.position = Vector2.ZERO
+	# Denizaltı limanda, boş
+	sub.steering = false
+	sub.velocity = Vector2.ZERO
+	sub.floating = true
+	sub.facing = 1.0
+	sub.carrying = false
+	sub.hatch_open = 0.0
+	sub.arm_t = 0.0
+	sub.set_captain("")
+	sub.position = plan["dock_sub"]
+	dive_button.visible = true
+	dive_button.active = false
+	# Kaptan iskelede (dalış başlığıyla)
+	if is_instance_valid(captain):
+		captain.queue_free()
+	captain = Animal.new()
+	captain.setup(Settings.animal(job["captain"]), plan["animal"])
+	captain.position = plan["captain"]
+	captain.dress(true)
+	captain.set_happy()
+	animals.add_child(captain)
+	# Canlı suyun altında bekler; ağ görev yerinde
+	creature.setup(job["creature"], plan["creature"])
+	creature.facing = -1.0
+	creature.struggling = false
+	creature.visible = true
+	creature.position = plan["dock_creature"] + Vector2(0.0, plan["creature"] * 0.6)
+	net.setup(job["knots"], Vector2(plan["creature"] * 0.62, plan["creature"] * 0.44),
+		Vector2(110.0, 150.0), Vector2(0.0, sea.sand_y(plan["site"].x) - plan["site"].y - 14.0))
+	net.position = plan["site"]
+	net.visible = false
+	bubble.pop_out()
+	_place_bubble()
+	await _fade(0.0)
+	if id != run_id:
+		return
+	# Canlı sudan başını çıkarır, balon açılır
+	var tween := creature.create_tween()
+	tween.tween_property(creature, "position", plan["dock_creature"], 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	sounds.play("kabarcik")
+	effects.bubbles(plan["dock_creature"], plan["creature"] * 0.5, 6)
+	if not await _wait(0.45, id):
+		return
+	bubble.show_mission(job["creature"], job["mission"], plan["bubble_size"], job["knots"])
+	sounds.play("vik", randf_range(0.95, 1.05))
+	if not await _wait(0.3, id):
+		return
+	captain.watch(sub.hatch_global())
+	state = State.PLAYING
+
+
+func _advance() -> void:
+	step += 1
+	idle_time = 0.0
+	if step >= steps.size():
+		_finish_mission()
+
+
+func _board() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	_holding_captain = false
+	sounds.play("binis")
+	var tween := sub.create_tween()
+	tween.tween_property(sub, "hatch_open", 1.0, 0.2)
+	captain.unwatch()
+	captain.step_in(sub.hatch_global(), func() -> void:
+		sub.set_captain(job["captain"])
+		var close := sub.create_tween()
+		close.tween_property(sub, "hatch_open", 0.0, 0.2))
+	captain = null
+	if not await _wait(0.75, id):
+		return
+	sub.captain().cheer()
+	dive_button.active = true
+	state = State.PLAYING
+	_advance()
+
+
+func _dive() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	screen = "sea"
+	_set_back_capture(true)
+	dive_button.press()
+	sounds.play("blup")
+	effects.bubbles(sub.position, plan["sub"] * 0.5, 10)
+	# Balon köşeye küçülür
+	var corner := bubble.create_tween()
+	var k := 0.55
+	var size: float = plan["bubble_size"]
+	var back := Rect2(back_button.position, back_button.size)
+	var pad := EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0)
+	corner.tween_property(bubble, "position", Vector2(_view.x - pad - size * 1.75 * k * 0.5 - 6.0, back.position.y + size * k * 0.5 + 4.0), 0.5)
+	corner.parallel().tween_property(bubble, "scale", Vector2.ONE * k, 0.5)
+	# Canlı dalar; ağıyla görev yerinde bekler
+	var down := creature.create_tween()
+	down.tween_property(creature, "position:y", creature.position.y + plan["creature"], 0.4)
+	down.tween_callback(func() -> void:
+		creature.position = plan["site"]
+		creature.facing = -1.0
+		creature.struggling = true
+		net.visible = true)
+	sub.floating = false
+	var tween := sub.create_tween()
+	tween.tween_interval(0.2)
+	tween.tween_property(sub, "position", plan["dive_to"], Settings.DIVE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not await _wait(0.5, id):
+		return
+	dive_button.visible = false
+	if not await _wait(Settings.DIVE_TIME - 0.3, id):
+		return
+	state = State.PLAYING
+	_advance()
+
+
+# Görev yerine yetişti: denizaltı canlının soluna park eder, sağa döner
+func _arrive() -> void:
+	var id := run_id
+	_release()
+	state = State.TRANSITION
+	sub.steering = false
+	sub.facing = 1.0
+	var tween := sub.create_tween()
+	tween.tween_property(sub, "position", plan["park"], 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	sounds.play("kabarcik")
+	if not await _wait(0.55, id):
+		return
+	sub.velocity = Vector2.ZERO
+	state = State.PLAYING
+	_advance()
+
+
+func _cut(i: int) -> void:
+	var id := run_id
+	sub.reach(net.knot_global(i), func() -> void:
+		if id != run_id:
+			return
+		net.cut_knot(i)
+		sounds.play("cit", randf_range(0.95, 1.1))
+		effects.bubbles(net.position + net.knots[i], plan["animal"] * 0.25, 4)
+		effects.sparkle(net.position + net.knots[i], plan["animal"] * 0.4)
+		if net.remaining() == 0:
+			_net_free())
+
+
+func _net_free() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	creature.struggling = false
+	net.fall()
+	sounds.play("kopus")
+	if not await _wait(0.5, id):
+		return
+	creature.cheer()
+	sounds.play("vik")
+	effects.hearts(creature.position + Vector2(0.0, -plan["creature"] * 0.3), plan["animal"], 5)
+	if not await _wait(0.6, id):
+		return
+	state = State.PLAYING
+	_advance()
+
+
+func _grab_net() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	sub.reach(net.pile_global(), func() -> void:
+		if id != run_id:
+			return
+		net.take()
+		sounds.play("tut")
+		effects.bubbles(net.position + net.pile, plan["animal"] * 0.3, 5), func() -> void:
+		if id != run_id:
+			return
+		sub.carrying = true
+		sounds.play("pop")
+		_advance())
+
+
+func _finish_mission() -> void:
+	var id := run_id
+	state = State.CELEBRATING
+	# Canlı denizaltının çevresinde bir tur yüzer, kalpler
+	var site: Vector2 = plan["site"]
+	var c: float = plan["creature"]
+	creature.swim_to([site + Vector2(c * 0.6, -c * 0.7), site + Vector2(-c * 0.2, -c * 1.1), site + Vector2(-c * 0.6, -c * 0.4), site], 1.8)
+	sounds.play("tamam")
+	effects.hearts(site + Vector2(0.0, -c * 0.5), plan["animal"])
+	var hero := sub.captain()
+	if is_instance_valid(hero):
+		hero.cheer()
+	if not await _wait(0.6, id):
+		return
+	sounds.play("vik", 1.1)
+	effects.stars(site + Vector2(-c * 0.3, -c * 0.6), plan["animal"])
+	if not await _wait(Settings.CELEBRATION_TIME - 0.6, id):
+		return
+	# Yüzeye çıkış
+	state = State.TRANSITION
+	sounds.play("yuzey")
+	var tween := sub.create_tween()
+	tween.tween_property(sub, "position", plan["dock_sub"], Settings.SURFACE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not await _wait(Settings.SURFACE_TIME * 0.7, id):
+		return
+	await _fade(1.0)
+	if id == run_id:
+		_new_mission()
+
+
+func _wait(sec: float, id: int) -> bool:
+	await get_tree().create_timer(sec).timeout
+	return id == run_id and is_inside_tree()
+
+
+func _fade(alpha: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(curtain, "color:a", alpha, Settings.FADE_TIME * 0.5)
+	await tween.finished
+
+
+func _release() -> void:
+	_finger = -1
+	sub.steering = false
+	if _holding_captain and is_instance_valid(captain):
+		captain.jump_to(to_screen(plan["captain"]), 0.35)
+	_holding_captain = false
+
+
+# --- Dokunma ---
+
+func _input(event: InputEvent) -> void:
+	if SahneGecis.gecis_suruyor:
+		return
+	var touch := event as InputEventScreenTouch
+	if touch:
+		if back_button.handle_touch(touch):
+			return
+		if touch.pressed:
+			if _finger == -1:
+				_touch_down(touch.index, touch.position)
+		elif touch.index == _finger:
+			_touch_up(touch.position)
+		return
+	var drag := event as InputEventScreenDrag
+	if drag and drag.index == _finger:
+		_touch_move(drag.position)
+
+
+func _touch_down(index: int, point: Vector2) -> void:
+	idle_time = 0.0
+	if state != State.PLAYING:
+		return
+	var at := point - world.global_position
+	match _current()["kind"]:
+		Settings.Kind.BOARD:
+			if is_instance_valid(captain) and captain.contains(point):
+				_finger = index
+				_holding_captain = true
+				captain.unwatch()
+				captain.hop()
+				sounds.play("pop", 1.1)
+				_touch_move(point)
+		Settings.Kind.DIVE:
+			if dive_button.contains(point):
+				_dive()
+		Settings.Kind.STEER:
+			_finger = index
+			sub.target = at
+			sub.steering = true
+		Settings.Kind.CUT:
+			if sub.arm_busy():
+				return
+			var i := net.knot_at(point, Settings.KNOT_REACH)
+			if i >= 0:
+				_cut(i)
+			elif creature.contains(point):
+				sounds.play("vik", 1.2)
+		Settings.Kind.GRAB:
+			if net.pile_contains(point, Settings.KNOT_REACH * 1.4):
+				_grab_net()
+
+
+func _touch_move(point: Vector2) -> void:
+	idle_time = 0.0
+	var at := point - world.global_position
+	if _holding_captain and is_instance_valid(captain):
+		captain.position = at + Vector2(0.0, plan["animal"] * 0.4)
+	elif sub.steering:
+		sub.target = at
+
+
+func _touch_up(point: Vector2) -> void:
+	if _holding_captain and is_instance_valid(captain):
+		_holding_captain = false
+		_finger = -1
+		if captain.center_global().distance_to(sub.hatch_global()) <= Settings.BOARD_REACH or sub.contains(point):
+			_board()
+		else:
+			captain.jump_to(to_screen(plan["captain"]), 0.4)
+			captain.watch(sub.hatch_global())
+			sounds.play("pop", 0.9)
+		return
+	_release()
+
+
+func _process(delta: float) -> void:
+	# Kamera denizaltıyı izler (limanda 0)
+	if screen == "sea":
+		var want := clampf(sub.position.y - _view.y * 0.45, 0.0, plan["camera_max"])
+		camera = lerpf(camera, want, 1.0 - exp(-5.0 * delta))
+	else:
+		camera = lerpf(camera, 0.0, 1.0 - exp(-5.0 * delta))
+	world.position = Vector2(0.0, -camera)
+	sounds.set_loop(clampf(sub.velocity.length() / Settings.MAX_SPEED * 1.4, 0.0, 1.0) if screen == "sea" else 0.0, delta)
+	if state == State.PLAYING and int(_current().get("kind", -1)) == Settings.Kind.STEER:
+		if sub.position.distance_to(plan["park"]) <= Settings.ARRIVE_RADIUS:
+			_arrive()
+	# Uzun süre dokunulmazsa sırası gelen şey kıpırdar / parlar
+	if state == State.PLAYING and _finger == -1:
+		idle_time += delta
+		if idle_time >= Settings.HINT_DELAY:
+			idle_time = 0.0
+			_idle_hint()
+
+
+func _idle_hint() -> void:
+	match _current()["kind"]:
+		Settings.Kind.BOARD:
+			if is_instance_valid(captain):
+				captain.hop()
+		Settings.Kind.DIVE:
+			dive_button.press()
+		Settings.Kind.STEER, Settings.Kind.CUT:
+			creature.cheer()
+	bubble.pulse()

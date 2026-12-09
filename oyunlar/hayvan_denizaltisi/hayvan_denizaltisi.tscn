@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.gd" id="1_oyun"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/deniz.gd" id="2_deniz"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/canli.gd" id="3_canli"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/ag.gd" id="4_ag"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/denizalti.gd" id="5_denizalti"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/dalis_dugmesi.gd" id="6_dalis"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/efektler.gd" id="7_efekt"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/gorev_balonu.gd" id="8_balon"]
+[ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="9_geri"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_denizaltisi/sesler.gd" id="10_sesler"]
+
+[node name="HayvanDenizaltisi" type="Control"]
+texture_filter = 4
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_oyun")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Sea" type="Node2D" parent="World"]
+script = ExtResource("2_deniz")
+
+[node name="Creature" type="Node2D" parent="World"]
+z_index = 1
+script = ExtResource("3_canli")
+
+[node name="Net" type="Node2D" parent="World"]
+z_index = 2
+script = ExtResource("4_ag")
+
+[node name="Sub" type="Node2D" parent="World"]
+z_index = 3
+script = ExtResource("5_denizalti")
+
+[node name="Animals" type="Node2D" parent="World"]
+z_index = 7
+
+[node name="DiveButton" type="Node2D" parent="World"]
+z_index = 7
+script = ExtResource("6_dalis")
+
+[node name="Effects" type="Node2D" parent="World"]
+z_index = 20
+script = ExtResource("7_efekt")
+
+[node name="Bubble" type="Node2D" parent="."]
+z_index = 15
+script = ExtResource("8_balon")
+
+[node name="Curtain" type="ColorRect" parent="."]
+z_index = 38
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.16, 0.12, 0.3, 1)
+
+[node name="BackButton" type="Control" parent="."]
+z_index = 40
+layout_mode = 0
+offset_left = 36.0
+offset_top = 20.0
+offset_right = 136.0
+offset_bottom = 120.0
+mouse_filter = 2
+script = ExtResource("9_geri")
+
+[node name="Sounds" type="Node" parent="."]
+script = ExtResource("10_sesler")
