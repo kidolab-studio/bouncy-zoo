@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="kirmizi" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FF8A7A"/><stop offset="0.6" stop-color="#F0483C"/><stop offset="1" stop-color="#B8262A"/></radialGradient>
+    <radialGradient id="ceket" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.6" stop-color="#F2B84B"/><stop offset="1" stop-color="#C98A22"/></radialGradient>
+    <linearGradient id="cizme" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4466"/><stop offset="1" stop-color="#2A2440"/></linearGradient>
+  </defs>
+  <path d="M40.0 104.0 Q36.0 92.0 56.0 90.0 L200.0 90.0 Q222.0 92.0 216.0 104.0 Q128.0 118.0 40.0 104.0 Z" fill="url(#kirmizi)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M62.0 94.0 Q60.0 40.0 128.0 36.0 Q196.0 40.0 194.0 94.0 Z" fill="url(#kirmizi)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M128.0 38.0 Q134.0 66.0 128.0 92.0" fill="none" stroke="#B8262A" stroke-width="10.0" stroke-linecap="round"/>
+  <path d="M66.0 84.0 Q128.0 74.0 190.0 84.0" fill="none" stroke="#FFF6B0" stroke-width="7.0" stroke-linecap="round"/>
+  <circle cx="98.0" cy="66.0" r="13.0" fill="#FFD23F" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M88.0 52.0 Q96.0 44.0 108.0 44.0" fill="none" stroke="#FFFFFF" stroke-width="7.0" stroke-linecap="round" opacity="0.75"/>
+</svg>
