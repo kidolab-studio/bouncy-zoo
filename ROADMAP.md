@@ -85,7 +85,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 ### 7. Açık sorular
 
 - Paketin adı ve fiyatı ne olacak?
-- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık. Beşincisi Hayvan Kuaförü, bkz. 12. bölüm. Altıncısı planlandı: Hayvan Postacısı, bkz. 13. bölüm; ilk Öğren kategorisi premium oyunu.)
+- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık. Beşincisi Hayvan Kuaförü, bkz. 12. bölüm. Altıncısı planlandı: Hayvan Postacısı, bkz. 13. bölüm; ilk Öğren kategorisi premium oyunu. Yedincisi planlandı: Hayvan Spor Şenliği, bkz. 14. bölüm; ilk Hareket kategorisi premium oyunu.)
 - Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
@@ -438,3 +438,65 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; k
 6. Pul albümü.
 7. Cila ve testler: `IpucuEli` (postanede mektubu göze, haritada arabayı eve, gişede sırası gelen aleti), sesler, `tablo_testi.gd` (headless: `problems()`, yol ağı bağlı mı, her gün her alıcının evi açık yoldan ulaşılabilir mi, 12 gün + sonsuz × 200 gün gönderi, 7 ekran oranında postane / gişe / harita yerleşimi), `oynanis_testi.gd` (pencereli: her anahtar, yanlış göz, gişenin bütün adımları, sürüş ve teslim, ışık ve ördek beklemesi, gün sonu, final, sonsuz mod, geri).
 8. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "ogren"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada postacı pelikan, iki yanında mektubunu alan mutlu hayvanlar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`: postane, gişe, harita; `ipucu_eli_testi.gd`), `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 14. Yedinci premium oyun: Hayvan Spor Şenliği (`oyunlar/spor_senligi/`)
+
+**Durum:** Plan aşamasında, kod yazılmadı. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Spor Şenliği" / "Animal Sports Day" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Kategori **Hareket**: paketin ilk Hareket oyunu. Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium ve öteki oyunlardan farkı:** Premium oyunların beşi "müşteri gelir, raftan alet alınır" döngüsündedir. Ücretsiz Hareket oyunları (Araba Yarışı, Zıpla Zıpla, Uçan Kuş, Kule Yapma, Meyve Topla, Köstebek) ise tek bir hareketle oynanır. Bu oyunda **7 dal** var ve her dal **farklı bir dokunma hareketiyle** oynanır. Bunlara ek olarak soyunma odasında forma giydirme, büyüyen şenlik alanı, **12 gün**, madalya töreni, **madalya albümü**, **rekor bayrakları** ve **sonsuz şenlik** modu var. **Rakip sıralaması yok:** her dalın sonunda madalya verilir; iyi oynamak yalnızca kutlamayı büyütür ve kişisel rekor bayrağını ileri taşır. Skor, süre, can, para ve yazı yok. Kaza ve düşme de yok: kaçan kapı ya da giremeyen top yalnızca bir gülümsemedir.
+
+**Öğrettikleri:** sol ve sağ (yüzme), 1–5 sayma (basket, noktalarla gösterilir), ritim (çuval), zamanlama (uzun atlama), renk ve desen (forma), sıra bekleme ve takım (bayrak koşusu).
+
+**Akış (bir gün = 2 dal + tören)**
+1. **Şenlik alanı (merkez):** sabit, kaydırmasız harita (tasarım alanı 1280x720; arka plan ekranı kaplar). Haritada 6 mekân (pist, kum havuzu, yüzme havuzu, basket sahası, bisiklet yolu, karlı tepe), soyunma odası, tören kürsüsü ve albüm düğmesi olur. Kapalı mekânın önünde kurdele ve balonlar durur, açıldığı gün kısa bir açılış kutlaması yapılır. Günün iki dalı parlar, sırası serbesttir. Rekoru olan mekânın önünde, rekoru kıran hayvanın yüzüyle bir rekor bayrağı durur.
+2. **Soyunma odası:** dolaplarda 10 hayvan bekler, çocuk birine dokunur. Sonra formayı seçer: renk (8), desen (düz, yatay çizgi, puantiye, yıldızlı, yarım), göğüste amblem (yıldız, kalp, şimşek, çiçek, nota; rakam yok), aksesuar (ter bandı, şapka, gözlük, kanat yaka). Yazısız büyük "hazır" düğmesi (düdük). Son kullanılan forma hazır gelir, böylece hızlı geçilebilir.
+3. **Dal:** 30–60 sn. Başlama düdüğü çalar, arkadaş hayvanlar tribünde tezahürat yapar (yarışmazlar).
+4. **Tören:** sporcu kürsüye çıkar, çocuk madalyayı sürükleyip sporcunun boynuna takar. Konfeti ve alkış olur, albüme madalya gider. Rekor kırıldıysa bayrak mekânın önüne dikilir ve kutlama büyür.
+5. İki dal bitince **gün sonu** olur (12 yıldızdan biri dolar). 12. gün **bayrak koşusu** ve **kapanış töreni** (konfeti, balon, bütün sporcular kürsüde) yapılır, sonra `OyunBitti` gelir (karakter: düdüklü, şapkalı **kanguru antrenör**, yeni çizim `kart_antrenor.svg`). "Sonsuz" düğmesiyle sonsuz şenlik başlar.
+
+**Dallar ve hareketler** (`ayarlar.gd` `Kind`)
+
+| Dal | Hareket | Nasıl | Rekor |
+|---|---|---|---|
+| Çuval yarışı (pist) | TAP | her dokunuşta çuvalla bir hop; ritimde dokunulursa (halka küçülünce) süper hop ve yıldız | süper hop sayısı |
+| Uzun atlama (kum) | HOLD_RELEASE | basılı tutunca koşar ve hızlanır (hız şeridi); bırakınca tahtadan atlar. Faul yok: erken bırakırsa da tahtada atlar. Kumda iz kalır | mesafe |
+| Yüzme (havuz) | ALTERNATE | ekranın sol ve sağ yarısına sırayla dokun (iki büyük kulaç simgesi sırayla parlar); aynı taraf üst üste gelirse küçük ilerler, ceza yok | – |
+| Basket (saha) | FLING | topu sürükle, bırak; kesik noktalı yörünge ön izlemesi var, pota cömert; 3–5 atış, giren atış nokta olarak yanar | giren atış |
+| Bisiklet (tepe yolu) | CIRCLE | pedalın çevresinde parmakla daire çiz; çevirdikçe ilerler, yokuşta yavaşlar, inişte kendiliğinden kayar; geri kayma yok | – |
+| Kayak (karlı tepe) | STEER | kayakçı kendiliğinden kayar, parmağı yukarı aşağı sürükleyerek şerit değiştirir, bayrak kapılarından geçer; kaçan kapıda ceza yok | geçilen kapı |
+| Bayrak koşusu (12. gün, pist) | TAP + HANDOFF | günlerde seçilen 4 sporcu sırayla koşar (TAP), çocuk sopayı sıradakinin eline sürükler | – |
+
+Her dal bitirilebilir: dokunulmazsa ilerlemez, `IpucuEli` gösterir. Basket ve kayak atışlar / yol bitince kendiliğinden biter; hiç basket girmese de madalya verilir.
+
+**Zorluk** (`DAYS`, 12 gün)
+- 1.–6. gün her gün bir dal açılır (çuval, uzun atlama, yüzme, basket, bisiklet, kayak). Yeni dal kolay ayarla ve daha önce açılmış bir dalla birlikte gelir.
+- 7.–11. gün dallar zorlaşır ve karışık gelir: basket potası uzaklaşır, sonra yavaşça sağa sola kayar; kayak kapıları sıklaşır; bisiklet yolunda yokuş artar; çuval ritmi hızlanır; uzun atlamada kumda hedef bayrakları olur.
+- 12. gün bayrak koşusu ve kapanış.
+- **Sonsuz şenlik:** her gün rastgele 2 dal, zorluk en üst düzeyin biraz altında; rekorlar yazılır.
+- Hayvanlar Hayvanları Besle'deki 10 hayvandır.
+
+**Koleksiyon**
+- **Madalya albümü:** her hayvan × dal çifti için bir madalya olur (10 × 6 = 60; bayrak koşusu sayılmaz). Albümde her dal bir sayfadır. Madalyanın ortasında hayvanın yüzü, şeritte dalın simgesi olur. Dolu madalyaya dokununca hayvan zıplar, sesini çıkarır. Bu, her hayvanı her dalda denemeye teşvik eder.
+- **Rekor bayrakları:** şenlik alanında mekânların önünde (çuval, uzun atlama, basket, kayak); bayrakta rekoru kıran hayvanın yüzü.
+
+**Marka ve güvenlik:** "Olimpiyat / Olympic / Paralympic" sözcükleri, beş halka ve meşale kullanılmaz; ateş yok, kapanışta konfeti ve balon olur. Formalarda gerçek spor markası çağrışımı (üç paralel şerit, kıvrık tik) yok. `lisans_denetle.py` `MARKALAR` listesine `"olymp"`, `"olimpiyat"` eklenir (menü kartı PR'ında), gerekçe `LISANSLAR.md`'ye yazılır.
+
+**Teknik:** Hayvan Postacısı'ndan kopyalanıp uyarlanır, Postacı'ya ve öteki oyunlara dokunulmaz. Uyarlanacaklar: hayvan ve yüz (`hayvan.gd`; yeni `run`, `swim`, `ride`, `ski` pozları, gövde önden çizilir, koşarken zıplar; `hayvan_yuzu.gd`, `hayvan_verisi.gd` + `hayvanlar/*.tres`, forma için yeni alan `torso`: gövdedeki atlet alanı), `album.gd` + `pul.gd` → `madalya.gd`, `yildizlar.gd`, `efektler.gd` (+ su sıçraması, kar tozu, kum bulutu, konfeti), `sesler.gd` (döngüler: pedal, kayak hışırtısı), kökteki durum makinesi ve `run_id` / geri / F9 (`OyunBitti.kisayol`) / `_ipucu` örüntüsü. Parabol atlama hesabı Zıpla Zıpla'nın `kurbaga.gd`'sinden, paralaks kayan arka plan onun `arka_plan.gd`'sinden uyarlanır. Araba Yarışı mem1nce'nindir, ona dokunulmaz. Ortaklar: `IpucuEli`, `OyunBitti`, `EkranYardimcisi` + `ortak/arayuz_koku.tscn`, ortak geri düğmesi (çift dokunuşlu; çocuk dallarda ekrana sürekli dokunur), `SahneGecis.geri_yakalayici`, `SesYoneticisi`, `ortak/suruklenebilir.gd` (madalya ve sopa). Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind`, `ANIMALS`, `EVENTS` (mekân, hareket, zorluk düzeylerinin ayarları), `VENUES` (haritadaki yerler, açıldığı gün), `KIT_COLORS`, `KIT_PATTERNS`, `EMBLEMS`, `ACCESSORIES`, `DAYS`, `ENDLESS`, `RECORD_EVENTS`, süreler, `field_layout()`, `locker_layout()`, `podium_layout()`, `event_layout(dal)`, `problems()`.
+- `hesap.gd`: sahneden bağımsız saf hesap (headless test edilir): atlama mesafesi (hız → mesafe, tekdüze artan), basket yörüngesi ve giriş toleransı, daire çizme açısı → pedal turu, kayak şeridi ve kapı geçişi, çuval ritim penceresi.
+- `forma.gd`: formayı kodla çizer (renk, desen, amblem, aksesuar; `torso`'ya oturur; `to_dict` / `from_dict` madalya ve kürsü için).
+- `dallar/dal.gd` (temel sınıf: `start(sporcu, forma, zorluk)`, `touch_down` / `touch_move` / `touch_up` / `cancel`, `finished(sonuç)` sinyali, `hint()` ipucu eli için) ve her dal için bir dosya: `cuval.gd`, `uzun_atlama.gd`, `yuzme.gd`, `basket.gd`, `bisiklet.gd`, `kayak.gd`, `bayrak_kosusu.gd`.
+- `senlik_alani.gd` (harita, mekânlar, kurdeleler, rekor bayrakları), `soyunma_odasi.gd`, `kursu.gd` (tören: kürsü, madalyayı boyna takma), `tribun.gd` (tezahürat eden arkadaşlar), `arka_plan.gd` (mekân zeminleri: pist, kum, havuz, saha, tepe yolu, kar).
+- `spor_senligi.gd/.tscn` (kök; durumlar FIELD / LOCKER / EVENT / PODIUM / TRANSITION / CELEBRATING; arayüz `ortak/arayuz_koku.tscn` altında). Geri: dal → soyunma odası → şenlik alanı → ana menü (dalın ortasında geri basılırsa dal iptal olur, madalya verilmez).
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; çuval, top, pota, bisiklet, kayak takımı, bayrak kapısı, sopa, madalya, düdük, kurdele, `kart_antrenor.svg`, menü kapağının parçaları), sesler `sesler/ses_uret.py` ile (ortak `sentez.py`: düdük, alkış ve tezahürat, su sıçraması, top sekmesi, file "fıs", pedal cırcırı, kar hışırtısı, çuval hopu, kum "pof", madalya "çın", gün sonu, final; hayvan sesleri Besle'den). Müzik yok. Kayıt dosyası `user://spor_senligi.cfg` (`[ilerleme] gun`, sonsuzda yazılmaz; `[album] <hayvan>_<dal>`; `[rekor] <dal>` = değer ve hayvan; `[forma] son`). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `emir/spor-senligi-*`; her adımda oyun F6 ile açılıp denenir, ekran görüntüsüne bakılır)
+1. İskelet + tek dal uçtan uca: kök sahne, sabit sporcu (kedi, düz forma), **Uzun atlama** (HOLD_RELEASE, `hesap.gd`, kum izi), tören ve madalya takma. F6 ile açılır, menüde yok. Kök `CLAUDE.md` sahiplik listesine eklenir, oyun klasörüne `CLAUDE.md` konur.
+2. Soyunma odası ve forma: hayvan seçimi, `forma.gd`, 10 `.tres`'e `torso`, son formanın kaydı.
+3. Dallar: **Çuval** (TAP + ritim), **Yüzme** (ALTERNATE), **Basket** (FLING + yörünge).
+4. Dallar: **Bisiklet** (CIRCLE), **Kayak** (STEER).
+5. Şenlik alanı ve günler (12), mekân açılışları, kayıt, gün sonu, rekor bayrakları, bayrak koşusu, kapanış, `OyunBitti`, sonsuz şenlik.
+6. Madalya albümü.
+7. Cila ve testler: `IpucuEli` (her dalın hareketi; madalyayı boyna sürükleme), sesler, `tablo_testi.gd` (headless: `problems()`, `hesap.gd` sınırları, her zorlukta her dalı bir bot bitirebiliyor mu, 7 ekran oranı × çentik için harita / soyunma / dal / kürsü yerleşimi), `oynanis_testi.gd` (pencereli: her dal, rekor, gün sonu, final, sonsuz mod, ortada geri, kayıtların yedeklenmesi).
+8. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "hareket"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada kanguru antrenör, iki yanında madalyalı sporcular), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`: alan, soyunma, dal; `ipucu_eli_testi.gd`), `MARKALAR`'a olimpiyat sözcükleri, `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
