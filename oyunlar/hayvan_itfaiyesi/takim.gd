@@ -1,18 +1,20 @@
 extends "res://ortak/suruklenebilir.gd"
-# İtfaiyeci takımı (GearItem): askıda duran kask + ceket simgesi. Çocuk onu itfaiyeciye sürükler (DraggableItem: parmağı
-# izler, yanlış yere bırakılınca yerine kayar). Dokunmayı oyun sahnesi okur.
+# Askıdaki öğe (GearItem): itfaiyeci takımı (kask + ceket simgesi) ya da raftaki bir alet (alet_<ad>.svg). Çocuk onu
+# itfaiyeciye sürükler (DraggableItem: parmağı izler, yanlış yere bırakılınca yerine kayar). Dokunmayı oyun okur.
 
 const TEX: Texture2D = preload("res://oyunlar/hayvan_itfaiyesi/gorseller/takim.svg")
 
+var id: String = "takim"
 var _sprite: Sprite2D
 
 
-func setup(item_size: float, start: Vector2) -> void:
+func setup(item_size: float, start: Vector2, texture: Texture2D = TEX, item_id: String = "takim") -> void:
+	id = item_id
 	if _sprite == null:
 		_sprite = Sprite2D.new()
-		_sprite.texture = TEX
 		add_child(_sprite)
-	_sprite.scale = Vector2.ONE * item_size / TEX.get_width()
+	_sprite.texture = texture
+	_sprite.scale = Vector2.ONE * item_size / texture.get_width()
 	if _tween:
 		_tween.kill()
 	setup_drag(item_size, start)

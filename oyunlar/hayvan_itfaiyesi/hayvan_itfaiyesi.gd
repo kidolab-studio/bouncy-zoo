@@ -1,11 +1,17 @@
 extends Control
 # Hayvan İtfaiyesi (FireGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 15. bölüm).
-# İstasyonda alarm çalar, üstte çağrı balonu açılır (yardım isteyen hayvan + olayın simgesi), itfaiyeci direkten kayar.
-# Çocuk askıdaki takımı itfaiyeciye sürükler (kask, ceket, çizme giyilir), itfaiyeci araca biner; siren düğmesine
-# dokununca lambalar yanar, araç yola çıkar. Olay yerleri:
+# İstasyonda alarm çalar, üstte çağrı balonu açılır (yardım isteyen hayvan + olayın simgesi; yanan pencerede kat
+# noktaları, alet gerekiyorsa aletin rozeti), itfaiyeci direkten kayar. Çocuk askıdaki takımı itfaiyeciye sürükler
+# (kask, ceket, çizme giyilir); olay alet istiyorsa raftaki aletlerden balondakini seçip itfaiyeciye verir (yanlışını
+# itfaiyeci gülümseyerek geri çevirir). İtfaiyeci araca biner; siren düğmesine dokununca araç yola çıkar. Olay yerleri
+# (çağrıyı cagri.gd üretir):
 #   Ağaçta kedi: merdivenin ucunu tutup dalın yanına uzat (merdiven döner ve bölüm bölüm uzar), hayvana dokun (sepete
 #   atlar), merdiveni araca indir; hayvan sahibine koşar.
-#   Yanan çöp kutusu: itfaiyeci lansla iner; hortumun ucunu musluğa sürükle, pompa kolunu aşağı yukarı çekip depoyu
+#   Çatıda mahsur: aynısı, hayvan evin çatısının eteğinde; merdiven duvara çarpmaz (ucu duvarın önünde durur).
+#   Pencerede duman: merdiveni noktaları balondaki kadar olan kata uzat, pencereye dokun (kepenkler açılır), sepetteki
+#   su topuyla içerideki alevlere sık, saklanan hayvan görününce ona dokun (sepete atlar), merdiveni indir.
+#   Yanan çöp kutusu: itfaiyeci lansla iner; hortumun ucunu bileziğiyle aynı renkteki musluğa sürükle (yanlış musluk
+#   sallanır, hortum geri kayar), pompa kolunu aşağı yukarı çekip depoyu
 #   doldur, basılı tutarak suyu alevlere sık (her alev ıslandıkça küçülür, "pıf" diye dumana döner; depo biterse pompa
 #   parlar), sonra fana dokun, duman dağılır.
 # Sonunda kalpler, dans; araç istasyona döner, sıradaki çağrı gelir. Skor, süre, can yok; yanlış yere bırakılan takım
@@ -29,6 +35,7 @@ const SmokeFan := preload("res://oyunlar/hayvan_itfaiyesi/fan.gd")
 const Effects := preload("res://oyunlar/hayvan_itfaiyesi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_itfaiyesi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
+const Call := preload("res://oyunlar/hayvan_itfaiyesi/cagri.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
 enum State { TRANSITION, PLAYING, CELEBRATING }
@@ -39,7 +46,8 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var truck: Truck = $Truck
 @onready var ladder: Ladder = $Truck/Ladder
 @onready var pump: Pump = $Truck/Pump
-@onready var hydrant: Hydrant = $Hydrant
+@onready var hydrant_layer: Node2D = $Hydrants
+@onready var tool_layer: Node2D = $Tools
 @onready var hose: Hose = $Hose
 @onready var fire: Node2D = $Fire
 @onready var fan: SmokeFan = $Fan
@@ -56,6 +64,8 @@ var state: State = State.TRANSITION
 var screen: String = "station"          # "station" ya da "scene" (olay yeri)
 var incident: String = "agac"
 var next_incident: String = ""          # boş değilse sıradaki çağrı bu olay olur (testler)
+var job: Dictionary = {}                # çağrı (cagri.gd make)
+var hydrant: Hydrant                    # doğru musluk (çöp kutusu)
 var steps: Array = []                   # çağrının adımları (istasyon + olay)
 var step: int = 0
 var plan: Dictionary = {}               # yerleşim (ayarlar.gd layout)
@@ -76,6 +86,7 @@ var _grab_offset: Vector2
 var _dressed: bool = false              # takım giyildi (istasyon yerleşimi için)
 var _seated: bool = false               # itfaiyeci araçta
 var _hose_held: bool = false
+var _held: Gear                         # tutulan takım ya da alet
 var _pump_held: bool = false
 var _spraying: bool = false
 var _stroke: float = 0.0                # pompa vuruşu için biriken yol
@@ -142,6 +153,10 @@ func _ipucu() -> Dictionary:
 		Settings.Kind.DRESS:
 			if is_instance_valid(firefighter):
 				return IpucuEli.surukle(gear.global_position, firefighter.center_global())
+		Settings.Kind.CHOOSE:
+			for item: Gear in tool_layer.get_children():
+				if item.id == job["tool"] and is_instance_valid(firefighter):
+					return IpucuEli.surukle(item.global_position, firefighter.center_global())
 		Settings.Kind.SIREN:
 			return IpucuEli.dokun(siren_button.global_position)
 		Settings.Kind.EXTEND:
@@ -149,6 +164,8 @@ func _ipucu() -> Dictionary:
 		Settings.Kind.TAP:
 			if s["target"] == "fan":
 				return IpucuEli.dokun(fan.head_global())
+			if s["target"] == "window":
+				return IpucuEli.dokun(background.window_rect(job["floor"]).get_center())
 			if is_instance_valid(pet):
 				return IpucuEli.dokun(pet.center_global())
 		Settings.Kind.CONNECT:
@@ -183,7 +200,6 @@ func _layout() -> void:
 	pump.setup(plan["truck"])
 	hose.unit = plan["truck"]
 	hose.floor_y = plan["floor_y"]
-	hydrant.position = plan["hydrant"]
 	fan.position = plan["fan"]
 	fan.size = plan["fan_size"]
 	siren_button.radius = plan["siren_radius"]
@@ -199,34 +215,76 @@ func _layout() -> void:
 		if is_instance_valid(firefighter) and not _seated:
 			firefighter.position = Vector2(plan["pole_x"] + plan["animal"] * 0.45, plan["floor_y"])
 	else:
-		truck.position = plan["scene_truck"]
+		truck.position = _scene_truck()
+		ladder.wall_x = background.wall_x()
 		if is_instance_valid(caller):
-			caller.position = plan["caller"]
-		if is_instance_valid(pet) and pet.get_parent() == animals:
-			pet.position = _pet_seat()
+			caller.position = _caller_spot()
+		if is_instance_valid(pet) and pet.get_parent() == animals and step <= _pet_step():
+			pet.position = background.pet_seat(job["floor"])
 		if incident == "cop":
-			if is_instance_valid(caller):
-				caller.position = plan["bin_caller"]
 			if is_instance_valid(firefighter):
 				firefighter.position = plan["nozzle_crew"]
+			var spots: Array = plan["hydrant_spots"]
+			for i in hydrant_layer.get_child_count():
+				hydrant_layer.get_child(i).position = spots[i]
 			if not hose.connected and not _hose_held:
-				hose.supply_end = plan["hose_end"]
+				hose.supply_end = _hose_rest()
 			var flames := fire.get_children()
 			for i in flames.size():
 				if (flames[i] as Flame).burning():
 					flames[i].position = _flame_spot(i, flames.size())
 
 
-# Dalda kurtarılacak hayvanın yeri (ayakları dalın üstünde)
-func _pet_seat() -> Vector2:
-	return background.branch_tip() + Vector2(plan["pet"] * 0.2, -6.0)
+func _scene() -> String:
+	return Settings.INCIDENTS[incident]["scene"]
 
 
-# Merdivenin ucunun gideceği yer (kurtarma: dalın yanı; dönüş: araç üstü)
+func _scene_truck() -> Vector2:
+	return plan["scene_trucks"][_scene()]
+
+
+# Çağıranın yeri: ağacın önü, çöp kutusunun sağı ya da araçla evin arası
+func _caller_spot() -> Vector2:
+	match _scene():
+		"agac":
+			return plan["caller"]
+		"cop":
+			return plan["bin_caller"]
+	return plan["house_caller"]
+
+
+func _caller_size() -> float:
+	match _scene():
+		"agac":
+			return plan["animal"]
+		"cop":
+			return plan["bin_caller_size"]
+	return plan["house_caller_size"]
+
+
+# Hayvana dokunma adımının sırası (bundan sonra hayvan sepette ya da sahibinin yanında)
+func _pet_step() -> int:
+	for i in steps.size():
+		if steps[i]["kind"] == Settings.Kind.TAP and steps[i]["target"] == "pet":
+			return i
+	return steps.size()
+
+
+# Besleme hortumunun ucunun yerdeki yeri (aracın ön tekerleğinin arkasında sarkar)
+func _hose_rest() -> Vector2:
+	return truck.to_global(Vector2(plan["truck"] * 0.2, -plan["truck"] * 0.025))
+
+
+# Merdivenin ucunun gideceği yer (kurtarma noktası: dalın, çatının ya da pencerenin yanı; dönüş: araç üstü)
 func _ladder_goal() -> Vector2:
 	if String(_current().get("target", "")) == "home":
 		return ladder.rest_tip_global()
-	return Settings.rescue_point(background.branch_tip())
+	return background.rescue_point(job["floor"])
+
+
+# Sepetteki su topunun ağzı
+func _cannon() -> Vector2:
+	return ladder.tip_global() + Vector2(plan["truck"] * 0.05, -plan["truck"] * 0.05)
 
 
 # İtfaiyecinin elindeki lansın yeri (yerdeki itfaiyeci)
@@ -259,13 +317,25 @@ func _new_call() -> void:
 	_clear_animals()
 	_dressed = false
 	_seated = false
-	incident = Settings.INCIDENT_ORDER[randi() % Settings.INCIDENT_ORDER.size()]
+	var chosen: String = Settings.INCIDENT_ORDER[randi() % Settings.INCIDENT_ORDER.size()]
 	if next_incident != "":
-		incident = next_incident
+		chosen = next_incident
 		next_incident = ""
-	steps = Settings.STATION_STEPS + Settings.INCIDENTS[incident]["steps"]
+	job = Call.make(chosen)
+	incident = chosen
+	crew = job["crew"]
+	caller_id = job["caller"]
+	pet_id = job["pet"]
+	steps = Call.steps(job)
 	step = 0
-	_pick_animals()
+	background.smoke_floor = 0
+	background.window_open = false
+	ladder.wall_x = INF
+	for child in tool_layer.get_children():
+		child.queue_free()
+	for child in hydrant_layer.get_children():
+		child.queue_free()
+	hydrant = null
 	background.show_mode("station")
 	truck.position = plan["station_truck"]
 	truck.siren = false
@@ -275,8 +345,6 @@ func _new_call() -> void:
 	siren_button.visible = true
 	siren_button.active = false
 	siren_button.flashing = false
-	hydrant.visible = false
-	hydrant.active = false
 	fan.visible = false
 	fan.active = false
 	pump.visible = false
@@ -297,7 +365,7 @@ func _new_call() -> void:
 		return
 	background.alarm = true
 	sounds.play("alarm")
-	bubble.show_call(caller_id, incident, plan["bubble_size"])
+	bubble.show_call(caller_id, incident, plan["bubble_size"], job["floor"] if incident == "pencere" else 0, job["tool"])
 	if not await _wait(0.6, id):
 		return
 	sounds.play("kayma")
@@ -313,15 +381,6 @@ func _new_call() -> void:
 		return
 	background.alarm = false
 	_start_step()
-
-
-func _pick_animals() -> void:
-	var pets := Settings.PETS.duplicate()
-	pet_id = pets[randi() % pets.size()]
-	var others := Settings.ANIMALS.filter(func(a: String) -> bool: return a != pet_id)
-	others.shuffle()
-	crew = others[0]
-	caller_id = others[1]
 
 
 func _spawn(id: String, animal_size: float, at: Vector2) -> Animal:
@@ -351,6 +410,8 @@ func _start_step() -> void:
 	match s["kind"]:
 		Settings.Kind.DRESS:
 			gear.wiggle()
+		Settings.Kind.CHOOSE:
+			_show_tools()
 		Settings.Kind.SIREN:
 			siren_button.active = true
 		Settings.Kind.EXTEND:
@@ -362,17 +423,20 @@ func _start_step() -> void:
 				fan.pop_in()
 				fan.active = true
 				sounds.play("pop")
-			else:
+			elif s["target"] == "pet":
 				pet.hop()
 				sounds.voice(Settings.animal(pet_id), 1.1)
 		Settings.Kind.CONNECT:
 			hose.end_active = true
-			hydrant.active = true
+			for h: Hydrant in hydrant_layer.get_children():
+				h.active = true
 		Settings.Kind.PUMP:
 			pump.active = true
 		Settings.Kind.SPRAY:
 			if is_instance_valid(firefighter):
 				firefighter.watch(background.bin_top())
+			if is_instance_valid(rider):
+				rider.watch(background.window_rect(job["floor"]).get_center())
 
 
 func _finish_step() -> void:
@@ -396,6 +460,16 @@ func _dress() -> void:
 	firefighter.cheer()
 	if not await _wait(0.8, id):
 		return
+	if steps[step + 1]["kind"] == Settings.Kind.CHOOSE:
+		_finish_step()
+		return
+	_board()
+
+
+# İtfaiyeci araca yürür ve biner; sonra siren sırası
+func _board() -> void:
+	var id := run_id
+	state = State.TRANSITION
 	var door := truck.door_global()
 	var time := clampf(absf(door.x - firefighter.position.x) / 420.0, 0.8, 2.0)
 	firefighter.walk_to(Vector2(door.x - plan["animal"] * 0.3, plan["floor_y"]), time)
@@ -441,22 +515,26 @@ func _enter_scene() -> void:
 	siren_button.visible = false
 	siren_button.flashing = false
 	bubble.visible = false
-	background.show_mode(Settings.INCIDENTS[incident]["scene"])
-	if incident == "cop":
-		_set_up_bin()
-	else:
-		caller = _spawn(caller_id, plan["animal"], plan["caller"])
-		pet = _spawn(pet_id, plan["pet"], _pet_seat())
-		pet.worried = true
-		caller.watch(pet.center_global())
+	background.show_mode(_scene())
+	ladder.wall_x = background.wall_x()
+	caller = _spawn(caller_id, _caller_size(), _caller_spot())
 	caller.worried = true
+	match incident:
+		"cop":
+			_set_up_bin()
+		"pencere":
+			_set_up_window()
+		_:
+			pet = _spawn(pet_id, plan["pet"], background.pet_seat())
+			pet.worried = true
+			caller.watch(pet.center_global())
 	truck.position = Vector2(-plan["truck"] * 0.6, plan["floor_y"])
 	truck.siren = true
 	await _fade(0.0)
 	if id != run_id:
 		return
 	sounds.play("siren")
-	truck.drive_to(plan["scene_truck"], Settings.DRIVE_TIME, Callable(), false, true)
+	truck.drive_to(_scene_truck(), Settings.DRIVE_TIME, Callable(), false, true)
 	if not await _wait(Settings.DRIVE_TIME + 0.2, id):
 		return
 	truck.siren = false
@@ -474,6 +552,8 @@ func _enter_scene() -> void:
 			return
 		hose.attack_on = true
 		hose.aim = background.bin_top()
+		hose.supply_on = true
+		hose.supply_end = _hose_rest()
 		firefighter.watch(background.bin_top())
 		sounds.play("pop")
 		if not await _wait(0.3, id):
@@ -535,7 +615,7 @@ func _bring_home() -> void:
 	state = State.TRANSITION
 	if not await _wait(0.7, id):
 		return
-	var spot := Vector2(plan["caller"].x + plan["animal"] * 0.45, plan["floor_y"])
+	var spot := Vector2(caller.position.x + caller.size * 0.5, plan["floor_y"])
 	pet.reparent(animals)
 	pet.jump_to(spot, 0.6)
 	sounds.play("pop")
@@ -579,7 +659,7 @@ func _finish_call() -> void:
 	else:
 		hose.clear()
 		hose.supply_on = true
-		hose.supply_end = plan["hose_end"]
+		hose.supply_end = _hose_rest()
 		var door := truck.door_global()
 		firefighter.walk_to(Vector2(door.x + plan["animal"] * 0.3, plan["floor_y"]), 0.8)
 		if not await _wait(0.9, id):
@@ -622,9 +702,10 @@ func _release() -> void:
 	_spraying = false
 	if _hose_held:
 		_hose_held = false
-		hose.supply_end = plan["hose_end"]
-	if gear.dragging:
-		gear.return_home(0.3, false)
+		hose.supply_end = _hose_rest()
+	if is_instance_valid(_held) and _held.dragging:
+		_held.return_home(0.3, false)
+	_held = null
 
 
 # --- Dokunma ---
@@ -654,10 +735,12 @@ func _touch_down(index: int, point: Vector2) -> void:
 	match _current()["kind"]:
 		Settings.Kind.DRESS:
 			if gear.grab_distance(point, 1.4) < INF:
-				_finger = index
-				gear.grab(point, plan["gear_size"] * 0.15, 1.12)
-				sounds.play("pop", 1.2)
-				firefighter.watch(gear.global_position)
+				_grab_item(gear, index, point)
+		Settings.Kind.CHOOSE:
+			for item: Gear in tool_layer.get_children():
+				if item.visible and item.grab_distance(point, 1.3) < INF:
+					_grab_item(item, index, point)
+					break
 		Settings.Kind.SIREN:
 			if siren_button.contains(point):
 				_press_siren()
@@ -667,11 +750,16 @@ func _touch_down(index: int, point: Vector2) -> void:
 				_ladder_held = true
 				_grab_offset = ladder.tip_global() - point
 		Settings.Kind.TAP:
-			if _current()["target"] == "fan":
-				if fan.contains(point):
-					_blow()
-			elif is_instance_valid(pet) and pet.contains(point):
-				_rescue_pet()
+			match String(_current()["target"]):
+				"fan":
+					if fan.contains(point):
+						_blow()
+				"window":
+					if background.window_rect(job["floor"]).grow(40.0).has_point(point):
+						_open_window()
+				"pet":
+					if is_instance_valid(pet) and pet.contains(point):
+						_rescue_pet()
 		Settings.Kind.CONNECT:
 			if hose.end_contains(point, Settings.GRAB_REACH):
 				_finger = index
@@ -690,9 +778,17 @@ func _touch_down(index: int, point: Vector2) -> void:
 				hose.aim = point
 
 
+# Takım ya da alet tutuldu
+func _grab_item(item: Gear, index: int, point: Vector2) -> void:
+	_finger = index
+	_held = item
+	item.grab(point, item.size * 0.15, 1.12)
+	sounds.play("pop", 1.2)
+
+
 func _touch_move(point: Vector2) -> void:
-	if gear.dragging:
-		gear.drag_to(point)
+	if is_instance_valid(_held) and _held.dragging:
+		_held.drag_to(point)
 	elif _ladder_held:
 		ladder.aim(point + _grab_offset)
 	elif _hose_held:
@@ -705,17 +801,19 @@ func _touch_move(point: Vector2) -> void:
 
 func _touch_up() -> void:
 	_finger = -1
-	if gear.dragging:
-		if is_instance_valid(firefighter) and gear.global_position.distance_to(firefighter.center_global()) <= plan["animal"] * 0.6:
-			_dress()
-		else:
-			gear.return_home(0.35, true)
-			if is_instance_valid(firefighter):
-				firefighter.shake_head()
+	if is_instance_valid(_held) and _held.dragging:
+		_drop_item(_held)
+	_held = null
 	if _hose_held:
 		_hose_held = false
-		var tween := create_tween()
-		tween.tween_property(hose, "supply_end", plan["hose_end"], 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var wrong: Hydrant = null
+		for h: Hydrant in hydrant_layer.get_children():
+			if h != hydrant and hose.supply_end.distance_to(h.outlet_global()) <= Settings.CONNECT_REACH:
+				wrong = h
+		if wrong:
+			_wrong_hydrant(wrong)
+		else:
+			_hose_back()
 	_ladder_held = false
 	_pump_held = false
 	_spraying = false
@@ -734,8 +832,8 @@ func _process(delta: float) -> void:
 			_ladder_arrived()
 		elif is_instance_valid(pet):
 			pet.watch(ladder.tip_global())
-	if is_instance_valid(firefighter) and gear.dragging:
-		firefighter.watch(gear.global_position)
+	if is_instance_valid(firefighter) and is_instance_valid(_held) and _held.dragging:
+		firefighter.watch(_held.global_position)
 	_process_water(delta)
 	# Uzun süre dokunulmazsa sırası gelen şey kıpırdar / parlar
 	if state == State.PLAYING and _finger == -1:
@@ -750,6 +848,10 @@ func _idle_hint() -> void:
 		Settings.Kind.DRESS:
 			gear.wiggle()
 			bubble.pulse()
+		Settings.Kind.CHOOSE:
+			for item: Gear in tool_layer.get_children():
+				item.wiggle()
+			bubble.pulse()
 		Settings.Kind.SIREN:
 			siren_button.shine()
 		Settings.Kind.EXTEND:
@@ -758,10 +860,13 @@ func _idle_hint() -> void:
 		Settings.Kind.TAP:
 			if _current()["target"] == "fan":
 				fan.shine()
+			elif _current()["target"] == "window":
+				rider.hop()
 			else:
 				pet.hop()
 		Settings.Kind.CONNECT:
-			hydrant.bounce()
+			for h: Hydrant in hydrant_layer.get_children():
+				h.bounce()
 		Settings.Kind.PUMP:
 			truck.bounce()
 		Settings.Kind.SPRAY:
@@ -772,23 +877,25 @@ func _idle_hint() -> void:
 # --- Çöp kutusu: hortum, pompa, su, alevler, fan ---
 
 func _set_up_bin() -> void:
-	caller = _spawn(caller_id, plan["bin_caller_size"], plan["bin_caller"])
 	caller.watch(background.bin_top())
-	var count := randi_range(Settings.FLAMES.x, Settings.FLAMES.y)
+	var count: int = job["flames"]
 	for i in count:
 		var flame := Flame.new()
 		flame.setup(plan["flame_size"] * randf_range(0.92, 1.08), Settings.FLAME_DROPS)
 		flame.position = _flame_spot(i, count)
 		flame.went_out.connect(_on_flame_out.bind(flame))
 		fire.add_child(flame)
-	var colors := Settings.HYDRANT_COLORS.keys()
-	var color: Color = Settings.HYDRANT_COLORS[colors[randi() % colors.size()]]
-	hydrant.setup(plan["hydrant_size"], color)
-	hydrant.visible = true
+	var spots: Array = plan["hydrant_spots"]
+	var names: Array = job["hydrants"]
+	for i in names.size():
+		var h := Hydrant.new()
+		h.setup(plan["hydrant_size"], Settings.HYDRANT_COLORS[names[i]])
+		h.position = spots[i]
+		hydrant_layer.add_child(h)
+		if names[i] == job["hydrant"]:
+			hydrant = h
 	hose.clear()
-	hose.ring = color
-	hose.supply_on = true
-	hose.supply_end = plan["hose_end"]
+	hose.ring = Settings.HYDRANT_COLORS[job["hydrant"]]
 	pump.visible = true
 	pump.level = 0.0
 	tank = 0.0
@@ -800,7 +907,8 @@ func _connect() -> void:
 	_finger = -1
 	hose.connected = true
 	hose.end_active = false
-	hydrant.active = false
+	for h: Hydrant in hydrant_layer.get_children():
+		h.active = false
 	hydrant.bounce()
 	sounds.play("baglan")
 	effects.sparkle(hydrant.outlet_global(), plan["animal"] * 0.5)
@@ -839,8 +947,11 @@ func _process_water(delta: float) -> void:
 		hose.supply_end = hydrant.outlet_global()
 	elif _hose_held and hose.supply_end.distance_to(hydrant.outlet_global()) <= Settings.CONNECT_REACH:
 		_connect()
-	if hose.attack_on and is_instance_valid(firefighter):
-		hose.nozzle = _hand()
+	if hose.attack_on:
+		if not hose.attack_line:
+			hose.nozzle = _cannon()
+		elif is_instance_valid(firefighter):
+			hose.nozzle = _hand()
 	var flowing := _spraying and tank > 0.0 and state == State.PLAYING
 	hose.spraying = flowing
 	if flowing:
@@ -869,6 +980,9 @@ func _on_flame_out(flame: Flame) -> void:
 	hose.spraying = false
 	pump.active = false
 	caller.cheer()
+	if incident == "pencere":
+		_window_clear()
+		return
 	firefighter.cheer()
 	_finish_step()
 
@@ -884,5 +998,127 @@ func _blow() -> void:
 		flame.blow_away(0.15 * k)
 		k += 1
 	if not await _wait(1.3, id):
+		return
+	_finish_step()
+
+
+# --- Alet seçimi (istasyon) ---
+
+# Raftaki aletler askının üstünde yan yana belirir
+func _show_tools() -> void:
+	var names: Array = job["tools"]
+	var size: float = plan["animal"] * 0.38
+	for i in names.size():
+		var item := Gear.new()
+		tool_layer.add_child(item)
+		var at: Vector2 = plan["gear"] + Vector2((i - (names.size() - 1) * 0.5) * plan["animal"] * 0.4, 0.0)
+		item.setup(size, at, Settings.texture("alet_" + names[i]), names[i])
+		item.appear(0.1 * i)
+	bubble.pulse()
+	sounds.play("pop")
+	if is_instance_valid(firefighter):
+		firefighter.watch(plan["gear"])
+
+
+# Tutulan takım / alet bırakıldı: itfaiyeciye değdiyse giyilir / alınır, değilse yerine kayar
+func _drop_item(item: Gear) -> void:
+	var near: bool = is_instance_valid(firefighter) and item.global_position.distance_to(firefighter.center_global()) <= plan["animal"] * 0.6
+	if near and item == gear:
+		_dress()
+		return
+	if near and item.id == job["tool"]:
+		_take_tool(item)
+		return
+	item.return_home(0.35, true)
+	if near:
+		sounds.play("hayir")
+		bubble.pulse()
+	if is_instance_valid(firefighter):
+		firefighter.shake_head()
+
+
+func _take_tool(item: Gear) -> void:
+	state = State.TRANSITION
+	for other: Gear in tool_layer.get_children():
+		other.vanish()
+	sounds.play("giyin")
+	effects.sparkle(firefighter.center_global(), plan["animal"])
+	firefighter.cheer()
+	firefighter.unwatch()
+	var id := run_id
+	if not await _wait(0.6, id):
+		return
+	_board()
+
+
+# --- Çöp kutusu: yanlış musluk ---
+
+# Hortum yanlış renkteki musluğa bırakıldı: musluk sallanır, hortum geri kayar
+func _wrong_hydrant(h: Hydrant) -> void:
+	h.bounce()
+	sounds.play("hayir")
+	if is_instance_valid(firefighter):
+		firefighter.shake_head()
+	_hose_back()
+
+
+func _hose_back() -> void:
+	var tween := create_tween()
+	tween.tween_property(hose, "supply_end", _hose_rest(), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# --- Pencerede duman ---
+
+# Yanan kat dumanlı; alevler kepenklerin arkasında (görünmez), araç dolu depoyla gelir
+func _set_up_window() -> void:
+	background.smoke_floor = job["floor"]
+	background.window_open = false
+	caller.watch(background.window_rect(job["floor"]).get_center())
+	var window := background.window_rect(job["floor"])
+	for i in Settings.WINDOW_FLAMES:
+		var flame := Flame.new()
+		flame.setup(plan["flame_size"] * 0.8, Settings.FLAME_DROPS)
+		flame.position = Vector2(window.get_center().x + (i - (Settings.WINDOW_FLAMES - 1) * 0.5) * 34.0, window.end.y - 4.0)
+		flame.visible = false
+		flame.went_out.connect(_on_flame_out.bind(flame))
+		fire.add_child(flame)
+	tank = 1.0
+	pump.visible = true
+	hose.clear()
+
+
+# Pencereye dokunuldu: kepenkler açılır, alevler görünür, su topu hazır
+func _open_window() -> void:
+	background.window_open = true
+	for flame: Flame in fire.get_children():
+		flame.visible = true
+	sounds.play("kapi")
+	effects.sparkle(background.window_rect(job["floor"]).get_center(), plan["animal"] * 0.5)
+	hose.attack_on = true
+	hose.attack_line = false
+	hose.aim = background.window_rect(job["floor"]).get_center()
+	rider.cheer()
+	_finish_step()
+
+
+# Penceredeki alevler söndü: duman dağılır, saklanan hayvan pencerede belirir
+func _window_clear() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	hose.attack_on = false
+	rider.cheer()
+	var k := 0
+	for flame: Flame in fire.get_children():
+		flame.blow_away(0.3 + 0.15 * k)
+		k += 1
+	if not await _wait(0.8, id):
+		return
+	pet = _spawn(pet_id, plan["pet"], background.pet_seat(job["floor"]))
+	pet.worried = true
+	pet.shrink = 0.0
+	create_tween().tween_property(pet, "shrink", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	caller.watch(pet.center_global())
+	sounds.play("pop")
+	if not await _wait(0.4, id):
 		return
 	_finish_step()

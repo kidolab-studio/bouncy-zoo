@@ -21,6 +21,7 @@ var unit: float = 500.0                 # aracın boyu (her şey buna göre)
 var angle: float = REST_ANGLE           # derece
 var extent: float = 280.0               # boy (piksel)
 var handle_on: bool = false
+var wall_x: float = INF                 # ucun geçemeyeceği duvar (ekranda x; ev ve çatı)
 var inside: Node2D                      # sepetin içi: itfaiyeci ve kurtarılan hayvan buraya eklenir
 
 var _target_angle: float = REST_ANGLE
@@ -77,6 +78,11 @@ func aim(point: Vector2) -> void:
 	var local := to_local(point)
 	_target_angle = clampf(rad_to_deg(local.angle()), Settings.LADDER_ANGLE.x, Settings.LADDER_ANGLE.y)
 	_target_extent = clampf(local.length(), min_extent(), max_extent())
+	# Duvara çarpmaz: uç duvarın önünde durur (boy kısalır)
+	var dir := Vector2.from_angle(deg_to_rad(_target_angle))
+	var room := (wall_x - global_position.x) / global_scale.x
+	if dir.x > 0.01 and _target_extent * dir.x > room:
+		_target_extent = clampf(room / dir.x, min_extent(), max_extent())
 
 
 func is_resting() -> bool:

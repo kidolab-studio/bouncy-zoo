@@ -135,6 +135,79 @@ def incident_bin() -> None:
     write("olay_cop.svg", 200, 200, g, d)
 
 
+def tool_lamp() -> None:
+    # Alet: sarı el feneri, önünden ışık huzmesi (200x200)
+    d = linear("fener", [(0, "#FFE680"), (1, "#F2B82A")]) + linear("isik", [(0, "#FFF6C0"), (1, "#FFF6C0")], 1, 0)
+    g = '  <path d="M112 84 L190 52 L190 148 L112 116 Z" fill="#FFF3A0" opacity="0.75"/>\n'
+    g += f'  <rect x="26" y="78" width="72" height="44" rx="14" fill="url(#fener)" {st(6)}/>\n'
+    g += f'  <path d="M96 70 L120 62 L120 138 L96 130 Z" fill="#F2B82A" {st(6)}/>\n'
+    g += f'  <ellipse cx="120" cy="100" rx="9" ry="38" fill="#FFFBE0" {st(5)}/>\n'
+    g += f'  <rect x="50" y="88" width="22" height="24" rx="6" fill="#F0483C" {st(4)}/>\n'
+    g += '  <path d="M34 86 Q60 80 90 86" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>\n'
+    write("alet_fener.svg", 200, 200, g, d)
+
+
+def tool_rope() -> None:
+    # Alet: kahverengi halat kangalı, ucu sarkık (200x200)
+    g = ''
+    for r in (62, 46, 30):
+        g += f'  <circle cx="96" cy="96" r="{r}" fill="none" stroke="{OUT}" stroke-width="22"/>\n'
+        g += f'  <circle cx="96" cy="96" r="{r}" fill="none" stroke="#D9A066" stroke-width="13"/>\n'
+        g += f'  <circle cx="96" cy="96" r="{r}" fill="none" stroke="#B7793E" stroke-width="3" stroke-dasharray="7 9"/>\n'
+    g += f'  <path d="M150 128 Q172 150 160 182" fill="none" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    g += '  <path d="M150 128 Q172 150 160 182" fill="none" stroke="#D9A066" stroke-width="13" stroke-linecap="round"/>\n'
+    write("alet_halat.svg", 200, 200, g)
+
+
+def tool_net() -> None:
+    # Alet: kurtarma ağı: mavi çember, içinde çapraz ağ örgüsü (çembere kırpılmış çizgiler) ve sap (200x200)
+    import math
+    cx, cy, r = 118, 86, 54
+    g = f'  <path d="M40 160 L74 128" stroke="{OUT}" stroke-width="22" stroke-linecap="round"/>\n'
+    g += '  <path d="M40 160 L74 128" stroke="#F2B84B" stroke-width="13" stroke-linecap="round"/>\n'
+    g += f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="#E8F4FF"/>\n'
+    for a in (math.pi / 4, -math.pi / 4):
+        dx, dy = math.cos(a), math.sin(a)
+        nx, ny = -dy, dx
+        for k in range(-4, 5):
+            off = k * 13
+            half = math.sqrt(max(0.0, r * r - off * off))
+            x1, y1 = cx + nx * off - dx * half, cy + ny * off - dy * half
+            x2, y2 = cx + nx * off + dx * half, cy + ny * off + dy * half
+            g += f'  <path d="M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}" stroke="#7A9CC6" stroke-width="4" stroke-linecap="round"/>\n'
+    g += f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{OUT}" stroke-width="18"/>\n'
+    g += f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#4FA8FF" stroke-width="10"/>\n'
+    write("alet_ag.svg", 200, 200, g)
+
+
+def incident_window() -> None:
+    # Olay simgesi: evin penceresinden gri duman ve küçük alev çıkar (200x200)
+    d = linear("duvar", [(0, "#FFD6A5"), (1, "#F2B47F")]) + linear("alev", [(0, "#FF7A30"), (1, "#FFD23F")])
+    g = f'  <path d="M36 196 L36 70 L100 22 L164 70 L164 196 Z" fill="url(#duvar)" {st(6)}/>\n'
+    g += f'  <path d="M26 76 L100 16 L174 76" fill="none" stroke="{OUT}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += '  <path d="M26 76 L100 16 L174 76" fill="none" stroke="#E76F51" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += f'  <rect x="64" y="96" width="72" height="60" rx="8" fill="#5B4D8A" {st(6)}/>\n'
+    g += _flame(88, 154, 0.62) + _flame(114, 154, 0.75)
+    for cx, cy, r in ((120, 82, 20), (142, 62, 24), (166, 40, 18)):
+        g += f'  <circle cx="{cx}" cy="{cy}" r="{r + 4}" fill="{OUT}" opacity="0.35"/>\n'
+        g += f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="#C9C4D8"/>\n'
+    write("olay_pencere.svg", 200, 200, g, d)
+
+
+def incident_roof() -> None:
+    # Olay simgesi: evin çatısında oturan kedi başı (200x200)
+    d = linear("duvar", [(0, "#CDB4FF"), (1, "#A88BE8")])
+    g = f'  <path d="M48 196 L48 118 L152 118 L152 196 Z" fill="url(#duvar)" {st(6)}/>\n'
+    g += f'  <path d="M28 124 L100 64 L172 124 Z" fill="#8A6FD1" {st(6)}/>\n'
+    g += f'  <rect x="84" y="146" width="32" height="50" rx="6" fill="#FFD23F" {st(5)}/>\n'
+    g += f'  <path d="M42 86 L40 60 L56 76 Z M78 86 L80 60 L64 76 Z" fill="#FFA84D" {st(5)}/>\n'
+    g += f'  <circle cx="60" cy="88" r="22" fill="#FFA84D" {st(5)}/>\n'
+    for x in (52, 68):
+        g += f'  <ellipse cx="{x}" cy="86" rx="3.5" ry="5" fill="{OUT}"/>\n'
+    g += f'  <path d="M54 96 Q60 101 66 96" fill="none" stroke="{OUT}" stroke-width="3.5" stroke-linecap="round"/>\n'
+    write("olay_cati.svg", 200, 200, g, d)
+
+
 if __name__ == "__main__":
     animals()
     helmet()
@@ -142,3 +215,8 @@ if __name__ == "__main__":
     gear_icon()
     incident_tree()
     incident_bin()
+    incident_window()
+    incident_roof()
+    tool_lamp()
+    tool_rope()
+    tool_net()
