@@ -9,7 +9,9 @@ extends Control
 # bitince kapanış töreni (kursu.gd closing: on hayvan sahnede dans eder, balonlar) ve ortak final ekranı
 # (OyunBitti; karakter: kanguru antrenör): gün seç, baştan oyna, sonsuz şenlik (her gün rastgele iki dal, zor düzey),
 # ana menü. İlerleme kaydedilir (gün ve günün biten dalları; sonsuzda değil). Geliştirici kısayolu: F9 bugünü bitirir.
-# Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya. İleride: madalya albümü.
+# Madalya albümü (album.gd; şenlik alanının sağ üstünde düğme): her hayvan x dal için bir madalya; madalya takılıp
+# şenlik alanına dönülünce mekândan albüm düğmesine uçar. Albüm açıkken geri albümü kapatır.
+# Skor, süre, can, para yok; rakip sıralaması yok, her dalın sonunda madalya.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
 # düşen dokunuş düğmeye gider. Geri: dal ya da tören → soyunma odası (dal iptal, madalya yok) → şenlik alanı → ana menü
@@ -27,6 +29,8 @@ const EVENT_SCRIPTS := {
 	"bayrak_kosusu": preload("res://oyunlar/spor_senligi/dallar/bayrak_kosusu.gd"),
 }
 const Field := preload("res://oyunlar/spor_senligi/senlik_alani.gd")
+const Album := preload("res://oyunlar/spor_senligi/album.gd")
+const AlbumMedal := preload("res://oyunlar/spor_senligi/album_madalyasi.gd")
 const Podium := preload("res://oyunlar/spor_senligi/kursu.gd")
 const Locker := preload("res://oyunlar/spor_senligi/soyunma_odasi.gd")
 const Kit := preload("res://oyunlar/spor_senligi/forma.gd")
@@ -43,6 +47,7 @@ enum State { FIELD, LOCKER, EVENT, PODIUM, TRANSITION, CELEBRATING }
 @onready var field: Field = $Field
 @onready var locker: Locker = $Locker
 @onready var podium: Podium = $Podium
+@onready var album: Album = $Album
 @onready var effects: Effects = $Effects
 @onready var fade: ColorRect = $Fade
 @onready var back_button: HoldButton = $BackButton
@@ -84,6 +89,8 @@ func _ready() -> void:
 	field.records = records
 	field.venue_pressed.connect(_on_venue)
 	podium.finished.connect(_on_podium_finished)
+	album.sticker_tapped.connect(_on_medal_tapped)
+	album.page_turned.connect(func() -> void: sounds.play("pop", 1.2))
 	locker.ready_pressed.connect(_on_ready)
 	fade.color.a = 0.0
 	_load()
@@ -102,6 +109,10 @@ func _exit_tree() -> void:
 
 
 func _on_back() -> void:
+	if album.shown:
+		back_button.reset()
+		_close_album()
+		return
 	if field.visible:
 		SahneGecis.ana_menuye_don()
 		return
@@ -112,6 +123,9 @@ func _on_back() -> void:
 # Geri (düğme, Android geri tuşu, Escape): dal ya da tören → soyunma odası (madalya yok), soyunma odası → şenlik alanı;
 # gün sonu kutlamasında yeni gün hemen başlar
 func _go_back() -> void:
+	if album.shown:
+		_close_album()
+		return
 	match state:
 		State.EVENT, State.PODIUM:
 			_to_locker()
@@ -134,7 +148,7 @@ func _set_back_capture(on: bool) -> void:
 # sürükle, bisiklette pedalın çevresinde daire, kayakta kayakçıyı kapının yüksekliğine sürükle), törende madalyayı
 # göğse sürükle
 func _ipucu() -> Dictionary:
-	if _finger != -1:
+	if _finger != -1 or album.shown:
 		return {}
 	match state:
 		State.FIELD:
@@ -169,6 +183,8 @@ func _layout() -> void:
 		node.layout(local)
 	locker.position = area.position
 	locker.layout(local, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0))
+	var back := Rect2(back_button.position, back_button.size)
+	album.layout(screen, area, Settings.album_button(screen, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), back), Settings.ALBUM_BUTTON_RADIUS)
 
 
 # --- Dokunma ---
@@ -179,6 +195,18 @@ func _input(event_in: InputEvent) -> void:
 	var touch := event_in as InputEventScreenTouch
 	if touch:
 		if back_button.handle_touch(touch):
+			return
+		if album.shown:
+			# Albüm açıkken dokunuşlar albüme gider (kaydırma, oklar, madalyalar)
+			if touch.pressed and _finger == -1:
+				_finger = touch.index
+				album.press(touch.position)
+			elif not touch.pressed and touch.index == _finger:
+				_finger = -1
+				album.release(touch.position)
+			return
+		if touch.pressed and _finger == -1 and state == State.FIELD and album.button_contains(touch.position):
+			_open_album()
 			return
 		if touch.pressed:
 			if _finger == -1:
@@ -192,7 +220,7 @@ func _input(event_in: InputEvent) -> void:
 					podium.touch_up(touch.position)
 		return
 	var drag := event_in as InputEventScreenDrag
-	if drag and drag.index == _finger:
+	if drag and drag.index == _finger and not album.shown:
 		match state:
 			State.EVENT:
 				event.touch_move(drag.position)
@@ -329,15 +357,26 @@ func _on_event_finished(result: Dictionary) -> void:
 	state = State.PODIUM
 
 
-# Madalya takıldı: dal bugün bitti sayılır; şenlik alanına dönülür, iki dal da bittiyse gün sonu
+# Madalya takıldı: dal bugün bitti sayılır; şenlik alanına dönülür, madalya albüme uçar; iki dal da bittiyse gün sonu
 func _on_podium_finished() -> void:
+	var awarded := Settings.EVENT_ORDER.has(event_id)
+	if awarded:
+		album.add(athlete_id, event_id)
+		_save_album()
 	if day_info["events"].has(event_id) and not done_today.has(event_id):
 		done_today.append(event_id)
 		if not endless:
 			_save()
 	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
 	await _to_field()
+	if awarded:
+		_fly_medal(athlete_id, event_id)
 	if done_today.size() >= day_info["events"].size():
+		if awarded:
+			var my_run := run_id
+			await get_tree().create_timer(1.4).timeout
+			if my_run != run_id:
+				return
 		_finish_day()
 
 
@@ -390,6 +429,52 @@ func _dev_finish_day() -> void:
 	_finish_day()
 
 
+# --- Madalya albümü ---
+
+func _open_album() -> void:
+	album.open()
+	sounds.play("pop")
+	SahneGecis.geri_yakalayici = _go_back
+
+
+func _close_album() -> void:
+	album.close()
+	_finger = -1
+	sounds.play("pop", 0.9)
+	_set_back_capture(not field.visible)
+
+
+func _on_medal_tapped(animal: String) -> void:
+	sounds.set_voice(Settings.animal(animal))
+	sounds.play("ses", randf_range(0.98, 1.06))
+
+
+# Kazanılan madalya mekânın üstünde büyüyerek belirir, albüm düğmesine uçup küçülür
+func _fly_medal(animal: String, id: String) -> void:
+	var medal := AlbumMedal.new()
+	medal.z_index = 36
+	add_child(medal)
+	medal.setup(animal, id, 110.0, true)
+	medal.position = field.to_global(field.venue_center(id))
+	medal.scale = Vector2.ZERO
+	var tween := medal.create_tween()
+	tween.tween_interval(0.2)
+	tween.tween_callback(sounds.play.bind("madalya"))
+	tween.tween_property(medal, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.35)
+	tween.tween_property(medal, "position", album.button_center, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(medal, "scale", Vector2.ONE * 0.3, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(medal.queue_free)
+
+
+func _save_album() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for key: String in album.stickers:
+		config.set_value("album", key, true)
+	GuvenliKayit.save_config(config, SAVE_PATH)
+
+
 ## Dalın kayıtlı rekoru (yoksa -1)
 func record_value(id: String) -> float:
 	if not records.has(id):
@@ -410,6 +495,7 @@ func _fade_to(view: String) -> void:
 
 func _show(view: String) -> void:
 	field.visible = view == "field"
+	album.show_button = view == "field"
 	locker.visible = view == "locker"
 	podium.visible = view == "podium"
 	for node: Node2D in events.values():
@@ -436,6 +522,10 @@ func _load() -> void:
 		if Settings.ANIMALS.has(last.get("hayvan", "")):
 			athlete_id = last["hayvan"]
 		kit = Kit.normalize(last)
+	if config.has_section("album"):
+		for key in config.get_section_keys("album"):
+			if config.get_value("album", key, false):
+				album.stickers[key] = true
 	if config.has_section("rekor"):
 		for id in config.get_section_keys("rekor"):
 			var value: Variant = config.get_value("rekor", id, {})

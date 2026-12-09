@@ -20,6 +20,8 @@ extends SceneTree
 #       kayakçı geçer; geçilen kapı sayısı rekor;
 #   - tören: sporcu formasıyla; uzağa bırakılan madalya askıya döner, göğse bırakılan takılır; sonra şenlik alanı: dalın
 #     mekânında madalya, günün biten dalı kaydedilir, biten dalın mekânı yeniden açılmaz;
+#   - madalya albümü: madalya takılınca panda x çuval madalyası kazanılır ve kaydedilir; şenlik alanındaki düğme albümü
+#     açar (madalya dolu), madalyaya dokunmak onu sallar, kaydırma ve oklar sayfayı çevirir, geri albümü kapatır;
 #   - iki dal bitince gün sonu: 2. gün başlar (kaydedilir), yüzme mekânı açılır; sonraki günlerde yüzme, basket,
 #     bisiklet, kayak oynanır, kalan dal geliştirici kısayoluyla (F9) biter;
 #   - dalın ortasında çift dokunuşlu geri: soyunma odası; soyunma odasında geri: şenlik alanı; oradan ana menü;
@@ -149,6 +151,7 @@ func _first_day() -> void:
 	_check(game.done_today == ["cuval"] and _saved().get_value("ilerleme", "tamam", []) == ["cuval"], "biten dal kaydedilmedi")
 	await _frames(30)
 	await _shot("alan_madalya")
+	await _album()
 	await _tap_field("cuval")
 	await _frames(20)
 	_check(game.state == game.State.FIELD, "biten dalın mekânı yeniden açıldı")
@@ -169,6 +172,34 @@ func _first_day() -> void:
 	_check(int(_saved().get_value("ilerleme", "gun", -1)) == 1 and _saved().get_value("ilerleme", "tamam", ["x"]) == [],
 		"2. gün kaydedilmedi")
 	_check(field.is_open("yuzme") and not field.is_open("basket"), "2. günde yüzme açılmadı")
+
+
+# Madalya albümü: kazanılan madalya, açma, dokunma, sayfa çevirme, geri ile kapatma
+func _album() -> void:
+	var al: Node2D = game.album
+	_check(al.has_sticker("panda", "cuval") and _saved().get_value("album", "panda_cuval", false), "çuval madalyası kazanılmadı / kaydedilmedi")
+	_check(al.show_button and al.has_new, "albüm düğmesi ya da yeni madalya noktası yok")
+	_tap(al.button_center)
+	await _frames(30)
+	_check(al.shown and al.page == 0 and game._ipucu().is_empty(), "albüm açılmadı")
+	var i := Settings.ANIMALS.find("panda")
+	_check(al._slots[i].filled and not al._slots[0].filled, "albümde madalyalar yanlış")
+	_tap(al.slot_point(i))
+	await _frames(10)
+	_check(al._slots[i]._wiggle > 0.0, "madalyaya dokunmak sallamadı")
+	await _frames(20)
+	await _shot("album")
+	_touch(Vector2(900, 400), true, 0)
+	await _frames(2)
+	_touch(Vector2(600, 400), false, 0)
+	await _frames(20)
+	_check(al.page == 1, "kaydırma sayfayı çevirmedi")
+	_tap(al._arrow_rect(-1).get_center())
+	await _frames(20)
+	_check(al.page == 0, "ok sayfayı çevirmedi")
+	await _double_back()
+	await _frames(20)
+	_check(not al.shown and game.state == game.State.FIELD and game.field.visible, "geri albümü kapatmadı")
 
 
 # Gün başlar (açılış kutlaması bitene kadar beklenir)
