@@ -2,7 +2,7 @@
 
 Sahibi: **mem1nce**. Kategori: Hareket. Plan: kök `ROADMAP.md` 15. bölüm (8 adım; bitenler: 1. iskelet + ağaçta kedi,
 2. su + yanan çöp kutusu, 3. ev: dumanlı pencere + çatıdaki hayvan, alet seçimi, doğru musluk, 4. bodrum, köprü,
-kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye).
+kavşak, iki olaylı çağrı, 5. 12 gün, kayıt, gün sonu, final, sonsuz itfaiye, 6. rozet albümü ve teşekkür panosu).
 
 İstasyonda alarm çalar, çağrı balonu (yardım isteyen hayvan + olay simgesi; evde kat noktaları, gerekiyorsa alet
 rozeti) açılır, itfaiyeci direkten kayar. Çocuk askıdaki takımı itfaiyeciye sürükler; çağrı alet istiyorsa raftan
@@ -25,6 +25,11 @@ başına gelen çağrısı, zorluk; günün itfaiyecisi aynı, çağıranlar far
 bitince istasyonda kutlama, yıldız dolar; 12. günden sonra final (`OyunBitti`, karakter `kart_itfaiyeci.svg`), sonra
 sonsuz itfaiye (`ENDLESS_LEVEL`, kaydedilmez). Yazı, skor yok.
 
+Kutlamada fotoğraf çekilir (ekran beyaz parlar), fotoğraf istasyondaki teşekkür panosuna asılır (son 6; istasyona
+dönünce yenisi zıplar). Çağıran hayvana kahraman rozeti verilir, rozet sağ üstteki albüm düğmesine uçar. Albüm
+(oyun sırasında düğmeye dokununca açılır) her olay için bir sayfa: 10 hayvanın rozeti; kazanılmamışı gölge.
+Kaydırınca ya da oklara dokununca sayfa döner; geri düğmesi önce albümü kapatır.
+
 ## Dosyalar
 
 - `hayvan_itfaiyesi.gd/.tscn` — oyun: çağrı akışı (`_new_call` → adımlar → `_finish_call`), dokunma, ipucu eli.
@@ -46,6 +51,9 @@ sonsuz itfaiye (`ENDLESS_LEVEL`, kaydedilmez). Yazı, skor yok.
   `suction_point`, `item_spot`, `peg`, `pond_seat`, `sign_rect`, `ramp`), `ip.gd` (köprüdeki ip, ucunda ağ / simit), `musluk.gd`, `hortum.gd` (besleme
   ve lans hortumu ya da sepet su topu `attack_line=false`; balistik damlalar, `hit` ile alevlere sorar), `alev.gd`,
   `fan.gd`, `efektler.gd`, `sesler.gd` (su döngüsü: `set_loop`).
+- `rozet.gd` (HeroBadge: olay renginde kalkan, mutlu hayvan, olay simgesi; kazanılmamışı gölge), `album.gd` (Kuaför'den
+  uyarlama; sayfalar `INCIDENT_ORDER`, `add(hayvan, olay)`, `sticker_tapped`), `pano.gd` (ThanksBoard: mantar pano,
+  3x2 fotoğraf `{crew, animal, incident}`, `add` / `pop`). Alarm lambası garaj kapısının üstünde (`alarm_point`).
 - `yildizlar.gd` (Kuaför'den kopya: gün yıldızları + günün çağrı noktaları). Geliştirici kısayolu: debug derlemede F9
   günü bitirir (`_dev_finish_day`).
 - Test kancaları: `next_incident` (boş değilse sıradaki çağrı bu olay), `next_pair` (iki olaylı çağrı).
@@ -60,4 +68,5 @@ sonsuz itfaiye (`ENDLESS_LEVEL`, kaydedilmez). Yazı, skor yok.
 levha, duvar sınırı, geri düğmesi;
 kayıtları yedekleyip geri yazar).
 
-Kayıt dosyası: `user://hayvan_itfaiyesi.cfg` (`[ilerleme] gun`: başlanan gün, 0'dan; sonsuzda yazılmaz).
+Kayıt dosyası: `user://hayvan_itfaiyesi.cfg` (`[ilerleme] gun`: başlanan gün, 0'dan; sonsuzda yazılmaz;
+`[album] <hayvan>_<olay>`: kazanılan rozetler; `[pano] fotograflar`: panodaki son fotoğraflar; ikisi sonsuzda da yazılır).

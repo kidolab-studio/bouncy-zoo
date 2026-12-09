@@ -25,10 +25,14 @@ const STREAMS := {
 	"fan": preload(S + "fan.wav"),
 	"gun_sonu": preload(S + "gun_sonu.wav"),
 	"final": preload(S + "final.wav"),
+	"sayfa": preload(S + "sayfa.wav"),
+	"cikartma": preload(S + "cikartma.wav"),
+	"foto": preload(S + "foto.wav"),
 }
 const VOLUMES := {"alarm": -8.0, "siren": -10.0, "kayma": -9.0, "giyin": -8.0, "klak": -10.0, "motor": -9.0, "kapi": -10.0,
 	"kurtar": -7.0, "tamam": -6.0, "yapis": -8.0, "pop": -9.0, "hayir": -8.0, "kikir": -9.0,
-	"baglan": -8.0, "pompa": -9.0, "dolu": -7.0, "pif": -8.0, "fan": -9.0, "gun_sonu": -6.0, "final": -5.0}
+	"baglan": -8.0, "pompa": -9.0, "dolu": -7.0, "pif": -8.0, "fan": -9.0, "gun_sonu": -6.0, "final": -5.0,
+	"sayfa": -9.0, "cikartma": -7.0, "foto": -8.0}
 const VOICE_VOLUME := -6.0
 const WATER: AudioStreamWAV = preload(S + "su.wav")
 const WATER_VOLUME := -14.0

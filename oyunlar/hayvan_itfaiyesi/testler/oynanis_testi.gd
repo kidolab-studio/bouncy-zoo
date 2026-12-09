@@ -29,6 +29,8 @@ extends SceneTree
 #   - günler: her günün çağrıları kurallara uygun (yeni olay ilk ve tek başına, çağıranlar farklı, itfaiyeci aynı);
 #     günün son çağrısı bitince gün sonu, yıldız dolar, ertesi gün başlar ve kaydedilir; son günde F9 → final ekranı,
 #     oyun tamamlandı; sonsuz itfaiye başlar (kayıt değişmez);
+#   - albüm ve pano: kutlamada çağıranın o olaydaki rozeti albüme, fotoğraf panoya gelir ve kaydedilir; albüm düğmesi
+#     albümü açar, kazanılmış rozete dokunulur, kaydırınca sayfa çevrilir, geri düğmesi albümü kapatır (oyun sürer);
 #   - olay yerinde çift dokunuşlu geri istasyona döner (yeni çağrı); istasyonda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -67,7 +69,9 @@ func _initialize() -> void:
 		game.next_incident = "agac"
 		game._new_call()
 		await _wait_hint("01_ipucu")
+		var first_caller: String = game.caller_id
 		await _play_call("1", true)
+		await _check_album(first_caller)
 		game.next_incident = "cop"
 		game._new_call()
 		await _play_call("2", true)
@@ -645,6 +649,42 @@ func _pump_full(prefix: String, shot: bool) -> void:
 	_touch_end(top)
 	await _frames(5)
 	_check(game.tank >= 1.0, "%s: pompa depoyu doldurmadı (%.2f)" % [prefix, game.tank])
+
+
+# Albüm ve pano: ilk çağrının rozeti ve fotoğrafı; albüm açılır, sayfa çevrilir, geri düğmesi kapatır
+func _check_album(caller: String) -> void:
+	await _wait_playing()
+	_check(game.album.has_sticker(caller, "agac"), "albüme rozet gelmedi")
+	_check(not game.board.items.is_empty() and game.board.items[0]["incident"] == "agac" and game.board.visible, "panoya fotoğraf asılmadı")
+	var config := ConfigFile.new()
+	_check(config.load(SAVES[0]) == OK and config.get_value("album", caller + "_agac", false) and config.get_value("pano", "fotograflar", []).size() >= 1, "albüm / pano kaydedilmedi")
+	await _frames(30)
+	await _shot("01b_pano")
+	_tap(game.album.button_center)
+	await _frames(20)
+	_check(game.album.shown and game._ipucu().is_empty(), "albüm açılmadı")
+	game.album.turn(-10)
+	var filled: Node2D = null
+	for i in game.album.slot_count():
+		if game.album.slot(i).filled:
+			filled = game.album.slot(i)
+	_check(filled != null and filled.animal == caller, "albümde kazanılan rozet görünmüyor")
+	if filled:
+		_tap(filled.global_position)
+		await _frames(10)
+	await _shot("01c_album")
+	_drag(game.album.slot_point(7), game.album.slot_point(7) + Vector2(-250, 0), 10)
+	await _frames(30)
+	_check(game.album.page == 1, "albüm sayfası çevrilmedi")
+	await _shot("01d_album_sayfa2")
+	var button: Control = game.back_button
+	var center := button.global_position + button.size / 2.0
+	_tap(center)
+	await _frames(25)
+	_tap(center)
+	await _frames(20)
+	_check(not game.album.shown and game.screen == "station" and game.state == game.State.PLAYING and current_scene == game, "geri düğmesi albümü kapatmadı")
+	game.album.page = 0
 
 
 # Günler: günün son çağrısı bitince gün sonu ve ertesi gün (kayıt); son günde F9 → final; sonsuz itfaiye

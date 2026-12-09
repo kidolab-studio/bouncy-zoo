@@ -68,6 +68,11 @@ const INCIDENT_ORDER: Array[String] = ["agac", "cop", "pencere", "cati", "bodrum
 ## İki olaylı çağrılar (aynı mahallede art arda; en çok biri alet ister)
 const DOUBLE_PAIRS: Array = [["pencere", "agac"], ["agac", "cop"], ["cati", "cop"], ["bodrum", "cati"], ["kopru", "agac"],
 	["cop", "bodrum"]]
+## Rozet albümü: her çağıran hayvan x olay türü bir kalkan rozet (albümde her olay bir sayfa); kalkanın rengi
+const INCIDENT_COLORS := {"agac": Color("5cc95c"), "cop": Color("ff9f40"), "pencere": Color("ff6a5c"), "cati": Color("a66bff"),
+	"bodrum": Color("4fa8ff"), "kopru": Color("2ec4b6")}
+## Teşekkür panosu: istasyonun duvarında son çağrıların fotoğrafları
+const BOARD_SLOTS := 6
 ## Bodrumdan çıkan eşyalar (gorseller/esya_<ad>.svg); hepsi ipe asılır
 const ITEMS: Array[String] = ["top", "kitap", "ayicik"]
 ## Kavşak tabelasındaki ev renkleri (çağrı balonunda çağıranın evi bu renkte)
@@ -202,6 +207,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	var bin_x := minf(x0 + 1050.0, right - 200.0)
 	var tree_x := minf(x0 + 1030.0, right - 120.0)
 	var sign_x := minf(x0 + 930.0, right - 150.0)
+	var album_r := back.size.x * 0.56
+	var album_at := Vector2(right - album_r - 6.0, back.get_center().y)
 	var branch_y := floor_y - 430.0
 	return {
 		"floor_y": floor_y,
@@ -217,9 +224,13 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"station_truck": station_truck,
 		"bubble": Vector2(x0 + 650.0, maxf(area.position.y + 200.0, back.end.y + 120.0)),
 		"bubble_size": clampf(area.size.y * 0.3, 190.0, 230.0),
-		# Gün yıldızları (üstte ortada; geri düğmesinin hizasında)
+		# Gün yıldızları (üstte ortada; geri düğmesinin hizasında), sağ üstte albüm düğmesi
 		"stars_center": Vector2(area.get_center().x, back.get_center().y),
-		"stars_width": minf(560.0, area.size.x - 2.0 * (back.end.x - area.position.x) - 80.0),
+		"stars_width": minf(560.0, 2.0 * minf(area.get_center().x - back.end.x, album_at.x - album_r - area.get_center().x) - 70.0),
+		"album_at": album_at,
+		"album_radius": album_r,
+		# Teşekkür panosu: direğin sağında, takım askısının üstünde
+		"board": Rect2(x0 + 200.0, back.end.y - 6.0, 214.0, floor_y - animal_size * 1.41 - 16.0 - (back.end.y - 6.0)),
 		# Olay yeri
 		"scene_truck": scene_truck,
 		"scene_trucks": {"agac": scene_truck, "cop": Vector2(x0 + 300.0, floor_y), "ev": Vector2(x0 + 430.0, floor_y),

@@ -12,6 +12,7 @@
 # - motor (araç gider), kapi (istasyon kapısı), tamam, yapis, pop, hayir, kikir, kurtar (kurtarılan hayvan sepete
 #   atladı: neşeli yükselen "hop").
 # - gun_sonu (günün üç çağrısı bitti), final (son gün bitti): Hayvanları Besle'nin.
+# - sayfa (albüm sayfası), cikartma (albüme rozet geldi), foto (kutlamada fotoğraf: deklanşör): Tamirhane'nin.
 # - Su: baglan (hortum musluğa takıldı: Tamirhane kapak tıkı), pompa (pompa vuruşu) ve dolu (depo doldu: Tamirhane),
 #   su (hortumdan akan su, döngü: Hayvan Banyosu'nun duş döngüsü), pif (alev söndü: yumuşak "pıf" ve küçük çan),
 #   fan (fan dumanı dağıtır: yumuşak "vuuş").
@@ -146,6 +147,9 @@ if __name__ == "__main__":
     save("fan.wav", fan_whoosh())
     save("gun_sonu.wav", besle.level_end())
     save("final.wav", besle.finale())
+    save("sayfa.wav", tamir.page_turn())
+    save("cikartma.wav", tamir.sticker())
+    save("foto.wav", tamir.shutter())
     copy_voices()
     if not check_all(HERE):
         print("\nDenetim: SORUN VAR")

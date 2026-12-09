@@ -20,7 +20,9 @@ extends Control
 # İki olaylı çağrıda araç ilk olaydan sonra istasyona dönmeden ikinci olaya gider.
 # Sonunda kalpler, dans; araç istasyona döner, sıradaki çağrı gelir. Her gün üç çağrı (ayarlar.gd DAYS; günün
 # itfaiyecisi aynı), gün bitince üstteki yıldız dolar; 12. günden sonra final ekranı (OyunBitti; sonsuz itfaiye:
-# rastgele çağrılar). Gün user://hayvan_itfaiyesi.cfg'ye kaydedilir. Skor, süre, can yok; yanlış yere bırakılan takım
+# rastgele çağrılar). Her kutlamada çağıranın o olaydaki kahraman rozeti sağ üstteki albüme uçar (album.gd), fotoğraf
+# çekilir ve istasyondaki teşekkür panosuna asılır (pano.gd). Gün, albüm ve pano user://hayvan_itfaiyesi.cfg'ye
+# kaydedilir. Skor, süre, can yok; yanlış yere bırakılan takım
 # ve hortum yerine kayar.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
@@ -44,6 +46,9 @@ const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
 const Call := preload("res://oyunlar/hayvan_itfaiyesi/cagri.gd")
 const Rope := preload("res://oyunlar/hayvan_itfaiyesi/ip.gd")
 const Stars := preload("res://oyunlar/hayvan_itfaiyesi/yildizlar.gd")
+const Album := preload("res://oyunlar/hayvan_itfaiyesi/album.gd")
+const Badge := preload("res://oyunlar/hayvan_itfaiyesi/rozet.gd")
+const Board := preload("res://oyunlar/hayvan_itfaiyesi/pano.gd")
 const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_itfaiyesi/gorseller/kart_itfaiyeci.svg")
 const SAVE_PATH := "user://hayvan_itfaiyesi.cfg"
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
@@ -61,6 +66,8 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var item_layer: Node2D = $Items
 @onready var rope: Rope = $Rope
 @onready var stars: Stars = $Stars
+@onready var album: Album = $Album
+@onready var board: Board = $Board
 @onready var hose: Hose = $Hose
 @onready var fire: Node2D = $Fire
 @onready var fan: SmokeFan = $Fan
@@ -114,6 +121,7 @@ var _pet_hold: Vector2                  # köprüde: hayvanın ipin ucuna göre 
 var _loose: Array[Gear] = []            # bodrumda: henüz asılmamış eşyalar
 var _hung: int = 0
 var _road_tween: Tween                  # kavşakta yokuşa çıkan araç
+var _new_photo: bool = false            # panoya yeni fotoğraf asıldı (istasyona dönünce zıplar)
 
 
 func _ready() -> void:
@@ -122,6 +130,9 @@ func _ready() -> void:
 	_load_progress()
 	back_button.completed.connect(_on_back)
 	stars.setup(Settings.DAYS.size())
+	album.sticker_tapped.connect(_on_badge_tapped)
+	album.page_turned.connect(func() -> void: sounds.play("sayfa", randf_range(0.95, 1.1)))
+	album.show_button = true
 	ladder.clicked.connect(func() -> void: sounds.play("klak", randf_range(0.95, 1.1)))
 	hose.hit = _water_hit
 	hose.rate = Settings.WATER_RATE
@@ -141,7 +152,10 @@ func _exit_tree() -> void:
 
 
 func _on_back() -> void:
-	if screen != "station":
+	if album.shown:
+		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
+		_close_album()
+	elif screen != "station":
 		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
 		_back_to_station()
 	else:
@@ -154,6 +168,29 @@ func _set_back_capture(on: bool) -> void:
 		SahneGecis.geri_yakalayici = _back_to_station
 	elif SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
 		SahneGecis.geri_yakalayici = Callable()
+
+
+func _open_album() -> void:
+	if _finger != -1:
+		_release()
+	album.open()
+	sounds.play("sayfa")
+	SahneGecis.geri_yakalayici = _close_album
+
+
+func _close_album() -> void:
+	album.close()
+	_finger = -1
+	idle_time = 0.0
+	sounds.play("pop", 0.9)
+	_set_back_capture(false)
+	_set_back_capture(screen != "station")
+
+
+# Albümde kazanılmış rozete dokunuldu: hayvanın sesi
+func _on_badge_tapped(animal: String) -> void:
+	sounds.voice(Settings.animal(animal))
+	sounds.play("kikir", randf_range(1.0, 1.1))
 
 
 func _back_to_station() -> void:
@@ -174,7 +211,7 @@ func _current() -> Dictionary:
 
 # Başlangıç ipucu eli: takımı itfaiyeciye sürükle; siren düğmesine dokun; merdivenin ucunu hedefe sürükle; hayvana dokun
 func _ipucu() -> Dictionary:
-	if state != State.PLAYING or _finger != -1:
+	if state != State.PLAYING or _finger != -1 or album.shown:
 		return {}
 	var s := _current()
 	match s.get("kind", -1):
@@ -242,6 +279,8 @@ func _layout() -> void:
 	siren_button.radius = plan["siren_radius"]
 	siren_button.position = plan["siren"]
 	stars.layout(plan["stars_center"], plan["stars_width"])
+	album.layout(view, area, plan["album_at"], plan["album_radius"])
+	board.layout(plan["board"])
 	if state != State.PLAYING:
 		return
 	# Oyun sürerken ekran değişirse duran şeyler yeni yerlerine
@@ -428,6 +467,7 @@ func _new_call() -> void:
 		child.queue_free()
 	_reset_scene()
 	background.show_mode("station")
+	board.visible = true
 	truck.position = plan["station_truck"]
 	truck.siren = false
 	truck.cab_empty = true
@@ -441,6 +481,7 @@ func _new_call() -> void:
 	firefighter = _spawn(crew, plan["animal"], Vector2(plan["pole_x"], plan["floor_y"]))
 	firefighter.visible = false
 	await _fade(0.0)
+	_pop_photo()
 	if not await _wait(0.3, id):
 		return
 	background.alarm = true
@@ -659,6 +700,7 @@ func _enter_road() -> void:
 	siren_button.visible = false
 	siren_button.flashing = false
 	background.show_mode("yol")
+	board.visible = false
 	background.route_colors = job["routes"].map(func(r: String) -> Color: return Settings.ROUTE_COLORS[r])
 	_road_arrive(id)
 
@@ -738,6 +780,7 @@ func _enter_scene() -> void:
 	truck.rotation = 0.0
 	background.tree = job["tree"]
 	background.show_mode(_scene())
+	board.visible = false
 	ladder.wall_x = background.wall_x()
 	caller = _spawn(caller_id, _caller_size(), _caller_spot())
 	caller.worried = true
@@ -885,6 +928,8 @@ func _finish_call() -> void:
 	effects.hearts(heart_at, plan["animal"])
 	sounds.play("tamam")
 	sounds.voice(Settings.animal(caller_id))
+	_take_photo()
+	_give_badge()
 	if not await _wait(0.5, id):
 		return
 	sounds.play("kikir")
@@ -980,6 +1025,15 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if back_button.handle_touch(touch):
 			return
+		if album.shown:
+			if touch.pressed:
+				album.press(touch.position)
+			else:
+				album.release(touch.position)
+			return
+		if touch.pressed and _finger == -1 and state == State.PLAYING and album.button_contains(touch.position):
+			_open_album()
+			return
 		if touch.pressed:
 			if _finger == -1:
 				_touch_down(touch.index, touch.position)
@@ -987,7 +1041,7 @@ func _input(event: InputEvent) -> void:
 			_touch_up()
 		return
 	var drag := event as InputEventScreenDrag
-	if drag and drag.index == _finger:
+	if drag and drag.index == _finger and not album.shown:
 		_touch_move(drag.position)
 
 
@@ -1124,7 +1178,7 @@ func _process(delta: float) -> void:
 			item.position = background.item_spot(Settings.ITEMS.find(item.id), Settings.ITEMS.size())
 	_process_water(delta)
 	# Uzun süre dokunulmazsa sırası gelen şey kıpırdar / parlar
-	if state == State.PLAYING and _finger == -1:
+	if state == State.PLAYING and _finger == -1 and not album.shown:
 		idle_time += delta
 		if idle_time >= Settings.HINT_DELAY:
 			idle_time = 0.0
@@ -1578,6 +1632,7 @@ func _finish_day() -> void:
 	for child in tool_layer.get_children():
 		child.queue_free()
 	background.show_mode("station")
+	board.visible = true
 	background.alarm = false
 	truck.position = plan["station_truck"]
 	truck.siren = false
@@ -1592,6 +1647,7 @@ func _finish_day() -> void:
 	await _fade(0.0)
 	if id != run_id:
 		return
+	_pop_photo()
 	if not endless:
 		stars.complete(day)
 	sounds.play("gun_sonu")
@@ -1656,6 +1712,22 @@ func _load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+	if config.has_section("album"):
+		for key in config.get_section_keys("album"):
+			if config.get_value("album", key, false):
+				album.stickers[key] = true
+	var saved = config.get_value("pano", "fotograflar", [])
+	board.set_items(saved if saved is Array else [])
+
+
+# Albüm ve pano sonsuz itfaiyede de kaydedilir
+func _save_collection() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for key: String in album.stickers:
+		config.set_value("album", key, true)
+	config.set_value("pano", "fotograflar", board.items)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 # Sonsuz itfaiyede yazılmaz
@@ -1664,3 +1736,50 @@ func _save_progress() -> void:
 	config.load(SAVE_PATH)
 	config.set_value("ilerleme", "gun", day)
 	GuvenliKayit.save_config(config, SAVE_PATH)
+
+
+# --- Rozet albümü ve teşekkür panosu ---
+
+# Kutlamada fotoğraf: ekran beyaz parlar, deklanşör; fotoğraf istasyondaki panoya asılır (dönünce zıplar)
+func _take_photo() -> void:
+	var saved_animal := pet_id if is_instance_valid(pet) else caller_id
+	board.add({"crew": crew, "animal": saved_animal, "incident": incident})
+	_new_photo = true
+	_save_collection()
+	sounds.play("foto")
+	var flash := ColorRect.new()
+	flash.color = Color(1.0, 1.0, 1.0, 0.0)
+	flash.size = get_viewport_rect().size
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.z_index = 36
+	add_child(flash)
+	var tween := flash.create_tween()
+	tween.tween_property(flash, "color:a", 0.75, 0.06)
+	tween.tween_property(flash, "color:a", 0.0, 0.35)
+	tween.tween_callback(flash.queue_free)
+
+
+func _pop_photo() -> void:
+	if _new_photo:
+		_new_photo = false
+		board.pop()
+
+
+# Kahraman rozeti: çağıranın başının üstünde büyür, sağ üstteki albüm düğmesine uçup küçülür; kaydedilir
+func _give_badge() -> void:
+	album.add(caller_id, incident)
+	_save_collection()
+	var badge := Badge.new()
+	badge.z_index = 25
+	add_child(badge)
+	badge.setup(caller_id, incident, plan["animal"] * 0.5, true)
+	badge.position = caller.head_top_global() + Vector2(0.0, -plan["animal"] * 0.25)
+	badge.scale = Vector2.ZERO
+	var tween := badge.create_tween()
+	tween.tween_interval(0.6)
+	tween.tween_callback(sounds.play.bind("cikartma"))
+	tween.tween_property(badge, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.6)
+	tween.tween_property(badge, "position", album.button_center, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(badge, "scale", Vector2.ONE * 0.3, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(badge.queue_free)
