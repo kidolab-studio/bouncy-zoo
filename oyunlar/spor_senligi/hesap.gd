@@ -186,14 +186,21 @@ static func coast_speed(x: float) -> float:
 
 
 ## Parmak pedalın çevresinde önceki açıdan yeni açıya döndü: dönüş (radyan, işaretsiz; çok yakın / uzak parmak ve ani
-## sıçrama sayılmaz). from / to parmak noktaları
-static func crank_turn(from: Vector2, to: Vector2) -> float:
-	var a := from - Settings.CRANK
-	var b := to - Settings.CRANK
+## sıçrama sayılmaz). from / to parmak noktaları, center pedalın ortası
+static func crank_turn(from: Vector2, to: Vector2, center: Vector2 = Settings.CRANK) -> float:
+	var a := from - center
+	var b := to - center
 	for p in [a, b]:
 		if p.length() < Settings.CRANK_REACH.x or p.length() > Settings.CRANK_REACH.y:
 			return 0.0
 	return minf(absf(wrapf(b.angle() - a.angle(), -PI, PI)), Settings.CRANK_STEP_MAX)
+
+
+## Pedal düğmesinin yeri: CRANK, ama sağ kenar payı (çentik) büyükse içeri alınır. screen_right: ekranın sağ kenarı
+## tasarım alanının solundan
+static func crank_center(screen_right: float, right_pad: float) -> Vector2:
+	var reach := Settings.CRANK_RADIUS + 40.0
+	return Vector2(minf(Settings.CRANK.x, screen_right - right_pad - reach), Settings.CRANK.y)
 
 
 # --- Kayak ---

@@ -31,6 +31,7 @@ var kit: Dictionary = {}               # sporcunun forması (forma.gd)
 var record: float = -1.0               # kayıtlı rekor (yoksa -1; oyun start'tan önce verir)
 var level: int = 0                     # zorluk düzeyi (0 kolay, 1 orta, 2 zor; ayarlar.gd LEVEL_*)
 var screen := Rect2(0, 0, 1280, 720)   # ekranın tamamı (yerel birimde)
+var side_pad := Vector2(40, 40)        # sol ve sağ kenar payı (çentik; oyun layout'tan önce verir)
 var athlete: Animal
 
 var _stands: Stands
