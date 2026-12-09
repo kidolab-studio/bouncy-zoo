@@ -4,6 +4,8 @@ extends Node2D
 # kabarcıklar); dipte kum, kayalar, sallanan yosunlar, mercanlar ve kabuklar; görev yerinde ağın takıldığı büyük kaya.
 # Önde (front: denizaltının ve canlıların üstünde) yüzeyin hemen altında yarı saydam su bandı: suda yüzen şeyler yarı
 # batık görünür. Süsler layout'ta bir kez, sabit tohumla yerleştirilir (her açılışta aynı).
+# Görev yerinin çevresindeki mercanlar bloom 0 iken solgun (gri), 1 iken renkli; fish > 0 iken görev yerinin çevresinde
+# küçük bir balık sürüsü yüzer (deniz temizlenince gelir). obstacles(): denizaltının çarptığı kayalar.
 
 const OUT := Color("3b2f6b")
 const SKY_TOP := Color("8fd3ff")
@@ -21,6 +23,8 @@ const WEED := [Color("5cc95c"), Color("3fae6a"), Color("7fd66b")]
 const CORAL := [Color("ff8fa3"), Color("ff9f40"), Color("c68bff"), Color("ffd23f")]
 
 var front: Node2D                       # yüzeyin altındaki yarı saydam su bandı (önde)
+var bloom: float = 1.0                  # görev yerindeki mercanlar: 0 solgun .. 1 renkli
+var fish: float = 0.0                   # görev yerindeki balık sürüsü: 0 yok .. 1 tam görünür
 
 var _screen: Vector2
 var _area: Rect2
@@ -55,6 +59,19 @@ func water_y() -> float:
 
 func floor_y() -> float:
 	return float(_plan.get("floor_y", 1580.0))
+
+
+## Denizaltının çarptığı kayalar: [merkez, yarıçaplar] (dünyada; çizilen elipsler)
+func obstacles() -> Array:
+	var out: Array = [[site_rock(), Vector2(120.0, 96.0)]]
+	for r in _rocks:
+		out.append([r[0], Vector2(r[1], r[1] * 0.8)])
+	return out
+
+
+## Görev yerinin büyük kayası (merkez)
+func site_rock() -> Vector2:
+	return (_plan["site"] as Vector2) + Vector2(110.0, 150.0)
 
 
 ## Dipteki kumun yüksekliği (dünyada; x'e göre hafif dalgalı)
@@ -169,17 +186,26 @@ func _draw() -> void:
 	draw_polyline(line, SAND_DARK, 6.0, true)
 	# Görev yerinin kayası (ağ ona takılı)
 	var site: Vector2 = _plan["site"]
-	_rock(site + Vector2(110.0, 150.0), 120.0)
+	_rock(site_rock(), 120.0)
 	for r in _rocks:
 		_rock(r[0], r[1])
 	for c in _corals:
 		_coral(Vector2(c[0], sand_y(c[0]) + 4.0), c[1], c[2], c[3])
+	# Görev yerinin mercanları (solgun ya da renkli)
+	var k := 0
+	for dx in [-500.0, 250.0, 330.0]:
+		var color: Color = CORAL[k % CORAL.size()]
+		var pale := Color(0.78, 0.76, 0.82).lerp(color, 0.15)
+		_coral(Vector2(site.x + dx, sand_y(site.x + dx) + 4.0), 64.0 - k * 8.0, pale.lerp(color, bloom), k % 2)
+		k += 1
 	for wd in _weeds:
 		_weed(Vector2(wd[0], sand_y(wd[0]) + 8.0), wd[1], wd[2], wd[3])
 	for s in _shells:
 		_shell(s[0], s[1])
 	for b in _bubbles:
 		draw_arc(Vector2(b[0], b[1]), b[2], 0.0, TAU, 14, Color(1, 1, 1, 0.55), 2.0, true)
+	if fish > 0.0:
+		_draw_fish(site)
 
 
 # Önde: yüzeyin altında yarı saydam su bandı ve dalgalı yüzey çizgisi
@@ -198,6 +224,25 @@ func _draw_front() -> void:
 		wave.append(Vector2(x, wy + sin(x * 0.03 + _time * 2.0) * 4.0))
 		x += 16.0
 	front.draw_polyline(wave, Color(1, 1, 1, 0.85), 5.0, true)
+
+
+# Görev yerinin çevresinde dönen küçük balık sürüsü (renkli, gülümseyen değil; uzaktan küçük)
+func _draw_fish(site: Vector2) -> void:
+	var colors := [Color("ffd23f"), Color("ff9f40"), Color("8fe3ff"), Color("ff8fa3"), Color("c68bff"), Color("7fd66b")]
+	for i in 6:
+		var a := _time * 0.7 + i * TAU / 6.0
+		var center := site + Vector2(-60.0, -150.0) + Vector2(cos(a) * 260.0, sin(a) * 70.0 + sin(_time * 2.0 + i) * 10.0)
+		var dir := -signf(sin(a)) if absf(sin(a)) > 0.05 else 1.0
+		var size := 18.0 + (i % 3) * 4.0
+		var c: Color = colors[i]
+		c.a = fish
+		var out := Color(OUT, fish)
+		var tail := PackedVector2Array([center + Vector2(-dir * size * 0.8, 0.0), center + Vector2(-dir * size * 1.5, -size * 0.6),
+			center + Vector2(-dir * size * 1.5, size * 0.6)])
+		draw_colored_polygon(tail, out)
+		_ellipse(center, Vector2(size + 3.0, size * 0.6 + 3.0), out)
+		_ellipse(center, Vector2(size, size * 0.6), c)
+		draw_circle(center + Vector2(dir * size * 0.5, -size * 0.12), size * 0.14, out)
 
 
 func _rock(base: Vector2, r: float) -> void:

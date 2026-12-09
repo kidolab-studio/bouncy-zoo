@@ -7,10 +7,13 @@ extends SceneTree
 #     hareket gösterir;
 #   - kaptan boşluğa bırakılınca iskeleye döner; binmeden dalış simidi çalışmaz; kapağa bırakılan kaptan biner, lombozda
 #     görünür; simidin dışına dokunmak işe yaramaz, simide dokununca denizaltı dalar, kamera aşağı iner;
-#   - parmak ekranın köşesinde tutulunca denizaltı sınırların içinde kalır; görev yerine sürülünce park eder;
-#   - boşluğa ve canlıya dokunmak düğüm kesmez; her düğüme dokununca kıskaç keser; hepsi kesilince ağ dibe düşer;
-#   - yığından uzağa dokunmak işe yaramaz; yığına dokununca kıskaç ağı sepete alır; kutlama, yüzeye çıkış, sıradaki
-#     görev limanda başlar;
+#   - parmak ekranın köşesinde tutulunca denizaltı sınırların içinde kalır; kayaya sürülünce içine girmez; görev
+#     yerine sürülünce park eder;
+#   - ağ görevi: boşluğa ve canlıya dokunmak düğüm kesmez; her düğüme dokununca kıskaç keser; hepsi kesilince ağ dibe
+#     düşer; yığından uzağa dokunmak işe yaramaz; yığına dokununca kıskaç ağı sepete alır;
+#   - çöp görevi: çöp sayısı balondaki kadar; boşluğa dokunmak çöp almaz; her çöpe dokununca kıskaç onu sepete koyar,
+#     mercanlar renklenir, balıklar gelir;
+#   - kutlama, yüzeye çıkış, sıradaki görev limanda başlar (iki görev türü de oynanır);
 #   - denizde çift dokunuşlu geri limana döner (yeni görev); limanda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -47,7 +50,8 @@ func _initialize() -> void:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
 		await _wait_hint("01_ipucu")
 		await _play_mission("1", true)
-		await _play_mission("2", false)
+		await _play_mission("2", true)
+		await _play_mission("3", false)
 		await _back_from_sea()
 		await _back_to_menu()
 	_finish()
@@ -97,6 +101,8 @@ func _kind() -> int:
 # Bir görev baştan sona; full: yanlış hareketler ve ekran görüntüleri
 func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
+	# Sıradaki görev öteki tür olsun (iki tür de oynansın)
+	game.next_mission = "cop" if game.job["mission"] == "ag" else "ag"
 	_check(game.screen == "dock" and _kind() == Settings.Kind.BOARD, "%s: limanda biniş sırası yok" % prefix)
 	_check(game.bubble.shown, "%s: görev balonu açılmadı" % prefix)
 	_check_hint(prefix + " biniş")
@@ -145,6 +151,18 @@ func _play_mission(prefix: String, full: bool) -> void:
 		var bounds: Rect2 = game.plan["bounds"]
 		_check(bounds.grow(2.0).has_point(game.sub.position), "%s: denizaltı sınırı aştı (%s)" % [prefix, game.sub.position])
 		await _shot(prefix + "_05_kenarda")
+		# Kayaya sürülen denizaltı kayanın içine girmez
+		var rock: Vector2 = game.sea.site_rock()
+		game.sub.position = rock + Vector2(0.0, -300.0)
+		game.sub.velocity = Vector2.ZERO
+		_touch(game.to_screen(rock), true, 0)
+		for k in 120:
+			_drag_event(game.to_screen(rock), 0)
+			await _frames(1)
+		_touch_end(game.to_screen(rock))
+		var rel: Vector2 = (game.sub.position - rock) / Vector2(120.0, 96.0)
+		_check(rel.length() > 1.2, "%s: denizaltı kayanın içine girdi" % prefix)
+		_check(_kind() == Settings.Kind.STEER, "%s: kayada park etti" % prefix)
 	# Görev yerine sür (parmak hep park noktasının ekrandaki yerinde)
 	var goal: Vector2 = game.to_screen(game.plan["park"])
 	_touch(goal, true, 0)
@@ -158,8 +176,61 @@ func _play_mission(prefix: String, full: bool) -> void:
 			await _shot(prefix + "_06_suruluyor")
 	_touch_end(goal)
 	await _wait_playing()
-	_check(_kind() == Settings.Kind.CUT, "%s: görev yerinde park etmedi" % prefix)
+	_check(_kind() != Settings.Kind.STEER, "%s: görev yerinde park etmedi" % prefix)
 	_check(game.sub.position.distance_to(game.plan["park"]) < 6.0, "%s: park yeri yanlış" % prefix)
+	if game.job["mission"] == "ag":
+		await _net_mission(prefix, full)
+	else:
+		await _litter_mission(prefix, full)
+	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
+	if full:
+		await _frames(40)
+		await _shot(prefix + "_10_kutlama")
+	# Yüzeye çıkış ve sıradaki görev
+	for k in 900:
+		await process_frame
+		if game.screen == "dock" and game.state == game.State.PLAYING:
+			break
+	_check(game.screen == "dock" and game.state == game.State.PLAYING, "%s: sıradaki görev başlamadı" % prefix)
+	_check(game.camera < 5.0, "%s: kamera limana dönmedi" % prefix)
+
+
+func _litter_mission(prefix: String, full: bool) -> void:
+	_check(_kind() == Settings.Kind.GRAB, "%s: çöp sırası gelmedi" % prefix)
+	_check_hint(prefix + " çöp")
+	var litter: Node2D = game.litter
+	_check(litter.visible and not game.net.visible, "%s: çöp görevinde ağ görünüyor" % prefix)
+	var count: int = litter.items.size()
+	_check(count == game.job["count"] and count == game.bubble.dots, "%s: çöp sayısı balondakinden farklı" % prefix)
+	_check(game.sea.bloom < 0.01, "%s: mercanlar baştan renkli" % prefix)
+	if full:
+		await _shot(prefix + "_07_copler")
+		_tap(game.to_screen(game.plan["site"]) + Vector2(-200, -260))
+		await _frames(30)
+		_check(litter.remaining() == count, "%s: boşluğa dokununca çöp alındı" % prefix)
+	for i in count:
+		_tap(litter.item_global(i))
+		await _frames(30)
+		if full and i == 0:
+			await _shot(prefix + "_08_cop_tasiniyor")
+		for k in 200:
+			await process_frame
+			if not game.sub.arm_busy():
+				break
+		_check(litter.taken[i] and not litter.items[i].visible, "%s: %d. çöp sepete girmedi" % [prefix, i + 1])
+		if i < count - 1:
+			_check_hint(prefix + " çöp %d" % (i + 1))
+	_check(game.sub.basket_colors.size() == count, "%s: sepetteki çöp sayısı yanlış" % prefix)
+	for k in 200:
+		await process_frame
+		if game.state == game.State.CELEBRATING:
+			break
+	await _frames(80)
+	_check(game.sea.bloom > 0.5 and game.sea.fish > 0.5, "%s: mercanlar renklenmedi / balıklar gelmedi" % prefix)
+
+
+func _net_mission(prefix: String, full: bool) -> void:
+	_check(_kind() == Settings.Kind.CUT, "%s: düğüm sırası gelmedi" % prefix)
 	_check_hint(prefix + " kes")
 	var net: Node2D = game.net
 	if full:
@@ -171,7 +242,7 @@ func _play_mission(prefix: String, full: bool) -> void:
 		await _frames(30)
 		_check(net.remaining() == before, "%s: boşluğa / canlıya dokununca düğüm kesildi" % prefix)
 	var count: int = net.knots.size()
-	_check(count == game.job["knots"], "%s: düğüm sayısı balondakinden farklı" % prefix)
+	_check(count == game.job["count"] and count == game.bubble.dots, "%s: düğüm sayısı balondakinden farklı" % prefix)
 	for i in count:
 		_tap(net.knot_global(i))
 		for k in 120:
@@ -195,17 +266,6 @@ func _play_mission(prefix: String, full: bool) -> void:
 		if game.state == game.State.CELEBRATING:
 			break
 	_check(net.taken and game.sub.carrying, "%s: ağ sepete alınmadı" % prefix)
-	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
-	if full:
-		await _frames(40)
-		await _shot(prefix + "_10_kutlama")
-	# Yüzeye çıkış ve sıradaki görev
-	for k in 900:
-		await process_frame
-		if game.screen == "dock" and game.state == game.State.PLAYING:
-			break
-	_check(game.screen == "dock" and game.state == game.State.PLAYING, "%s: sıradaki görev başlamadı" % prefix)
-	_check(game.camera < 5.0, "%s: kamera limana dönmedi" % prefix)
 
 
 func _back_from_sea() -> void:

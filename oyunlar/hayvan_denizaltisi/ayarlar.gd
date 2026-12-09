@@ -6,7 +6,8 @@ extends RefCounted
 # tepesi; aşağısı deniz. Dalışta kamera denizaltıyı izleyerek aşağı kayar (camera: dünyanın ekranın tepesindeki yeri).
 
 ## Adım türleri: BOARD (kaptanı denizaltının kapağına sürükle), DIVE (dalış düğmesine dokun), STEER (denizaltıyı
-## parmakla görev yerine sür), CUT (ağın düğümlerine dokun: kıskaç keser), GRAB (nesneye dokun: kıskaç alır, sepete koyar)
+## parmakla görev yerine sür), CUT (ağın düğümlerine dokun: kıskaç keser), GRAB (nesneye dokun: kıskaç alır, sepete
+## koyar; "net": düşen ağ, "litter": dipteki çöplerin hepsi tek tek)
 enum Kind { BOARD, DIVE, STEER, CUT, GRAB }
 
 ## Kaptanlar (Hayvanları Besle'deki 10 hayvan; çizimler gorseller/hayvanlar/, veri hayvanlar/<ad>.tres)
@@ -14,7 +15,10 @@ const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fa
 ## Deniz canlıları (görseli gorseller/canli_<ad>.svg; sesi sesler/<ses>.wav; boy: hayvan boyunun katı)
 const CREATURES := {
 	"kaplumbaga": {"voice": "vik", "size": 0.95},
+	"yunus": {"voice": "cik", "size": 1.0},
 }
+## Dipteki çöp türleri (görseli gorseller/cop_<ad>.svg)
+const LITTER: Array[String] = ["sise", "kutu", "terlik"]
 
 ## İstasyon adımları (her dalışta): bin, dal, görev yerine sür
 const DOCK_STEPS: Array[Dictionary] = [
@@ -23,17 +27,20 @@ const DOCK_STEPS: Array[Dictionary] = [
 	{"kind": Kind.STEER, "target": "site"},
 ]
 ## Görevler: görevi veren canlı (creature), görev yerindeki adımlar. target: "knots" (ağın düğümleri), "net" (yere
-## düşen ağ)
+## düşen ağ), "litter" (dipteki çöpler). Görevin sayısı (count: düğüm / çöp) balonda nokta olarak görünür.
 const MISSIONS := {
 	"ag": {"creature": "kaplumbaga", "steps": [
 		{"kind": Kind.CUT, "target": "knots"},
 		{"kind": Kind.GRAB, "target": "net"},
 	]},
+	"cop": {"creature": "yunus", "steps": [
+		{"kind": Kind.GRAB, "target": "litter"},
+	]},
 }
-const MISSION_ORDER: Array[String] = ["ag"]
-## Zorluk (şimdilik tek): düğüm sayısı aralığı
-const LEVEL := {"knots": Vector2i(1, 3)}
-const MAX_KNOTS := 5
+const MISSION_ORDER: Array[String] = ["ag", "cop"]
+## Zorluk (şimdilik tek): görevin sayısı (düğüm / çöp) aralığı
+const LEVEL := {"count": Vector2i(1, 3)}
+const MAX_COUNT := 5
 
 ## Sürüş: en yüksek hız (px/sn), ivme (px/sn²); parmağa yaklaştıkça yavaşlar (SLOW_RADIUS içinde)
 const MAX_SPEED := 520.0
@@ -43,8 +50,11 @@ const SLOW_RADIUS := 160.0
 const ARRIVE_RADIUS := 230.0
 ## Kaptanı bırakınca kapağa bu kadar yakınsa biner (px)
 const BOARD_REACH := 150.0
-## Düğüme / ağa dokunma yarıçapı (px)
+## Düğüme / ağa / çöpe dokunma yarıçapı (px)
 const KNOT_REACH := 64.0
+## Çöplerin boyu (hayvan boyunun katı) ve dipte yayıldığı aralık (görev yerine göre x; denizaltının önü)
+const LITTER_SIZE := 0.42
+const LITTER_SPAN := Vector2(-440.0, -70.0)
 
 ## Boşta bu kadar kalınca sıradaki adımın yeri parlar (sn)
 const HINT_DELAY := 6.0
@@ -89,7 +99,7 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		# Liman
 		"pier_right": x0 + 330.0,
 		"deck_y": water_y - 34.0,
-		"captain": Vector2(maxf(x0 + 215.0, back.end.x + 85.0), water_y - 34.0),
+		"captain": Vector2(maxf(x0 + 235.0, back.end.x + 105.0), water_y - 34.0),
 		"dock_sub": Vector2(x0 + 600.0, water_y + 6.0),
 		"dive": Vector2(x0 + 850.0, water_y + 110.0),
 		"dive_radius": clampf(area.size.y * 0.088, 58.0, 66.0),
@@ -117,8 +127,11 @@ static func problems() -> Array[String]:
 			out.append("%s: canlı tanımsız" % id)
 		if (MISSIONS[id]["steps"] as Array).is_empty():
 			out.append("%s: adımsız" % id)
-	var knots: Vector2i = LEVEL["knots"]
-	if knots.x < 1 or knots.y > MAX_KNOTS or knots.x > knots.y:
-		out.append("düğüm aralığı geçersiz")
+	var count: Vector2i = LEVEL["count"]
+	if count.x < 1 or count.y > MAX_COUNT or count.x > count.y:
+		out.append("sayı aralığı geçersiz")
+	for id in MISSIONS:
+		if not id in MISSION_ORDER:
+			out.append("görev sırada yok: %s" % id)
 	return out
 

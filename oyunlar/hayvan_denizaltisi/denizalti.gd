@@ -2,9 +2,10 @@ extends Node2D
 # Denizaltı (Submarine): yuvarlak gövdeli, turuncu-turkuaz, kuleli, pervaneli sade araç (kodla çizilir; boyu unit).
 # Düğümün yeri gövdenin ortası. Önündeki büyük lombozda kaptan görünür (set_captain; lomboz kaptanı kırpar). Kulenin
 # üstünde kapak (hatch_global; binişte açılır). Altında katlanır kıskaç kolu (reach: uzanır, tutar, geri katlanır),
-# arkasında küçük sepet (carrying: içinde ağ). Sürüş: steering açıkken target'a doğru ivmelenir (en çok
-# Settings.MAX_SPEED, yaklaşınca yavaşlar), bounds dışına çıkmaz (değince yumuşakça seker: bumped). Gittiği yöne
-# döner (facing), hızla hafif eğilir, durunca suda salınır.
+# arkasında küçük sepet (carrying: içinde ağ; basket_colors: içindeki çöplerin renkleri; fetch: kıskaç bir şeyi alıp sepete
+# koyar). Sürüş: steering açıkken target'a doğru ivmelenir (en çok Settings.MAX_SPEED, yaklaşınca yavaşlar), bounds
+# dışına ve kayaların (obstacles) içine girmez (değince yumuşakça seker: bumped). Gittiği yöne döner (facing), hızla
+# hafif eğilir, durunca suda salınır.
 
 signal bumped
 
@@ -29,6 +30,8 @@ var facing: float = 1.0                 # 1 sağa, -1 sola
 var floating: bool = true               # yüzeyde / durgun: hafif salınım
 var hatch_open: float = 0.0             # kapak 0 kapalı .. 1 açık
 var carrying: bool = false              # sepette ağ var
+var basket_colors: Array[Color] = []         # sepetteki çöplerin renkleri
+var obstacles: Array = []               # [merkez, yarıçaplar (Vector2)]: elips kayalar (üst düğümün koordinatında)
 
 var arm_target: Vector2                 # kıskacın uzandığı yer (ekranda)
 var arm_t: float = 0.0                  # 0 katlı .. 1 hedefte
@@ -131,6 +134,41 @@ func reach(point: Vector2, at_target: Callable = Callable(), done: Callable = Ca
 		_arm_tween.tween_callback(done)
 
 
+## Kıskaç point'e (ekranda) uzanır, tutar (grabbed), sepete taşır, bırakır (dropped), geri katlanır (done)
+func fetch(point: Vector2, grabbed: Callable, dropped: Callable, done: Callable = Callable()) -> void:
+	arm_target = point
+	if _arm_tween:
+		_arm_tween.kill()
+	_arm_tween = create_tween()
+	_arm_tween.tween_property(self, "claw", 1.0, 0.08)
+	_arm_tween.tween_property(self, "arm_t", 1.0, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_arm_tween.tween_property(self, "claw", 0.0, 0.1)
+	_arm_tween.tween_callback(grabbed)
+	_arm_tween.tween_interval(0.1)
+	_arm_tween.tween_method(func(t: float) -> void: arm_target = point.lerp(basket_global(), t), 0.0, 1.0, 0.45) 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_arm_tween.tween_property(self, "claw", 1.0, 0.1)
+	_arm_tween.tween_callback(dropped)
+	_arm_tween.tween_interval(0.1)
+	_arm_tween.tween_property(self, "arm_t", 0.0, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if done.is_valid():
+		_arm_tween.tween_callback(done)
+
+
+## Sepetin ağzı (ekranda)
+func basket_global() -> Vector2:
+	return _rig.to_global(Vector2(-0.25, 0.12) * unit)
+
+
+## Kıskacın ucu (ekranda; kol nerede olursa)
+func claw_global() -> Vector2:
+	return _rig.to_global(_claw_local())
+
+
+func _claw_local() -> Vector2:
+	var rest := _arm_base() + Vector2(0.14, 0.05) * unit
+	return rest.lerp(_rig.to_local(arm_target), arm_t) if arm_t > 0.0 else rest
+
+
 func arm_busy() -> bool:
 	return _arm_tween != null and _arm_tween.is_running()
 
@@ -166,13 +204,27 @@ func _process(delta: float) -> void:
 
 func _keep_inside() -> void:
 	var clamped := Vector2(clampf(position.x, bounds.position.x, bounds.end.x), clampf(position.y, bounds.position.y, bounds.end.y))
-	if clamped == position:
-		return
+	var hit := clamped != position
 	if clamped.x != position.x:
 		velocity.x = -velocity.x * 0.3
 	if clamped.y != position.y:
 		velocity.y = -velocity.y * 0.3
 	position = clamped
+	# Kayalar: denizaltının kabaca boyu kadar büyütülmüş elipsin dışına itilir, hız yüzeyden yansır
+	var pad := Vector2(unit * 0.36, unit * 0.2)
+	for rock in obstacles:
+		var radii: Vector2 = rock[1] + pad
+		var rel: Vector2 = (position - rock[0]) / radii
+		if rel.length() >= 1.0:
+			continue
+		var normal := (rel / radii).normalized() if rel != Vector2.ZERO else Vector2.UP
+		position = rock[0] + rel.normalized() * radii if rel != Vector2.ZERO else rock[0] + Vector2(0.0, -radii.y)
+		var into := velocity.dot(normal)
+		if into < 0.0:
+			velocity -= normal * into * 1.3
+		hit = true
+	if not hit:
+		return
 	if _bump_cooldown <= 0.0 and steering:
 		_bump_cooldown = 0.6
 		bumped.emit()
@@ -246,6 +298,10 @@ func _draw_body() -> void:
 	for k in 3:
 		var x := basket.position.x + basket.size.x * (k + 0.5) / 3.0
 		_body.draw_line(Vector2(x, basket.position.y), Vector2(x, basket.end.y), Color("b8955a"), w * 0.5)
+	for k in basket_colors.size():
+		var at := basket.position + Vector2(basket.size.x * (0.2 + (k % 3) * 0.3), -u * (0.012 + floorf(k / 3.0) * 0.03))
+		_body.draw_circle(at, u * 0.03 + 2.0, OUT)
+		_body.draw_circle(at, u * 0.03, basket_colors[k])
 	if carrying:
 		for k in 3:
 			_body.draw_circle(basket.position + Vector2(basket.size.x * (0.25 + k * 0.25), -u * 0.01), u * 0.035, Color("e8c98a"))

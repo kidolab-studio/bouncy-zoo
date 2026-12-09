@@ -7,6 +7,9 @@ extends Control
 # yüzeye ve kenarlara değince seker). Görev yerine yaklaşınca denizaltı kendiliğinden park eder. Görevler (gorev.gd):
 #   Ağa dolanan kaplumbağa: ağın düğümlerine dokun (kıskaç uzanıp keser; düğüm sayısı balondaki noktalar kadar),
 #   ağ çözülüp dibe düşer, kaplumbağa sevinir; dipteki ağa dokun, kıskaç onu sepete alır.
+#   Deniz temizliği (yunus yavrusu): dipteki çöplere (şişe, kutu, terlik; balondaki noktalar kadar) tek tek dokun,
+#   kıskaç her birini tutup arkadaki sepete koyar; hepsi bitince solgun mercanlar renklenir, balıklar geri gelir.
+# Denizaltı kayalara, dibe ve yüzeye değince yumuşakça seker (boing).
 # Sonunda canlı denizaltının çevresinde yüzer, kalpler; denizaltı yüzeye çıkar, sıradaki görev gelir. Skor, süre,
 # can, oksijen yok.
 #
@@ -18,6 +21,7 @@ const Animal := preload("res://oyunlar/hayvan_denizaltisi/hayvan.gd")
 const Sub := preload("res://oyunlar/hayvan_denizaltisi/denizalti.gd")
 const Sea := preload("res://oyunlar/hayvan_denizaltisi/deniz.gd")
 const Net := preload("res://oyunlar/hayvan_denizaltisi/ag.gd")
+const Litter := preload("res://oyunlar/hayvan_denizaltisi/copler.gd")
 const Creature := preload("res://oyunlar/hayvan_denizaltisi/canli.gd")
 const Bubble := preload("res://oyunlar/hayvan_denizaltisi/gorev_balonu.gd")
 const DiveButton := preload("res://oyunlar/hayvan_denizaltisi/dalis_dugmesi.gd")
@@ -27,6 +31,9 @@ const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
+## Sepetteki çöplerin renkleri (görselin ana rengi)
+const LITTER_COLORS := {"sise": Color("bdf0d8"), "kutu": Color("ff6b6b"), "terlik": Color("ffb347")}
+
 enum State { TRANSITION, PLAYING, CELEBRATING }
 
 @export_enum("dikey", "yatay") var ekran_yonu: String = "yatay"
@@ -35,6 +42,7 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var sea: Sea = $World/Sea
 @onready var creature: Creature = $World/Creature
 @onready var net: Net = $World/Net
+@onready var litter: Litter = $World/Litter
 @onready var sub: Sub = $World/Sub
 @onready var animals: Node2D = $World/Animals
 @onready var dive_button: DiveButton = $World/DiveButton
@@ -56,6 +64,8 @@ var idle_time: float = 0.0
 var run_id: int = 0                     # görev değişince eski beklemeler devam etmesin
 
 var captain: Animal                     # iskeledeki kaptan (binince silinir; lombozda yenisi görünür)
+
+var carried: int = -1                   # kıskaçtaki çöp (-1 yok)
 
 var _finger: int = -1
 var _holding_captain: bool = false
@@ -111,6 +121,11 @@ func _current() -> Dictionary:
 	return steps[step] if step < steps.size() else {}
 
 
+## Ekrandaki bir noktanın dünyadaki yeri
+func to_world(point: Vector2) -> Vector2:
+	return point - world.global_position
+
+
 ## Dünyadaki bir noktanın ekrandaki yeri
 func to_screen(point: Vector2) -> Vector2:
 	return world.to_global(point)
@@ -133,7 +148,11 @@ func _ipucu() -> Dictionary:
 			if i >= 0:
 				return IpucuEli.dokun(net.knot_global(i))
 		Settings.Kind.GRAB:
-			return IpucuEli.dokun(net.pile_global())
+			if _current()["target"] == "net":
+				return IpucuEli.dokun(net.pile_global())
+			var k := litter.first()
+			if k >= 0 and not sub.arm_busy():
+				return IpucuEli.dokun(litter.item_global(k))
 	return {}
 
 
@@ -148,6 +167,7 @@ func _layout() -> void:
 	curtain.size = _view
 	sub.setup(plan["sub"])
 	sub.bounds = plan["bounds"]
+	sub.obstacles = sea.obstacles()
 	dive_button.radius = plan["dive_radius"]
 	dive_button.position = plan["dive"]
 	_place_bubble()
@@ -159,6 +179,7 @@ func _layout() -> void:
 			captain.position = plan["captain"]
 	elif screen == "sea" and steps.size() > 0:
 		net.position = plan["site"]
+		litter.position = plan["site"]
 		if not net.fallen > 0.0:
 			creature.position = plan["site"]
 		if int(_current().get("kind", -1)) != Settings.Kind.STEER:
@@ -223,10 +244,16 @@ func _new_mission() -> void:
 	creature.struggling = false
 	creature.visible = true
 	creature.position = plan["dock_creature"] + Vector2(0.0, plan["creature"] * 0.6)
-	net.setup(job["knots"], Vector2(plan["creature"] * 0.62, plan["creature"] * 0.44),
+	net.setup(job["count"], Vector2(plan["creature"] * 0.62, plan["creature"] * 0.44),
 		Vector2(110.0, 150.0), Vector2(0.0, sea.sand_y(plan["site"].x) - plan["site"].y - 14.0))
 	net.position = plan["site"]
 	net.visible = false
+	_setup_litter()
+	litter.visible = false
+	carried = -1
+	sub.basket_colors.clear()
+	sea.bloom = 0.0 if job["mission"] == "cop" else 1.0
+	sea.fish = 0.0
 	bubble.pop_out()
 	_place_bubble()
 	await _fade(0.0)
@@ -239,12 +266,30 @@ func _new_mission() -> void:
 	effects.bubbles(plan["dock_creature"], plan["creature"] * 0.5, 6)
 	if not await _wait(0.45, id):
 		return
-	bubble.show_mission(job["creature"], job["mission"], plan["bubble_size"], job["knots"])
-	sounds.play("vik", randf_range(0.95, 1.05))
+	bubble.show_mission(job["creature"], job["mission"], plan["bubble_size"], job["count"])
+	_creature_voice(randf_range(0.95, 1.05))
 	if not await _wait(0.3, id):
 		return
 	captain.watch(sub.hatch_global())
 	state = State.PLAYING
+
+
+# Çöpler görev yerinin solunda, denizaltının önündeki kumda (eşit aralıklı, biraz kaydırılmış)
+func _setup_litter() -> void:
+	var site: Vector2 = plan["site"]
+	var count: int = job["litter"].size()
+	var item := float(plan["animal"]) * Settings.LITTER_SIZE
+	var points: Array = []
+	for i in count:
+		var t := (i + 0.5) / maxf(1.0, count)
+		var x := lerpf(Settings.LITTER_SPAN.x, Settings.LITTER_SPAN.y, t) + randf_range(-14.0, 14.0)
+		points.append(Vector2(x, sea.sand_y(site.x + x) - site.y - item * 0.22))
+	litter.setup(job["litter"], points, item)
+	litter.position = site
+
+
+func _creature_voice(pitch: float = 1.0) -> void:
+	sounds.play(Settings.CREATURES[job["creature"]]["voice"], pitch)
 
 
 func _advance() -> void:
@@ -297,8 +342,9 @@ func _dive() -> void:
 	down.tween_callback(func() -> void:
 		creature.position = plan["site"]
 		creature.facing = -1.0
-		creature.struggling = true
-		net.visible = true)
+		creature.struggling = job["mission"] == "ag"
+		net.visible = job["mission"] == "ag"
+		litter.visible = job["mission"] == "cop")
 	sub.floating = false
 	var tween := sub.create_tween()
 	tween.tween_interval(0.2)
@@ -318,6 +364,7 @@ func _arrive() -> void:
 	_release()
 	state = State.TRANSITION
 	sub.steering = false
+	sub.velocity = Vector2.ZERO             # eski hız yönü çevirmesin
 	sub.facing = 1.0
 	var tween := sub.create_tween()
 	tween.tween_property(sub, "position", plan["park"], 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -351,7 +398,7 @@ func _net_free() -> void:
 	if not await _wait(0.5, id):
 		return
 	creature.cheer()
-	sounds.play("vik")
+	_creature_voice()
 	effects.hearts(creature.position + Vector2(0.0, -plan["creature"] * 0.3), plan["animal"], 5)
 	if not await _wait(0.6, id):
 		return
@@ -375,6 +422,36 @@ func _grab_net() -> void:
 		_advance())
 
 
+# Çöpe dokunuldu: kıskaç tutar, sepete taşır; hepsi bitince sıradaki adım
+func _fetch_litter(i: int) -> void:
+	var id := run_id
+	sub.fetch(litter.item_global(i), func() -> void:
+		if id != run_id:
+			return
+		litter.take(i)
+		carried = i
+		sounds.play("tut")
+		effects.bubbles(to_world(litter.item_global(i)), plan["animal"] * 0.25, 4), func() -> void:
+		if id != run_id:
+			return
+		carried = -1
+		litter.drop(i)
+		sub.basket_colors.append(LITTER_COLORS.get(job["litter"][i], Color.WHITE))
+		sounds.play("sepet", randf_range(0.95, 1.1))
+		effects.sparkle(to_world(sub.basket_global()), plan["animal"] * 0.35)
+		if litter.remaining() == 0:
+			_litter_done())
+
+
+func _litter_done() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	if not await _wait(0.45, id):
+		return
+	state = State.PLAYING
+	_advance()
+
+
 func _finish_mission() -> void:
 	var id := run_id
 	state = State.CELEBRATING
@@ -384,12 +461,16 @@ func _finish_mission() -> void:
 	creature.swim_to([site + Vector2(c * 0.6, -c * 0.7), site + Vector2(-c * 0.2, -c * 1.1), site + Vector2(-c * 0.6, -c * 0.4), site], 1.8)
 	sounds.play("tamam")
 	effects.hearts(site + Vector2(0.0, -c * 0.5), plan["animal"])
+	if job["mission"] == "cop":
+		var bloom := sea.create_tween()
+		bloom.tween_property(sea, "bloom", 1.0, 1.2)
+		bloom.parallel().tween_property(sea, "fish", 1.0, 1.0)
 	var hero := sub.captain()
 	if is_instance_valid(hero):
 		hero.cheer()
 	if not await _wait(0.6, id):
 		return
-	sounds.play("vik", 1.1)
+	_creature_voice(1.1)
 	effects.stars(site + Vector2(-c * 0.3, -c * 0.6), plan["animal"])
 	if not await _wait(Settings.CELEBRATION_TIME - 0.6, id):
 		return
@@ -472,10 +553,17 @@ func _touch_down(index: int, point: Vector2) -> void:
 			if i >= 0:
 				_cut(i)
 			elif creature.contains(point):
-				sounds.play("vik", 1.2)
+				_creature_voice(1.2)
 		Settings.Kind.GRAB:
-			if net.pile_contains(point, Settings.KNOT_REACH * 1.4):
-				_grab_net()
+			if _current()["target"] == "net":
+				if net.pile_contains(point, Settings.KNOT_REACH * 1.4):
+					_grab_net()
+			elif not sub.arm_busy():
+				var i := litter.item_at(point, Settings.KNOT_REACH)
+				if i >= 0:
+					_fetch_litter(i)
+				elif creature.contains(point):
+					_creature_voice(1.2)
 
 
 func _touch_move(point: Vector2) -> void:
@@ -509,6 +597,8 @@ func _process(delta: float) -> void:
 	else:
 		camera = lerpf(camera, 0.0, 1.0 - exp(-5.0 * delta))
 	world.position = Vector2(0.0, -camera)
+	if carried >= 0:
+		litter.hold_at(carried, sub.claw_global())
 	sounds.set_loop(clampf(sub.velocity.length() / Settings.MAX_SPEED * 1.4, 0.0, 1.0) if screen == "sea" else 0.0, delta)
 	if state == State.PLAYING and int(_current().get("kind", -1)) == Settings.Kind.STEER:
 		if sub.position.distance_to(plan["park"]) <= Settings.ARRIVE_RADIUS:
@@ -528,6 +618,6 @@ func _idle_hint() -> void:
 				captain.hop()
 		Settings.Kind.DIVE:
 			dive_button.press()
-		Settings.Kind.STEER, Settings.Kind.CUT:
+		Settings.Kind.STEER, Settings.Kind.CUT, Settings.Kind.GRAB:
 			creature.cheer()
 	bubble.pulse()
