@@ -27,6 +27,7 @@ var _body: Node2D
 var _head: Node2D
 var _face: Face
 var _body_kit: Kit                     # gövdedeki atlet (set_kit)
+var _body_canvas: Node2D               # gövdenin tuval katmanı (add_body_overlay)
 var _head_kit: Kit                     # kafadaki aksesuar
 var _time: float = 0.0
 var _watching: bool = false
@@ -63,11 +64,11 @@ func setup(animal: SportAnimalData, animal_size: float) -> void:
 	add_child(_rig)
 	_body = Node2D.new()
 	_rig.add_child(_body)
-	var body_canvas := _canvas_layer(animal.body_texture, -FEET * s, s)
-	_body.add_child(body_canvas)
+	_body_canvas = _canvas_layer(animal.body_texture, -FEET * s, s)
+	_body.add_child(_body_canvas)
 	_body_kit = Kit.new()
 	_body_kit.visible = false
-	body_canvas.add_child(_body_kit)
+	_body_canvas.add_child(_body_kit)
 	_head = Node2D.new()
 	_head.position = (NECK - FEET) * s
 	_rig.add_child(_head)
@@ -79,6 +80,11 @@ func setup(animal: SportAnimalData, animal_size: float) -> void:
 	_head_kit = Kit.new()
 	_head_kit.visible = false
 	head_canvas.add_child(_head_kit)
+
+
+## Gövdenin önüne (formanın da önüne, kafanın arkasına) 256'lık tuvalde çizen bir katman ekler (ör. çuval)
+func add_body_overlay(node: Node2D) -> void:
+	_body_canvas.add_child(node)
 
 
 ## Formayı giydirir (forma.gd sözlüğü); boş sözlük formayı çıkarır

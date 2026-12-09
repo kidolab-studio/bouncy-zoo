@@ -3,15 +3,20 @@ extends RefCounted
 # Konumlar tasarım biriminde: dallar ve kürsü ekranın ortasındaki 1280x720'lik tasarım alanına göre (sol üst 0, 0);
 # düğümler tasarım alanının sol üstüne konur, arka planlar ekranın tamamını kaplar.
 
-## Dalların hareketleri (plan: ROADMAP.md 14. bölüm). Şimdilik yalnızca uzun atlama (HOLD_RELEASE) var.
+## Dalların hareketleri (plan: ROADMAP.md 14. bölüm)
 enum Kind { TAP, HOLD_RELEASE, ALTERNATE, FLING, CIRCLE, STEER, HANDOFF }
 
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
 
-## Dallar: hareketi, kaç deneme, rekoru var mı
+## Dallar: hareketi, kaç deneme (atış), rekoru var mı (rekor: büyük değer iyi)
 const EVENTS := {
+	"cuval": {"kind": Kind.TAP, "record": true},
 	"uzun_atlama": {"kind": Kind.HOLD_RELEASE, "attempts": 3, "record": true},
+	"yuzme": {"kind": Kind.ALTERNATE, "record": false},
+	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true},
 }
+## Şenlik alanı gelene kadar dallar bu sırayla gelir (soyunma odasındaki düdükte sıradaki dalın simgesi)
+const EVENT_ORDER: Array[String] = ["cuval", "uzun_atlama", "yuzme", "basket"]
 
 # --- Forma (forma.gd çizer; soyunma odasında seçilir) ---
 ## Forma renkleri: açık, ana, koyu
@@ -81,6 +86,48 @@ const JUMP_PERFECT_BONUS := 0.2       # şeritte bırakınca eklenen
 const FLIGHT_TIME := Vector2(0.6, 1.0)     # atlayışın süresi (en kısa, en uzun)
 const FLIGHT_HEIGHT := Vector2(90.0, 220.0)  # atlayışın tepe yüksekliği
 const SPEED_BAR := Vector2(150.0, 22.0)    # sporcunun üstündeki hız şeridi (genişlik, yükseklik)
+
+# --- Çuval yarışı ---
+const SACK_START_X := 150.0
+const FINISH_X := 1150.0             # bitiş çizgisi (kurdele)
+const HOP_DISTANCE := 52.0           # her dokunuşta hop
+const SUPER_DISTANCE := 92.0         # ritimde dokununca süper hop
+const HOP_TIME := 0.34
+const HOP_HEIGHT := 44.0
+const SUPER_HEIGHT := 86.0
+const BEAT_TIME := 0.75              # inişten sonra halkanın sporcuya küçülme süresi
+const BEAT_EARLY := 0.16             # halka varmadan bu kadar önce dokunmak da ritimde sayılır
+const BEAT_LATE := 0.1               # halka vardıktan sonra bu kadar bekler, sonra yeniden büyür
+const RING_RADIUS := 64.0            # hedef halka (sporcunun ortasında)
+const RING_START := 2.4              # küçülen halka bu kat büyük başlar
+
+# --- Yüzme ---
+const SWIM_START_X := 170.0
+const WALL_X := 1170.0               # havuzun sağ duvarı (bitiş)
+const POOL_TOP := 522.0              # arkadaki suyun üstü
+const WATER_Y := 546.0               # sporcunun önündeki su çizgisi (göğsü suyun üstünde)
+const SWIM_Y := 566.0                # yüzen sporcunun ayak noktası
+const STROKE_DISTANCE := 74.0        # sırayla (sol-sağ) kulaç
+const WEAK_DISTANCE := 26.0          # aynı taraf üst üste
+const STROKE_TIME := 0.32
+const STROKE_BUTTON := Vector2(190, 636)   # sol kulaç simgesi (sağdaki 640'a göre aynada)
+const STROKE_BUTTON_RADIUS := 66.0
+
+# --- Basket ---
+const SHOOTER_X := 270.0             # atıcı sporcunun ayakları (GROUND_Y'de)
+const BALL_HOME := Vector2(352, 452) # top sporcunun elinde
+const BALL_RADIUS := 26.0
+const GRAB_RADIUS := 110.0           # topa bu kadar yakın dokunmak topu tutar
+const RIM := Vector2(1000, 300)      # çemberin ortası
+const RIM_HALF := 52.0               # çemberin yarı genişliği
+const SCORE_HALF := 44.0             # topun ortası çemberden bu kadar yakında aşağı geçerse basket
+const BACKBOARD := Rect2(1066, 160, 16, 170)  # pano (top çarpınca geri seker)
+const BALL_GRAVITY := 1500.0
+const THROW_POWER := 4.2             # parmağın toptan uzaklığı x bu = atış hızı
+const THROW_MAX := 1500.0
+const THROW_MIN_DRAG := 40.0         # daha kısa çekiş atış sayılmaz
+const PREVIEW_TIME := 0.42           # kesik noktalı yörünge bu kadar saniyelik yolu gösterir
+const SHOT_TIME := 2.6               # bir atış en çok bu kadar sürer
 
 # --- Kürsü ve madalya ---
 const PODIUM_X := 560.0               # kürsünün ortası
@@ -180,6 +227,15 @@ static func problems() -> Array[String]:
 	if not ANIMALS.has(DEFAULT_ATHLETE):
 		out.append("varsayılan sporcu listede yok")
 	for id: String in EVENTS:
-		if int(EVENTS[id]["attempts"]) < 1:
+		if EVENTS[id].has("attempts") and int(EVENTS[id]["attempts"]) < 1:
 			out.append("deneme sayısı yok: %s" % id)
+	for id in EVENT_ORDER:
+		if not EVENTS.has(id):
+			out.append("sırada bilinmeyen dal: %s" % id)
+	if BEAT_EARLY >= BEAT_TIME or SUPER_DISTANCE <= HOP_DISTANCE:
+		out.append("çuval ritmi bozuk")
+	if WEAK_DISTANCE >= STROKE_DISTANCE or WATER_Y <= POOL_TOP:
+		out.append("yüzme ayarları bozuk")
+	if SCORE_HALF >= RIM_HALF or BACKBOARD.position.x <= RIM.x + RIM_HALF:
+		out.append("basket çemberi / panosu bozuk")
 	return out

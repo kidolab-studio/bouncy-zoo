@@ -3,12 +3,14 @@ extends Node2D
 # üstünde), ortada seçenek ızgarası (5 x 2), sağda alt alta sekmeler: hayvan, renk, desen, amblem, aksesuar. Sekmeye
 # dokununca ızgara o sekmenin seçeneklerini gösterir; seçeneğe dokununca sporcu hemen değişir, sevinir (hayvan
 # değişince sesini çıkarır). Büyük yeşil düdük düğmesi "hazır": ready yayılır. Son seçim oyun tarafından kaydedilir ve
-# soyunma odası onunla açılır (hızlıca düdüğe basılabilir). Sporcuya dokununca sevinir.
+# soyunma odası onunla açılır (hızlıca düdüğe basılabilir). Sporcuya dokununca sevinir. Düdüğün sağ üstündeki rozette
+# sıradaki dalın simgesi (dal_simgesi.gd).
 # Düğüm tasarım alanının sol üstündedir; dokunmayı oyun iletir (touch_down). Hiç yazı yok.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Animal := preload("res://oyunlar/spor_senligi/hayvan.gd")
 const Kit := preload("res://oyunlar/spor_senligi/forma.gd")
+const EventIcon := preload("res://oyunlar/spor_senligi/dal_simgesi.gd")
 const OUT := Color("3b2f6b")
 const WALL := Color("cfeefa")
 const WALL_DARK := Color("b4e0f0")
@@ -24,6 +26,7 @@ var effects: Node2D
 var athlete_id: String = Settings.DEFAULT_ATHLETE
 var kit: Dictionary = Settings.DEFAULT_KIT.duplicate()
 var tab: String = "animal"
+var next_event: String = ""            # düdükte rozet: sıradaki dalın simgesi (oyun verir)
 var plan: Dictionary = {}
 var preview: Animal
 var screen := Rect2(0, 0, 1280, 720)
@@ -334,6 +337,13 @@ func _draw_ready() -> void:
 	draw_circle(body, r * 0.3, Color("ffd23f"))
 	draw_circle(body + Vector2(-r * 0.1, -r * 0.1), r * 0.08, Color(1, 1, 1, 0.8))
 	draw_rect(Rect2(body + Vector2(r * 0.12, -r * 0.3), Vector2(r * 0.14, r * 0.12)), OUT)
+	# Rozet: sıradaki dalın simgesi
+	if next_event != "":
+		var badge := c + Vector2(r * 0.78, -r * 0.72)
+		draw_circle(badge + Vector2(0, 4), r * 0.46, Color(OUT, 0.25))
+		draw_circle(badge, r * 0.46, Color.WHITE)
+		draw_arc(badge, r * 0.46, 0.0, TAU, 32, OUT, 4.0)
+		EventIcon.draw(self, next_event, badge, r * 0.8)
 
 
 func _texture_centered(tex: Texture2D, center: Vector2, size: float) -> void:

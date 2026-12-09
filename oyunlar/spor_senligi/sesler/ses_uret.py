@@ -11,6 +11,10 @@
 # - alkis: tribünden alkış ve tezahürat (gürültü patlamaları; birkaç kişi, dağınık).
 # - madalya: madalya boyna takılınca parlak "çın" (iki çan).
 # - rekor: rekor kırılınca kısa yükselen melodi.
+# - hop: çuvalla hop (tok, yumuşak "pof"); super: ritimde süper hop (yükselen parlak "tiriring").
+# - su: kısa su şıpırtısı (zayıf kulaç, duvara değme); kulac: güçlü kulaç (şıpırtı + hışırtı).
+# - atis: top atılınca hafif "vuş"; sekme: top yere / panoya sekince tok "bom"; cember: çembere değince yumuşak
+#   metal "tonk"; file: basket olunca file "fışş" ve küçük çan.
 # - pop, kikir, temiz, adim, gun_sonu, final: öteki oyunlardan.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -124,6 +128,64 @@ def record() -> list:
     return melody(["C5", "E5", "G5", "C6", None, "G5", "C6"], 0.09, 0.45)
 
 
+def sack_hop() -> list:
+    # Çuvalla hop: kalın, yumuşak "pof" ve çuval hışırtısı
+    out = sweep(150, 80, 0.14, 0.002, 22.0)
+    mix(out, envelope(lowpass(noise(0.12, 310), 700), 0.002, 25.0), 0.0, 0.7)
+    mix(out, envelope(bandpass(noise(0.1, 311), 1500, 5000), 0.003, 35.0), 0.0, 0.25)
+    return out
+
+
+def super_hop() -> list:
+    # Süper hop: üç hızlı yükselen çan
+    out = []
+    for k, n in enumerate(["E6", "G#6", "B6"]):
+        mix(out, bell(note(n), 0.35, 9.0), k * 0.05, 0.8 - k * 0.15)
+    return out
+
+
+def splash(seed: int, length: float) -> list:
+    # Su: bant geçiren gürültü patlamaları (damlacıklar) ve kısa "blup"
+    out = envelope(bandpass(noise(length, seed), 600, 5000), 0.004, 9.0 / length)
+    for k in range(5):
+        mix(out, sweep(500 + 170 * k, 900 + 200 * k, 0.05, 0.002, 60.0), 0.02 + k * length * 0.12, 0.25)
+    return lowpass(out, 6000)
+
+
+def stroke() -> list:
+    # Güçlü kulaç: hışırtı ve şıpırtı
+    out = envelope(bandpass(noise(0.3, 320), 300, 2500), 0.04, 7.0)
+    mix(out, splash(321, 0.25), 0.08, 0.9)
+    return out
+
+
+def throw() -> list:
+    # Atış: hafif hava "vuş"
+    return envelope(bandpass(noise(0.3, 330), 500, 2500), 0.06, 9.0)
+
+
+def bounce() -> list:
+    # Top sekmesi: tok "bom"
+    out = sweep(190, 110, 0.18, 0.001, 18.0)
+    mix(out, envelope(lowpass(noise(0.05, 331), 1200), 0.001, 60.0), 0.0, 0.5)
+    return out
+
+
+def rim() -> list:
+    # Çember: yumuşak metal "tonk"
+    out = bell(note("A4"), 0.45, 8.0)
+    mix(out, bell(note("E5") * 1.07, 0.3, 12.0), 0.0, 0.4)
+    return lowpass(out, 3500)
+
+
+def net() -> list:
+    # File: "fışş" ve küçük çan
+    out = envelope(bandpass(noise(0.35, 332), 2000, 8000), 0.01, 9.0)
+    mix(out, bell(note("C6"), 0.5, 7.0), 0.05, 0.5)
+    mix(out, bell(note("G6"), 0.5, 7.0), 0.12, 0.4)
+    return out
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -139,6 +201,14 @@ if __name__ == "__main__":
     save("alkis.wav", applause(), 0.08)
     save("madalya.wav", medal())
     save("rekor.wav", record())
+    save("hop.wav", sack_hop())
+    save("super.wav", super_hop())
+    save("su.wav", splash(340, 0.3))
+    save("kulac.wav", stroke())
+    save("atis.wav", throw(), 0.07)
+    save("sekme.wav", bounce())
+    save("cember.wav", rim())
+    save("file.wav", net())
     save("pop.wav", besle.pop())
     save("kikir.wav", besle.giggle())
     save("gun_sonu.wav", besle.level_end())
