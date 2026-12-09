@@ -5,10 +5,15 @@ extends SceneTree
 # uzun atlama hesabı: koşu hızı basılı tutunca artar, bırakınca JOG_SPEED'e iner ve altına düşmez; atlayış oranı hızla
 # tekdüze artar, tam zamanında bırakmak uzatır; her hız ve zamanlamada iniş kum havuzunun içinde; havadaki yay tahtada
 # başlar, inişte yere değer, hep yerin üstündedir; şerit tahtadan hemen öncedir; hiç bırakmayan ve hiç basılı tutmayan
-# çocuk da tahtaya varır (her deneme biter).
+# çocuk da tahtaya varır (her deneme biter); forma: normalize eksik / bozuk alanları varsayılana döndürür, atlet
+# çokgeni gövdede ve ayakların üstünde; soyunma odası: 7 ekran oranında ve geniş sağ kenar payında sekmeler, hücreler
+# ve düdük ekranda, birbirine değmez, dokunma hedefleri büyük, büyük sporcu ekranda.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Hesap := preload("res://oyunlar/spor_senligi/hesap.gd")
+const Kit := preload("res://oyunlar/spor_senligi/forma.gd")
+const SCREENS: Array[Vector2] = [Vector2(1280, 720), Vector2(1440, 720), Vector2(1560, 720), Vector2(1600, 720), Vector2(1680, 720),
+	Vector2(1280, 960), Vector2(1280, 800)]
 
 var _fails := 0
 
@@ -32,11 +37,56 @@ func _initialize() -> void:
 		_check(fans.size() == Settings.SPECTATOR_SPOTS.size() and unique.size() == fans.size() and not fans.has(id),
 			"tribün bozuk (%s): %s" % [id, fans])
 	_long_jump()
+	_kit()
+	_locker()
 	if _fails == 0:
 		print("Tablo testi: hepsi tamam")
 	else:
 		print("Tablo testi: %d hata" % _fails)
 	quit(1 if _fails > 0 else 0)
+
+
+func _kit() -> void:
+	_check(Kit.normalize({}) == Settings.DEFAULT_KIT, "boş forma varsayılana dönmüyor")
+	_check(Kit.normalize("bozuk") == Settings.DEFAULT_KIT, "bozuk forma varsayılana dönmüyor")
+	var mixed := Kit.normalize({"color": "mavi", "pattern": "yok_boyle", "accessory": "gozluk", "hayvan": "panda"})
+	_check(mixed == {"color": "mavi", "pattern": Settings.DEFAULT_KIT["pattern"], "emblem": Settings.DEFAULT_KIT["emblem"],
+		"accessory": "gozluk"}, "forma normalize yanlış: %s" % mixed)
+	for id in Settings.ANIMALS:
+		var data := Settings.animal(id)
+		var poly := Kit.shirt_polygon(data.torso_width)
+		var box := Rect2(poly[0], Vector2.ZERO)
+		for p in poly:
+			box = box.expand(p)
+		_check(poly.size() > 10 and box.end.y <= Kit.HEM_Y + 0.5 and box.size.x <= 108.5 and box.position.y >= 170.0,
+			"atlet gövdeye oturmuyor: %s" % id)
+		_check(data.head_size.x > 40.0 and data.head_center_y - data.head_size.y > 40.0, "kafa ölçüleri bozuk: %s" % id)
+
+
+func _locker() -> void:
+	for screen in SCREENS:
+		var left := (screen.x - 1280.0) / 2.0
+		for right in [40.0, 110.0]:
+			var plan := Settings.locker_layout(screen.x - left, right)
+			var visible := Rect2(-left, -(screen.y - 720.0) / 2.0, screen.x, screen.y)
+			var shapes: Array[Rect2] = []
+			for c: Vector2 in plan["tabs"]:
+				shapes.append(Rect2(c - Vector2.ONE * plan["tab_size"] / 2.0, Vector2.ONE * plan["tab_size"]))
+				_check(c.x + plan["tab_size"] / 2.0 <= visible.end.x - right + 0.5, "sekme kenar payına giriyor (%s, %d)" % [screen, right])
+			for r: Rect2 in plan["cells"]:
+				shapes.append(r)
+				_check(r.size.x >= 110.0, "hücre küçük")
+			var rr: float = plan["ready_radius"]
+			shapes.append(Rect2(plan["ready"] - Vector2.ONE * rr, Vector2.ONE * rr * 2.0))
+			_check(rr * 2.0 >= 120.0 and plan["tab_size"] >= 96.0, "düdük ya da sekme küçük")
+			for i in shapes.size():
+				_check(visible.encloses(shapes[i]), "soyunma odasında ekran dışında öğe (%s)" % screen)
+				_check(not shapes[i].intersects(Rect2(36, 20, 100, 100)), "geri düğmesine değen öğe")
+				for j in range(i + 1, shapes.size()):
+					_check(not shapes[i].grow(-1.0).intersects(shapes[j].grow(-1.0)), "soyunma odasında üst üste öğe (%s, %d)" % [screen, right])
+			var p: Vector2 = plan["preview"]
+			var half: float = plan["preview_size"] * 0.55
+			_check(visible.encloses(Rect2(p.x - half, p.y - plan["preview_size"], half * 2.0, plan["preview_size"])), "büyük sporcu ekranda değil")
 
 
 func _long_jump() -> void:

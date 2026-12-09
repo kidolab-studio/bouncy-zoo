@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="ten" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#EEC7A7"/><stop offset="0.55" stop-color="#D9823B"/><stop offset="1" stop-color="#B67046"/></radialGradient>
+    <radialGradient id="goz" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#6A5A96"/><stop offset="0.55" stop-color="#2A1F45"/><stop offset="1" stop-color="#150F26"/></radialGradient>
+    <radialGradient id="yanak" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF7FA3" stop-opacity="0.85"/><stop offset="1" stop-color="#FF7FA3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path d="M72 116 L76 54 L112 88 Z" fill="url(#ten)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M76 56 L70 40 M76 56 L82 40" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M78 102 L79 70 L100 90 Z" fill="#FFB3A0"/>
+  <path d="M184 116 L180 54 L144 88 Z" fill="url(#ten)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M180 56 L186 40 M180 56 L174 40" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M178 102 L177 70 L156 90 Z" fill="#FFB3A0"/>
+  <ellipse cx="128" cy="138" rx="64" ry="56" fill="url(#ten)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="158" rx="34" ry="22" fill="#FCE3C0"/>
+  <ellipse cx="128" cy="150" rx="8" ry="6" fill="#3B2F6B"/>
+  <ellipse cx="96" cy="108" rx="14" ry="6" transform="rotate(-30 96 108)" fill="#FFFFFF" opacity="0.8"/>
+  <path d="M92 132 Q104 111 116 132" fill="none" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M140 132 Q152 111 164 132" fill="none" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="84" cy="156" rx="17" ry="10" fill="url(#yanak)"/>
+  <ellipse cx="172" cy="156" rx="17" ry="10" fill="url(#yanak)"/>
+  <path d="M114.5 160 Q128 157 141.5 160 Q139.8 178.6 128 178.6 Q116.2 178.6 114.5 160 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M119.5 171.8 Q128 166.8 136.5 171.8 Q128 177.8 119.5 171.8 Z" fill="#FF8FB0"/>
+</svg>
