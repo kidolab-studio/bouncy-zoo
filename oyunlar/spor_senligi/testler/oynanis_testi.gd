@@ -1,16 +1,23 @@
 extends SceneTree
 # Hayvan Spor Şenliği oynanış testi (pencereli). Proje kökünden:
-#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/spor_senligi/testler/oynanis_testi.gd -- <klasör>
+#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/spor_senligi/testler/oynanis_testi.gd -- <klasör> [centik]
+# centik: iki yanda 100, altta 30 piksellik güvensiz bölge taklit edilir (EkranYardimcisi.deneme_bosluklari).
 # Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
-#   - ayarlar.gd problems() boş; ekran yatay; uzun atlama açılır, sporcu koşu başlangıcında bekler; ipucu eli eklenmiş
-#     ve sporcuya basılı tutmayı gösterir;
+#   - ayarlar.gd problems() boş; ekran yatay; kayıtsız açılışta soyunma odası varsayılan sporcu ve formayla açılır;
+#     ipucu eli eklenmiş ve düdüğü gösterir;
+#   - soyunma odası: hayvan düğmesi sporcuyu değiştirir (panda); renk, desen, amblem, aksesuar sekmeleri ızgarayı
+#     değiştirir, seçenekler büyük sporcunun formasına geçer; düdük seçimi kaydeder ve uzun atlamayı açar (sporcu
+#     panda, formasıyla); sporcu koşu başlangıcında bekler; ipucu eli basılı tutmayı gösterir;
 #   - 1. deneme: tahtaya kadar basılı tutulur: sporcu hızlanır, tahtada sıçrar, kuma iner (iz kalır);
 #   - 2. deneme: kısa dokunuş: sporcu yavaşlasa da tahtaya koşar ve sıçrar; atlayış 1.'den kısa;
 #   - 3. deneme: parlak şeritte bırakılır: tam zamanında, atlayış 1.'den uzun;
-#   - üç denemeden sonra tören açılır; ilk açılışta rekor kaydedilir (en iyi atlayış, kedi);
-#   - uzağa bırakılan madalya askıya döner; göğse bırakılan madalya takılır; kutlamadan sonra dal yeniden başlar ve
-#     kumda rekor bayrağı vardır; rekordan kısa atlayışlarda rekor değişmez;
-#   - çift dokunuşlu geri: ana menü.
+#   - üç denemeden sonra tören açılır (sporcu formasıyla); ilk açılışta rekor kaydedilir (en iyi atlayış, panda);
+#   - uzağa bırakılan madalya askıya döner; göğse bırakılan madalya takılır; kutlamadan sonra soyunma odasına dönülür
+#     (son seçimle); düdükle dal yeniden başlar ve kumda rekor bayrağı vardır; rekordan kısa atlayışlarda rekor
+#     değişmez;
+#   - törende (madalya takılmadan) ve dalın ortasında çift dokunuşlu geri: soyunma odası (madalya yok); soyunma
+#     odasında geri: ana menü;
+#   - oyun yeniden açılınca soyunma odası kayıtlı sporcu ve formayla açılır.
 # Kullanıcının kayıtları yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
@@ -36,6 +43,8 @@ func _check(condition: bool, message: String) -> void:
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	if args.has("centik"):
+		EkranYardimcisi.deneme_bosluklari = Vector4(100, 0, 100, 30)
 	for path in SAVES:
 		if FileAccess.file_exists(path):
 			_backups[path] = FileAccess.get_file_as_bytes(path)
@@ -44,10 +53,16 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		await _locker()
 		await _long_jump()
 		await _podium()
 		await _second_round()
+		await _back_from_event()
 		await _back_to_menu()
+		await _open()
+		if game != null:
+			await _reopened()
+			await _back_to_menu()
 	for path in SAVES:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		if _backups.has(path):
@@ -62,9 +77,11 @@ func _initialize() -> void:
 
 
 func _open() -> void:
-	var menu: Node = load(MENU_SCENE).instantiate()
-	root.add_child(menu)
-	current_scene = menu
+	game = null
+	if current_scene == null or current_scene.scene_file_path != MENU_SCENE:
+		var menu: Node = load(MENU_SCENE).instantiate()
+		root.add_child(menu)
+		current_scene = menu
 	await _frames(90)
 	root.get_node("SahneGecis").sahne_degistir(GAME_SCENE)
 	for k in 400:
@@ -78,16 +95,53 @@ func _open() -> void:
 		_check(false, "oyun script'i yüklenemedi")
 
 
-func _long_jump() -> void:
-	var ev: Node2D = game.event
+func _locker() -> void:
+	var lk: Node2D = game.locker
 	await _frames(40)
-	_check(game.state == game.State.EVENT and ev.visible, "uzun atlama açılmadı")
-	_check(ev.phase == ev.Phase.READY and is_equal_approx(ev.athlete.position.x, Settings.RUN_START_X), "sporcu koşu başlangıcında değil")
+	_check(game.state == game.State.LOCKER and lk.visible and not game.event.visible, "soyunma odası açılmadı")
+	_check(lk.athlete_id == Settings.DEFAULT_ATHLETE and lk.kit == Settings.DEFAULT_KIT, "kayıtsız açılışta varsayılan sporcu / forma yok")
 	var hand: IpucuEli = null
 	for child in game.get_children():
 		if child is IpucuEli:
 			hand = child
 	_check(hand != null, "ipucu eli eklenmemiş")
+	_check(not game._ipucu().is_empty(), "soyunma odası: ipucu eli hareket göstermiyor")
+	await _shot("0_soyunma_hayvan")
+	# Hayvan seç
+	await _tap_locker(lk.cell_center(Settings.ANIMALS.find("panda")))
+	_check(lk.athlete_id == "panda" and lk.preview.data.id == &"panda", "hayvan düğmesi sporcuyu değiştirmedi")
+	# Sekmeler ve forma seçenekleri
+	var picks := {"color": "mavi", "pattern": "cizgili", "emblem": "kalp", "accessory": "sapka"}
+	for tab: String in picks:
+		await _tap_locker(lk.tab_center(tab))
+		_check(lk.tab == tab, "sekme açılmadı: %s" % tab)
+		var i := Settings.tab_options(tab).find(picks[tab])
+		await _tap_locker(lk.cell_center(i))
+		_check(lk.kit[tab] == picks[tab] and lk.selected_index() == i, "seçenek formaya geçmedi: %s" % tab)
+		await _frames(20)
+		await _shot("0_soyunma_%s" % tab)
+	_check(lk.preview._body_kit.visible and lk.preview._body_kit.kit["color"] == "mavi" and lk.preview._head_kit.kit["accessory"] == "sapka",
+		"büyük sporcunun forması değişmedi")
+	# Düdük: kaydedilir, uzun atlama açılır
+	await _tap_locker(lk.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	var last := _saved().get_value("forma", "son", {}) as Dictionary
+	_check(last.get("hayvan", "") == "panda" and last.get("color", "") == "mavi" and last.get("accessory", "") == "sapka",
+		"seçim kaydedilmedi: %s" % last)
+	_check(game.event.athlete_id == "panda" and game.event.athlete._body_kit.visible and game.event.kit["emblem"] == "kalp",
+		"dalda sporcu ya da forması yanlış")
+
+
+func _tap_locker(local: Vector2) -> void:
+	_tap(game.locker.to_global(local))
+	await _frames(8)
+
+
+func _long_jump() -> void:
+	var ev: Node2D = game.event
+	await _frames(40)
+	_check(game.state == game.State.EVENT and ev.visible, "uzun atlama açılmadı")
+	_check(ev.phase == ev.Phase.READY and is_equal_approx(ev.athlete.position.x, Settings.RUN_START_X), "sporcu koşu başlangıcında değil")
 	_check(not game._ipucu().is_empty(), "uzun atlama: ipucu eli hareket göstermiyor")
 	await _shot("1_uzun_atlama")
 
@@ -136,9 +190,10 @@ func _podium() -> void:
 	await _frames(40)
 	var pod: Node2D = game.podium
 	var saved := _saved().get_value("rekor", "uzun_atlama", {}) as Dictionary
-	_check(pod.record and absf(float(saved.get("deger", -1.0)) - game.event.best()) < 0.001 and saved.get("hayvan", "") == "kedi",
+	_check(pod.record and absf(float(saved.get("deger", -1.0)) - game.event.best()) < 0.001 and saved.get("hayvan", "") == "panda",
 		"ilk dalda rekor kaydedilmedi: %s" % saved)
 	_check(not game._ipucu().is_empty(), "tören: ipucu eli hareket göstermiyor")
+	_check(pod.athlete.data.id == &"panda" and pod.athlete._head_kit.visible, "törende sporcu ya da forması yok")
 	await _shot("5_toren")
 	# Uzağa bırakılan madalya askıya döner
 	var medal_at: Vector2 = pod.medal.global_position
@@ -153,9 +208,14 @@ func _podium() -> void:
 	await _shot("6_madalya")
 
 
-# Kutlamadan sonra dal yeniden başlar: kumda rekor bayrağı; kısa atlayışlarla rekor değişmez
+# Kutlamadan sonra soyunma odası (son seçimle); düdükle dal yeniden başlar: kumda rekor bayrağı; kısa atlayışlarla
+# rekor değişmez
 func _second_round() -> void:
-	await _wait_state(game.State.EVENT, 600)
+	await _wait_state(game.State.LOCKER, 600)
+	_check(game.locker.athlete_id == "panda" and game.locker.kit["color"] == "mavi", "törenden sonra soyunma odası son seçimle açılmadı")
+	await _frames(30)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
 	var ev: Node2D = game.event
 	var record: float = game.record_value("uzun_atlama")
 	_check(ev.record > 0.0 and is_equal_approx(ev.record, record) and ev.results.is_empty(), "dal yeniden başlamadı ya da rekor bayrağı yok")
@@ -172,6 +232,31 @@ func _second_round() -> void:
 	_check(not game.podium.record and is_equal_approx(game.record_value("uzun_atlama"), record), "kısa atlayışlar rekoru değiştirdi")
 
 
+# Törende ve dalın ortasında geri: soyunma odası, madalya yok
+func _back_from_event() -> void:
+	await _frames(40)
+	await _double_back()
+	await _wait_state(game.State.LOCKER, 200)
+	_check(not game.podium.worn and game.locker.visible, "törende geri soyunma odasına dönmedi")
+	await _frames(30)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	await _frames(30)
+	_touch(PRESS, true, 0)
+	await _frames(10)
+	_touch(PRESS, false, 0)
+	await _double_back()
+	await _wait_state(game.State.LOCKER, 200)
+	_check(current_scene == game and game.locker.visible and not game.podium.visible, "dalda geri soyunma odasına dönmedi")
+
+
+# Yeniden açılış: kayıtlı sporcu ve forma
+func _reopened() -> void:
+	await _frames(30)
+	_check(game.state == game.State.LOCKER and game.locker.athlete_id == "panda" and game.locker.kit["pattern"] == "cizgili"
+		and game.locker.kit["emblem"] == "kalp", "yeniden açılışta kayıtlı sporcu / forma yok")
+
+
 func _back_to_menu() -> void:
 	await _frames(30)
 	var c: Vector2 = game.back_button.get_global_rect().get_center()
@@ -183,6 +268,13 @@ func _back_to_menu() -> void:
 		if current_scene and current_scene.scene_file_path == MENU_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
 			break
 	_check(current_scene != null and current_scene.scene_file_path == MENU_SCENE, "geri ana menüye dönmedi")
+
+
+func _double_back() -> void:
+	var c: Vector2 = game.back_button.get_global_rect().get_center()
+	_tap(c)
+	await _frames(30)
+	_tap(c)
 
 
 func _wait_phase(p: int, frames: int = 300) -> void:

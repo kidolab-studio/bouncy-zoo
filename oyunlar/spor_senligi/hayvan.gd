@@ -3,9 +3,10 @@ extends Node2D
 # parçalar gövde, boyundan dönen kafa ve kafanın üstünde kodla çizilen yüz. Gövde önden çizilir; koşarken zıplayarak
 # sallanır ve öne eğilir (run_amount; her adımda stepped sinyali), havada air_lean ile eğilir, heyecanlı yüz yapar
 # (eager). Tepkiler: sevinir (cheer), dans eder (dance), nazikçe başını sallar (shake_head), zıplayarak yürür
-# (walk_to), belirir / kaybolur (come_out / enter).
+# (walk_to), belirir / kaybolur (come_out / enter). Forma: set_kit (gövdede atlet, kafada aksesuar; forma.gd).
 
 const Face := preload("res://oyunlar/spor_senligi/hayvan_yuzu.gd")
+const Kit := preload("res://oyunlar/spor_senligi/forma.gd")
 
 const CANVAS := 256.0
 const FEET := Vector2(128, 246)       # tuvalde ayakların yere değdiği nokta
@@ -25,6 +26,8 @@ var _rig: Node2D
 var _body: Node2D
 var _head: Node2D
 var _face: Face
+var _body_kit: Kit                     # gövdedeki atlet (set_kit)
+var _head_kit: Kit                     # kafadaki aksesuar
 var _time: float = 0.0
 var _watching: bool = false
 var _watch_point: Vector2
@@ -60,7 +63,11 @@ func setup(animal: SportAnimalData, animal_size: float) -> void:
 	add_child(_rig)
 	_body = Node2D.new()
 	_rig.add_child(_body)
-	_body.add_child(_canvas_layer(animal.body_texture, -FEET * s, s))
+	var body_canvas := _canvas_layer(animal.body_texture, -FEET * s, s)
+	_body.add_child(body_canvas)
+	_body_kit = Kit.new()
+	_body_kit.visible = false
+	body_canvas.add_child(_body_kit)
 	_head = Node2D.new()
 	_head.position = (NECK - FEET) * s
 	_rig.add_child(_head)
@@ -69,6 +76,18 @@ func setup(animal: SportAnimalData, animal_size: float) -> void:
 	_face = Face.new()
 	_face.setup(animal)
 	head_canvas.add_child(_face)
+	_head_kit = Kit.new()
+	_head_kit.visible = false
+	head_canvas.add_child(_head_kit)
+
+
+## Formayı giydirir (forma.gd sözlüğü); boş sözlük formayı çıkarır
+func set_kit(kit: Dictionary) -> void:
+	_body_kit.visible = not kit.is_empty()
+	_head_kit.visible = not kit.is_empty()
+	if not kit.is_empty():
+		_body_kit.setup(data, kit, "body")
+		_head_kit.setup(data, kit, "head")
 
 
 # Tuval birimiyle çizen katman: sol üstü offset'te, 1 birim = s piksel; içinde görsel (2x içe aktarılmış)

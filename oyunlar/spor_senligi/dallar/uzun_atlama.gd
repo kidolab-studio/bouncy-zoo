@@ -50,8 +50,8 @@ func _ready() -> void:
 	add_child(_hud)
 
 
-func start(animal_id: String) -> void:
-	super.start(animal_id)
+func start(animal_id: String, athlete_kit: Dictionary) -> void:
+	super.start(animal_id, athlete_kit)
 	_run_id += 1
 	if athlete:
 		athlete.queue_free()
@@ -59,6 +59,7 @@ func start(animal_id: String) -> void:
 	add_child(athlete)
 	move_child(athlete, _hud.get_index())
 	athlete.setup(Settings.animal(animal_id), Settings.ATHLETE_SIZE)
+	athlete.set_kit(athlete_kit)
 	athlete.stepped.connect(_on_step)
 	_stands.setup(Settings.spectators(animal_id))
 	attempt = 0

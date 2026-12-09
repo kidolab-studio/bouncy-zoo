@@ -31,3 +31,10 @@ extends Resource
 @export var teeth: bool = false
 ## Ağız yerine gaga (kuş)
 @export var beak: bool = false
+
+@export_group("Forma ve aksesuar (256'lık tuvalde)")
+## Kafa elipsinin merkezi (y; x hep 128) ve yarıçapları: ter bandı, şapka, fiyonk buna göre oturur
+@export var head_center_y: float = 132.0
+@export var head_size: Vector2 = Vector2(70, 60)
+## Formanın yarı genişliği (gövde elipsi 54; kuşta kanatlar görünsün diye dar)
+@export var torso_width: float = 52.0

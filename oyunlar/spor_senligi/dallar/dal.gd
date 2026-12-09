@@ -1,7 +1,7 @@
 extends Node2D
 # Bir dalın temel sınıfı (Event): her dal (uzun_atlama.gd, ileride çuval, yüzme, basket, bisiklet, kayak, bayrak koşusu)
 # bunu extends eder. Düğüm tasarım alanının sol üstündedir; arka planı ekranın tamamını kaplar.
-# Akış: oyun start(sporcu) çağırır; dokunmayı oyun okuyup touch_down / touch_move / touch_up ile iletir (tek parmak);
+# Akış: oyun start(sporcu, forma) çağırır; dokunmayı oyun okuyup touch_down / touch_move / touch_up ile iletir (tek parmak);
 # dal bitince finished(sonuç) yayar: {"value": rekor değeri (0..1 ya da sayı), "great": kutlama büyük mü}.
 # hint(): başlangıç ipucu eli için (oyunun _ipucu'su çağırır; IpucuEli sözlüğü ya da {}).
 
@@ -15,11 +15,13 @@ signal finished(result: Dictionary)
 var sounds: Node                       # sesler.gd (oyun verir)
 var effects: Node2D                    # efektler.gd (oyun verir; ekran biriminde çizer)
 var athlete_id: String = "kedi"
+var kit: Dictionary = {}               # sporcunun forması (forma.gd)
 var screen := Rect2(0, 0, 1280, 720)   # ekranın tamamı (yerel birimde)
 
 
-func start(animal_id: String) -> void:
+func start(animal_id: String, athlete_kit: Dictionary) -> void:
 	athlete_id = animal_id
+	kit = athlete_kit
 
 
 ## Ekran değişti: screen_local ekranın tamamı yerel birimde

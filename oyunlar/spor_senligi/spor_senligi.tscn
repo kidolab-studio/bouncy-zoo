@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://oyunlar/spor_senligi/efektler.gd" id="4_efekt"]
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="5_geri"]
 [ext_resource type="Script" path="res://oyunlar/spor_senligi/sesler.gd" id="6_sesler"]
+[ext_resource type="Script" path="res://oyunlar/spor_senligi/soyunma_odasi.gd" id="7_soyunma"]
 
 [node name="SporSenligi" type="Control"]
 texture_filter = 4
@@ -18,7 +19,11 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_oyun")
 
+[node name="Locker" type="Node2D" parent="."]
+script = ExtResource("7_soyunma")
+
 [node name="Event" type="Node2D" parent="."]
+visible = false
 script = ExtResource("2_dal")
 
 [node name="Podium" type="Node2D" parent="."]

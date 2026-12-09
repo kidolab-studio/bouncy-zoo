@@ -20,3 +20,6 @@ cheek_y = 154.0
 cheek_dx = 46.0
 skin_color = Color(0.9725, 0.9333, 0.9725, 1)
 teeth = true
+head_center_y = 136.0
+head_size = Vector2(68, 58)
+torso_width = 52.0

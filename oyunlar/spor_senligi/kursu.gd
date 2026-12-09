@@ -56,8 +56,8 @@ func layout(screen_local: Rect2) -> void:
 	_front.queue_redraw()
 
 
-## Sporcu kürsüde belirir, madalya askıda bekler
-func start(animal_id: String, is_record: bool) -> void:
+## Sporcu (formasıyla) kürsüde belirir, madalya askıda bekler
+func start(animal_id: String, kit: Dictionary, is_record: bool) -> void:
 	_run_id += 1
 	record = is_record
 	worn = false
@@ -69,6 +69,7 @@ func start(animal_id: String, is_record: bool) -> void:
 	add_child(athlete)
 	move_child(athlete, _hud.get_index())
 	athlete.setup(Settings.animal(animal_id), Settings.ATHLETE_SIZE)
+	athlete.set_kit(kit)
 	athlete.position = Vector2(Settings.PODIUM_X, Settings.PODIUM_TOP)
 	athlete.come_out(0.4)
 	if medal:
