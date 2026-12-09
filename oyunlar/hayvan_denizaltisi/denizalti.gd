@@ -295,6 +295,12 @@ func _draw_body() -> void:
 	_outlined(lid, STRIPE, w * 0.8)
 	if hatch_open > 0.05:
 		_body.draw_circle(Vector2(-0.03, -0.33) * u, u * 0.055, OUT)
+	# Kaldırma balonu aleti: kulenin arkasında katlı sarı balon
+	if tool == "balon":
+		var pack := Vector2(-0.24, -0.2) * u
+		_body.draw_circle(pack, u * 0.06 + w, OUT)
+		_body.draw_circle(pack, u * 0.06, Color("ffd23f"))
+		_body.draw_circle(pack + Vector2(-0.02, -0.02) * u, u * 0.018, Color(1, 1, 1, 0.7))
 	# Gövde (yuvarlak uçlu kapsül)
 	var hull := _capsule(Rect2(Vector2(-0.44, -0.17) * u, Vector2(0.84, 0.36) * u))
 	_body.draw_colored_polygon(_grow(hull, w), OUT)

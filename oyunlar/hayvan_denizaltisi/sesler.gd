@@ -18,6 +18,11 @@ const STREAMS := {
 	"isilti": preload(S + "isilti.wav"),
 	"fener": preload(S + "fener.wav"),
 	"bulu": preload(S + "bulu.wav"),
+	"uuu": preload(S + "uuu.wav"),
+	"ork": preload(S + "ork.wav"),
+	"tikir": preload(S + "tikir.wav"),
+	"sisir": preload(S + "sisir.wav"),
+	"kum": preload(S + "kum.wav"),
 	"boing": preload(S + "boing.wav"),
 	"tamam": preload(S + "tamam.wav"),
 	"pop": preload(S + "pop.wav"),
@@ -26,7 +31,8 @@ const STREAMS := {
 }
 const VOLUMES := {"binis": -8.0, "blup": -7.0, "kabarcik": -10.0, "cit": -8.0, "kopus": -7.0, "tut": -8.0,
 	"yuzey": -7.0, "vik": -7.0, "cik": -8.0, "sepet": -9.0,
-	"isilti": -9.0, "fener": -10.0, "bulu": -8.0, "boing": -10.0, "tamam": -6.0, "pop": -9.0, "hayir": -8.0, "kikir": -9.0}
+	"isilti": -9.0, "fener": -10.0, "bulu": -8.0, "uuu": -7.0, "ork": -8.0, "tikir": -9.0,
+	"sisir": -11.0, "kum": -10.0, "boing": -10.0, "tamam": -6.0, "pop": -9.0, "hayir": -8.0, "kikir": -9.0}
 const VOICE_VOLUME := -6.0
 const PROPELLER: AudioStreamWAV = preload(S + "pervane.wav")
 const PROPELLER_VOLUME := -16.0

@@ -17,7 +17,11 @@ extends SceneTree
 #     mercanlar renklenir, balıklar gelir;
 #   - mağara görevi: su loşlaşır, fener yanar; ışıltı sayısı balondaki kadar; fener her ışıltıya çevrilince bulunur;
 #     hepsi bulununca mağara aydınlanır;
-#   - kutlama, yüzeye çıkış, sıradaki görev limanda başlar (üç görev türü de oynanır);
+#   - yavru görevi: boş yosun öbeği aralanınca görev sürer, doğrusunda yavru bulunur ve denizaltıyı izler; yanlış
+#     anneye gidince kavuşma olmaz; doğru anneye gidince kavuşurlar;
+#   - sandık görevi: yığın sayısı balondaki kadar; her yığına dokununca kıskaç kazar, balon bağlanır; kısa basılı
+#     tutmak balonu biraz şişirir (sandık kalkmaz), uzun basılı tutunca sandık yükselip açılır;
+#   - kutlama, yüzeye çıkış, sıradaki görev limanda başlar (beş görev türü de oynanır);
 #   - denizde çift dokunuşlu geri limana döner (yeni görev); limanda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -56,7 +60,9 @@ func _initialize() -> void:
 		await _play_mission("1", true)
 		await _play_mission("2", true)
 		await _play_mission("3", true)
-		await _play_mission("4", false)
+		await _play_mission("4", true)
+		await _play_mission("5", true)
+		await _play_mission("6", false)
 		await _back_from_sea()
 		await _back_to_menu()
 	_finish()
@@ -196,6 +202,10 @@ func _play_mission(prefix: String, full: bool) -> void:
 			await _litter_mission(prefix, full)
 		"magara":
 			await _cave_mission(prefix, full)
+		"yavru":
+			await _baby_mission(prefix, full)
+		"sandik":
+			await _chest_mission(prefix, full)
 	_check(game.state == game.State.CELEBRATING, "%s: kutlama başlamadı" % prefix)
 	if full:
 		await _frames(40)
@@ -269,6 +279,97 @@ func _cave_mission(prefix: String, full: bool) -> void:
 		if game.state == game.State.CELEBRATING:
 			break
 	_check(game.darkness.strength < 0.5, "%s: mağara aydınlanmadı" % prefix)
+
+
+func _baby_mission(prefix: String, full: bool) -> void:
+	_check(_kind() == Settings.Kind.PART, "%s: yosun sırası gelmedi" % prefix)
+	_check(game.bubble.dots == 0 and game.bubble.heart, "%s: yavru balonu yanlış" % prefix)
+	_check_hint(prefix + " yosun")
+	var weeds: Node2D = game.weeds
+	var hide: int = game.job["hide"]
+	if full:
+		await _shot(prefix + "_07_yosunlar")
+		var wrong := 0 if hide != 0 else 1
+		_tap(weeds.clump_global(wrong))
+		await _until_arm_free()
+		await _frames(20)
+		_check(weeds.opened[wrong] > 0.5 and _kind() == Settings.Kind.PART, "%s: boş öbek aralanmadı / görev ilerledi" % prefix)
+	_tap(weeds.clump_global(hide))
+	await _until_arm_free()
+	await _wait_playing()
+	_check(_kind() == Settings.Kind.LEAD and game.following, "%s: yavru bulunmadı" % prefix)
+	_check_hint(prefix + " anne")
+	var right: int = game.job["mothers"].find(game.job["creature"])
+	if full:
+		await _frames(20)
+		await _shot(prefix + "_08_yavru_buldu")
+		var wrong := 0 if right != 0 else 1
+		await _steer_to(wrong, 400)
+		_check(game.state == game.State.PLAYING and _kind() == Settings.Kind.LEAD, "%s: yanlış annede kavuştu" % prefix)
+		await _shot(prefix + "_09_yanlis_anne")
+	await _steer_to(right, 600)
+	for k in 200:
+		await process_frame
+		if game.state == game.State.CELEBRATING:
+			break
+	_check(game._reunited == right, "%s: yavru annesine kavuşmadı" % prefix)
+
+
+# Parmağı hedefin ekrandaki yerinde tutar: denizaltı oraya gider (tepki ya da kavuşma olana dek)
+func _steer_to(i: int, frames: int) -> void:
+	var target: Node2D = game.mothers[i]
+	_touch(target.global_position, true, 0)
+	for k in frames:
+		_drag_event(target.global_position, 0)
+		await _frames(1)
+		if game.state != game.State.PLAYING or game._mother_wait[i] > 0.0:
+			break
+	_touch_end(target.global_position)
+	await _frames(10)
+
+
+func _until_arm_free() -> void:
+	await _frames(3)
+	for k in 200:
+		if not game.sub.arm_busy():
+			return
+		await process_frame
+
+
+func _chest_mission(prefix: String, full: bool) -> void:
+	_check(_kind() == Settings.Kind.DIG, "%s: kazma sırası gelmedi" % prefix)
+	var chest: Node2D = game.chest
+	_check(chest.piles == game.job["count"] and chest.piles == game.bubble.dots, "%s: yığın sayısı balondakinden farklı" % prefix)
+	_check_hint(prefix + " kaz")
+	if full:
+		await _shot(prefix + "_07_sandik")
+	for i in game.job["count"]:
+		_tap(chest.pile_global())
+		await _until_arm_free()
+		if full and i == 0:
+			await _shot(prefix + "_08_kazildi")
+	await _wait_playing()
+	_check(_kind() == Settings.Kind.INFLATE and chest.attached, "%s: balon bağlanmadı" % prefix)
+	_check_hint(prefix + " şişir")
+	var at: Vector2 = game.to_screen(chest.position + chest.balloon_center())
+	if full:
+		_touch(at, true, 0)
+		await _frames(30)
+		_touch_end(at)
+		await _frames(10)
+		_check(chest.fill > 0.2 and chest.fill < 0.6 and chest.rise == 0.0, "%s: kısa basış yanlış (%.2f)" % [prefix, chest.fill])
+		await _shot(prefix + "_09_balon")
+	_touch(at, true, 0)
+	for k in 200:
+		await process_frame
+		if game.state != game.State.PLAYING:
+			break
+	_touch_end(at)
+	for k in 200:
+		await process_frame
+		if game.state == game.State.CELEBRATING:
+			break
+	_check(chest.rise > Settings.CHEST_RISE * 0.9 and chest.opened > 0.9, "%s: sandık yükselip açılmadı" % prefix)
 
 
 func _litter_mission(prefix: String, full: bool) -> void:
@@ -349,6 +450,7 @@ func _back_from_sea() -> void:
 	await _drag(game.captain.center_global(), game.sub.hatch_global(), 15)
 	await _wait_playing()
 	if _kind() == Settings.Kind.CHOOSE:
+		await _frames(30)
 		await _drag(game.shelf.tool_global(game.shelf.index_of(game.job["tool"])), game.sub.global_position, 15)
 		await _wait_playing()
 	_tap(game.dive_button.global_position)
