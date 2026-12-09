@@ -6,6 +6,8 @@ extends Node2D
 # batık görünür. Süsler layout'ta bir kez, sabit tohumla yerleştirilir (her açılışta aynı).
 # Görev yerinin çevresindeki mercanlar bloom 0 iken solgun (gri), 1 iken renkli; fish > 0 iken görev yerinin çevresinde
 # küçük bir balık sürüsü yüzer (deniz temizlenince gelir). obstacles(): denizaltının çarptığı kayalar.
+# Şamandıra ipleri (ropes: [renk, bitiş]): dalışın bittiği yerden aşağı kıvrılarak iner; üstünde renkli şamandıralar.
+# Doğru renk görev yerine, öbürü sürpriz yerine (decoy) gider; orada bulunan büyük deniz kabuğu (shell) parlar.
 
 const OUT := Color("3b2f6b")
 const SKY_TOP := Color("8fd3ff")
@@ -25,6 +27,8 @@ const CORAL := [Color("ff8fa3"), Color("ff9f40"), Color("c68bff"), Color("ffd23f
 var front: Node2D                       # yüzeyin altındaki yarı saydam su bandı (önde)
 var bloom: float = 1.0                  # görev yerindeki mercanlar: 0 solgun .. 1 renkli
 var fish: float = 0.0                   # görev yerindeki balık sürüsü: 0 yok .. 1 tam görünür
+var ropes: Array = []                   # [renk, bitiş noktası]
+var shell: float = 0.0                  # sürpriz yerindeki kabuk: 0 yok .. 1 görünür
 
 var _screen: Vector2
 var _area: Rect2
@@ -71,7 +75,18 @@ func obstacles() -> Array:
 
 ## Görev yerinin büyük kayası (merkez)
 func site_rock() -> Vector2:
-	return (_plan["site"] as Vector2) + Vector2(110.0, 150.0)
+	return (_plan["site"] as Vector2) + Vector2(float(_plan.get("side", 1.0)) * 110.0, 150.0)
+
+
+## İpin üstündeki noktalar (dünyada): baştan aşağı inip bitişe kıvrılır
+func rope_points(end: Vector2) -> PackedVector2Array:
+	var start: Vector2 = _plan["rope_start"]
+	var mid := Vector2(start.x, lerpf(start.y, end.y, 0.6))
+	var pts := PackedVector2Array()
+	for k in 25:
+		var t := k / 24.0
+		pts.append(start.lerp(mid, t).lerp(mid.lerp(end + Vector2(0.0, -40.0), t), t))
+	return pts
 
 
 ## Dipteki kumun yüksekliği (dünyada; x'e göre hafif dalgalı)
@@ -193,7 +208,7 @@ func _draw() -> void:
 		_coral(Vector2(c[0], sand_y(c[0]) + 4.0), c[1], c[2], c[3])
 	# Görev yerinin mercanları (solgun ya da renkli)
 	var k := 0
-	for dx in [-500.0, 250.0, 330.0]:
+	for dx in [-500.0 * float(_plan.get("side", 1.0)), 250.0 * float(_plan.get("side", 1.0)), 330.0 * float(_plan.get("side", 1.0))]:
 		var color: Color = CORAL[k % CORAL.size()]
 		var pale := Color(0.78, 0.76, 0.82).lerp(color, 0.15)
 		_coral(Vector2(site.x + dx, sand_y(site.x + dx) + 4.0), 64.0 - k * 8.0, pale.lerp(color, bloom), k % 2)
@@ -206,6 +221,14 @@ func _draw() -> void:
 		draw_arc(Vector2(b[0], b[1]), b[2], 0.0, TAU, 14, Color(1, 1, 1, 0.55), 2.0, true)
 	if fish > 0.0:
 		_draw_fish(site)
+	for rope in ropes:
+		_draw_rope(rope[0], rope[1])
+	if shell > 0.0:
+		# İpin ucunda, kumdan yükselen büyük tarak kabuğu ve inci
+		var end: Vector2 = _plan["decoy"]
+		var at := Vector2(end.x, lerpf(sand_y(end.x) - 20.0, end.y + 40.0, shell))
+		draw_circle(at + Vector2(0.0, -30.0), 80.0 * shell, Color(1.0, 0.95, 0.6, 0.3 * shell))
+		_scallop(at, shell)
 
 
 # Önde: yüzeyin altında yarı saydam su bandı ve dalgalı yüzey çizgisi
@@ -277,13 +300,47 @@ func _coral(base: Vector2, size: float, color: Color, shape: int) -> void:
 		draw_arc(base + Vector2(0.0, -size * 0.25), size * 0.35, PI, TAU, 12, color.darkened(0.2), 4.0, true)
 
 
-func _shell(at: Vector2, color: Color) -> void:
-	var pts := PackedVector2Array([at + Vector2(-16, 6), at + Vector2(0, -16), at + Vector2(16, 6)])
+func _shell(at: Vector2, color: Color, k: float = 1.0) -> void:
+	var pts := PackedVector2Array([at + Vector2(-16, 6) * k, at + Vector2(0, -16) * k, at + Vector2(16, 6) * k])
 	draw_colored_polygon(pts, color)
 	pts.append(pts[0])
-	draw_polyline(pts, OUT, 3.0, true)
-	for k in 3:
-		draw_line(at + Vector2(0, -14), at + Vector2(-10 + k * 10, 4), color.darkened(0.25), 2.0, true)
+	draw_polyline(pts, OUT, 3.0 * maxf(1.0, k * 0.7), true)
+	for j in 3:
+		draw_line(at + Vector2(0, -14) * k, at + Vector2(-10 + j * 10, 4) * k, color.darkened(0.25), 2.0 * maxf(1.0, k * 0.7), true)
+
+
+# Tarak kabuğu (yelpaze, kaburgalı) ve önünde parlak inci; k: büyüklük
+func _scallop(at: Vector2, k: float) -> void:
+	var r := 60.0 * k
+	var fan := PackedVector2Array([at])
+	for j in 41:
+		var a := PI + PI * j / 40.0
+		var w := 1.0 + 0.05 * absf(sin(j * PI / 5.0))    # dalgalı kenar
+		fan.append(at + Vector2(cos(a), sin(a)) * r * w)
+	draw_colored_polygon(fan, Color("ffb3c8"))
+	for j in range(1, 8):
+		var a := PI + PI * j / 8.0
+		draw_line(at, at + Vector2(cos(a), sin(a)) * r * 0.97, Color("e68aa6"), 3.0 * k, true)
+	fan.append(at)
+	draw_polyline(fan, OUT, 4.0 * k, true)
+	draw_rect(Rect2(at + Vector2(-16, -4) * k, Vector2(32, 14) * k), Color("ffb3c8"))
+	draw_rect(Rect2(at + Vector2(-16, -4) * k, Vector2(32, 14) * k), OUT, false, 3.0 * k)
+	draw_circle(at + Vector2(0, -16) * k, 15.0 * k, OUT)
+	draw_circle(at + Vector2(0, -16) * k, 12.5 * k, Color("fbf7ff"))
+	draw_circle(at + Vector2(-4, -21) * k, 4.0 * k, Color.WHITE)
+
+
+# Şamandıra ipi: koyu çizgili ip, üstünde aralıklı renkli şamandıralar (beyaz şeritli küçük toplar)
+func _draw_rope(color: Color, end: Vector2) -> void:
+	var pts := rope_points(end)
+	draw_polyline(pts, OUT, 7.0, true)
+	draw_polyline(pts, Color("e8c98a"), 3.5, true)
+	for k in range(2, pts.size(), 3):
+		var p := pts[k] + Vector2(sin(_time * 1.5 + k) * 3.0, 0.0)
+		draw_circle(p, 15.0, OUT)
+		draw_circle(p, 12.0, color)
+		draw_line(p + Vector2(-11, 0), p + Vector2(11, 0), Color.WHITE, 4.0, true)
+		draw_circle(p + Vector2(-4, -5), 3.0, Color(1, 1, 1, 0.8))
 
 
 func _cloud(center: Vector2, r: float) -> void:
