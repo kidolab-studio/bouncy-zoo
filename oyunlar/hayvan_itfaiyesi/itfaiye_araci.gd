@@ -35,6 +35,15 @@ func setup(truck_length: float) -> void:
 	queue_redraw()
 
 
+## Yan ağızlar: besleme (musluğa giden) ve saldırı (lansa giden) hortumları buradan çıkar (ekranda)
+func supply_global() -> Vector2:
+	return to_global(Vector2(length * 0.1, -length * 0.135 + _body_y))
+
+
+func attack_global() -> Vector2:
+	return to_global(Vector2(length * 0.17, -length * 0.135 + _body_y))
+
+
 ## Kabin kapısının önü (itfaiyeci buradan biner / iner; ekranda)
 func door_global() -> Vector2:
 	return to_global(Vector2(length * 0.36, 0.0))
@@ -69,9 +78,9 @@ func _process(delta: float) -> void:
 	if absf(moved) > 0.01:
 		_wheel_turn += moved / (length * 0.09)
 		_body_y = sin(_time * 22.0) * length * 0.004 if absf(moved) > 0.5 else _body_y
-	for child in get_children():
-		if child is Node2D:
-			(child as Node2D).position = Settings.ladder_base(length) + Vector2(0.0, _body_y)
+	var ladder := get_node_or_null("Ladder") as Node2D
+	if ladder:
+		ladder.position = Settings.ladder_base(length) + Vector2(0.0, _body_y)
 	queue_redraw()
 
 

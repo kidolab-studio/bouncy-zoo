@@ -110,9 +110,35 @@ def incident_tree() -> None:
     write("olay_agac.svg", 200, 200, g, d)
 
 
+def _flame(cx: float, cy: float, k: float, face: bool = True) -> str:
+    # Yüzlü küçük alev (şaşkın, sevimli): turuncu dış, sarı iç; (cx, cy) alevin dibi
+    def path(s: float) -> str:
+        return (f"M{cx} {cy - 64 * s} C{cx + 26 * s} {cy - 34 * s} {cx + 36 * s} {cy - 8 * s} {cx} {cy} "
+                f"C{cx - 36 * s} {cy - 8 * s} {cx - 26 * s} {cy - 34 * s} {cx} {cy - 64 * s} Z")
+    g = f'  <path d="{path(k)}" fill="url(#alev)" {st(5)}/>\n'
+    g += f'  <path d="{path(k * 0.55)}" fill="#FFF3A0"/>\n'
+    if face:
+        for dx in (-7, 7):
+            g += f'  <ellipse cx="{cx + dx * k}" cy="{cy - 20 * k}" rx="{3 * k}" ry="{4.2 * k}" fill="{OUT}"/>\n'
+        g += f'  <ellipse cx="{cx}" cy="{cy - 10 * k}" rx="{3 * k}" ry="{3.6 * k}" fill="{OUT}"/>\n'
+    return g
+
+
+def incident_bin() -> None:
+    # Olay simgesi: yeşil çöp kutusu, üstünde iki yüzlü küçük alev (200x200)
+    d = linear("kutu", [(0, "#7BD88A"), (1, "#3FA35A")]) + linear("alev", [(0, "#FF7A30"), (1, "#FFD23F")])
+    g = f'  <path d="M48 96 L152 96 L140 190 L60 190 Z" fill="url(#kutu)" {st(6)}/>\n'
+    for x in (78, 100, 122):
+        g += f'  <path d="M{x} 114 L{x - 2 * (x - 100) / 22} 176" stroke="#2F8048" stroke-width="6" stroke-linecap="round"/>\n'
+    g += f'  <rect x="40" y="84" width="120" height="18" rx="9" fill="#5CC95C" {st(6)}/>\n'
+    g += _flame(76, 84, 0.95) + _flame(124, 84, 1.15)
+    write("olay_cop.svg", 200, 200, g, d)
+
+
 if __name__ == "__main__":
     animals()
     helmet()
     jacket()
     gear_icon()
     incident_tree()
+    incident_bin()

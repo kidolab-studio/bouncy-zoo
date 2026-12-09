@@ -3,8 +3,9 @@ extends RefCounted
 # ekranın (istasyon, olay yeri) yerleşimi. Sahneden bağımsızdır; testler de bunu kullanır.
 
 ## Etki türleri: DRESS (takımı itfaiyeciye sürükle), SIREN (siren düğmesine dokun), EXTEND (merdivenin ucunu tutup
-## hedefe uzat / döndür), TAP (hedefe dokun). Sonraki adımlarda ROUTE, AIM, SPRAY, PUMP, CONNECT, DRAG, HANG gelir.
-enum Kind { DRESS, SIREN, EXTEND, TAP }
+## hedefe uzat / döndür), TAP (hedefe dokun), CONNECT (hortumun ucunu musluğa sürükle), PUMP (pompa kolunu aşağı yukarı
+## çek: depo dolar), SPRAY (basılı tut: hortum parmağa doğru su sıkar, alevler söner). Sonra ROUTE, DRAG, HANG gelir.
+enum Kind { DRESS, SIREN, EXTEND, TAP, CONNECT, PUMP, SPRAY }
 
 ## Hayvanlar (Hayvanları Besle'deki 10 hayvan; çizimler gorseller/hayvanlar/, veri hayvanlar/<ad>.tres)
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -12,20 +13,33 @@ const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fa
 const PETS: Array[String] = ["kedi", "sincap", "kus"]
 
 ## Bir çağrının adımları: önce istasyonda giyinme ve siren, sonra olayın adımları. target: "rescue" (merdivenin ucu
-## kurtarılacak hayvanın yanına), "pet" (hayvana dokun: sepete atlar), "home" (merdiveni araca indir)
+## kurtarılacak hayvanın yanına), "pet" (hayvana dokun: sepete atlar), "home" (merdiveni araca indir), "hydrant"
+## (hortumu musluğa tak), "pump" (depoyu doldur), "flames" (alevleri söndür), "fan" (fana dokun: duman dağılır)
 const STATION_STEPS: Array[Dictionary] = [
 	{"kind": Kind.DRESS, "target": "gear"},
 	{"kind": Kind.SIREN, "target": "siren"},
 ]
-## Olaylar: sahne ve adımlar (1. adım: yalnızca ağaçta kedi)
+## Olaylar: sahne, adımlar ve olay yerinde itfaiyecinin yeri ("basket": merdivenin sepetinde, "ground": yerde, lansla)
 const INCIDENTS := {
-	"agac": {"scene": "agac", "steps": [
+	"agac": {"scene": "agac", "crew": "basket", "steps": [
 		{"kind": Kind.EXTEND, "target": "rescue"},
 		{"kind": Kind.TAP, "target": "pet"},
 		{"kind": Kind.EXTEND, "target": "home"},
 	]},
+	"cop": {"scene": "cop", "crew": "ground", "steps": [
+		{"kind": Kind.CONNECT, "target": "hydrant"},
+		{"kind": Kind.PUMP, "target": "pump"},
+		{"kind": Kind.SPRAY, "target": "flames"},
+		{"kind": Kind.TAP, "target": "fan"},
+	]},
 }
-const INCIDENT_ORDER: Array[String] = ["agac"]
+const INCIDENT_ORDER: Array[String] = ["agac", "cop"]
+
+## Yangın musluklarının renkleri (hortumun ucundaki bilezik de bu renkte)
+const HYDRANT_COLORS := {"kirmizi": Color("f0483c"), "mavi": Color("4fa8ff"), "sari": Color("ffd23f"), "yesil": Color("5cc95c")}
+## Çöp kutusundaki alev sayısı (en az, en çok; 5. adımda günlere bağlanır)
+const FLAMES := Vector2i(1, 3)
+const MAX_FLAMES := 5
 
 ## Merdiven (araç boyunun katı): en kısa (dinlenirken, araç üstünde) ve en uzun boy, bölüm sayısı; açı sınırları
 ## (derece; 0 sağa yatay, -90 tam yukarı): çocuk merdiveni bu aralıkta döndürür
@@ -37,6 +51,16 @@ const LADDER_ANGLE := Vector2(-75.0, -2.0)
 const LADDER_REACH := 46.0
 ## Merdivenin ucunu tutmak için parmak bu kadar yakın olmalı (piksel; cömert)
 const GRAB_REACH := 110.0
+
+## Hortumun ucu musluğun ağzına bu kadar yaklaşınca takılır (piksel)
+const CONNECT_REACH := 80.0
+## Pompa: depoyu doldurmak için kolun aşağı yukarı alması gereken toplam yol ve bir vuruş (aracın boyunun katı)
+const PUMP_PATH := 1.5
+const PUMP_STROKE := 0.14
+## Su: saniyede çıkan damla, bir alevi söndüren damla, dolu deponun yettiği sıkma süresi (sn)
+const WATER_RATE := 36.0
+const FLAME_DROPS := 16
+const TANK_TIME := 7.0
 
 ## Hiç dokunulmazsa sırası gelen şey parlar / kıpırdar (sn)
 const HINT_DELAY := 6.0
@@ -61,6 +85,8 @@ static func texture(id: String) -> Texture2D:
 ## İstasyon: solda direk, yanında takım askısı, ortada siren düğmesi, sağda araç (kapıya bakar); çağrı balonu üstte.
 ## Olay yeri: solda araç (merdiven tabanı arkasında), sağda ağaç ve dalı; çağıran hayvan ağacın önünde. pet: dalda
 ## mahsur kalan hayvanın boyu, rider: sepetteki itfaiyecinin boyu.
+## Çöp kutusu: aracın önünde yerde hortumun ucu, kaldırımda musluk, ortada lanslı itfaiyeci (nozzle_crew), sağda
+## alevli çöp kutusu (bin: dibinin ortası) ve onun sağında çağıran; fan itfaiyeciyle kutunun arasına gelir.
 static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) -> Dictionary:
 	var floor_y := area.end.y - clampf(area.size.y * 0.11, 64.0, 84.0)
 	var animal_size := clampf(area.size.y * 0.36, 230.0, 270.0)
@@ -93,6 +119,19 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"caller": Vector2(tree_x - 280.0, floor_y),
 		"pet": animal_size * 0.55,
 		"rider": truck * 0.28,
+		# Çöp kutusu
+		"hose_end": Vector2(x0 + 600.0, floor_y - 14.0),
+		"hydrant": Vector2(x0 + 725.0, floor_y),
+		"hydrant_size": animal_size * 0.42,
+		"nozzle_crew": Vector2(x0 + 835.0, floor_y),
+		"crew_ground": animal_size * 0.85,
+		"bin": Vector2(minf(x0 + 1040.0, right - 230.0), floor_y),
+		"bin_size": animal_size * 0.68,
+		"flame_size": animal_size * 0.34,
+		"bin_caller": Vector2(minf(x0 + 1185.0, right - 75.0), floor_y),
+		"bin_caller_size": animal_size * 0.72,
+		"fan": Vector2(minf(x0 + 990.0, right - 280.0), floor_y),
+		"fan_size": animal_size * 0.42,
 	}
 
 
@@ -118,4 +157,11 @@ static func problems() -> Array[String]:
 		out.append("merdiven boyları geçersiz")
 	if LADDER_ANGLE.x >= LADDER_ANGLE.y:
 		out.append("merdiven açıları geçersiz")
+	if FLAMES.x < 1 or FLAMES.y > MAX_FLAMES or FLAMES.x > FLAMES.y:
+		out.append("alev sayısı geçersiz")
+	for id in INCIDENTS:
+		if not INCIDENTS[id]["crew"] in ["basket", "ground"]:
+			out.append("itfaiyecinin yeri geçersiz: %s" % id)
+		if not ResourceLoader.exists("res://oyunlar/hayvan_itfaiyesi/gorseller/olay_%s.svg" % id):
+			out.append("olay simgesi yok: %s" % id)
 	return out
