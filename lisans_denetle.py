@@ -29,6 +29,8 @@ MARKALAR = ("flappy", "lego", "whack", "mario", "nintendo", "pokemon", "pikachu"
             # oyuncak ve çocuk markaları, Türk çocuk çizgi filmleri, dondurma markası
             "jenga", "brio", "duplo", "playmobil", "hot wheels", "crayola", "play-doh", "tamagotchi", "pepee",
             "niloya", "rafadan", "kral şakir", "algida",
+            # itfaiye temalı tanınan çizgi filmler (Hayvan İtfaiyesi)
+            "fireman sam", "itfaiyeci sam", "robocar", "firehouse tales",
             # "memory" Ravensburger'in tescilli markası (eşleştirme kartı oyunu); oyun adında kullanılmaz
             "memory")
 AG_VE_IZIN = ("HTTPRequest", "HTTPClient", "WebSocketPeer", "StreamPeerTCP", "PacketPeerUDP", "ENetConnection",

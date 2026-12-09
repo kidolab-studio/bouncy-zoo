@@ -78,6 +78,10 @@ const ADIMLAR := {
 	# Hayvan Postacısı: postane ilk ekran; albüm düğmesi (sağ üst) → albüm; geri düğmesine çift dokunuş albümü kapatır
 	# (gişe ve haritanın yerleşimi oyunun tablo testinde 7 oran × çentik için denetlenir)
 	"hayvan_postacisi": [150, Vector2(0.95, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
+	# Hayvan İtfaiyesi: istasyon ilk ekran (alarm, çağrı balonu, pano); itfaiyeci inince albüm düğmesi (sağ üst) →
+	# albüm; geri düğmesine çift dokunuş albümü kapatır (yol ve olay yerlerinin yerleşimi oyunun tablo testinde
+	# 7 oran × çentik için denetlenir)
+	"hayvan_itfaiyesi": [240, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
 }
 
 var gecis: Node
