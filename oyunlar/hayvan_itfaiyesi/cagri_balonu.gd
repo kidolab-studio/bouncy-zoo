@@ -1,6 +1,7 @@
 extends Node2D
 # Çağrı balonu (CallBubble): istasyonda alarm çalınca üstte açılan büyük konuşma balonu. Solda yardım isteyen hayvan
-# (endişeli ama gülümser), sağda olayın simgesi (ör. ağaçta kedi). Yazı yok. pop_in / pop_out; pulse ipucu zıplaması.
+# (endişeli ama gülümser), sağda olayın simgesi (ör. ağaçta kedi). Yanan pencerede simgenin altında kat kadar nokta,
+# alet gereken olayda sağ üst köşede aletin rozeti. Yazı yok. show_call / pop_out; pulse ipucu zıplaması.
 
 const Animal := preload("res://oyunlar/hayvan_itfaiyesi/hayvan.gd")
 const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
@@ -12,13 +13,28 @@ const SHADE := Color("e9e3f5")
 var size: float = 210.0                 # balonun boyu (yükseklik); genişliği 1.75 katı
 var shown: bool = false
 
+var dots: int = 0                       # kat noktaları (0: yok)
+var tool: String = ""                   # alet rozeti ("" yok)
+
 var _caller: Animal
 var _icon: Sprite2D
+var _badge: Sprite2D
 var _tween: Tween
 
 
-func show_call(caller: String, incident: String, bubble_size: float) -> void:
+func show_call(caller: String, incident: String, bubble_size: float, floor_dots: int = 0, tool_id: String = "") -> void:
 	size = bubble_size
+	dots = floor_dots
+	tool = tool_id
+	if _badge == null:
+		_badge = Sprite2D.new()
+		_badge.z_index = 1
+		add_child(_badge)
+	_badge.visible = tool != ""
+	if tool != "":
+		_badge.texture = Settings.texture("alet_" + tool)
+		_badge.position = Vector2(size * 0.875 * 0.98, -size * 0.5)
+		_badge.scale = Vector2.ONE * size * 0.42 / _badge.texture.get_width()
 	if is_instance_valid(_caller):
 		_caller.queue_free()
 	_caller = Animal.new()
@@ -30,7 +46,7 @@ func show_call(caller: String, incident: String, bubble_size: float) -> void:
 		_icon = Sprite2D.new()
 		add_child(_icon)
 	_icon.texture = Settings.texture("olay_" + incident)
-	_icon.position = Vector2(size * 0.43, 0.0)
+	_icon.position = Vector2(size * 0.43, -size * 0.06 if dots > 0 else 0.0)
 	_icon.scale = Vector2.ONE * size * 0.78 / _icon.texture.get_width()
 	shown = true
 	visible = true
@@ -84,6 +100,15 @@ func _draw() -> void:
 	var inner := PackedVector2Array([Vector2(-wd * 0.3 + w, h * 0.42), Vector2(-wd * 0.45, h * 0.66), Vector2(-wd * 0.14 - w, h * 0.45)])
 	draw_colored_polygon(inner, FILL)
 	draw_rect(Rect2(-wd * 0.3 + w, h * 0.5 - w * 1.2, wd * 0.16 - 2.0 * w, w * 1.2), FILL)
+	# Kat noktaları (simgenin altında) ve alet rozetinin zemini
+	for k in dots:
+		var x := h * 0.43 + (k - (dots - 1) * 0.5) * h * 0.11
+		draw_circle(Vector2(x, h * 0.36), h * 0.045, OUT)
+		draw_circle(Vector2(x, h * 0.36), h * 0.032, Color("ffd23f"))
+	if tool != "":
+		var at := Vector2(wd * 0.49, -h * 0.5)
+		draw_circle(at, h * 0.27, OUT)
+		draw_circle(at, h * 0.27 - w, Color("fff6b0"))
 	# Ortadaki ok: hayvan → olay
 	draw_circle(Vector2(0.0, 0.0), h * 0.09, SHADE)
 	draw_line(Vector2(-h * 0.04, -h * 0.045), Vector2(h * 0.03, 0.0), OUT, w, true)

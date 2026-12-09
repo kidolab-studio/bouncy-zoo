@@ -11,7 +11,6 @@
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="9_geri"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/sesler.gd" id="10_sesler"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/pompa.gd" id="11_pompa"]
-[ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/musluk.gd" id="12_musluk"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/hortum.gd" id="13_hortum"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_itfaiyesi/fan.gd" id="14_fan"]
 
@@ -29,9 +28,8 @@ script = ExtResource("1_oyun")
 [node name="Background" type="Node2D" parent="."]
 script = ExtResource("2_arka")
 
-[node name="Hydrant" type="Node2D" parent="."]
+[node name="Hydrants" type="Node2D" parent="."]
 z_index = 1
-script = ExtResource("12_musluk")
 
 [node name="Truck" type="Node2D" parent="."]
 z_index = 2
@@ -60,6 +58,9 @@ script = ExtResource("13_hortum")
 [node name="Fan" type="Node2D" parent="."]
 z_index = 6
 script = ExtResource("14_fan")
+
+[node name="Tools" type="Node2D" parent="."]
+z_index = 6
 
 [node name="Gear" type="Node2D" parent="."]
 z_index = 6

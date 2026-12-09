@@ -13,10 +13,17 @@ extends SceneTree
 #     pompa kolu çekildikçe depo dolar, dolunca sıkma sırası gelir; basılı tutunca su akar, depo boşalır; boşluğa sıkılan
 #     su alev söndürmez; alevlere sıkınca hepsi söner, dumana döner; depo biterse pompa parlar ve yeniden doldurulur;
 #     fana dokununca duman dağılır, kutlama, sıradaki çağrı;
+#   - çöp kutusunda yanlış renkteki musluğa götürülen hortum takılmaz, yerine kayar;
+#   - pencerede duman: balonda kat noktaları ve fener rozeti; giyinince rafta aletler çıkar, yanlış alet geri çevrilir,
+#     fener alınınca itfaiyeci araca biner; merdiven evin duvarını geçmez; ucu yanan katın penceresine oturur,
+#     pencereye dokununca açılır, su topuyla alevler söner, hayvan pencerede belirir, sepete atlar, merdiven iner;
+#   - çatıda mahsur: merdiven çatının eteğine oturur, hayvan sepete atlar, merdiven iner;
+#   - cagri.gd: yüzlerce rastgele çağrı problems() boş; adımlar olaya uygun (aletli olayda seçim adımı);
 #   - olay yerinde çift dokunuşlu geri istasyona döner (yeni çağrı); istasyonda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
 const Settings := preload("res://oyunlar/hayvan_itfaiyesi/ayarlar.gd")
+const Call := preload("res://oyunlar/hayvan_itfaiyesi/cagri.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_itfaiyesi/hayvan_itfaiyesi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
 const SAVES := ["user://hayvan_itfaiyesi.cfg", "user://ipucu_eli.cfg"]
@@ -42,6 +49,7 @@ func _initialize() -> void:
 			_backups[path] = FileAccess.get_file_as_bytes(path)
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
+	_check_calls()
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
@@ -55,12 +63,33 @@ func _initialize() -> void:
 		game.next_incident = "cop"
 		game._new_call()
 		await _play_call("3", false)
+		game.next_incident = "pencere"
+		game._new_call()
+		await _play_call("4", true)
+		game.next_incident = "cati"
+		game._new_call()
+		await _play_call("5", true)
+		game.next_incident = "pencere"
+		game._new_call()
+		await _play_call("6", false)
 		game.next_incident = "agac"
 		game._new_call()
-		await _play_call("4", false)
+		await _play_call("7", false)
 		await _back_from_scene()
 		await _back_to_menu()
 	_finish()
+
+
+# cagri.gd: rastgele çağrılar kurallara uygun, adımlar olaya uygun
+func _check_calls() -> void:
+	for k in 400:
+		var incident: String = Settings.INCIDENT_ORDER[k % Settings.INCIDENT_ORDER.size()]
+		var job := Call.make(incident)
+		for problem in Call.problems(job):
+			_check(false, "çağrı (%s): %s" % [incident, problem])
+		var steps := Call.steps(job)
+		var has_choice := steps.any(func(x: Dictionary) -> bool: return x["kind"] == Settings.Kind.CHOOSE)
+		_check(has_choice == (job["tool"] != ""), "çağrı (%s): alet seçimi adımı yanlış" % incident)
 
 
 func _finish() -> void:
@@ -113,6 +142,8 @@ func _play_call(prefix: String, full: bool) -> void:
 		await _frames(20)
 		await _shot(prefix + "_03_giyindi")
 	await _wait_playing()
+	if game.job["tool"] != "":
+		await _choose_tool(prefix, full)
 	_check(game.firefighter == null and not game.truck.cab_empty, "%s: itfaiyeci araca binmedi" % prefix)
 	_check(int(game._current()["kind"]) == Settings.Kind.SIREN and game.siren_button.active, "%s: siren sırası gelmedi" % prefix)
 	_check_hint(prefix + " siren")
@@ -128,9 +159,11 @@ func _play_call(prefix: String, full: bool) -> void:
 		await _frames(30)
 		await _shot(prefix + "_05_yola_cikti")
 	await _wait_playing()
-	_check(game.truck.global_position.distance_to(game.plan["scene_truck"]) < 2.0, "%s: araç olay yerinde durmadı" % prefix)
+	_check(game.truck.global_position.distance_to(game._scene_truck()) < 2.0, "%s: araç olay yerinde durmadı" % prefix)
 	if game.incident == "cop":
 		await _play_bin(prefix, full)
+	elif game.incident == "pencere":
+		await _play_window(prefix, full)
 	else:
 		await _play_tree(prefix, full)
 	for k in 200:
@@ -150,7 +183,6 @@ func _play_call(prefix: String, full: bool) -> void:
 
 func _play_tree(prefix: String, full: bool) -> void:
 	_check(game.screen == "scene" and is_instance_valid(game.pet) and is_instance_valid(game.rider), "%s: olay yeri açılmadı" % prefix)
-	_check_hint(prefix + " merdiven")
 	var ladder: Node2D = game.ladder
 	if full:
 		await _shot(prefix + "_06_olay_yeri")
@@ -168,12 +200,39 @@ func _play_tree(prefix: String, full: bool) -> void:
 		await _shot(prefix + "_07_merdiven_uzun")
 		_touch_end(ladder.global_position + Vector2(-400, -900))
 		await _frames(10)
-		_check(game.step == 2, "%s: merdiven sınırdayken yanlışlıkla oturdu" % prefix)
+		_check(int(game._current()["kind"]) == Settings.Kind.EXTEND, "%s: merdiven sınırdayken yanlışlıkla oturdu" % prefix)
+	if full and game.incident == "cati":
+		await _check_wall(prefix)
+	await _ladder_to_goal(prefix, full)
+	await _take_pet_home(prefix, full)
+
+
+# Merdiven evin duvarını geçmez (ucu duvara doğru çekilince duvarın önünde durur)
+func _check_wall(prefix: String) -> void:
+	var ladder: Node2D = game.ladder
+	var inside: Vector2 = Vector2(game.ladder.wall_x + 260.0, game._ladder_goal().y)
+	await _drag(ladder.tip_global(), inside, 30, true)
+	await _frames(30)
+	_check(ladder.tip_global().x <= ladder.wall_x + 1.0, "%s: merdiven duvarı geçti (%.0f > %.0f)" % [prefix, ladder.tip_global().x, ladder.wall_x])
+	await _shot(prefix + "_07_duvar")
+	_touch_end(inside)
+	await _frames(10)
+
+
+# Merdiveni kurtarma noktasına götürür (full: uzaktan dokunuş ve sınır denetimi)
+func _ladder_to_goal(prefix: String, full: bool) -> void:
+	_check_hint(prefix + " merdiven")
+	var ladder: Node2D = game.ladder
 	var goal: Vector2 = game._ladder_goal()
 	await _drag(ladder.tip_global(), goal, 40, true)
 	await _frames(30)
 	_touch_end(goal)
-	_check(int(game._current()["kind"]) == Settings.Kind.TAP, "%s: merdiven dalın yanına oturmadı" % prefix)
+	_check(int(game._current()["kind"]) == Settings.Kind.TAP, "%s: merdiven kurtarma noktasına oturmadı" % prefix)
+
+
+# Hayvana dokun (sepete atlar), merdiveni indir
+func _take_pet_home(prefix: String, full: bool) -> void:
+	var ladder: Node2D = game.ladder
 	await _wait_playing()
 	_check_hint(prefix + " kurtar")
 	if full:
@@ -199,19 +258,107 @@ func _play_tree(prefix: String, full: bool) -> void:
 	_check(game.pet.get_parent() == game.animals and absf(game.pet.position.y - game.plan["floor_y"]) < 2.0, "%s: hayvan sahibinin yanına inmedi" % prefix)
 
 
+# Pencerede duman: merdiveni kata uzat, pencereyi aç, sık, hayvanı al, indir
+func _play_window(prefix: String, full: bool) -> void:
+	_check(game.screen == "scene" and is_instance_valid(game.rider) and game.background.smoke_floor == game.job["floor"], "%s: ev açılmadı" % prefix)
+	_check(game.pet == null and game.tank >= 1.0, "%s: pencere başında hayvan görünüyor / depo boş" % prefix)
+	if full:
+		await _shot(prefix + "_06_ev")
+		await _check_wall(prefix)
+	await _ladder_to_goal(prefix, full)
+	_check(String(game._current()["target"]) == "window", "%s: pencere sırası gelmedi" % prefix)
+	await _wait_playing()
+	_check_hint(prefix + " pencere")
+	var window: Rect2 = game.background.window_rect(game.job["floor"])
+	if full:
+		await _shot(prefix + "_08_pencere_yaninda")
+		_tap(window.get_center() + Vector2(0, -game.plan["storey"]))
+		await _frames(10)
+		_check(not game.background.window_open, "%s: başka kata dokununca pencere açıldı" % prefix)
+	_tap(window.get_center())
+	await _frames(5)
+	_check(game.background.window_open and int(game._current()["kind"]) == Settings.Kind.SPRAY, "%s: pencere açılmadı" % prefix)
+	_check_hint(prefix + " pencere su")
+	var flames := _burning()
+	_check(flames == Settings.WINDOW_FLAMES, "%s: penceredeki alev sayısı yanlış (%d)" % [prefix, flames])
+	for k in flames:
+		var flame: Node2D = null
+		for f in game.fire.get_children():
+			if f.burning():
+				flame = f
+				break
+		if flame == null:
+			break
+		_touch(flame.hit_center(), true, 0)
+		for n in 240:
+			await process_frame
+			if not flame.burning():
+				break
+			_drag_event(flame.hit_center(), 0)
+		if full and k == 0:
+			await _shot(prefix + "_09_su_topu")
+		_touch_end(flame.hit_center())
+		await _frames(5)
+	_check(_burning() == 0, "%s: penceredeki alevler sönmedi" % prefix)
+	await _wait_playing()
+	_check(is_instance_valid(game.pet) and String(game._current()["target"]) == "pet", "%s: hayvan pencerede belirmedi" % prefix)
+	await _take_pet_home(prefix, full)
+
+
+# Alet seçimi: yanlış alet geri çevrilir, doğrusu alınır, itfaiyeci araca biner
+func _choose_tool(prefix: String, full: bool) -> void:
+	_check(int(game._current()["kind"]) == Settings.Kind.CHOOSE, "%s: alet seçimi sırası gelmedi" % prefix)
+	_check(game.bubble.tool == game.job["tool"], "%s: balonda alet rozeti yok" % prefix)
+	_check_hint(prefix + " alet")
+	await _frames(30)
+	var right: Node2D = null
+	var wrong: Node2D = null
+	for item in game.tool_layer.get_children():
+		if item.id == game.job["tool"]:
+			right = item
+		else:
+			wrong = item
+	_check(right != null and game.tool_layer.get_child_count() == game.job["tools"].size(), "%s: raftaki aletler yanlış" % prefix)
+	if full:
+		await _shot(prefix + "_03b_aletler")
+	if wrong != null:
+		var home: Vector2 = wrong.home
+		await _drag(wrong.global_position, game.firefighter.center_global(), 25)
+		await _frames(40)
+		_check(int(game._current()["kind"]) == Settings.Kind.CHOOSE and wrong.global_position.distance_to(home) < 4.0, "%s: yanlış alet geri çevrilmedi" % prefix)
+	await _drag(right.global_position, game.firefighter.center_global(), 25)
+	await _frames(10)
+	await _wait_playing()
+
+
 # Yanan çöp kutusu: hortumu tak, pompala, sık, fana dokun
 func _play_bin(prefix: String, full: bool) -> void:
 	_check(game.screen == "scene" and is_instance_valid(game.firefighter) and game.hose.attack_on, "%s: çöp kutusu açılmadı" % prefix)
 	var flames: int = game.fire.get_child_count()
-	_check(flames >= Settings.FLAMES.x and flames <= Settings.FLAMES.y, "%s: alev sayısı tabloya uymuyor (%d)" % [prefix, flames])
+	_check(flames >= Settings.LEVEL["flames"].x and flames <= Settings.LEVEL["flames"].y, "%s: alev sayısı tabloya uymuyor (%d)" % [prefix, flames])
 	_check(int(game._current()["kind"]) == Settings.Kind.CONNECT, "%s: hortum sırası gelmedi" % prefix)
 	_check_hint(prefix + " hortum")
 	var outlet: Vector2 = game.hydrant.outlet_global()
 	if full:
 		await _shot(prefix + "_06_cop")
-		await _drag(game.hose.supply_end, game.plan["hose_end"] + Vector2(-60, -260))
+		await _drag(game.hose.supply_end, game._hose_rest() + Vector2(-60, -260))
 		await _frames(30)
-		_check(not game.hose.connected and game.hose.supply_end.distance_to(game.plan["hose_end"]) < 3.0, "%s: boşluğa bırakılan hortum yerine dönmedi" % prefix)
+		_check(not game.hose.connected and game.hose.supply_end.distance_to(game._hose_rest()) < 3.0, "%s: boşluğa bırakılan hortum yerine dönmedi" % prefix)
+		# Yanlış renkteki musluk hortumu almaz
+		for h in game.hydrant_layer.get_children():
+			if h != game.hydrant:
+				# Yukarıdan yaklaş (yol doğru musluğun yanından geçmesin)
+				var above: Vector2 = h.outlet_global() + Vector2(0, -230)
+				await _drag(game.hose.supply_end, above, 20, true)
+				for n in 10:
+					_drag_event(above.lerp(h.outlet_global(), (n + 1) / 10.0), 0)
+					await _frames(1)
+				await _frames(5)
+				_check(not game.hose.connected, "%s: yanlış musluğa takıldı" % prefix)
+				_touch_end(h.outlet_global())
+				await _frames(30)
+				_check(not game.hose.connected and game.hose.supply_end.distance_to(game._hose_rest()) < 3.0, "%s: yanlış musluğa takıldı" % prefix)
+				break
 	await _drag(game.hose.supply_end, outlet, 25, true)
 	await _frames(5)
 	_touch_end(outlet)

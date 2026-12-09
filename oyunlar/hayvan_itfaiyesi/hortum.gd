@@ -28,6 +28,7 @@ var connected: bool = false
 var ring: Color = Color("f0483c")       # musluğun rengi
 var end_active: bool = false            # sırası gelen rakor parlar
 var attack_on: bool = false
+var attack_line: bool = true            # false: lans sepetteki su topu, hortum çizilmez
 var nozzle: Vector2
 var aim: Vector2
 var spraying: bool = false
@@ -43,6 +44,7 @@ func clear() -> void:
 	supply_on = false
 	connected = false
 	attack_on = false
+	attack_line = true
 	spraying = false
 	end_active = false
 	_drops.clear()
@@ -98,7 +100,8 @@ func _draw() -> void:
 		_hose(supply_from, supply_end, w)
 		_coupling(supply_end, w, connected)
 	if attack_on:
-		_hose(attack_from, nozzle, w)
+		if attack_line:
+			_hose(attack_from, nozzle, w)
 		_nozzle(w)
 	for drop: Array in _drops:
 		var p: Vector2 = drop[0]

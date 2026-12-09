@@ -4,6 +4,10 @@ extends Node2D
 #   duvarda alarm lambası (çalarken döner ve kırmızı yanar), sağda aracın durduğu büyük kapı (açık, dışarısı görünür).
 #   "agac": sokak: gökyüzü, bulutlar, uzakta evler, çimen ve kaldırım, sağda büyük ağaç ve sola uzanan dalı.
 #   "cop": aynı sokak, ağaç yerine kaldırımda tekerlekli büyük yeşil çöp kutusu (alevler oyunun düğümleri).
+#   "ev": sağda dört katlı ev; soldaki pencerelerin yanında kat kadar sarı nokta. Yanan kattaki pencerenin kepenkleri
+#   kapalı, üstünden duman tüter (smoke_floor); açılınca (window_open) içerisi görünür (alevler oyunun düğümleri).
+#   "cati": sağda iki katlı, beşik çatılı ev; kurtarılacak hayvan çatının sol eteğinde oturur.
+# Sahneye göre kurtarma noktası (rescue_point), hayvanın yeri (pet_seat) ve merdivenin geçemeyeceği duvar (wall_x).
 
 const OUT := Color("3b2f6b")
 const BRICK := Color("f2b48f")
@@ -28,6 +32,14 @@ const BIN_LIGHT := Color("8fe09a")
 const ROOFS := [Color("e76f51"), Color("8a6fd1"), Color("3fa7a3"), Color("e07aa0"), Color("e0b84a")]
 
 var mode: String = "station"
+var smoke_floor: int = 0:
+	set(value):
+		smoke_floor = value
+		queue_redraw()
+var window_open: bool = false:
+	set(value):
+		window_open = value
+		queue_redraw()
 var alarm: bool = false:
 	set(value):
 		alarm = value
@@ -61,8 +73,56 @@ func branch_tip() -> Vector2:
 	return _plan.get("branch", Vector2.ZERO)
 
 
+## Evin k. katının soldaki penceresi (ekranda; k 1..4)
+func window_rect(k: int) -> Rect2:
+	var center := Vector2(float(_plan["house_left"]) + 85.0,
+		float(_plan["floor_y"]) - float(_plan["ground_floor"]) - (k - 0.5) * float(_plan["storey"]))
+	return Rect2(center - Vector2(48.0, 36.0), Vector2(96.0, 72.0))
+
+
+# Çatının sol eteği ve mahyası (ekranda)
+func _eave() -> Vector2:
+	return Vector2(float(_plan["roof_left"]) - 36.0, float(_plan["floor_y"]) - 260.0)
+
+
+func _ridge() -> Vector2:
+	return Vector2(float(_plan["roof_left"]) + 210.0, float(_plan["floor_y"]) - 430.0)
+
+
+## Merdivenin ucunun gideceği yer (sepet hayvanın yanına gelir)
+func rescue_point(k: int = 1) -> Vector2:
+	match mode:
+		"ev":
+			var window := window_rect(k)
+			return Vector2(float(_plan["house_left"]) - 54.0, window.get_center().y + 26.0)
+		"cati":
+			return _eave() + Vector2(-46.0, -22.0)
+	return branch_tip() + Vector2(-64.0, 34.0)
+
+
+## Kurtarılacak hayvanın ayaklarının yeri
+func pet_seat(k: int = 1) -> Vector2:
+	match mode:
+		"ev":
+			var window := window_rect(k)
+			return Vector2(window.get_center().x, window.end.y - 4.0)
+		"cati":
+			return _eave().lerp(_ridge(), 0.26) + Vector2(0.0, 6.0)
+	return branch_tip() + Vector2(float(_plan.get("pet", 140.0)) * 0.2, -6.0)
+
+
+## Merdivenin ucunun geçemeyeceği duvar (ekranda x)
+func wall_x() -> float:
+	match mode:
+		"ev":
+			return float(_plan["house_left"]) - 10.0
+		"cati":
+			return _eave().x - 8.0
+	return INF
+
+
 func _process(delta: float) -> void:
-	if alarm and mode == "station":
+	if (alarm and mode == "station") or (mode == "ev" and smoke_floor > 0 and not window_open):
 		_time += delta
 		queue_redraw()
 
@@ -184,10 +244,122 @@ func _draw_street() -> void:
 	while sx < _screen.x:
 		draw_line(Vector2(sx, floor_y + 4.0), Vector2(sx, _screen.y), FLOOR_DARK, 3.0)
 		sx += 120.0
-	if mode == "agac":
-		_draw_tree()
-	elif mode == "cop":
-		_draw_bin()
+	match mode:
+		"agac":
+			_draw_tree()
+		"cop":
+			_draw_bin()
+		"ev":
+			_draw_house()
+		"cati":
+			_draw_roof_house()
+
+
+func _draw_house() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var left: float = _plan["house_left"]
+	var storey: float = _plan["storey"]
+	var top := floor_y - float(_plan["ground_floor"]) - 4.0 * storey - 24.0
+	var wall := Rect2(left, top, _screen.x - left + 10.0, floor_y - top)
+	draw_rect(wall.grow(5.0), OUT)
+	draw_rect(wall, Color("ffd6a5"))
+	draw_rect(Rect2(left, top, wall.size.x, 24.0), Color("f2b47f"))
+	draw_rect(Rect2(left, floor_y - float(_plan["ground_floor"]), wall.size.x, 10.0), Color("f2b47f"))
+	# Zemin kat: kapı ve tente
+	var door := Rect2(left + 50.0, floor_y - 118.0, 74.0, 118.0)
+	draw_rect(door.grow(4.0), OUT)
+	draw_rect(door, Color("8a6fd1"))
+	draw_circle(door.position + Vector2(60.0, 64.0), 5.0, Color("ffd23f"))
+	for k in 6:
+		var x := left + 20.0 + k * 22.0
+		draw_rect(Rect2(x, floor_y - 146.0, 22.0, 22.0), Color("ff8a7a") if k % 2 == 0 else Color.WHITE)
+	# Katlar: soldaki pencere (yanında kat noktaları) ve sağdakiler
+	for k in range(1, 5):
+		var window := window_rect(k)
+		if k == smoke_floor:
+			_smoky_window(window)
+		else:
+			_window(window)
+		for i in k:
+			var dot := Vector2(window.end.x + 22.0 + i * 20.0, window.get_center().y)
+			draw_circle(dot, 8.0, OUT)
+			draw_circle(dot, 5.5, Color("ffd23f"))
+		var x2 := window.end.x + 110.0
+		while x2 + window.size.x < _screen.x + 60.0:
+			_window(Rect2(Vector2(x2, window.position.y), window.size))
+			x2 += 150.0
+
+
+func _window(rect: Rect2) -> void:
+	draw_rect(rect.grow(7.0), OUT)
+	draw_rect(rect.grow(4.0), Color.WHITE)
+	draw_rect(rect, Color("bfe8ff"))
+	draw_line(Vector2(rect.get_center().x, rect.position.y), Vector2(rect.get_center().x, rect.end.y), Color.WHITE, 5.0)
+	draw_line(rect.position + Vector2(10.0, 8.0), rect.position + Vector2(28.0, 26.0), Color(1, 1, 1, 0.7), 5.0, true)
+
+
+# Yanan katın penceresi: kapalıyken kepenkler ve tüten duman, açıkken karanlık içerisi ve iki yana açılmış kepenkler
+func _smoky_window(rect: Rect2) -> void:
+	draw_rect(rect.grow(7.0), OUT)
+	if window_open:
+		draw_rect(rect, Color("5b4d8a"))
+		draw_rect(Rect2(rect.position.x, rect.end.y - 12.0, rect.size.x, 12.0), Color("4a3d78"))
+		for side in [-1.0, 1.0]:
+			var x: float = rect.position.x - 30.0 if side < 0.0 else rect.end.x + 4.0
+			var shutter := Rect2(x, rect.position.y - 4.0, 26.0, rect.size.y + 8.0)
+			draw_rect(shutter.grow(3.0), OUT)
+			draw_rect(shutter, Color("4fa8ff"))
+		return
+	for i in 2:
+		var shutter := Rect2(rect.position.x + i * rect.size.x * 0.5, rect.position.y, rect.size.x * 0.5, rect.size.y)
+		draw_rect(shutter, Color("4fa8ff"))
+		for j in 4:
+			var y := shutter.position.y + 10.0 + j * 15.0
+			draw_line(Vector2(shutter.position.x + 6.0, y), Vector2(shutter.end.x - 6.0, y), Color("3a86d0"), 4.0)
+	draw_line(Vector2(rect.get_center().x, rect.position.y), Vector2(rect.get_center().x, rect.end.y), OUT, 4.0)
+	# Duman: pencerenin üstünden yükselen gri bulutçuklar
+	for k in 4:
+		var t := fmod(_time * 0.35 + k * 0.25, 1.0)
+		var at := Vector2(rect.get_center().x + sin(t * 5.0 + k) * 14.0 + t * 30.0, rect.position.y - 10.0 - t * 120.0)
+		var r := 18.0 + t * 24.0
+		draw_circle(at, r + 3.0, Color(OUT, 0.35 * (1.0 - t)))
+		draw_circle(at, r, Color(0.56, 0.53, 0.64, 0.95 * (1.0 - t)))
+		draw_circle(at + Vector2(-r * 0.3, -r * 0.3), r * 0.4, Color(0.75, 0.73, 0.82, 0.8 * (1.0 - t)))
+
+
+func _draw_roof_house() -> void:
+	var floor_y: float = _plan["floor_y"]
+	var left: float = _plan["roof_left"]
+	var eave := _eave()
+	var ridge := _ridge()
+	var right_eave := Vector2(2.0 * ridge.x - eave.x, eave.y)
+	var wall := Rect2(left, eave.y, right_eave.x - 36.0 - left, floor_y - eave.y)
+	draw_rect(wall.grow(5.0), OUT)
+	draw_rect(wall, Color("cdb4ff"))
+	# Kapı, pencereler, baca
+	var door := Rect2(left + 60.0, floor_y - 120.0, 76.0, 120.0)
+	draw_rect(door.grow(4.0), OUT)
+	draw_rect(door, Color("ffd23f"))
+	draw_circle(door.position + Vector2(62.0, 64.0), 5.0, OUT)
+	_window(Rect2(left + 200.0, floor_y - 120.0, 90.0, 70.0))
+	_window(Rect2(left + 60.0, eave.y + 30.0, 90.0, 70.0))
+	_window(Rect2(left + 250.0, eave.y + 30.0, 90.0, 70.0))
+	# Alınlık (çatının altındaki üçgen duvar) ve yuvarlak pencere
+	_outlined(PackedVector2Array([Vector2(left, eave.y), ridge + Vector2(0.0, 30.0), Vector2(wall.end.x, eave.y)]), Color("b9a0f0"), 5.0)
+	draw_circle(Vector2(ridge.x, eave.y - 62.0), 30.0, OUT)
+	draw_circle(Vector2(ridge.x, eave.y - 62.0), 25.0, Color("bfe8ff"))
+	var chimney := Rect2(ridge.x + 70.0, ridge.y + 40.0, 46.0, 90.0)
+	draw_rect(chimney.grow(4.0), OUT)
+	draw_rect(chimney, Color("e76f51"))
+	# Çatı: iki eğimli kalın kiremit şeridi
+	var thick := 34.0
+	for a: Vector2 in [eave, right_eave]:
+		var band := PackedVector2Array([a, ridge, ridge + Vector2(0.0, thick), a + Vector2(0.0, thick)])
+		_outlined(band, Color("8a6fd1"), 5.0)
+		for k in range(1, 6):
+			var t := k / 6.0
+			var p := a.lerp(ridge, t)
+			draw_line(p + Vector2(0.0, 4.0), p + Vector2(0.0, thick - 4.0), Color("7a5fc1"), 3.0, true)
 
 
 ## Çöp kutusunun ağzı (alevler bunun üstünde yanar; ekranda)
