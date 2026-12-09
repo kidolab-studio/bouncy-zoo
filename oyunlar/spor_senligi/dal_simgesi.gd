@@ -44,6 +44,33 @@ static func draw(ci: CanvasItem, event: String, c: Vector2, size: float) -> void
 			for d in [Vector2(-18, -26), Vector2(0, -34), Vector2(18, -26)]:
 				ci.draw_circle(c + d * s, 5.0 * s, Color("8fd8f4"))
 				ci.draw_arc(c + d * s, 5.0 * s, 0.0, TAU, 12, OUT, 2.0 * s)
+		"bisiklet":
+			# İki teker ve iskelet
+			var rear := c + Vector2(-26, 14) * s
+			var front := c + Vector2(26, 14) * s
+			for hub in [rear, front]:
+				ci.draw_circle(hub, 20.0 * s, OUT)
+				ci.draw_circle(hub, 15.0 * s, Color("e8e4f4"))
+				ci.draw_circle(hub, 4.0 * s, OUT)
+			var seat := c + Vector2(-8, -14) * s
+			var crank := c + Vector2(0, 14) * s
+			var bar := c + Vector2(20, -18) * s
+			for seg in [[rear, seat], [seat, crank], [rear, crank], [crank, bar], [bar, front], [seat, bar]]:
+				ci.draw_line(seg[0], seg[1], OUT, 8.0 * s)
+			for seg in [[rear, seat], [seat, crank], [rear, crank], [crank, bar], [bar, front], [seat, bar]]:
+				ci.draw_line(seg[0], seg[1], Color("f05a5a"), 4.5 * s)
+			ci.draw_line(seat + Vector2(-8, -2) * s, seat + Vector2(6, -2) * s, OUT, 6.0 * s)
+		"kayak":
+			# Karlı tepe, iki kayak ve bayrak kapısı
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 30) * s, c + Vector2(-6, -24) * s, c + Vector2(44, 30) * s]), Color("a9b8e8"))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -24) * s, c + Vector2(-18, -8) * s, c + Vector2(-4, -12) * s, c + Vector2(8, -6) * s]), Color.WHITE)
+			for k in 2:
+				var y := (22.0 + k * 9.0) * s
+				ci.draw_line(c + Vector2(-38 * s, y), c + Vector2(30 * s, y - 10.0 * s), OUT, 7.0 * s)
+				ci.draw_line(c + Vector2(-38 * s, y), c + Vector2(30 * s, y - 10.0 * s), Color("ff8a3d"), 4.0 * s)
+			var pole := c + Vector2(30, 10) * s
+			ci.draw_line(pole, pole + Vector2(0, -44) * s, OUT, 4.0 * s)
+			ci.draw_colored_polygon(PackedVector2Array([pole + Vector2(0, -44) * s, pole + Vector2(20, -36) * s, pole + Vector2(0, -28) * s]), Color("ff5a6e"))
 		"basket":
 			# Turuncu top
 			var r := 34.0 * s

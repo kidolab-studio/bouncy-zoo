@@ -155,3 +155,72 @@ static func ideal_drag(flight: float = 1.0) -> Vector2:
 	var to := Settings.RIM - Settings.BALL_HOME
 	var v := Vector2(to.x / flight, (to.y - 0.5 * Settings.BALL_GRAVITY * flight * flight) / flight)
 	return v / Settings.THROW_POWER
+
+
+# --- Bisiklet ---
+
+## Yolun yüzeyi (y) x'te: düz yol + tepeler (sin² tümsek)
+static func road_y(x: float) -> float:
+	var y := Settings.ROAD_Y
+	for h in Settings.HILLS:
+		if x > h.x and x < h.y:
+			var s := sin(PI * (x - h.x) / (h.y - h.x))
+			y -= h.z * s * s
+	return y
+
+
+## Yolun eğimi: dy/dx (eksi = yokuş yukarı, artı = iniş)
+static func road_slope(x: float) -> float:
+	return (road_y(x + 2.0) - road_y(x - 2.0)) / 4.0
+
+
+## Pedalın angle radyan dönmesiyle x'te ne kadar ilerlenir: yokuşta az (UPHILL_SLOW'a kadar), inişte ve düzde tam
+static func pedal_distance(angle: float, x: float) -> float:
+	var up := clampf(-road_slope(x) * 2.0, 0.0, 1.0)
+	return absf(angle) * Settings.PEDAL_GAIN * lerpf(1.0, Settings.UPHILL_SLOW, up)
+
+
+## İnişte kendiliğinden kayma hızı (düzde ve yokuşta 0; geri kayma yok)
+static func coast_speed(x: float) -> float:
+	return Settings.COAST_SPEED * clampf(road_slope(x) * 2.0, 0.0, 1.0)
+
+
+## Parmak pedalın çevresinde önceki açıdan yeni açıya döndü: dönüş (radyan, işaretsiz; çok yakın / uzak parmak ve ani
+## sıçrama sayılmaz). from / to parmak noktaları
+static func crank_turn(from: Vector2, to: Vector2) -> float:
+	var a := from - Settings.CRANK
+	var b := to - Settings.CRANK
+	for p in [a, b]:
+		if p.length() < Settings.CRANK_REACH.x or p.length() > Settings.CRANK_REACH.y:
+			return 0.0
+	return minf(absf(wrapf(b.angle() - a.angle(), -PI, PI)), Settings.CRANK_STEP_MAX)
+
+
+# --- Kayak ---
+
+## Kapıların yükseklikleri: GATES tane, ardışık ikisi aynı şeritte değil (rng ile)
+static func ski_gates(rng: RandomNumberGenerator) -> Array[float]:
+	var out: Array[float] = []
+	var last := -1
+	for i in Settings.GATES:
+		var lane := rng.randi_range(0, Settings.GATE_LANES.size() - 1)
+		if lane == last:
+			lane = (lane + 1 + rng.randi_range(0, Settings.GATE_LANES.size() - 2)) % Settings.GATE_LANES.size()
+		last = lane
+		out.append(Settings.GATE_LANES[lane])
+	return out
+
+
+## Kayakçı kapının içinden mi geçiyor (ayak noktaları)
+static func through_gate(skier_y: float, gate_y: float) -> bool:
+	return absf(skier_y - gate_y) <= Settings.GATE_HALF
+
+
+## Kapının pistteki yeri (başlangıçtan uzaklık)
+static func gate_distance(i: int) -> float:
+	return Settings.GATE_FIRST + i * Settings.GATE_GAP
+
+
+## Pistin uzunluğu: son kapıdan sonra biraz daha
+static func ski_length() -> float:
+	return gate_distance(Settings.GATES - 1) + Settings.GATE_GAP

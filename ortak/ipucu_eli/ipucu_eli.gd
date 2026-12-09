@@ -12,7 +12,8 @@ extends CanvasLayer
 #       if state != State.PLAYING:
 #           return {}
 #       return IpucuEli.dokun(IpucuEli.ekran_konumu(bird) + Vector2(200, 0))
-# Hareketler: dokun, cift_dokun, surukle, basili_tut, kaydir_yatay, goster (basmadan işaret), sira (art arda).
+# Hareketler: dokun, cift_dokun, surukle, basili_tut, kaydir_yatay, daire (parmakla daire çizme), goster (basmadan
+# işaret), sira (art arda).
 # Konumlar ekran (tasarım) pikseli; Vector2 ya da Vector2 döndüren Callable (izle(): hareket eden nesne).
 # Oyunun kendi ipucu varsa: el.engel = func() -> bool: return kendi_ipucu.visible  (o görünürken bu el çekilir)
 
@@ -84,6 +85,11 @@ static func basili_tut(konum: Variant, sure := 1.4) -> Dictionary:
 
 static func kaydir_yatay(konum: Variant, mesafe := 260.0) -> Dictionary:
 	return {"tur": "kaydir_yatay", "a": konum, "mesafe": mesafe}
+
+
+# Basılı parmakla merkezin çevresinde (saat yönünde, tepeden başlayıp) iki tur daire çizer
+static func daire(merkez: Vector2, yaricap := 90.0) -> Dictionary:
+	return {"tur": "daire", "a": merkez + Vector2(0.0, -yaricap), "merkez": merkez, "yaricap": yaricap}
 
 
 static func goster(konum: Variant) -> Dictionary:
@@ -304,6 +310,14 @@ func _eylem(h: Dictionary, no: int, kez: int) -> void:
 			await _git(func() -> Vector2: return _nokta(orta) + Vector2(yari, 0.0), 0.5, no, true)
 			await _git(func() -> Vector2: return _nokta(orta) - Vector2(yari, 0.0), 0.9, no, true)
 			await _git(orta, 0.5, no, true)
+			await _bas_birak(no)
+			await _bekle(0.2, no)
+		"daire":
+			var merkez: Vector2 = h["merkez"]
+			var yaricap: float = h["yaricap"]
+			await _bas(no, false)
+			for k in 32:
+				await _git(merkez + Vector2.from_angle(-PI / 2.0 + TAU * (k + 1) / 16.0) * yaricap, 0.08, no, true)
 			await _bas_birak(no)
 			await _bekle(0.2, no)
 		"goster":
