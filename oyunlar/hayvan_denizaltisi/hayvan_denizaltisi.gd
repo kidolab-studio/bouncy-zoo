@@ -12,6 +12,11 @@ extends Control
 #   Karanlık mağara (ahtapot): dalınca su gittikçe loşlaşır, denizaltının burnundaki fener yanar. Görev yerinde
 #   parmakla feneri gezdir: karanlıkta saklanan parlak yavru balıklar (balondaki noktalar kadar) ışıkta kalınca
 #   bulunur; hepsi bulununca mağara aydınlanır, ahtapot ortaya çıkıp sevinir.
+#   Kaybolan yavru (yunus / balina / fok): limanda annesi yardım ister. Görev yerinde yosun öbeklerine dokun, kıskaç
+#   aralar (boş öbeğin arkasında kabuk çıkar); yavru bulununca denizaltının arkasından gelir. Onu yarı derinlikte
+#   bekleyen 2-3 anneden kendi türündekine sür: yanlış anne nazikçe başını sallar; doğrusunda kavuşurlar.
+#   Batık sandık (yengeç): kum yığınlarına dokun, kıskaç kazar; sandık çıkınca kaldırma balonu bağlanır; balona
+#   basılı tut, şişer; dolunca sandık yükselir ve açılır (içinden kabuklar, oyuncak top).
 # Kaptan binince iskelede alet rafı açılır (LEVEL tools > 0): görevin aletini (balondaki simgede görünür: makas, kıskaç,
 # fener) denizaltıya sürükle; yanlış alet nazikçe rafa döner. Dalış simidi alet takılınca parlar.
 # Denizaltı kayalara, dibe ve yüzeye değince yumuşakça seker (boing).
@@ -30,6 +35,8 @@ const Litter := preload("res://oyunlar/hayvan_denizaltisi/copler.gd")
 const Shelf := preload("res://oyunlar/hayvan_denizaltisi/aletler.gd")
 const Darkness := preload("res://oyunlar/hayvan_denizaltisi/karanlik.gd")
 const Glows := preload("res://oyunlar/hayvan_denizaltisi/isiltilar.gd")
+const Weeds := preload("res://oyunlar/hayvan_denizaltisi/yosunlar.gd")
+const Chest := preload("res://oyunlar/hayvan_denizaltisi/sandik.gd")
 const Creature := preload("res://oyunlar/hayvan_denizaltisi/canli.gd")
 const Bubble := preload("res://oyunlar/hayvan_denizaltisi/gorev_balonu.gd")
 const DiveButton := preload("res://oyunlar/hayvan_denizaltisi/dalis_dugmesi.gd")
@@ -54,6 +61,9 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var shelf: Shelf = $World/Shelf
 @onready var darkness: Darkness = $World/Darkness
 @onready var glows: Glows = $World/Glows
+@onready var weeds: Weeds = $World/Weeds
+@onready var chest: Chest = $World/Chest
+@onready var mothers_node: Node2D = $World/Mothers
 @onready var sub: Sub = $World/Sub
 @onready var animals: Node2D = $World/Animals
 @onready var dive_button: DiveButton = $World/DiveButton
@@ -77,6 +87,13 @@ var run_id: int = 0                     # görev değişince eski beklemeler dev
 var captain: Animal                     # iskeledeki kaptan (binince silinir; lombozda yenisi görünür)
 
 var carried: int = -1                   # kıskaçtaki çöp (-1 yok)
+var mothers: Array[Creature] = []       # yavru görevindeki anneler (job["mothers"] sırasıyla)
+var following: bool = false             # yavru denizaltının arkasından geliyor
+var inflating: bool = false             # balona basılı tutuluyor
+
+var _mother_wait: Array[float] = []     # yanlış anneye tekrar tepki için bekleme
+var _reunited: int = -1                 # yavrusuna kavuşan anne
+var _puff_time: float = 0.0
 
 var _finger: int = -1
 var _holding_captain: bool = false
@@ -174,6 +191,19 @@ func _ipucu() -> Dictionary:
 			var g := glows.first()
 			if g >= 0:
 				return IpucuEli.surukle(to_screen(sub.beam_origin()) + sub.beam_dir * 120.0, glows.glow_global(g))
+		Settings.Kind.PART:
+			for i in weeds.points.size():
+				if weeds.opened[i] == 0.0 and not sub.arm_busy():
+					return IpucuEli.dokun(weeds.clump_global(i))
+		Settings.Kind.LEAD:
+			var m: int = job["mothers"].find(job["creature"])
+			if m >= 0 and m < mothers.size():
+				return IpucuEli.surukle(sub.global_position, mothers[m].global_position)
+		Settings.Kind.DIG:
+			if chest.piles > 0 and not sub.arm_busy():
+				return IpucuEli.dokun(chest.pile_global())
+		Settings.Kind.INFLATE:
+			return IpucuEli.basili_tut(to_screen(chest.position + chest.balloon_center()))
 	return {}
 
 
@@ -206,9 +236,14 @@ func _layout() -> void:
 		net.position = plan["site"]
 		litter.position = plan["site"]
 		glows.position = plan["site"]
-		if not net.fallen > 0.0:
+		weeds.position = plan["site"]
+		chest.position = _chest_spot()
+		for i in mothers.size():
+			if i != _reunited:
+				mothers[i].position = _mother_spot(i)
+		if not net.fallen > 0.0 and not following and _reunited < 0 and job["mission"] != "sandik":
 			creature.position = plan["site"]
-		if int(_current().get("kind", -1)) != Settings.Kind.STEER:
+		if not int(_current().get("kind", -1)) in [Settings.Kind.STEER, Settings.Kind.LEAD] and _reunited < 0:
 			sub.position = plan["park"]
 
 
@@ -265,7 +300,8 @@ func _new_mission() -> void:
 	captain.set_happy()
 	animals.add_child(captain)
 	# Canlı suyun altında bekler; ağ görev yerinde
-	creature.setup(job["creature"], plan["creature"])
+	var baby_mission: bool = job["mission"] == "yavru"
+	creature.setup(job["creature"], _creature_size() * (Settings.MOTHER_SIZE if baby_mission else 1.0))
 	creature.facing = -1.0
 	creature.struggling = false
 	creature.visible = true
@@ -290,6 +326,34 @@ func _new_mission() -> void:
 	glows.setup(_glow_points() if job["mission"] == "magara" else [], plan["animal"] * 0.13)
 	glows.position = plan["site"]
 	glows.visible = false
+	# Yavru görevi: yosun öbekleri ve anneler (dalınca görünür)
+	following = false
+	_reunited = -1
+	var bases: Array = []
+	if baby_mission:
+		for i in Settings.WEEDS:
+			var x := -150.0 + i * 170.0
+			bases.append(Vector2(x, sea.sand_y(plan["site"].x + x) - plan["site"].y + 10.0))
+	weeds.setup(bases, Settings.WEED_HEIGHT)
+	weeds.position = plan["site"]
+	for m in mothers:
+		m.queue_free()
+	mothers.clear()
+	_mother_wait.clear()
+	for i in job["mothers"].size():
+		var mother := Creature.new()
+		mother.setup(job["mothers"][i], float(plan["creature"]) * float(Settings.CREATURES[job["mothers"][i]]["size"]) * Settings.MOTHER_SIZE)
+		mothers_node.add_child(mother)
+		mother.position = _mother_spot(i)
+		mother.facing = -1.0 if mother.position.x > _view.x * 0.5 else 1.0
+		mothers.append(mother)
+		_mother_wait.append(0.0)
+	mothers_node.visible = false
+	# Batık sandık
+	inflating = false
+	chest.setup(job["count"] if job["mission"] == "sandik" else 0, plan["animal"] * 0.62)
+	chest.position = _chest_spot()
+	chest.visible = false
 	bubble.pop_out()
 	_place_bubble()
 	await _fade(0.0)
@@ -302,7 +366,7 @@ func _new_mission() -> void:
 	effects.bubbles(plan["dock_creature"], plan["creature"] * 0.5, 6)
 	if not await _wait(0.45, id):
 		return
-	bubble.show_mission(job["creature"], job["mission"], plan["bubble_size"], job["count"])
+	bubble.show_mission(job["creature"], job["mission"], plan["bubble_size"], job["dots"])
 	_creature_voice(randf_range(0.95, 1.05))
 	if not await _wait(0.3, id):
 		return
@@ -353,6 +417,24 @@ func _glow_points() -> Array:
 		out.append(nose + Vector2.from_angle(a) * Settings.GLOW_DISTANCE.x - site)
 		k += 1
 	return out
+
+
+func _creature_size() -> float:
+	return float(plan["creature"]) * float(Settings.CREATURES[job["creature"]]["size"])
+
+
+# Annelerin yeri: 3 anne üç yerde; 2 anne ilk ve son yerde
+func _mother_spot(i: int) -> Vector2:
+	var spots: Array = plan["mothers"]
+	if job["mothers"].size() == 2:
+		return spots[0] if i == 0 else spots[2]
+	return spots[i]
+
+
+# Sandık denizaltının önünde, kumda
+func _chest_spot() -> Vector2:
+	var x: float = plan["site"].x - 110.0
+	return Vector2(x, sea.sand_y(x) + plan["animal"] * 0.1)
 
 
 func _creature_voice(pitch: float = 1.0) -> void:
@@ -446,7 +528,17 @@ func _dive() -> void:
 		litter.visible = job["mission"] == "cop"
 		if job["mission"] == "magara":
 			creature.visible = false            # mağarada saklanır; ışıltılar bulununca çıkar
-			creature.scale = Vector2.ZERO)
+			creature.scale = Vector2.ZERO
+		elif job["mission"] == "yavru":
+			# Yavru bir yosun öbeğinin arkasında saklanır; anneler yarı derinlikte bekler
+			creature.setup(job["creature"], _creature_size())
+			creature.position = plan["site"] + weeds.points[job["hide"]] + Vector2(0.0, -Settings.WEED_HEIGHT * 0.4)
+			creature.facing = -1.0
+			mothers_node.visible = true
+		elif job["mission"] == "sandik":
+			# Yengeç kayanın üstünde bekler; sandık kumda
+			creature.position = sea.site_rock() + Vector2(0.0, -plan["creature"] * 0.42)
+			chest.visible = true)
 	sub.floating = false
 	if job["mission"] == "magara":
 		# Su loşlaşır, fener yanar
@@ -587,6 +679,130 @@ func _cave_lit() -> void:
 	_advance()
 
 
+# Yosun öbeğine dokunuldu: kıskaç aralar; yavru oradaysa bulunur
+func _part(i: int) -> void:
+	var id := run_id
+	var found: bool = i == job["hide"]
+	sub.reach(weeds.clump_global(i), func() -> void:
+		if id != run_id:
+			return
+		weeds.part(i, not found)
+		sounds.play("kum", 1.3)
+		effects.bubbles(plan["site"] + weeds.points[i] + Vector2(0.0, -Settings.WEED_HEIGHT * 0.5), plan["animal"] * 0.3, 5)
+		if found:
+			_baby_found()
+		else:
+			sounds.play("kikir")
+			effects.sparkle(plan["site"] + weeds.points[i] + Vector2(0.0, -20.0), plan["animal"] * 0.35))
+
+
+func _baby_found() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	if not await _wait(0.35, id):
+		return
+	creature.cheer()
+	_creature_voice(1.15)
+	effects.hearts(creature.position + Vector2(0.0, -plan["creature"] * 0.25), plan["animal"] * 0.7, 3)
+	if not await _wait(0.7, id):
+		return
+	following = true
+	state = State.PLAYING
+	_advance()
+
+
+# Denizaltı bir anneye yaklaştı (yavru arkasında)
+func _meet_mother(i: int) -> void:
+	if job["mothers"][i] != job["creature"]:
+		_mother_wait[i] = 2.0
+		mothers[i].struggling = true
+		sounds.play("hayir")
+		sounds.play(Settings.CREATURES[job["mothers"][i]]["voice"], 0.85)
+		var id := run_id
+		if await _wait(0.6, id):
+			mothers[i].struggling = false
+		return
+	_reunite(i)
+
+
+func _reunite(i: int) -> void:
+	var id := run_id
+	_release()
+	state = State.TRANSITION
+	sub.steering = false
+	following = false
+	_reunited = i
+	var mother := mothers[i]
+	var side := 1.0 if mother.position.x < _view.x * 0.5 else -1.0
+	creature.swim_to([mother.position + Vector2(side * plan["creature"] * 0.75, plan["creature"] * 0.15)], 0.7)
+	if not await _wait(0.75, id):
+		return
+	creature.facing = -side
+	mother.facing = side
+	mother.cheer()
+	creature.cheer()
+	_creature_voice()
+	effects.hearts(mother.position + Vector2(side * plan["creature"] * 0.4, -plan["creature"] * 0.3), plan["animal"], 6)
+	if not await _wait(0.8, id):
+		return
+	state = State.PLAYING
+	_advance()
+
+
+# Kum yığınına dokunuldu: kıskaç kazar; hepsi bitince balon bağlanır
+func _dig() -> void:
+	var id := run_id
+	sub.reach(chest.pile_global(), func() -> void:
+		if id != run_id:
+			return
+		chest.dig()
+		sounds.play("kum", randf_range(0.95, 1.1))
+		if chest.piles == 0:
+			_tie_balloon())
+
+
+func _tie_balloon() -> void:
+	var id := run_id
+	state = State.TRANSITION
+	if not await _wait(0.45, id):
+		return
+	sub.reach(chest.top_global(), func() -> void:
+		if id != run_id:
+			return
+		chest.attached = true
+		sub.tool = ""
+		sounds.play("tut")
+		effects.sparkle(to_world(chest.top_global()), plan["animal"] * 0.4), func() -> void:
+		if id != run_id:
+			return
+		state = State.PLAYING
+		_advance())
+
+
+# Balon doldu: sandık yükselir ve açılır
+func _chest_up() -> void:
+	var id := run_id
+	_release()
+	state = State.TRANSITION
+	sounds.play("yuzey")
+	var tween := chest.create_tween()
+	tween.tween_property(chest, "rise", Settings.CHEST_RISE, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not await _wait(1.45, id):
+		return
+	var open := chest.create_tween()
+	open.tween_property(chest, "opened", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	sounds.play("isilti")
+	var top := to_world(chest.top_global())
+	effects.stars(top, plan["animal"])
+	effects.sparkle(top, plan["animal"] * 0.6)
+	creature.cheer()
+	_creature_voice()
+	if not await _wait(0.6, id):
+		return
+	state = State.PLAYING
+	_advance()
+
+
 func _litter_done() -> void:
 	var id := run_id
 	state = State.TRANSITION
@@ -602,7 +818,18 @@ func _finish_mission() -> void:
 	# Canlı denizaltının çevresinde bir tur yüzer, kalpler
 	var site: Vector2 = plan["site"]
 	var c: float = plan["creature"]
-	creature.swim_to([site + Vector2(c * 0.6, -c * 0.7), site + Vector2(-c * 0.2, -c * 1.1), site + Vector2(-c * 0.6, -c * 0.4), site], 1.8)
+	if job["mission"] == "yavru" and _reunited >= 0:
+		# Anne ve yavru birlikte bir tur yüzer
+		site = mothers[_reunited].position
+		var side := 1.0 if site.x < _view.x * 0.5 else -1.0     # ekranın içine doğru
+		mothers[_reunited].swim_to([site + Vector2(side * c * 0.5, -c * 0.4), site + Vector2(side * c * 0.2, c * 0.2), site], 1.8)
+		creature.swim_to([site + Vector2(side * c * 1.2, -c * 0.5), site + Vector2(side * c * 0.4, -c * 0.8),
+			site + Vector2(side * c * 0.8, c * 0.2)], 1.8)
+	elif job["mission"] == "sandik":
+		site = creature.position
+		creature.cheer()
+	else:
+		creature.swim_to([site + Vector2(c * 0.6, -c * 0.7), site + Vector2(-c * 0.2, -c * 1.1), site + Vector2(-c * 0.6, -c * 0.4), site], 1.8)
 	sounds.play("tamam")
 	effects.hearts(site + Vector2(0.0, -c * 0.5), plan["animal"])
 	if job["mission"] == "cop":
@@ -650,6 +877,7 @@ func _release() -> void:
 	if _holding_tool >= 0:
 		shelf.send_home(_holding_tool)
 	_holding_tool = -1
+	inflating = false
 
 
 # --- Dokunma ---
@@ -697,7 +925,7 @@ func _touch_down(index: int, point: Vector2) -> void:
 		Settings.Kind.DIVE:
 			if dive_button.contains(point):
 				_dive()
-		Settings.Kind.STEER:
+		Settings.Kind.STEER, Settings.Kind.LEAD:
 			_finger = index
 			sub.target = at
 			sub.steering = true
@@ -722,6 +950,22 @@ func _touch_down(index: int, point: Vector2) -> void:
 		Settings.Kind.LIGHT:
 			_finger = index
 			_aim(at)
+		Settings.Kind.PART:
+			if sub.arm_busy():
+				return
+			var w := weeds.clump_at(point)
+			if w >= 0:
+				_part(w)
+		Settings.Kind.DIG:
+			if not sub.arm_busy() and chest.pile_contains(point, Settings.KNOT_REACH):
+				_dig()
+			elif creature.contains(point):
+				_creature_voice(1.2)
+		Settings.Kind.INFLATE:
+			if chest.contains(point):
+				_finger = index
+				inflating = true
+				_puff_time = 0.0
 
 
 func _touch_move(point: Vector2) -> void:
@@ -790,6 +1034,27 @@ func _process(delta: float) -> void:
 			sub.beam_dir = sub.beam_dir.slerp(Vector2(sub.facing, 0.0), 1.0 - exp(-6.0 * delta))
 		elif state == State.PLAYING:
 			glows.shine(delta, sub.in_beam)
+	# Yavru denizaltının arkasından gelir; denizaltı annelere yaklaşınca tanışır
+	if following:
+		var behind: Vector2 = sub.position + Vector2(-sub.facing * plan["sub"] * 0.72, plan["sub"] * 0.08)
+		creature.position = creature.position.lerp(behind, 1.0 - exp(-3.0 * delta))
+		if absf(sub.velocity.x) > 30.0:
+			creature.facing = signf(sub.velocity.x)
+	if state == State.PLAYING and int(_current().get("kind", -1)) == Settings.Kind.LEAD:
+		for i in mothers.size():
+			_mother_wait[i] = maxf(0.0, _mother_wait[i] - delta)
+			if _mother_wait[i] <= 0.0 and sub.position.distance_to(mothers[i].position) <= Settings.MOTHER_REACH:
+				_meet_mother(i)
+				break
+	# Balon basılı tutulunca şişer
+	if inflating and state == State.PLAYING:
+		chest.fill = minf(1.0, chest.fill + delta / Settings.INFLATE_TIME)
+		_puff_time -= delta
+		if _puff_time <= 0.0:
+			_puff_time = 0.28
+			sounds.play("sisir", 0.9 + chest.fill * 0.5)
+		if chest.fill >= 1.0:
+			_chest_up()
 	if darkness.visible:
 		darkness.beam(sub.beam_origin(), sub.beam_dir, sub.lantern_on)
 		darkness.halo(sub.position, plan["sub"] * 0.75)
@@ -812,6 +1077,11 @@ func _idle_hint() -> void:
 				captain.hop()
 		Settings.Kind.DIVE:
 			dive_button.press()
-		Settings.Kind.STEER, Settings.Kind.CUT, Settings.Kind.GRAB:
+		Settings.Kind.STEER, Settings.Kind.CUT, Settings.Kind.GRAB, Settings.Kind.DIG, Settings.Kind.INFLATE:
 			creature.cheer()
+		Settings.Kind.LEAD:
+			creature.cheer()
+			var m: int = job["mothers"].find(job["creature"])
+			if m >= 0:
+				mothers[m].cheer()
 	bubble.pulse()

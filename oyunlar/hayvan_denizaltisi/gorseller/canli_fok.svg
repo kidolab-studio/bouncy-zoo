@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192" viewBox="0 0 256 192">
+  <defs>
+    <radialGradient id="balina" cx="0.45" cy="0.3" r="0.8"><stop offset="0" stop-color="#CFE0F7"/><stop offset="0.6" stop-color="#7FA6DD"/><stop offset="1" stop-color="#5577B8"/></radialGradient>
+    <radialGradient id="fok" cx="0.45" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#D9D2C8"/><stop offset="1" stop-color="#B3A897"/></radialGradient>
+    <radialGradient id="yengec" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFB4A2"/><stop offset="0.6" stop-color="#FF7B6B"/><stop offset="1" stop-color="#D9534F"/></radialGradient>
+    <radialGradient id="yunus" cx="0.45" cy="0.3" r="0.8"><stop offset="0" stop-color="#D8ECFA"/><stop offset="0.6" stop-color="#8EC3EA"/><stop offset="1" stop-color="#5E97C8"/></radialGradient>
+    <radialGradient id="goz" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#6A5A96"/><stop offset="0.55" stop-color="#2A1F45"/><stop offset="1" stop-color="#150F26"/></radialGradient>
+    <radialGradient id="yanak" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF7FA3" stop-opacity="0.85"/><stop offset="1" stop-color="#FF7FA3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path d="M44.0 122.0 Q18.0 106.0 8.0 114.0 Q16.0 132.0 46.0 136.0 Z" fill="#B3A897" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M44.0 130.0 Q16.0 138.0 12.0 154.0 Q34.0 156.0 56.0 138.0 Z" fill="url(#fok)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M40.0 128.0 Q60.0 84.0 130.0 82.0 Q170.0 80.0 190.0 96.0 L196.0 148.0 Q130.0 164.0 70.0 152.0 Q42.0 146.0 40.0 128.0 Z" fill="url(#fok)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="196.0" cy="96.0" r="50.0" fill="url(#fok)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M132.0 144.0 Q140.0 174.0 112.0 182.0 Q150.0 182.0 160.0 146.0 Z" fill="url(#fok)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="100.0" cy="110.0" r="4.0" fill="#B3A897" opacity="0.55"/>
+  <circle cx="124.0" cy="110.0" r="4.0" fill="#B3A897" opacity="0.55"/>
+  <circle cx="76.0" cy="110.0" r="4.0" fill="#B3A897" opacity="0.55"/>
+  <ellipse cx="184" cy="64" rx="18" ry="7" transform="rotate(-20 184 64)" fill="#FFFFFF" opacity="0.7"/>
+  <ellipse cx="184.0" cy="92.0" rx="11.0" ry="13.0" fill="url(#goz)"/>
+  <circle cx="187.0" cy="88.0" r="4.0" fill="#FFFFFF"/>
+  <ellipse cx="218.0" cy="92.0" rx="11.0" ry="13.0" fill="url(#goz)"/>
+  <circle cx="221.0" cy="88.0" r="4.0" fill="#FFFFFF"/>
+  <ellipse cx="206.0" cy="112.0" rx="8.0" ry="6.0" fill="#3B2F6B"/>
+  <path d="M196.0 120.0 Q206.0 130.0 216.0 120.0" fill="none" stroke="#3B2F6B" stroke-width="4.0" stroke-linecap="round"/>
+  <circle cx="190.0" cy="118.0" r="2.0" fill="#3B2F6B" opacity="0.7"/>
+  <circle cx="186.0" cy="124.0" r="2.0" fill="#3B2F6B" opacity="0.7"/>
+  <circle cx="224.0" cy="118.0" r="2.0" fill="#3B2F6B" opacity="0.7"/>
+  <circle cx="228.0" cy="124.0" r="2.0" fill="#3B2F6B" opacity="0.7"/>
+  <ellipse cx="170.0" cy="114.0" rx="8.0" ry="5.0" fill="url(#yanak)"/>
+  <ellipse cx="236.0" cy="114.0" rx="8.0" ry="5.0" fill="url(#yanak)"/>
+</svg>

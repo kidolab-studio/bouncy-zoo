@@ -17,6 +17,11 @@
 # - isilti: fener bir ışıltıyı buldu: parlak, kısa çan.
 # - fener: fener yandı / alet takıldı: yumuşak "tık".
 # - bulu: ahtapotun sevinci: kabarcıklı, yuvarlak "bulu-bulu".
+# - uuu: balina yavrusu: alçak, kayan, yumuşak "uuu-uu".
+# - ork: fok yavrusu: iki kısa, tatlı "ö-ö".
+# - tikir: yengeç: hızlı tıkır tıkır kıskaç.
+# - sisir: kaldırma balonu şişer: kısa yükselen hava sesi (basılı tutarken tekrar çalar).
+# - kum: kum savrulur: yumuşak "fşş".
 # - boing (kayaya değdi), tamam, pop, hayir, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
 #   bkz. CREDITS.md) ve tavsan, maymun, fare, ayi, sincap, panda, kus (orada sentezlenmiş yer tutucular).
@@ -173,6 +178,44 @@ def octopus_voice() -> list:
     return lowpass(out, 3000)
 
 
+def whale_voice() -> list:
+    # Balina yavrusu: alçak, kayan "uuu-uu"
+    out = sweep(220, 330, 0.45, 0.06, 2.5, 0.7)
+    mix(out, sweep(330, 260, 0.3, 0.03, 4.0), 0.42, 0.8)
+    return lowpass(out, 1600)
+
+
+def seal_voice() -> list:
+    # Fok yavrusu: iki kısa, tatlı "ö-ö"
+    out = []
+    for k, f in enumerate((520, 600)):
+        tone = sweep(f, f * 0.85, 0.13, 0.01, 8.0, 0.8)
+        mix(out, lowpass(tone, 2200), k * 0.17, 0.8)
+        mix(out, envelope(bandpass(noise(0.1, 101 + k), 300, 1500), 0.01, 18.0), k * 0.17, 0.2)
+    return out
+
+
+def crab_voice() -> list:
+    # Yengeç: hızlı tıkır tıkır
+    out = []
+    for k in range(5):
+        mix(out, envelope(bandpass(noise(0.03, 111 + k), 1800, 5000), 0.004, 120.0), k * 0.06, 0.7)
+        mix(out, envelope(bell(note("C6") if k % 2 else note("G5"), 0.06, 40.0), 0.004, 40.0), k * 0.06, 0.25)
+    return lowpass(out, 4500)
+
+
+def inflate() -> list:
+    # Balon şişer: kısa yükselen hava sesi
+    out = [v * 0.6 for v in envelope(bandpass(noise(0.22, 121), 600, 2400), 0.03, 7.0)]
+    mix(out, sweep(300, 520, 0.2, 0.02, 6.0), 0.0, 0.35)
+    return lowpass(out, 3000)
+
+
+def sand() -> list:
+    # Kum savrulur: yumuşak "fşş"
+    return [v * 0.7 for v in envelope(lowpass(bandpass(noise(0.35, 131), 300, 3000), 2000), 0.01, 8.0)]
+
+
 def copy_voices() -> None:
     for name in VOICES:
         shutil.copyfile(os.path.join(BESLE, name + ".wav"), os.path.join(HERE, name + ".wav"))
@@ -195,6 +238,11 @@ if __name__ == "__main__":
     save("isilti.wav", glow_found())
     save("fener.wav", lantern_click())
     save("bulu.wav", octopus_voice())
+    save("uuu.wav", whale_voice())
+    save("ork.wav", seal_voice())
+    save("tikir.wav", crab_voice())
+    save("sisir.wav", inflate())
+    save("kum.wav", sand())
     save("boing.wav", tamir.boing())
     save("tamam.wav", tamir.happy())
     save("pop.wav", besle.pop())

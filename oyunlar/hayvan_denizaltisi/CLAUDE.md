@@ -9,8 +9,10 @@ tutulduğu yere denizaltı süzülür (parmakla sürüş; kayalara, dibe, yüzey
 eder. Görevler: ağa takılmış kaplumbağa (düğümlere dokun, kıskaç keser; ağ dibe düşünce yığına dokun, kıskaç sepete
 alır) ve deniz temizliği (yunus yavrusu; dipteki çöplere dokun, kıskaç tek tek sepete koyar; sonunda solgun mercanlar
 renklenir, balık sürüsü gelir) ve karanlık mağara (ahtapot; su loşlaşır, burundaki fener parmakla gezdirilir,
-karanlıktaki parlak yavru balıklar ışıkta kalınca bulunur; hepsi bulununca mağara aydınlanır, ahtapot çıkar). Canlı
-teşekkür eder,
+karanlıktaki parlak yavru balıklar ışıkta kalınca bulunur; hepsi bulununca mağara aydınlanır, ahtapot çıkar), kaybolan
+yavru (limanda anne yardım ister; yosun öbekleri kıskaçla aralanır, yavru bulununca denizaltıyı izler; yarı derinlikteki
+2-3 anneden kendi türüne götürülür) ve batık sandık (yengeç; kum yığınları kazılır, kaldırma balonu bağlanır, balona
+basılı tutunca şişer, sandık yükselip açılır). Canlı teşekkür eder,
 denizaltı yüzeye çıkar, sıradaki görev limanda başlar. Görev balonu (resimle) ne yapılacağını gösterir; dalınca
 köşeye küçülür.
 
@@ -27,10 +29,10 @@ köşeye küçülür.
   `in_beam`: fener; parmakla sürüş: `steering` / `target` / `bounds`), `ag.gd` (düğümlü ağ),
   `canli.gd` (kurtarılan canlı), `copler.gd` (dipteki çöpler; kıskaçta taşınır), `aletler.gd` (iskeledeki alet rafı), `karanlik.gd` (loş derinlik
   örtüsü; gölgelendirici, fener ışığı ve denizaltının halesi örtüyü deler), `isiltilar.gd` (mağaradaki parlak yavru
-  balıklar), `hayvan.gd` (kaptan; cam başlık), `gorev_balonu.gd`, `dalis_dugmesi.gd` (simit),
+  balıklar), `yosunlar.gd` (yavrunun saklandığı yosun öbekleri), `sandik.gd` (kumdaki sandık, kaldırma balonu), `hayvan.gd` (kaptan; cam başlık), `gorev_balonu.gd`, `dalis_dugmesi.gd` (simit),
   `efektler.gd` (yıldız, kalp, kabarcık), `sesler.gd` (+ `sesler/ses_uret.py`).
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvan İtfaiyesi'nden kopya; canlılar ve görev resimleri burada).
-- Test: `testler/oynanis_testi.gd` (pencereli; üç görev türü de baştan sona, alet rafı, kayaya çarpma, yanlış hareketler, geri düğmesi).
+- Test: `testler/oynanis_testi.gd` (pencereli; beş görev türü de baştan sona, alet rafı, kayaya çarpma, yanlış hareketler, geri düğmesi).
 
 ## Kayıt
 

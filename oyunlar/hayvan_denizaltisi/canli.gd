@@ -56,6 +56,8 @@ func swim_to(points: Array, time: float, done: Callable = Callable()) -> void:
 
 
 func _process(delta: float) -> void:
+	if _sprite == null:
+		return
 	_time += delta
 	var wiggle := sin(_time * 14.0) * 0.08 if struggling else sin(_time * 1.5) * 0.04
 	_sprite.position = Vector2(0.0, sin(_time * 1.7) * size * 0.02 + hop_y)

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192" viewBox="0 0 256 192">
+  <defs>
+    <radialGradient id="balina" cx="0.45" cy="0.3" r="0.8"><stop offset="0" stop-color="#CFE0F7"/><stop offset="0.6" stop-color="#7FA6DD"/><stop offset="1" stop-color="#5577B8"/></radialGradient>
+    <radialGradient id="fok" cx="0.45" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#D9D2C8"/><stop offset="1" stop-color="#B3A897"/></radialGradient>
+    <radialGradient id="yengec" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFB4A2"/><stop offset="0.6" stop-color="#FF7B6B"/><stop offset="1" stop-color="#D9534F"/></radialGradient>
+    <radialGradient id="yunus" cx="0.45" cy="0.3" r="0.8"><stop offset="0" stop-color="#D8ECFA"/><stop offset="0.6" stop-color="#8EC3EA"/><stop offset="1" stop-color="#5E97C8"/></radialGradient>
+    <radialGradient id="goz" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#6A5A96"/><stop offset="0.55" stop-color="#2A1F45"/><stop offset="1" stop-color="#150F26"/></radialGradient>
+    <radialGradient id="yanak" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF7FA3" stop-opacity="0.85"/><stop offset="1" stop-color="#FF7FA3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path d="M68.0 130.0 Q46.0 120.0 24.0 150.0" fill="none" stroke="#3B2F6B" stroke-width="14.0" stroke-linecap="round"/>
+  <path d="M68.0 130.0 Q46.0 120.0 24.0 150.0" fill="none" stroke="#D9534F" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M68.0 142.0 Q43.0 132.0 18.0 166.0" fill="none" stroke="#3B2F6B" stroke-width="14.0" stroke-linecap="round"/>
+  <path d="M68.0 142.0 Q43.0 132.0 18.0 166.0" fill="none" stroke="#D9534F" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M68.0 154.0 Q40.0 144.0 12.0 182.0" fill="none" stroke="#3B2F6B" stroke-width="14.0" stroke-linecap="round"/>
+  <path d="M68.0 154.0 Q40.0 144.0 12.0 182.0" fill="none" stroke="#D9534F" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M58.0 112.0 L26.0 74.0" stroke="#3B2F6B" stroke-width="18.0" stroke-linecap="round"/>
+  <path d="M58.0 112.0 L26.0 74.0" stroke="#FF7B6B" stroke-width="10.0" stroke-linecap="round"/>
+  <ellipse cx="26.0" cy="60.0" rx="22.0" ry="18.0" fill="url(#yengec)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M28.0 38.0 L22.0 58.0" stroke="#3B2F6B" stroke-width="5.0" stroke-linecap="round"/>
+  <path d="M188.0 130.0 Q210.0 120.0 232.0 150.0" fill="none" stroke="#3B2F6B" stroke-width="14.0" stroke-linecap="round"/>
+  <path d="M188.0 130.0 Q210.0 120.0 232.0 150.0" fill="none" stroke="#D9534F" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M188.0 142.0 Q213.0 132.0 238.0 166.0" fill="none" stroke="#3B2F6B" stroke-width="14.0" stroke-linecap="round"/>
+  <path d="M188.0 142.0 Q213.0 132.0 238.0 166.0" fill="none" stroke="#D9534F" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M188.0 154.0 Q216.0 144.0 244.0 182.0" fill="none" stroke="#3B2F6B" stroke-width="14.0" stroke-linecap="round"/>
+  <path d="M188.0 154.0 Q216.0 144.0 244.0 182.0" fill="none" stroke="#D9534F" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M198.0 112.0 L230.0 74.0" stroke="#3B2F6B" stroke-width="18.0" stroke-linecap="round"/>
+  <path d="M198.0 112.0 L230.0 74.0" stroke="#FF7B6B" stroke-width="10.0" stroke-linecap="round"/>
+  <ellipse cx="230.0" cy="60.0" rx="22.0" ry="18.0" fill="url(#yengec)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M228.0 38.0 L234.0 58.0" stroke="#3B2F6B" stroke-width="5.0" stroke-linecap="round"/>
+  <ellipse cx="128.0" cy="132.0" rx="72.0" ry="48.0" fill="url(#yengec)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="104" cy="104" rx="22" ry="7" transform="rotate(-12 104 104)" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M106.0 96.0 L106.0 70.0" stroke="#3B2F6B" stroke-width="9.0" stroke-linecap="round"/>
+  <circle cx="106.0" cy="62.0" r="15.0" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="109.0" cy="64.0" r="7.0" fill="#3B2F6B"/>
+  <circle cx="111.0" cy="61.0" r="2.5" fill="#FFFFFF"/>
+  <path d="M150.0 96.0 L150.0 70.0" stroke="#3B2F6B" stroke-width="9.0" stroke-linecap="round"/>
+  <circle cx="150.0" cy="62.0" r="15.0" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="153.0" cy="64.0" r="7.0" fill="#3B2F6B"/>
+  <circle cx="155.0" cy="61.0" r="2.5" fill="#FFFFFF"/>
+  <ellipse cx="92.0" cy="140.0" rx="10.0" ry="6.0" fill="url(#yanak)"/>
+  <ellipse cx="164.0" cy="140.0" rx="10.0" ry="6.0" fill="url(#yanak)"/>
+  <path d="M114.0 142.0 Q128.0 156.0 142.0 142.0" fill="none" stroke="#3B2F6B" stroke-width="5.0" stroke-linecap="round"/>
+</svg>

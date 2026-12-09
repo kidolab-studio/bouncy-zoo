@@ -8,8 +8,10 @@ extends RefCounted
 ## Adım türleri: BOARD (kaptanı denizaltının kapağına sürükle), CHOOSE (iskeledeki raftan görevin aletini denizaltıya
 ## sürükle), DIVE (dalış düğmesine dokun), STEER (denizaltıyı parmakla görev yerine sür), CUT (ağın düğümlerine dokun:
 ## makas keser), GRAB (nesneye dokun: kıskaç alır, sepete koyar; "net": düşen ağ, "litter": dipteki çöplerin hepsi tek
-## tek), LIGHT (feneri parmakla gezdir: karanlıktaki ışıltıların hepsini bul)
-enum Kind { BOARD, CHOOSE, DIVE, STEER, CUT, GRAB, LIGHT }
+## tek), LIGHT (feneri parmakla gezdir: karanlıktaki ışıltıların hepsini bul), PART (yosun öbeklerine dokun: kıskaç
+## aralar, arkasında saklanan yavru çıkar), LEAD (arkandan gelen yavruyu denizaltıyla kendi annesine götür), DIG (kum
+## yığınlarına dokun: kıskaç kazar, sandık çıkar), INFLATE (balona basılı tut: şişer, sandık yükselir)
+enum Kind { BOARD, CHOOSE, DIVE, STEER, CUT, GRAB, LIGHT, PART, LEAD, DIG, INFLATE }
 
 ## Kaptanlar (Hayvanları Besle'deki 10 hayvan; çizimler gorseller/hayvanlar/, veri hayvanlar/<ad>.tres)
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
@@ -18,9 +20,14 @@ const CREATURES := {
 	"kaplumbaga": {"voice": "vik", "size": 0.95},
 	"yunus": {"voice": "cik", "size": 1.0},
 	"ahtapot": {"voice": "bulu", "size": 0.9},
+	"balina": {"voice": "uuu", "size": 1.05},
+	"fok": {"voice": "ork", "size": 0.95},
+	"yengec": {"voice": "tikir", "size": 0.75},
 }
-## Aletler (görseli gorseller/alet_<ad>.svg): makas (ağ), kıskaç (çöp), fener (karanlık mağara)
-const TOOLS: Array[String] = ["makas", "kiskac", "fener"]
+## Kaybolan yavru görevinin yavruları (anneleri aynı türün büyüğü)
+const BABIES: Array[String] = ["yunus", "balina", "fok"]
+## Aletler (görseli gorseller/alet_<ad>.svg): makas (ağ), kıskaç (çöp), fener (karanlık mağara), balon (batık sandık)
+const TOOLS: Array[String] = ["makas", "kiskac", "fener", "balon"]
 ## Dipteki çöp türleri (görseli gorseller/cop_<ad>.svg)
 const LITTER: Array[String] = ["sise", "kutu", "terlik"]
 
@@ -31,7 +38,8 @@ const DOCK_STEPS: Array[Dictionary] = [
 	{"kind": Kind.DIVE, "target": "dive"},
 	{"kind": Kind.STEER, "target": "site"},
 ]
-## Görevler: görevi veren canlı (creature), gereken alet (tool), görev yerindeki adımlar (steps), karanlık mı (dark). target: "knots" (ağın düğümleri), "net" (yere
+## Görevler: görevi veren canlı (creature; boşsa BABIES'ten biri), gereken alet (tool; boşsa alet seçimi yok), görev
+## yerindeki adımlar (steps), karanlık mı (dark), balonda sayı noktaları var mı (dots). target: "knots" (ağın düğümleri), "net" (yere
 ## düşen ağ), "litter" (dipteki çöpler). Görevin sayısı (count: düğüm / çöp) balonda nokta olarak görünür.
 const MISSIONS := {
 	"ag": {"creature": "kaplumbaga", "tool": "makas", "steps": [
@@ -44,11 +52,19 @@ const MISSIONS := {
 	"magara": {"creature": "ahtapot", "tool": "fener", "dark": true, "steps": [
 		{"kind": Kind.LIGHT, "target": "glows"},
 	]},
+	"yavru": {"creature": "", "tool": "", "dots": false, "steps": [
+		{"kind": Kind.PART, "target": "weeds"},
+		{"kind": Kind.LEAD, "target": "mother"},
+	]},
+	"sandik": {"creature": "yengec", "tool": "balon", "steps": [
+		{"kind": Kind.DIG, "target": "sand"},
+		{"kind": Kind.INFLATE, "target": "balloon"},
+	]},
 }
-const MISSION_ORDER: Array[String] = ["ag", "cop", "magara"]
+const MISSION_ORDER: Array[String] = ["ag", "cop", "magara", "yavru", "sandik"]
 ## Zorluk (şimdilik tek): görevin sayısı (düğüm / çöp / ışıltı) aralığı; tools: raftaki alet sayısı (0: seçim yok,
-## denizaltıya görevin aleti kendiliğinden takılır)
-const LEVEL := {"count": Vector2i(1, 3), "tools": 3}
+## denizaltıya görevin aleti kendiliğinden takılır), mothers: yavru görevindeki anne sayısı (2-3)
+const LEVEL := {"count": Vector2i(1, 3), "tools": 3, "mothers": 3}
 const MAX_COUNT := 5
 
 ## Sürüş: en yüksek hız (px/sn), ivme (px/sn²); parmağa yaklaştıkça yavaşlar (SLOW_RADIUS içinde)
@@ -71,6 +87,15 @@ const GLOW_ANGLE := Vector2(-0.75, 0.3)
 ## Raftaki aletin boyu (px); denizaltıya bu kadar yakın bırakılınca takılır
 const TOOL_SIZE := 104.0
 const TOOL_REACH := 140.0
+## Yavru görevi: yosun öbeği sayısı ve boyu (px); annenin boyu (yavrunun katı); denizaltı anneye bu kadar yaklaşınca
+## yavruyu tanır (px)
+const WEEDS := 3
+const WEED_HEIGHT := 300.0
+const MOTHER_SIZE := 1.3
+const MOTHER_REACH := 210.0
+## Sandık: balonun dolması için basılı tutma süresi (sn); sandığın yükselişi (px)
+const INFLATE_TIME := 1.6
+const CHEST_RISE := 300.0
 ## Çöplerin boyu (hayvan boyunun katı) ve dipte yayıldığı aralık (görev yerine göre x; denizaltının önü)
 const LITTER_SIZE := 0.42
 const LITTER_SPAN := Vector2(-440.0, -70.0)
@@ -130,6 +155,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"bubble_size": clampf(area.size.y * 0.27, 180.0, 210.0),
 		# Deniz
 		"dive_to": Vector2(x0 + 600.0, water_y + 300.0),
+		# Yavru görevinde annelerin yeri (yarı derinlikte; 2 anne: ilk ve son)
+		"mothers": [Vector2(x0 + 230.0, water_y + 620.0), Vector2(x0 + 650.0, water_y + 680.0), Vector2(x0 + 1040.0, water_y + 620.0)],
 		"site": site,
 		"park": site + Vector2(-sub * 1.05, -10.0),
 		"creature": animal_size * 1.05,
@@ -145,17 +172,22 @@ static func problems() -> Array[String]:
 		if not MISSIONS.has(id):
 			out.append("görev tanımsız: %s" % id)
 			continue
-		if not CREATURES.has(MISSIONS[id]["creature"]):
+		if MISSIONS[id]["creature"] != "" and not CREATURES.has(MISSIONS[id]["creature"]):
 			out.append("%s: canlı tanımsız" % id)
 		if (MISSIONS[id]["steps"] as Array).is_empty():
 			out.append("%s: adımsız" % id)
-		if not MISSIONS[id].get("tool", "") in TOOLS:
+		if MISSIONS[id].get("tool", "") != "" and not MISSIONS[id]["tool"] in TOOLS:
 			out.append("%s: alet tanımsız" % id)
 	var count: Vector2i = LEVEL["count"]
 	if count.x < 1 or count.y > MAX_COUNT or count.x > count.y:
 		out.append("sayı aralığı geçersiz")
 	if LEVEL["tools"] < 0 or LEVEL["tools"] > TOOLS.size():
 		out.append("alet sayısı geçersiz")
+	if LEVEL["mothers"] < 2 or LEVEL["mothers"] > BABIES.size():
+		out.append("anne sayısı geçersiz")
+	for baby in BABIES:
+		if not CREATURES.has(baby):
+			out.append("yavru tanımsız: %s" % baby)
 	for id in MISSIONS:
 		if not id in MISSION_ORDER:
 			out.append("görev sırada yok: %s" % id)

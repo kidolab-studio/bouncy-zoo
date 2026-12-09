@@ -12,7 +12,10 @@
 # - gorev_cop.svg: görev simgesi (çöpler ve onları alan kıskaç, altında sepet; 216x200).
 # - canli_ahtapot.svg: küçük ahtapot (önden, gülümser, kıvrık kollar; 256x192).
 # - gorev_magara.svg: görev simgesi (karanlık mağara ağzı, fener ışığı, içinde ışıltılar; 216x200).
-# - alet_makas.svg, alet_kiskac.svg, alet_fener.svg: iskeledeki raftaki aletler (128x128).
+# - alet_makas.svg, alet_kiskac.svg, alet_fener.svg, alet_balon.svg: iskeledeki raftaki aletler (128x128).
+# - canli_balina.svg, canli_fok.svg, canli_yengec.svg: balina yavrusu, fok yavrusu (sağa bakar), yengeç (önden).
+# - gorev_sandik.svg: görev simgesi (kumdaki sandık ve kaldırma balonu). Yavru görevinin simgesi yok: balon canlının
+#   küçük resmini ve kalbi gösterir.
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
 
 import importlib.util
@@ -347,6 +350,170 @@ def mission_cave() -> None:
     write("gorev_magara.svg", 216, 200, g)
 
 
+WHALE = ("#CFE0F7", "#7FA6DD", "#5577B8")     # açık, ana, koyu
+SEAL = ("#F4F1EC", "#D9D2C8", "#B3A897")
+CRAB = ("#FFB4A2", "#FF7B6B", "#D9534F")
+
+
+def _whale(ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    # Balina yavrusu (sağa bakar): iri yuvarlak kafa, kısa gövde, kuyruk yüzgeci, açık renk karın çizgileri, gülümser
+    def p(x, y):
+        return f"{ox + x * k:.1f} {oy + y * k:.1f}"
+
+    def c(x, y):
+        return ox + x * k, oy + y * k
+    g = ""
+    g += f'  <path d="M{p(52, 104)} Q{p(30, 70)} {p(12, 66)} Q{p(26, 92)} {p(22, 104)} Q{p(18, 124)} {p(8, 140)} Q{p(34, 128)} {p(56, 112)} Z" fill="url(#balina)" {st(6 * k)}/>\n'
+    g += (f'  <path d="M{p(48, 108)} Q{p(70, 52)} {p(150, 46)} Q{p(236, 44)} {p(244, 104)} Q{p(246, 150)} {p(176, 156)} '
+          f'Q{p(96, 160)} {p(48, 108)} Z" fill="url(#balina)" {st(7 * k)}/>\n')
+    g += f'  <path d="M{p(120, 132)} Q{p(180, 150)} {p(238, 124)} Q{p(230, 150)} {p(176, 154)} Q{p(130, 156)} {p(120, 132)} Z" fill="{WHALE[0]}"/>\n'
+    for x in (150, 172, 194, 214):
+        g += f'  <path d="M{p(x, 140)} L{p(x - 4, 152)}" stroke="{WHALE[2]}" stroke-width="{3 * k:.1f}" stroke-linecap="round" opacity="0.6"/>\n'
+    g += f'  <path d="M{p(150, 132)} Q{p(150, 168)} {p(124, 176)} Q{p(162, 174)} {p(174, 136)} Z" fill="url(#balina)" {st(6 * k)}/>\n'
+    sx, sy = c(150, 64)
+    g += shine(sx, sy, 34 * k, 8 * k, -6, 0.65)
+    ex, ey = c(206, 98)
+    g += f'  <ellipse cx="{ex:.1f}" cy="{ey:.1f}" rx="{10 * k:.1f}" ry="{12 * k:.1f}" fill="url(#goz)"/>\n'
+    g += f'  <circle cx="{ex + 3 * k:.1f}" cy="{ey - 4 * k:.1f}" r="{3.6 * k:.1f}" fill="#FFFFFF"/>\n'
+    bx, by = c(214, 118)
+    g += f'  <ellipse cx="{bx:.1f}" cy="{by:.1f}" rx="{10 * k:.1f}" ry="{5.5 * k:.1f}" fill="url(#yanak)"/>\n'
+    g += f'  <path d="M{p(222, 124)} Q{p(234, 130)} {p(242, 120)}" fill="none" stroke="{OUT}" stroke-width="{4 * k:.1f}" stroke-linecap="round"/>\n'
+    return g
+
+
+def _seal(ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    # Fok yavrusu (sağa bakar): tombul açık gri gövde, arka yüzgeçler, ön yüzgeç, yuvarlak kafa, bıyık noktaları
+    def p(x, y):
+        return f"{ox + x * k:.1f} {oy + y * k:.1f}"
+
+    def c(x, y):
+        return ox + x * k, oy + y * k
+    g = ""
+    g += f'  <path d="M{p(44, 124)} Q{p(18, 108)} {p(8, 116)} Q{p(16, 134)} {p(46, 138)} Z" fill="{SEAL[2]}" {st(6 * k)}/>\n'
+    g += f'  <path d="M{p(44, 132)} Q{p(16, 140)} {p(12, 156)} Q{p(34, 158)} {p(56, 140)} Z" fill="url(#fok)" {st(6 * k)}/>\n'
+    g += (f'  <path d="M{p(40, 130)} Q{p(60, 86)} {p(130, 84)} Q{p(170, 82)} {p(190, 98)} L{p(196, 150)} '
+          f'Q{p(130, 166)} {p(70, 154)} Q{p(42, 148)} {p(40, 130)} Z" fill="url(#fok)" {st(7 * k)}/>\n')
+    hx, hy = c(196, 98)
+    g += f'  <circle cx="{hx:.1f}" cy="{hy:.1f}" r="{50 * k:.1f}" fill="url(#fok)" {st(7 * k)}/>\n'
+    g += f'  <path d="M{p(132, 146)} Q{p(140, 176)} {p(112, 184)} Q{p(150, 184)} {p(160, 148)} Z" fill="url(#fok)" {st(6 * k)}/>\n'
+    for x in (100, 124, 76):
+        sx, sy = c(x, 112)
+        g += f'  <circle cx="{sx:.1f}" cy="{sy:.1f}" r="{4 * k:.1f}" fill="{SEAL[2]}" opacity="0.55"/>\n'
+    sx, sy = c(184, 66)
+    g += shine(sx, sy, 18 * k, 7 * k, -20, 0.7)
+    for x in (184, 218):
+        ex, ey = c(x, 94)
+        g += f'  <ellipse cx="{ex:.1f}" cy="{ey:.1f}" rx="{11 * k:.1f}" ry="{13 * k:.1f}" fill="url(#goz)"/>\n'
+        g += f'  <circle cx="{ex + 3 * k:.1f}" cy="{ey - 4 * k:.1f}" r="{4 * k:.1f}" fill="#FFFFFF"/>\n'
+    nx, ny = c(206, 114)
+    g += f'  <ellipse cx="{nx:.1f}" cy="{ny:.1f}" rx="{8 * k:.1f}" ry="{6 * k:.1f}" fill="{OUT}"/>\n'
+    g += f'  <path d="M{p(196, 122)} Q{p(206, 132)} {p(216, 122)}" fill="none" stroke="{OUT}" stroke-width="{4 * k:.1f}" stroke-linecap="round"/>\n'
+    for (x, y) in ((190, 120), (186, 126), (224, 120), (228, 126)):
+        sx, sy = c(x, y)
+        g += f'  <circle cx="{sx:.1f}" cy="{sy:.1f}" r="{2 * k:.1f}" fill="{OUT}" opacity="0.7"/>\n'
+    for x in (170, 236):
+        bx, by = c(x, 116)
+        g += f'  <ellipse cx="{bx:.1f}" cy="{by:.1f}" rx="{8 * k:.1f}" ry="{5 * k:.1f}" fill="url(#yanak)"/>\n'
+    return g
+
+
+def _crab(ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    # Yengeç (önden): yassı yuvarlak kabuk, iki kıskaç kol, yanlarda bacaklar, sap üstünde gözler, gülümser
+    def p(x, y):
+        return f"{ox + x * k:.1f} {oy + y * k:.1f}"
+
+    def c(x, y):
+        return ox + x * k, oy + y * k
+    g = ""
+    for side in (-1, 1):
+        for j in range(3):
+            x0, y0 = 128 + side * 60, 130 + j * 12
+            x1, y1 = 128 + side * (104 + j * 6), 150 + j * 16
+            g += f'  <path d="M{p(x0, y0)} Q{p((x0 + x1) / 2, y0 - 10)} {p(x1, y1)}" fill="none" stroke="{OUT}" stroke-width="{14 * k:.1f}" stroke-linecap="round"/>\n'
+            g += f'  <path d="M{p(x0, y0)} Q{p((x0 + x1) / 2, y0 - 10)} {p(x1, y1)}" fill="none" stroke="{CRAB[2]}" stroke-width="{7 * k:.1f}" stroke-linecap="round"/>\n'
+        # Kıskaçlı kol
+        ax, ay = 128 + side * 70, 112
+        bx, by = 128 + side * 102, 74
+        g += f'  <path d="M{p(ax, ay)} L{p(bx, by)}" stroke="{OUT}" stroke-width="{18 * k:.1f}" stroke-linecap="round"/>\n'
+        g += f'  <path d="M{p(ax, ay)} L{p(bx, by)}" stroke="{CRAB[1]}" stroke-width="{10 * k:.1f}" stroke-linecap="round"/>\n'
+        cx, cy = c(bx, by - 14)
+        g += f'  <ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{22 * k:.1f}" ry="{18 * k:.1f}" fill="url(#yengec)" {st(6 * k)}/>\n'
+        g += f'  <path d="M{p(bx - side * 2, by - 36)} L{p(bx + side * 4, by - 16)}" stroke="{OUT}" stroke-width="{5 * k:.1f}" stroke-linecap="round"/>\n'
+    hx, hy = c(128, 132)
+    g += f'  <ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{72 * k:.1f}" ry="{48 * k:.1f}" fill="url(#yengec)" {st(7 * k)}/>\n'
+    sx, sy = c(104, 104)
+    g += shine(sx, sy, 22 * k, 7 * k, -12, 0.7)
+    for x in (106, 150):
+        g += f'  <path d="M{p(x, 96)} L{p(x, 70)}" stroke="{OUT}" stroke-width="{9 * k:.1f}" stroke-linecap="round"/>\n'
+        ex, ey = c(x, 62)
+        g += f'  <circle cx="{ex:.1f}" cy="{ey:.1f}" r="{15 * k:.1f}" fill="#FFFFFF" {st(5 * k)}/>\n'
+        g += f'  <circle cx="{ex + 3 * k:.1f}" cy="{ey + 2 * k:.1f}" r="{7 * k:.1f}" fill="{OUT}"/>\n'
+        g += f'  <circle cx="{ex + 5 * k:.1f}" cy="{ey - 1 * k:.1f}" r="{2.5 * k:.1f}" fill="#FFFFFF"/>\n'
+    for x in (92, 164):
+        bx, by = c(x, 140)
+        g += f'  <ellipse cx="{bx:.1f}" cy="{by:.1f}" rx="{10 * k:.1f}" ry="{6 * k:.1f}" fill="url(#yanak)"/>\n'
+    g += f'  <path d="M{p(114, 142)} Q{p(128, 156)} {p(142, 142)}" fill="none" stroke="{OUT}" stroke-width="{5 * k:.1f}" stroke-linecap="round"/>\n'
+    return g
+
+
+def sea_defs() -> str:
+    return (radial("balina", [(0, WHALE[0]), (0.6, WHALE[1]), (1, WHALE[2])], 0.45, 0.3, 0.8)
+            + radial("fok", [(0, "#FFFFFF"), (0.6, SEAL[1]), (1, SEAL[2])], 0.45, 0.3, 0.8)
+            + radial("yengec", [(0, CRAB[0]), (0.6, CRAB[1]), (1, CRAB[2])], 0.4, 0.3, 0.8)
+            + radial("yunus", [(0, DOLPHIN[0]), (0.6, DOLPHIN[1]), (1, DOLPHIN[2])], 0.45, 0.3, 0.8) + besle.EYE_DEFS)
+
+
+def more_creatures() -> None:
+    write("canli_balina.svg", 256, 192, _whale(0, 6), sea_defs())
+    write("canli_fok.svg", 256, 192, _seal(0, -2), sea_defs())
+    write("canli_yengec.svg", 256, 192, _crab(0, 0), sea_defs())
+
+
+def _balloon(ox: float, oy: float, k: float) -> str:
+    # Kaldırma balonu: sarı, parlak, altında ip ve küçük ağırlık
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) scale({k})">\n'
+    g += f'    <path d="M0 30 Q-8 50 4 66" fill="none" stroke="{OUT}" stroke-width="4" stroke-linecap="round"/>\n'
+    g += f'    <rect x="-8" y="62" width="22" height="16" rx="4" fill="#C9C3D6" {st(5)}/>\n'
+    g += f'    <ellipse cx="0" cy="-8" rx="38" ry="42" fill="#FFD23F" {st(6)}/>\n'
+    g += f'    <path d="M-6 32 L6 32 L0 24 Z" fill="#FFB020" {st(4)}/>\n'
+    g += '    <ellipse cx="-14" cy="-26" rx="10" ry="15" fill="#FFFFFF" opacity="0.7" transform="rotate(-20 -14 -26)"/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def balloon_tool() -> None:
+    write("alet_balon.svg", 128, 128, _balloon(64, 58, 0.9))
+
+
+def _chest(ox: float, oy: float, k: float, open_: bool = False) -> str:
+    # Sandık: kahverengi tahta, turuncu metal kuşaklar, kilit
+    g = f'  <g transform="translate({ox:.1f} {oy:.1f}) scale({k})">\n'
+    g += f'    <rect x="-50" y="-10" width="100" height="56" rx="6" fill="#B87A45" {st(6)}/>\n'
+    if open_:
+        g += f'    <path d="M-50 -10 L-44 -58 L56 -48 L50 -10 Z" fill="#8F5A2E" {st(6)}/>\n'
+        for (x, y, col) in ((-20, -18, "#FF8FA3"), (8, -24, "#FFE066"), (30, -16, "#8FE3FF")):
+            g += f'    <circle cx="{x}" cy="{y}" r="12" fill="{col}" {st(4)}/>\n'
+    else:
+        g += f'    <path d="M-52 -10 Q0 -54 52 -10 Z" fill="#9A6234" {st(6)}/>\n'
+    for x in (-30, 30):
+        g += f'    <rect x="{x - 6}" y="-10" width="12" height="56" fill="#FF9F40" {st(4)}/>\n'
+    g += f'    <rect x="-9" y="2" width="18" height="18" rx="3" fill="#FFD23F" {st(4)}/>\n'
+    g += '  </g>\n'
+    return g
+
+
+def mission_chest() -> None:
+    # Görev simgesi: kumdaki sandık, ona bağlı kaldırma balonu, yukarı ok (216x200)
+    g = f'  <path d="M6 176 Q108 156 210 178 L210 200 L6 200 Z" fill="#F2D59A" {st(5)}/>\n'
+    g += f'  <path d="M108 96 Q102 124 110 146" fill="none" stroke="{OUT}" stroke-width="5"/>\n'
+    g += _chest(108, 156, 0.9)
+    g += _balloon(108, 58, 1.0)
+    g += f'  <path d="M176 130 L176 40" stroke="{OUT}" stroke-width="14" stroke-linecap="round"/>\n'
+    g += '  <path d="M176 130 L176 40" stroke="#8FE3FF" stroke-width="7" stroke-linecap="round"/>\n'
+    g += f'  <path d="M160 58 L176 34 L192 58 Z" fill="#8FE3FF" {st(5)}/>\n'
+    write("gorev_sandik.svg", 216, 200, g)
+
+
 if __name__ == "__main__":
     animals()
     dome()
@@ -358,3 +525,6 @@ if __name__ == "__main__":
     octopus()
     tools()
     mission_cave()
+    more_creatures()
+    balloon_tool()
+    mission_chest()
