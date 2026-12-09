@@ -1,11 +1,14 @@
 # Hayvan İtfaiyesi (premium)
 
 Sahibi: **mem1nce**. Kategori: Hareket. Plan: kök `ROADMAP.md` 15. bölüm (8 adım; bitenler: 1. iskelet + ağaçta kedi,
-2. su + yanan çöp kutusu, 3. ev: dumanlı pencere + çatıdaki hayvan, alet seçimi, doğru musluk).
+2. su + yanan çöp kutusu, 3. ev: dumanlı pencere + çatıdaki hayvan, alet seçimi, doğru musluk, 4. bodrum, köprü,
+kavşak, iki olaylı çağrı).
 
 İstasyonda alarm çalar, çağrı balonu (yardım isteyen hayvan + olay simgesi; evde kat noktaları, gerekiyorsa alet
 rozeti) açılır, itfaiyeci direkten kayar. Çocuk askıdaki takımı itfaiyeciye sürükler; çağrı alet istiyorsa raftan
 balondaki aleti sürükler (yanlışı geri döner), itfaiyeci araca biner; siren düğmesine dokununca araç yola çıkar.
+Kavşakta tabelada iki yol (yokuş / düz) ve evler: balonun sol üstündeki evin rengine dokunur (yanlışında araç tur atıp
+kavşağa döner). İki olaylı çağrıda balonda iki simge; ilk olaydan sonra araç istasyona dönmeden ikinci olaya gider.
 Olaylar:
 - Ağaçta kedi: merdivenin ucunu hedefe uzatır, hayvana dokunur (sepete atlar), merdiveni indirir; hayvan sahibine koşar.
 - Yanan çöp kutusu: hortumun ucunu doğru renkli musluğa takar (yanlışı bırakınca geri döner), pompa koluyla depoyu
@@ -13,6 +16,10 @@ Olaylar:
 - Dumanlı pencere (ev, 1-4. kat): sepetle balondaki kata uzanır (merdiven duvardan geçmez: `wall_x`), pencereye dokunur
   (açılır, alevler görünür), sepetteki su topuyla söndürür, içerideki hayvana dokunur, indirir.
 - Çatıda hayvan: sepeti saçağa uzatır, hayvana dokunur, indirir.
+- Su basmış bodrum: hortumun ucunu evin lombozuna takar, pompalar (su bodrumdan depoya çekilir, eşyalar iner),
+  bodrumdaki eşyaları (top, kitap, ayıcık) çamaşır ipine sürükler (ipin yakınına bırakılan sıradaki mandala asılır).
+- Köprüde kurtarma: istasyonda ağ ya da halat seçilir; köprüdeki itfaiyecinin ipinin ucunu suda simidin üstündeki
+  hayvana indirir (tutunur), yukarı çeker; hayvan köprüye atlar, sahibine koşar.
 Kutlama, araç döner, sıradaki çağrı. Yazı, skor yok.
 
 ## Dosyalar
@@ -20,28 +27,31 @@ Kutlama, araç döner, sıradaki çağrı. Yazı, skor yok.
 - `hayvan_itfaiyesi.gd/.tscn` — oyun: çağrı akışı (`_new_call` → adımlar → `_finish_call`), dokunma, ipucu eli.
   Çağrı `job` sözlüğünde (`Call.make`); `hydrant` doğru musluk, `Hydrants` / `Tools` kapları.
 - `cagri.gd` (Call) — çağrı üretimi: `make(olay, LEVEL, kaçınılacaklar)` (arayan, hayvan, alev, kat, musluk rengi,
-  alet), `steps(job)` (giyin, [alet seç], siren, olayın adımları), `problems(job)`.
+  alet, kavşak rengi), `make_double(çift)` (ikinci olay `next` içinde), `steps(job)` (giyin, [alet seç], siren,
+  [kavşak], olayın adımları), `incidents(job)`, `problems(job)`.
 - `ayarlar.gd` — tek ayar yeri: hayvanlar, olaylar ve adımları (`INCIDENTS`: `scene`, `crew`, isteğe bağlı `tool` /
-  `water`; `Kind`), `INCIDENT_ORDER`, `TOOLS`, `HYDRANT_COLORS`, zorluk `LEVEL` (alev / kat aralığı, musluk ve alet
-  sayısı; 5. adımda güne göre), merdiven sınırları, süreler, ekranların yerleşimi (`layout`; testler de kullanır),
+  `water`; `Kind`), `INCIDENT_ORDER`, `DOUBLE_PAIRS`, `TOOLS`, `ITEMS`, `HYDRANT_COLORS`, `ROUTE_COLORS`, zorluk `LEVEL`
+  (alev / kat aralığı, musluk ve alet sayısı, kavşak, iki olay olasılığı; 5. adımda güne göre), merdiven sınırları, süreler, ekranların yerleşimi (`layout`; testler de kullanır),
   `problems()`.
 - `hayvan.gd` (FireAnimal) — hayvan: yüz, kask + ceket (`dress`), `walk_to`, `slide_down`, `jump_to`, `step_in`.
   `hayvan_yuzu.gd`, `hayvan_verisi.gd` (`FireAnimalData`), `hayvanlar/*.tres`: Hayvan Kuaförü'nden uyarlama.
 - `itfaiye_araci.gd` (aracın çizimi, siren lambaları, `drive_to`, hortum ağızları), `merdiven.gd` (aracın alt düğümü;
   `aim`, `rest`, `wall_x`, sepet `inside`), `pompa.gd` (pompa kolu + depo göstergesi), `siren_dugmesi.gd`,
   `takim.gd` (DraggableItem; takım ve aletler, `vanish`), `cagri_balonu.gd`, `arka_plan.gd` (istasyon / ağaçlı sokak /
-  çöp kutulu sokak / ev / çatılı ev; `rescue_point(kat)`, `window_rect`, `wall_x`), `musluk.gd`, `hortum.gd` (besleme
+  çöp kutulu sokak / ev / çatılı ev / bodrum / köprü / kavşak; `rescue_point(kat)`, `window_rect`, `wall_x`,
+  `suction_point`, `item_spot`, `peg`, `pond_seat`, `sign_rect`, `ramp`), `ip.gd` (köprüdeki ip, ucunda ağ / simit), `musluk.gd`, `hortum.gd` (besleme
   ve lans hortumu ya da sepet su topu `attack_line=false`; balistik damlalar, `hit` ile alevlere sorar), `alev.gd`,
   `fan.gd`, `efektler.gd`, `sesler.gd` (su döngüsü: `set_loop`).
-- Test kancası: `next_incident` (boş değilse sıradaki çağrı bu olay).
+- Test kancaları: `next_incident` (boş değilse sıradaki çağrı bu olay), `next_pair` (iki olaylı çağrı).
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvanları Besle'nin üreticisinden; kask, ceket, takım, aletler
-  `alet_*`, olay simgeleri `olay_*`). Sesler: `sesler/ses_uret.py` (ortak `sentez.py`; hayvan sesleri Besle'den
+  `alet_*`, olay simgeleri `olay_*`, bodrum eşyaları `esya_*`). Sesler: `sesler/ses_uret.py` (ortak `sentez.py`; hayvan sesleri Besle'den
   kopya). Yeni SVG'yi 2x + mipmap, yeni WAV'ı `compress/mode=0` ile içe aktar.
 
 ## Test
 
 `godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_itfaiyesi/testler/oynanis_testi.gd -- <klasör>`
-(pencereli; her olay baştan sona, 400 rastgele çağrının denetimi, yanlış alet / musluk, duvar sınırı, geri düğmesi;
+(pencereli; her olay ve iki olaylı çağrı baştan sona, yüzlerce rastgele çağrının denetimi, yanlış alet / musluk /
+levha, duvar sınırı, geri düğmesi;
 kayıtları yedekleyip geri yazar).
 
 Kayıt dosyası (5. adımda gelecek): `user://hayvan_itfaiyesi.cfg`.

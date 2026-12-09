@@ -18,7 +18,14 @@ extends SceneTree
 #     fener alınınca itfaiyeci araca biner; merdiven evin duvarını geçmez; ucu yanan katın penceresine oturur,
 #     pencereye dokununca açılır, su topuyla alevler söner, hayvan pencerede belirir, sepete atlar, merdiven iner;
 #   - çatıda mahsur: merdiven çatının eteğine oturur, hayvan sepete atlar, merdiven iner;
-#   - cagri.gd: yüzlerce rastgele çağrı problems() boş; adımlar olaya uygun (aletli olayda seçim adımı);
+#   - kavşak: balonda çağıranın evi; yanlış levhaya dokununca araç tur atıp kavşağa döner, doğrusunda olay yeri;
+#   - su basmış bodrum: hortum lomboza takılır, pompalandıkça su çekilir, eşyalar ipin dışına bırakılınca geri döner,
+#     ipe bırakılınca mandala asılır; hepsi asılınca kutlama;
+#   - köprüde kurtarma: ağ / halat seçilir, ipin ucu hayvana inince tutunur, yukarı çekilince köprüye çıkar, sahibine
+#     koşar;
+#   - iki olaylı çağrı: balonda iki simge; ilk olaydan sonra araç istasyona dönmeden ikinci olaya gider;
+#   - cagri.gd: yüzlerce rastgele (tek ve iki olaylı) çağrı problems() boş; adımlar olaya uygun (aletli olayda seçim,
+#     kavşaklıda kavşak adımı);
 #   - olay yerinde çift dokunuşlu geri istasyona döner (yeni çağrı); istasyonda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -75,6 +82,18 @@ func _initialize() -> void:
 		game.next_incident = "agac"
 		game._new_call()
 		await _play_call("7", false)
+		game.next_incident = "bodrum"
+		game._new_call()
+		await _play_call("8", true)
+		game.next_incident = "kopru"
+		game._new_call()
+		await _play_call("9", true)
+		game.next_pair = ["pencere", "agac"]
+		game._new_call()
+		await _play_call("10", false)
+		game.next_pair = ["kopru", "cop"]
+		game._new_call()
+		await _play_call("11", false)
 		await _back_from_scene()
 		await _back_to_menu()
 	_finish()
@@ -90,6 +109,14 @@ func _check_calls() -> void:
 		var steps := Call.steps(job)
 		var has_choice := steps.any(func(x: Dictionary) -> bool: return x["kind"] == Settings.Kind.CHOOSE)
 		_check(has_choice == (job["tool"] != ""), "çağrı (%s): alet seçimi adımı yanlış" % incident)
+		var has_route := steps.any(func(x: Dictionary) -> bool: return x["kind"] == Settings.Kind.ROUTE)
+		_check(has_route == (job["route"] != ""), "çağrı (%s): kavşak adımı yanlış" % incident)
+	for k in 300:
+		var pair: Array = Settings.DOUBLE_PAIRS[k % Settings.DOUBLE_PAIRS.size()]
+		var job := Call.make_double(pair)
+		for problem in Call.problems(job):
+			_check(false, "iki olaylı çağrı (%s): %s" % [pair, problem])
+		_check(Call.incidents(job) == pair, "iki olaylı çağrının olayları yanlış: %s" % [pair])
 
 
 func _finish() -> void:
@@ -126,6 +153,9 @@ func _play_call(prefix: String, full: bool) -> void:
 	_check(game.screen == "station" and game.bubble.shown, "%s: istasyonda çağrı balonu açık değil" % prefix)
 	_check(is_instance_valid(game.firefighter) and absf(game.firefighter.position.y - game.plan["floor_y"]) < 1.0, "%s: itfaiyeci direkten inmedi (%s)" % [prefix, game.firefighter.position if is_instance_valid(game.firefighter) else "yok"])
 	_check_hint(prefix + " giyinme")
+	if game.job.has("next") or game.job["route"] != "" and prefix == "10":
+		await _frames(20)
+		await _shot(prefix + "_00_balon")
 	if full:
 		await _shot(prefix + "_01_istasyon")
 		# Boşluğa bırakılan takım askıya döner
@@ -159,14 +189,44 @@ func _play_call(prefix: String, full: bool) -> void:
 		await _frames(30)
 		await _shot(prefix + "_05_yola_cikti")
 	await _wait_playing()
+	var double: bool = game.job.has("next")
+	if double:
+		_check(game.bubble._icons[1].visible, "%s: balonda ikinci olay simgesi yok" % prefix)
+	if game.screen == "road":
+		await _play_road(prefix, full)
+	await _play_incident(prefix, full)
+	if double:
+		var second: String = game.job["next"]["incident"]
+		for k in 900:
+			if game.screen == "scene" and game.incident == second and game.state == game.State.PLAYING:
+				break
+			await process_frame
+		_check(game.incident == second and game.screen == "scene", "%s: ikinci olaya gidilmedi" % prefix)
+		await _shot(prefix + "_11_ikinci_olay")
+		await _play_incident(prefix + "b", false)
+	for k in 700:
+		if game.screen == "station" and game.state == game.State.PLAYING:
+			break
+		await process_frame
+	_check(game.screen == "station" and game.step == 0, "%s: sıradaki çağrı gelmedi" % prefix)
+
+
+# Olay yerinde: olayın adımları ve kutlama
+func _play_incident(prefix: String, full: bool) -> void:
+	await _wait_playing()
 	_check(game.truck.global_position.distance_to(game._scene_truck()) < 2.0, "%s: araç olay yerinde durmadı" % prefix)
-	if game.incident == "cop":
-		await _play_bin(prefix, full)
-	elif game.incident == "pencere":
-		await _play_window(prefix, full)
-	else:
-		await _play_tree(prefix, full)
-	for k in 200:
+	match game.incident:
+		"cop":
+			await _play_bin(prefix, full)
+		"pencere":
+			await _play_window(prefix, full)
+		"bodrum":
+			await _play_cellar(prefix, full)
+		"kopru":
+			await _play_bridge(prefix, full)
+		_:
+			await _play_tree(prefix, full)
+	for k in 300:
 		if game.state == game.State.CELEBRATING:
 			break
 		await process_frame
@@ -174,11 +234,115 @@ func _play_call(prefix: String, full: bool) -> void:
 	if full:
 		await _frames(40)
 		await _shot(prefix + "_10_kutlama")
-	for k in 700:
-		if game.screen == "station" and game.state == game.State.PLAYING:
+
+
+# Kavşak: balonda ev rengi; yanlış levha araç tur atıp döner (full), doğrusu olay yerine
+func _play_road(prefix: String, full: bool) -> void:
+	_check(int(game._current()["kind"]) == Settings.Kind.ROUTE, "%s: kavşak sırası gelmedi" % prefix)
+	_check(game.bubble.shown and game.bubble.house == Settings.ROUTE_COLORS[game.job["route"]], "%s: balonda ev rengi yok" % prefix)
+	_check_hint(prefix + " kavşak")
+	var right: int = game.job["routes"].find(game.job["route"])
+	if full:
+		await _frames(20)
+		await _shot(prefix + "_05b_kavsak")
+		_tap(game.background.sign_rect(1 - right).get_center())
+		await _frames(30)
+		_check(game.state != game.State.PLAYING, "%s: yanlış levha aracı yürütmedi" % prefix)
+		await _wait_playing()
+		_check(game.screen == "road" and int(game._current()["kind"]) == Settings.Kind.ROUTE, "%s: yanlış yoldan kavşağa dönülmedi" % prefix)
+	_tap(game.background.sign_rect(right).get_center())
+	if full:
+		await _frames(45)
+		await _shot(prefix + "_05c_dogru_yol")
+	for k in 600:
+		if game.screen == "scene" and game.state == game.State.PLAYING:
 			break
 		await process_frame
-	_check(game.screen == "station" and game.step == 0, "%s: sıradaki çağrı gelmedi" % prefix)
+	_check(game.screen == "scene", "%s: doğru levhadan olay yerine gidilmedi" % prefix)
+
+
+# Su basmış bodrum: hortumu lomboza tak, pompala, eşyaları ipe as
+func _play_cellar(prefix: String, full: bool) -> void:
+	_check(game.item_layer.get_child_count() == Settings.ITEMS.size() and game.background.flood >= 1.0, "%s: bodrum açılmadı" % prefix)
+	_check(int(game._current()["kind"]) == Settings.Kind.CONNECT, "%s: hortum sırası gelmedi" % prefix)
+	_check_hint(prefix + " lomboz")
+	var goal: Vector2 = game.background.suction_point()
+	if full:
+		await _shot(prefix + "_06_bodrum")
+		await _drag(game.hose.supply_end, game._hose_rest() + Vector2(80, -240))
+		await _frames(30)
+		_check(not game.hose.connected, "%s: boşluğa bırakılan hortum takıldı" % prefix)
+	await _drag(game.hose.supply_end, goal, 30, true)
+	await _frames(5)
+	_touch_end(goal)
+	_check(game.hose.connected, "%s: hortum lomboza takılmadı" % prefix)
+	await _wait_playing()
+	_check(int(game._current()["kind"]) == Settings.Kind.PUMP, "%s: pompa sırası gelmedi" % prefix)
+	await _pump_full(prefix, full)
+	_check(game.background.flood <= 0.01, "%s: bodrumun suyu çekilmedi (%.2f)" % [prefix, game.background.flood])
+	await _wait_playing()
+	_check(int(game._current()["kind"]) == Settings.Kind.HANG, "%s: asma sırası gelmedi" % prefix)
+	_check_hint(prefix + " as")
+	if full:
+		await _shot(prefix + "_07_su_cekildi")
+		var item: Node2D = game._loose[0]
+		var home: Vector2 = item.home
+		await _drag(item.global_position, item.global_position + Vector2(-60, -60), 20)
+		await _frames(40)
+		_check(item in game._loose and item.position.distance_to(home) < 4.0, "%s: ipin dışına bırakılan eşya geri dönmedi" % prefix)
+	var count: int = game._loose.size()
+	for k in count:
+		var item: Node2D = game._loose[0]
+		var spot: Vector2 = game._peg_spot(item)
+		await _drag(item.global_position, spot, 30, true)
+		await _frames(10)
+		if full and k == 0:
+			await _shot(prefix + "_08_esya")
+		_touch_end(spot)
+		await _frames(20)
+		_check(not item in game._loose, "%s: eşya ipe asılmadı" % prefix)
+	if full:
+		await _frames(10)
+		await _shot(prefix + "_09_ipte")
+
+
+# Köprüde kurtarma: ipi hayvana indir, tutununca yukarı çek
+func _play_bridge(prefix: String, full: bool) -> void:
+	var rope: Node2D = game.rope
+	_check(rope.visible and rope.tool == game.job["tool"] and is_instance_valid(game.pet), "%s: köprü açılmadı" % prefix)
+	_check(int(game._current()["kind"]) == Settings.Kind.DRAG, "%s: ip sırası gelmedi" % prefix)
+	_check_hint(prefix + " ip")
+	if full:
+		await _shot(prefix + "_06_kopru")
+		var far: Vector2 = rope.end + Vector2(-Settings.GRAB_REACH - 80.0, 0)
+		var before: Vector2 = rope.end
+		await _drag(far, far + Vector2(0, 200))
+		await _frames(10)
+		_check(rope.end.distance_to(before) < 2.0, "%s: uzaktan dokunuş ipi oynattı" % prefix)
+	var grip: Vector2 = game._pet_grip()
+	await _drag(rope.end, grip, 40, true)
+	await _frames(5)
+	_touch_end(grip)
+	_check(String(game._current()["target"]) == "lift", "%s: hayvan ipe tutunmadı" % prefix)
+	await _wait_playing()
+	_check_hint(prefix + " çek")
+	if full:
+		await _shot(prefix + "_07_tutundu")
+	var top: Vector2 = Vector2(rope.end.x, float(game.plan["deck_y"]) - 90.0)
+	var start: Vector2 = rope.end
+	_touch(start, true, 0)
+	await _frames(2)
+	for k in 40:
+		_drag_event(start.lerp(top, (k + 1) / 40.0), 0)
+		await _frames(1)
+		if full and k == 20:
+			await _shot(prefix + "_08_cekiliyor")
+	_touch_end(top)
+	for k in 200:
+		if game.state == game.State.CELEBRATING:
+			break
+		await process_frame
+	_check(absf(game.pet.position.y - game.plan["floor_y"]) < 2.0 and game.pet.position.distance_to(game.caller.position) < game.caller.size, "%s: hayvan sahibine koşmadı" % prefix)
 
 
 func _play_tree(prefix: String, full: bool) -> void:
@@ -463,9 +627,11 @@ func _back_from_scene() -> void:
 	_touch_end(game.firefighter.center_global())
 	await _wait_playing()
 	_tap(game.siren_button.global_position)
-	for k in 600:
+	for k in 900:
 		if game.screen == "scene" and game.state == game.State.PLAYING:
 			break
+		if game.screen == "road" and game.state == game.State.PLAYING:
+			_tap(game.background.sign_rect(game.job["routes"].find(game.job["route"])).get_center())
 		await process_frame
 	_check(game.screen == "scene", "geri testi: olay yeri açılmadı")
 	var button: Control = game.back_button

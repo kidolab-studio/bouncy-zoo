@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="duvar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD6A5"/><stop offset="1" stop-color="#F2B47F"/></linearGradient>
+    <linearGradient id="su" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD0FF"/><stop offset="1" stop-color="#3F8FE0"/></linearGradient>
+  </defs>
+  <path d="M36 196 L36 70 L100 22 L164 70 L164 196 Z" fill="url(#duvar)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M26 76 L100 16 L174 76" fill="none" stroke="#3B2F6B" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 76 L100 16 L174 76" fill="none" stroke="#3FA7A3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="52" y="104" width="96" height="84" rx="8" fill="#5B4D8A" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M55 140 Q67 132 79 140 T103 140 T127 140 T145 140 L145 185 L55 185 Z" fill="url(#su)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="84" cy="134" r="15" fill="#FF6F8A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M72 128 Q84 124 96 130" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>
