@@ -1,8 +1,9 @@
 extends Node2D
-# Buluş (Reveal): solda eşyasını kaybeden sahibi (üzgün), sağda eşyayı ödünç alan. Ödünç alan zıplar, eşyayı
-# arkasından çıkarır ve onunla oynar (masum neden: eşya elinde sallanır). Sonra eşya parlar; çocuk eşyayı sahibine
-# sürükler (RETURN). Sahibine yakın bırakılırsa sahibi eşyayı alır ve sevinir, ikisi birlikte dans eder (returned);
-# uzağa bırakılırsa eşya ödünç alanın eline döner. Arka plan vakanın olay yeri (yerler.gd).
+# Buluş (Reveal): solda eşyasını kaybeden sahibi (üzgün), sağda eşyayı izinsiz ödünç alan; yakalanan hayvan utanır
+# (kızaran yanaklar, ter damlası, aşağı bakar). Eşyayı arkasından utanarak, çekinerek çıkarır. Sonra eşya parlar; çocuk
+# eşyayı sahibine sürükler (RETURN). Sahibine yakın bırakılırsa sahibi eşyayı alır ve sevinir, ödünç alan bir süre
+# daha utanır; sonra sahibi onu affeder (FORGIVE_DELAY), ikisi barışıp birlikte dans eder (returned). Uzağa bırakılırsa
+# eşya ödünç alanın eline döner. Arka plan vakanın olay yeri (yerler.gd).
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 const Places := preload("res://oyunlar/hayvan_dedektifi/yerler.gd")
@@ -46,6 +47,7 @@ func start(new_case: Dictionary) -> void:
 	owner_animal.sad = true
 	borrower_animal = _make_animal(case["borrower"], Settings.REVEAL_BORROWER)
 	borrower_animal.set_accessory(case["accessories"][case["borrower"]])
+	borrower_animal.ashamed = true
 	item = Node2D.new()
 	var sprite := Sprite2D.new()
 	sprite.texture = Settings.item_texture(case["item"])
@@ -57,16 +59,15 @@ func start(new_case: Dictionary) -> void:
 	await get_tree().create_timer(0.6).timeout
 	if _run != my_run:
 		return
-	# Ödünç alan eşyayı arkasından çıkarır ve onunla oynar
-	borrower_animal.cheer()
-	sounds.play("pop")
+	# Yakalanan hayvan eşyayı arkasından utanarak, yavaşça çıkarır (eşya elinde çekingen kıpırdanır)
+	sounds.play("pop", 0.8)
+	sounds.set_voice(borrower_animal.data)
+	sounds.play("ses", 0.8)
 	var tween := item.create_tween()
-	tween.tween_property(item, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	for k in 3:
-		tween.tween_property(item, "position:y", item.position.y - 40.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.parallel().tween_property(item, "rotation", 0.25 * (1.0 if k % 2 == 0 else -1.0), 0.18)
-		tween.tween_property(item, "position:y", item.position.y, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tween.tween_property(item, "rotation", 0.0, 0.15)
+	tween.tween_property(item, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	for k in 2:
+		tween.tween_property(item, "rotation", 0.1 * (1.0 if k % 2 == 0 else -1.0), 0.25).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(item, "rotation", 0.0, 0.2)
 	await tween.finished
 	if _run != my_run:
 		return
@@ -138,7 +139,7 @@ func cancel() -> void:
 		_back_to_borrower()
 
 
-# Eşya sahibine geçer: sahibi sevinir, ikisi dans eder
+# Eşya sahibine geçer: sahibi sevinir; ödünç alan bir süre daha utanır, sonra sahibi onu affeder ve barışırlar
 func _give() -> void:
 	given = true
 	_ready_to_give = false
@@ -147,15 +148,25 @@ func _give() -> void:
 	owner_animal.set_happy()
 	owner_animal.unwatch()
 	borrower_animal.unwatch()
-	owner_animal.dance(0.0, 4)
-	borrower_animal.dance(0.15, 4)
+	owner_animal.cheer()
 	sounds.play("temiz")
 	sounds.set_voice(owner_animal.data)
 	sounds.play("ses")
 	effects.hearts(owner_animal.center_global(), Settings.REVEAL_SIZE, 9)
-	effects.hearts(borrower_animal.center_global(), Settings.REVEAL_SIZE, 6)
 	effects.stars(owner_animal.chest_global(), Settings.REVEAL_SIZE * 0.6)
 	returned.emit()
+	var my_run := _run
+	await get_tree().create_timer(Settings.FORGIVE_DELAY).timeout
+	if _run != my_run:
+		return
+	# Affetme: sahibi ödünç alana döner, ikisi barışıp dans eder
+	owner_animal.watch(borrower_animal.center_global())
+	borrower_animal.set_happy()
+	owner_animal.dance(0.0, 4)
+	borrower_animal.dance(0.15, 4)
+	sounds.set_voice(borrower_animal.data)
+	sounds.play("ses", 1.05)
+	effects.hearts((owner_animal.center_global() + borrower_animal.center_global()) / 2.0, Settings.REVEAL_SIZE, 10)
 
 
 func _back_to_borrower() -> void:

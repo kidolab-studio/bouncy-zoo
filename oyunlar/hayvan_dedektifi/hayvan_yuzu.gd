@@ -2,7 +2,8 @@ extends Node2D
 # Hayvanın yüzü (Hayvan Spor Şenliği hayvan_yuzu.gd kopyası; o da Postacı, İnşaatçılar, Pastane, Doktor, Banyo ve Besle'den): gözler, kaşlar,
 # yanaklar, ağız/gaga ve dil kodla çizilir; böylece gözler parmağı izleyebilir, ağız açılıp kapanabilir. Kafa SVG'siyle
 # aynı 256'lık tuvalde çizer (kafa düğümü bu tuvali ölçekler). Yer bilgileri DetectiveAnimalData'dan gelir.
-# Değerleri hayvan.gd her karede yumuşakça değiştirir; burada sadece çizilir.
+# Değerleri hayvan.gd her karede yumuşakça değiştirir; burada sadece çizilir. Hayvan Dedektifi'ne özel: utanç
+# (shame): yanaklar kıpkırmızı olur, alında mavi ter damlası belirir (yakalanan hayvan).
 
 const OUT := Color("3b2f6b")
 const EYE := Color("1e1636")
@@ -35,6 +36,8 @@ var tongue: float = 0.0
 var cheek_puff: float = 0.0
 ## 0..1: ek kızarıklık (mutlu)
 var blush: float = 0.0
+## 0..1: utanç (kızaran yanaklar, ter damlası)
+var shame: float = 0.0
 
 
 func setup(animal_data: DetectiveAnimalData) -> void:
@@ -52,6 +55,8 @@ func _draw() -> void:
 		_draw_mouth()
 	for side in [-1.0, 1.0]:
 		_draw_eye(Vector2(128.0 + side * data.eye_dx, data.eye_y), side)
+	if shame > 0.05:
+		_draw_sweat()
 
 
 # --- Gözler ---
@@ -99,6 +104,27 @@ func _draw_cheeks() -> void:
 		var alpha := 0.45 + 0.35 * blush
 		_ellipse(c, Vector2(19, 11), Color(BLUSH, alpha * 0.45))
 		_ellipse(c, Vector2(13, 7.5), Color(BLUSH, alpha * 0.7))
+		if shame > 0.05:
+			# Utanç: yanaklar kıpkırmızı, üstünde kızarma çizgileri
+			_ellipse(c, Vector2(24, 14), Color(1.0, 0.35, 0.45, 0.45 * shame))
+			for k in 3:
+				var x := c.x - 10.0 + k * 10.0
+				draw_line(Vector2(x - 3.0, c.y + 5.0), Vector2(x + 3.0, c.y - 5.0), Color(0.85, 0.2, 0.35, 0.7 * shame), 3.0, true)
+
+
+# Utanç: alnın yanında mavi ter damlası (yukarısı sivri)
+func _draw_sweat() -> void:
+	var at := Vector2(128.0 + data.eye_dx + 34.0, data.eye_y - 34.0)
+	var points := PackedVector2Array()
+	for k in 13:
+		var a := PI * k / 12.0
+		points.append(at + Vector2(cos(a) * 9.0, sin(a) * 9.0))
+	points.append(at + Vector2(0, -20))
+	var outline := points.duplicate()
+	outline.append(points[0])
+	draw_colored_polygon(points, Color(0.62, 0.85, 1.0, shame))
+	draw_polyline(outline, Color(OUT, shame), 3.5, true)
+	draw_circle(at + Vector2(-3, 1), 2.5, Color(1, 1, 1, 0.8 * shame))
 
 
 # --- Ağız ---

@@ -179,8 +179,11 @@ func _finish_clue() -> void:
 	if _run != my_run:
 		return
 	if clue_index >= case["clues"].size():
+		# Yakalanan hayvan utanır
 		var borrower: Node2D = animals[active[0]]
-		borrower.cheer()
+		borrower.ashamed = true
+		sounds.set_voice(borrower.data)
+		sounds.play("ses", 0.8)
 		solved.emit(active[0])
 		return
 	_busy = false

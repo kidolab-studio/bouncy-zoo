@@ -227,7 +227,9 @@ const DRAG_LIFT := 40.0
 const FADE_TIME := 0.5
 const FOUND_PAUSE := 1.0               # son ipucu bulununca şüpheli sırasına geçmeden önce
 const SOLVED_PAUSE := 1.0
-const RETURN_PARTY_TIME := 2.6         # eşya geri verilince kutlama, sonra büroya dönülür
+const FORGIVE_DELAY := 1.2             # eşya verildikten sonra ödünç alan bu kadar utanır, sonra sahibi affeder
+const PHOTO_DELAY := 1.9               # eşya verildikten sonra fotoğraf flaşı (barıştıktan sonra)
+const RETURN_PARTY_TIME := 2.6         # flaştan sonra kutlama, sonra büroya dönülür
 const DAY_END_TIME := 2.8              # gün sonu kutlaması (büroda), sonra yeni gün
 const FINALE_TIME := 3.4               # son gün bitince büyük kutlama, sonra final ekranı
 

@@ -369,7 +369,7 @@ func _on_returned() -> void:
 	_save_collection()
 	run_id += 1
 	var my_run := run_id
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(Settings.PHOTO_DELAY).timeout
 	if my_run != run_id:
 		return
 	sounds.play("flas")

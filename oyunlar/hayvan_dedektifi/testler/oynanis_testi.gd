@@ -15,7 +15,8 @@ extends SceneTree
 #   - 9. gün oyuncak odası: ayak izi yüzeyde fırçayla belirir (önce yetmez, sürtünce bulunur), aksesuar yırtık
 #     fotoğrafta: uzağa bırakılan parça yerinde kalır, çerçeveye bırakılan oturur, hepsi oturunca bulunur;
 #   - 10. gün kamp gecesi: loş sahne, fenerle arama; mutfak, bahçe, plaj olay yerlerinin görüntüleri;
-#   - buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan verilir; kutlama, sonra büroda yeni vaka;
+#   - yakalanan hayvan sırada ve buluşta utanır; buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan
+#     verilir, ödünç alan bir süre daha utanır, sonra affedilir ve mutlu olur; kutlama, sonra büroda yeni vaka;
 #   - büroda geri ana menüye döner;
 #   - iz defteri ve vaka panosu: ilk vaka çözülünce ödünç alanın ayak izi kaydı dolar ve kaydedilir, vaka panoya
 #     asılır (kaydedilir); büroda defter düğmesi defteri açar (kayıt dolu), yüze dokunmak onu zıplatır, ok ve
@@ -438,6 +439,7 @@ func _reveal() -> void:
 		if reveal._ready_to_give:
 			break
 	_check(reveal._ready_to_give, "buluşta eşya verilmeye hazır olmadı")
+	_check(reveal.borrower_animal.ashamed and not reveal.borrower_animal.happy, "yakalanan hayvan utanmıyor")
 	await _shot("8_bulus_%d" % game.day)
 	_check(not game._ipucu().is_empty(), "buluşta ipucu eli bir şey göstermiyor")
 	var from: Vector2 = reveal.item.global_position
@@ -448,6 +450,10 @@ func _reveal() -> void:
 	await _drag(from, reveal.owner_animal.chest_global() + Vector2(0, Settings.DRAG_LIFT))
 	await _frames(20)
 	_check(reveal.given, "eşya sahibine verilmedi")
+	_check(reveal.borrower_animal.ashamed, "ödünç alan eşyayı verince hemen utanmaktan vazgeçti")
+	await _shot("9_kavusma_utanc")
+	await _frames(int(Settings.FORGIVE_DELAY * 60.0) + 20)
+	_check(not reveal.borrower_animal.ashamed and reveal.borrower_animal.happy, "sahibi affedince ödünç alan sevinmedi")
 	await _shot("9_kavusma")
 	var first_owner: String = game.case["owner"]
 	_last_borrower = game.case["borrower"]
