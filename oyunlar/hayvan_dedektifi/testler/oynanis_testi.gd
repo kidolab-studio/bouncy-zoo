@@ -17,6 +17,10 @@ extends SceneTree
 #   - 10. gün kamp gecesi: loş sahne, fenerle arama; mutfak, bahçe, plaj olay yerlerinin görüntüleri;
 #   - buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan verilir; kutlama, sonra büroda yeni vaka;
 #   - büroda geri ana menüye döner;
+#   - iz defteri ve vaka panosu: ilk vaka çözülünce ödünç alanın ayak izi kaydı dolar ve kaydedilir, vaka panoya
+#     asılır (kaydedilir); büroda defter düğmesi defteri açar (kayıt dolu), yüze dokunmak onu zıplatır, ok ve
+#     kaydırma sayfayı çevirir, geri defteri kapatır; panoya dokununca büyük pano açılır, fotoğrafa dokunulur, dışına
+#     dokununca kapanır; yeniden açılışta defter ve pano kayıttan gelir;
 #   - günler: kayıtsız açılışta 1. gün 1. vaka; vaka bitince günün 2. vakası kaydedilir; F9 günü bitirir: büroda gün
 #     sonu kutlaması, sonra 2. gün (kaydedilir); yeniden açılınca kayıtlı gün; son gün F9 → büyük kutlama ve final
 #     ekranı, oyun tamamlandı sayılır; "sonsuz" sonsuz dedektifliği başlatır (bütün yıldızlar dolu, kayıtlı gün
@@ -35,6 +39,7 @@ var game: Node
 var _fails := 0
 var _backups := {}
 var _bitmisti := false
+var _last_borrower := ""
 
 
 func _check(condition: bool, message: String) -> void:
@@ -66,6 +71,7 @@ func _initialize() -> void:
 		await _scene("")
 		await _lineup("")
 		await _reveal()
+		await _collection()
 		# 11. günün vakası: 6 şüpheli, üç ipucu
 		await _force_day(10)
 		_check(game.case["suspects"].size() == 6 and game.case["clues"].size() == 3, "11. günün vakası yanlış")
@@ -165,6 +171,7 @@ func _days() -> void:
 	await _open()
 	await _wait_state(game.State.OFFICE, 300)
 	_check(game.day == 1, "yeniden açılınca kayıtlı gün gelmedi")
+	_check(not game.book.records.is_empty() and not game.board.cases.is_empty(), "yeniden açılınca defter / pano boş")
 	# Son gün: F9 → büyük kutlama, final ekranı
 	game._start_day(Settings.DAYS.size() - 1, false)
 	await _frames(30)
@@ -220,6 +227,49 @@ func _key(code: Key) -> void:
 	up.keycode = code
 	up.pressed = false
 	root.push_input(up, true)
+
+
+# İz defteri ve vaka panosu (ilk vaka çözüldükten sonra büroda)
+func _collection() -> void:
+	await _wait_state(game.State.OFFICE, 400)
+	var borrower: String = _last_borrower
+	_check(game.book.has_record(borrower, "foot"), "defterde ödünç alanın ayak izi kaydı yok")
+	_check(_saved().get_value("defter", borrower + "_foot", false) == true, "defter kaydı yazılmadı")
+	_check(game.board.cases.size() == 1 and game.board.cases[0]["borrower"] == borrower, "vaka panoya asılmadı")
+	_check((_saved().get_value("pano", "vakalar", []) as Array).size() == 1, "pano kaydedilmedi")
+	await _frames(90)
+	await _shot("11_buro_pano")
+	# Defter
+	_tap(game.book.button_center)
+	await _frames(10)
+	_check(game.book.shown, "defter düğmesi defteri açmadı")
+	var page: int = Settings.ANIMALS.find(borrower) / 2
+	while game.book.page < page:
+		_tap(game.book._arrow_rect(1).get_center())
+		await _frames(6)
+	_check(game.book.page == page, "defterin oku sayfayı çevirmedi")
+	var slot: int = Settings.ANIMALS.find(borrower) % 2
+	_tap(game.book.face_point(slot))
+	await _frames(12)
+	await _shot("12_defter")
+	if page > 0:
+		await _drag(Vector2(400, 400), Vector2(700, 400))
+		await _frames(6)
+		_check(game.book.page == page - 1, "kaydırma defter sayfasını çevirmedi")
+	_check(game._ipucu().is_empty(), "defter açıkken ipucu eli görünüyor")
+	await _double_back()
+	await _frames(10)
+	_check(not game.book.shown and game.state == game.State.OFFICE, "geri defteri kapatmadı")
+	# Büyük pano
+	_tap(game.office.to_global(Settings.BOARD_RECT.get_center()))
+	await _frames(10)
+	_check(game.board.shown, "panoya dokununca büyük pano açılmadı")
+	_tap(game.board.photo_point(0))
+	await _frames(15)
+	await _shot("13_pano")
+	_tap(Vector2(30, 700))
+	await _frames(10)
+	_check(not game.board.shown, "panonun dışına dokununca pano kapanmadı")
 
 
 # Büroda vakayı verilen günün ilk vakasıyla değiştirir
@@ -400,6 +450,7 @@ func _reveal() -> void:
 	_check(reveal.given, "eşya sahibine verilmedi")
 	await _shot("9_kavusma")
 	var first_owner: String = game.case["owner"]
+	_last_borrower = game.case["borrower"]
 	await _wait_state(game.State.OFFICE, 400)
 	_check(game.case["owner"] != first_owner, "yeni vaka başlamadı")
 
