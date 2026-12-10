@@ -3,11 +3,13 @@ extends Node2D
 # Yeni vakada kapı çalar, eşyasını kaybeden hayvan üzgün yüzle girer; başının üstündeki düşünce balonunda kaybolan
 # eşya görünür. Çocuk büyük yazısız "yola çık" düğmesine (büyüteç) dokunur (go_pressed). Vaka yarıdaysa (geri ile
 # dönülmüşse) sahibi zaten içeride bekler, düğme vakayı kaldığı yerden açar.
+# Üstte gün yıldızları (yildizlar.gd; sağdaki noktalar günün vakaları). Gün sonunda baykuş dans eder (celebrate).
 # Vaka panosu 5. adımda çözülen vakaların fotoğraflarıyla dolar; şimdilik renkli notlar.
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 const Clue := preload("res://oyunlar/hayvan_dedektifi/ipucu.gd")
 const Animal := preload("res://oyunlar/hayvan_dedektifi/hayvan.gd")
+const Stars := preload("res://oyunlar/hayvan_dedektifi/yildizlar.gd")
 const TEX_OWL: Texture2D = preload("res://oyunlar/hayvan_dedektifi/gorseller/kart_dedektif.svg")
 const OUT := Color("3b2f6b")
 
@@ -19,6 +21,7 @@ var effects: Node2D
 var case: Dictionary = {}
 var owner_animal: Node2D
 var ready_to_go: bool = false
+var stars := Stars.new()
 
 var _item_texture: Texture2D
 
@@ -40,6 +43,10 @@ func _ready() -> void:
 	_front.z_index = 2
 	_front.draw.connect(_draw_front)
 	add_child(_front)
+	stars.z_index = 3
+	add_child(stars)
+	stars.setup(Settings.DAYS.size())
+	stars.layout(Settings.STARS_CENTER, Settings.STARS_WIDTH)
 
 
 func layout(view: Rect2) -> void:
@@ -93,9 +100,22 @@ func start(new_case: Dictionary, fresh: bool) -> void:
 func stop() -> void:
 	_run += 1
 	ready_to_go = false
+	_door_open = 0.0
+	_balloon = 0.0
 	if is_instance_valid(owner_animal):
 		owner_animal.queue_free()
 	owner_animal = null
+
+
+## Gün sonu ya da final: baykuş zıplayarak dans eder
+func celebrate(times: int = 4) -> void:
+	var base := _owl.position
+	var tween := create_tween()
+	for k in times:
+		tween.tween_property(_owl, "position", base + Vector2(0, -36), 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(_owl, "rotation", 0.15 * (1.0 if k % 2 == 0 else -1.0), 0.2)
+		tween.tween_property(_owl, "position", base, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_owl, "rotation", 0.0, 0.1)
 
 
 func go_center() -> Vector2:
@@ -136,12 +156,18 @@ func hint() -> Dictionary:
 	return IpucuEli.dokun(to_global(go_center()))
 
 
+# Baykuş dans ederken nefes sallanması durur
+func _owl_busy() -> bool:
+	return _owl.position != Settings.OWL_AT - Vector2(0, Settings.OWL_SIZE * (246.0 - 128.0) / 256.0)
+
+
 # --- Çizim ---
 
 func _process(delta: float) -> void:
 	_time += delta
 	_press = maxf(_press - delta * 3.0, 0.0)
-	_owl.rotation = sin(_time * 1.6) * 0.03
+	if not _owl_busy():
+		_owl.rotation = sin(_time * 1.6) * 0.03
 	queue_redraw()
 	_front.queue_redraw()
 

@@ -6,7 +6,10 @@ extends Control
 #   → şüpheli sırası (supheli_sirasi.gd: ipucuna uyan hayvanlara dokun; uymayanlar banka oturur, tek hayvan kalır)
 #   → buluş (bulus.gd: ödünç alan eşyayı çıkarır; çocuk eşyayı sahibine sürükler, ikisi dans eder).
 # Sonra büroya dönülür, yeni vaka başlar. Bir gün iki vakadır (ayarlar.gd DAYS: şüpheli sayısı, ipucu türleri, yer);
-# iki vaka bitince sonraki gün. Gün yıldızları, kayıt, final ve sonsuz mod 4. adımda.
+# iki vaka bitince büroda gün sonu kutlaması (gün yıldızı dolar, baykuş dans eder), sonra yeni gün. 12. gün bitince
+# büyük kutlama ve ortak final ekranı (OyunBitti; karakter: dedektif baykuş): gün seç, baştan oyna, sonsuz dedektiflik
+# (her gün rastgele yer, 4-6 şüpheli, 2-3 ipucu), ana menü. İlerleme kaydedilir (gün ve günün kaçıncı vakası; sonsuzda
+# değil). Geliştirici kısayolu: F9 bugünü bitirir.
 # Hırsızlık yok: eşyayı bir arkadaş ödünç almıştır. Skor, süre, can, para yok.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
@@ -23,6 +26,8 @@ const Strip := preload("res://oyunlar/hayvan_dedektifi/serit.gd")
 const Effects := preload("res://oyunlar/hayvan_dedektifi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_dedektifi/sesler.gd")
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_dedektifi/gorseller/kart_dedektif.svg")
+const SAVE_PATH := "user://hayvan_dedektifi.cfg"
 
 enum State { OFFICE, SCENE, LINEUP, REVEAL, TRANSITION, CELEBRATING }
 
@@ -75,11 +80,12 @@ func _ready() -> void:
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_new_case()
-	_show("office")
-	office.start(case, true)
-	state = State.OFFICE
+	_load()
+	_start_day(day, false, case_index)
+	OyunBitti.kisayol(self, _dev_finish_day)
 	IpucuEli.ekle(self, "hayvan_dedektifi", _ipucu)
+	if OyunBitti.tamamlandi_mi("hayvan_dedektifi"):
+		_oyun_bitti(true)
 
 
 func _exit_tree() -> void:
@@ -100,7 +106,14 @@ func _go_back() -> void:
 		State.SCENE, State.LINEUP, State.REVEAL:
 			_to_office(false)
 		State.CELEBRATING:
-			_next_case()
+			if office.visible:
+				run_id += 1
+				if not endless and day >= Settings.DAYS.size() - 1:
+					_oyun_bitti(false)
+				else:
+					_next_day()
+			else:
+				_next_case()
 
 
 func _set_back_capture(on: bool) -> void:
@@ -108,6 +121,16 @@ func _set_back_capture(on: bool) -> void:
 		SahneGecis.geri_yakalayici = _go_back
 	elif SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
 		SahneGecis.geri_yakalayici = Callable()
+
+
+# Son gün bitti (ya da tamamlanmış oyun yeniden açıldı): ortak final ekranı
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_dedektifi", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _restart_day(i, false),
+		"bastan": func() -> void: _restart_day(0, false),
+		"sonsuz": func() -> void: _restart_day(0, true),
+	})
 
 
 # Başlangıç ipucu eli (durumu yalnızca okur): büroda yola çık düğmesine dokun, olay yerinde örtüye dokun ya da
@@ -195,10 +218,38 @@ func _notification(what: int) -> void:
 
 # --- Vaka akışı ---
 
+## Gün başlar: büroda yeni vaka (first_case: kayıttan açılışta günün kaçıncı vakası)
+func _start_day(index: int, endless_mode: bool, first_case: int = 0) -> void:
+	run_id += 1
+	_finger = -1
+	day = clampi(index, 0, Settings.DAYS.size() - 1)
+	endless = endless_mode
+	case_index = clampi(first_case, 0, Settings.CASES_PER_DAY - 1)
+	day_info = {}
+	_new_case()
+	_show("office")
+	_update_stars()
+	office.start(case, true)
+	state = State.OFFICE
+
+
+# Final ekranının düğmeleri: perdeyle gün açılır
+func _restart_day(index: int, endless_mode: bool) -> void:
+	await _fade_to("office")
+	_start_day(index, endless_mode)
+
+
+func _update_stars() -> void:
+	office.stars.set_current(Settings.DAYS.size() if endless else day)
+	office.stars.set_served(case_index, Settings.CASES_PER_DAY)
+
+
 func _new_case() -> void:
 	var last_owner: String = case.get("owner", "")
 	if case_index == 0 or day_info.is_empty():
 		day_info = Settings.day_info(day, endless, rng)
+	if not endless:
+		_save()
 	case = Case.make_case(rng, day_info, case_index, last_owner)
 	for problem in Case.problems(case, day_info["suspects"]):
 		push_error("Hayvan Dedektifi vakası: " + problem)
@@ -287,18 +338,65 @@ func _on_returned() -> void:
 	_next_case()
 
 
+# Vaka bitti: günün sıradaki vakası, gün bittiyse büroda gün sonu (son günden sonra final)
 func _next_case() -> void:
 	run_id += 1
 	case_index += 1
 	if case_index >= Settings.CASES_PER_DAY:
-		case_index = 0
-		day_info = {}
-		if not endless:
-			day = mini(day + 1, Settings.DAYS.size() - 1)
+		_finish_day()
+		return
 	_new_case()
 	await _fade_to("office")
+	_update_stars()
 	office.start(case, true)
 	state = State.OFFICE
+
+
+# Gün bitti: büroda gün yıldızı dolar, baykuş dans eder, konfeti; sonra yeni gün
+func _finish_day() -> void:
+	await _fade_to("office")
+	office.stop()
+	run_id += 1
+	var my_run := run_id
+	state = State.CELEBRATING
+	office.stars.set_served(Settings.CASES_PER_DAY, Settings.CASES_PER_DAY)
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	if not endless:
+		office.stars.complete(day)
+	office.celebrate()
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	await get_tree().create_timer(Settings.DAY_END_TIME).timeout
+	if my_run != run_id:
+		return
+	_next_day()
+
+
+func _next_day() -> void:
+	_start_day(day + 1 if not endless else 0, endless)
+
+
+# Son gün de bitti: büyük kutlama (bütün yıldızlar, final sesi, konfeti), sonra ortak final ekranı
+func _finale() -> void:
+	var my_run := run_id
+	office.stars.celebrate_all()
+	office.celebrate(7)
+	sounds.play("final")
+	effects.finale(200.0)
+	await get_tree().create_timer(Settings.FINALE_TIME).timeout
+	if my_run != run_id:
+		return
+	_oyun_bitti(false)
+
+
+# Geliştirici kısayolu (F9): bugünün vakaları biter (büroda ya da bir vakanın ortasında)
+func _dev_finish_day() -> void:
+	if state == State.TRANSITION or state == State.CELEBRATING:
+		return
+	case_index = Settings.CASES_PER_DAY
+	_finish_day()
 
 
 func _to_office(fresh: bool) -> void:
@@ -334,3 +432,22 @@ func _show(view: String) -> void:
 	if view != "reveal":
 		reveal.stop()
 	_set_back_capture(view != "office")
+
+
+# --- Kayıt ---
+
+func _load() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+	case_index = clampi(int(config.get_value("ilerleme", "vaka", 0)), 0, Settings.CASES_PER_DAY - 1)
+
+
+# Gün ve günün kaçıncı vakası (vaka başında; yarıda kalan vaka baştan açılır). Sonsuzda yazılmaz.
+func _save() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	config.set_value("ilerleme", "vaka", case_index)
+	GuvenliKayit.save_config(config, SAVE_PATH)

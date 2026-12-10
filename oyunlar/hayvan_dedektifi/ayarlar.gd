@@ -188,6 +188,8 @@ const CARD_GAP := 16.0
 const BADGE_RADIUS := 56.0             # sağ üstte sahibin yüzü ve kaybolan eşya
 
 # --- Büro ---
+const STARS_CENTER := Vector2(640, 62)  # gün yıldızları (büroda)
+const STARS_WIDTH := 560.0
 const DOOR_RECT := Rect2(70, 210, 170, 350)
 const FLOOR_Y := 560.0
 const OWNER_AT := Vector2(450, 620)
@@ -223,6 +225,8 @@ const FADE_TIME := 0.5
 const FOUND_PAUSE := 1.0               # son ipucu bulununca şüpheli sırasına geçmeden önce
 const SOLVED_PAUSE := 1.0
 const RETURN_PARTY_TIME := 2.6         # eşya geri verilince kutlama, sonra büroya dönülür
+const DAY_END_TIME := 2.8              # gün sonu kutlaması (büroda), sonra yeni gün
+const FINALE_TIME := 3.4               # son gün bitince büyük kutlama, sonra final ekranı
 
 
 static func animal(id: String) -> DetectiveAnimalData:

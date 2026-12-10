@@ -16,19 +16,25 @@ extends SceneTree
 #     fotoğrafta: uzağa bırakılan parça yerinde kalır, çerçeveye bırakılan oturur, hepsi oturunca bulunur;
 #   - 10. gün kamp gecesi: loş sahne, fenerle arama; mutfak, bahçe, plaj olay yerlerinin görüntüleri;
 #   - buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan verilir; kutlama, sonra büroda yeni vaka;
-#   - büroda geri ana menüye döner.
-# Kullanıcının ipucu eli kaydı yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
+#   - büroda geri ana menüye döner;
+#   - günler: kayıtsız açılışta 1. gün 1. vaka; vaka bitince günün 2. vakası kaydedilir; F9 günü bitirir: büroda gün
+#     sonu kutlaması, sonra 2. gün (kaydedilir); yeniden açılınca kayıtlı gün; son gün F9 → büyük kutlama ve final
+#     ekranı, oyun tamamlandı sayılır; "sonsuz" sonsuz dedektifliği başlatır (bütün yıldızlar dolu, kayıtlı gün
+#     değişmez), F9 ile yeni sonsuz gün.
+# Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 const Case := preload("res://oyunlar/hayvan_dedektifi/vaka.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_dedektifi/hayvan_dedektifi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
-const SAVES := ["user://ipucu_eli.cfg"]
+const SAVE := "user://hayvan_dedektifi.cfg"
+const SAVES := ["user://hayvan_dedektifi.cfg", "user://hayvan_dedektifi.cfg.bak", "user://ipucu_eli.cfg"]
 
 var out := ""
 var game: Node
 var _fails := 0
 var _backups := {}
+var _bitmisti := false
 
 
 func _check(condition: bool, message: String) -> void:
@@ -42,6 +48,8 @@ func _initialize() -> void:
 	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	if args.has("centik"):
 		EkranYardimcisi.deneme_bosluklari = Vector4(100, 0, 100, 30)
+	_bitmisti = OyunBitti.tamamlandi_mi("hayvan_dedektifi")
+	OyunBitti.sifirla("hayvan_dedektifi")
 	for path in SAVES:
 		if FileAccess.file_exists(path):
 			_backups[path] = FileAccess.get_file_as_bytes(path)
@@ -51,6 +59,7 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		_check(game.day == 0 and game.case_index == 0, "kayıtsız açılış 1. günün 1. vakası değil")
 		# İlk vakada ipucu açıkta (büyüteçle aranır); örtü altındaki ipucu sonra denenir
 		_open_clues()
 		await _office(true)
@@ -101,6 +110,14 @@ func _initialize() -> void:
 		await _office(false)
 		await _back_from_scene()
 		await _back_to_menu()
+		await _open()
+		if game != null:
+			await _days()
+			await _back_to_menu()
+	if _bitmisti:
+		OyunBitti.tamamla("hayvan_dedektifi")
+	else:
+		OyunBitti.sifirla("hayvan_dedektifi")
 	for path in SAVES:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		if _backups.has(path):
@@ -129,6 +146,80 @@ func _check_cases() -> void:
 			var kinds: Array = c["clues"].map(func(clue: Dictionary) -> String: return clue["kind"])
 			_check(kinds == info["cases"][k % info["cases"].size()], "gün %d: ipucu türleri yanlış %s" % [d + 1, kinds])
 			last = c["owner"]
+
+
+# Günler: kayıtlı gün, F9 ile gün sonu, sonraki gün, son gün ve final, sonsuz dedektiflik
+func _days() -> void:
+	await _wait_state(game.State.OFFICE, 300)
+	_check(game.day == 0 and int(_saved().get_value("ilerleme", "gun", -1)) == 0, "kayıtlı gün açılmadı")
+	_key(KEY_F9)
+	await _wait_state(game.State.CELEBRATING, 200)
+	await _frames(40)
+	await _shot("gun_sonu")
+	_check(game.office.stars.is_done(0), "gün sonunda yıldız dolmadı")
+	await _wait_state(game.State.OFFICE, 400)
+	_check(game.day == 1 and game.case_index == 0, "gün sonundan sonra 2. gün gelmedi")
+	_check(int(_saved().get_value("ilerleme", "gun", -1)) == 1, "2. gün kaydedilmedi")
+	# Yeniden açılınca kayıtlı gün
+	await _back_to_menu()
+	await _open()
+	await _wait_state(game.State.OFFICE, 300)
+	_check(game.day == 1, "yeniden açılınca kayıtlı gün gelmedi")
+	# Son gün: F9 → büyük kutlama, final ekranı
+	game._start_day(Settings.DAYS.size() - 1, false)
+	await _frames(30)
+	_key(KEY_F9)
+	await _wait_state(game.State.CELEBRATING, 200)
+	await _frames(60)
+	await _shot("final_kutlama")
+	for k in 600:
+		await process_frame
+		if OyunBitti.acik:
+			break
+	_check(OyunBitti.acik, "son günden sonra final ekranı açılmadı")
+	_check(OyunBitti.tamamlandi_mi("hayvan_dedektifi"), "oyun tamamlandı sayılmadı")
+	await _frames(240)
+	await _shot("final_ekrani")
+	var screen: OyunBitti = null
+	for child in root.get_children():
+		if child is OyunBitti:
+			screen = child
+	_check(screen != null, "final ekranı düğümü bulunamadı")
+	if screen == null:
+		return
+	var saved_day := int(_saved().get_value("ilerleme", "gun", -1))
+	screen._eylem("sonsuz")
+	for k in 300:
+		await process_frame
+		if game.state == game.State.OFFICE and game.endless:
+			break
+	_check(game.endless and game.state == game.State.OFFICE, "sonsuz dedektiflik başlamadı")
+	_check(game.office.stars.current == Settings.DAYS.size(), "sonsuzda yıldızlar dolu değil")
+	await _frames(60)
+	await _shot("sonsuz")
+	var first_owner: String = game.case["owner"]
+	_key(KEY_F9)
+	await _wait_state(game.State.CELEBRATING, 200)
+	await _wait_state(game.State.OFFICE, 400)
+	_check(game.endless and game.case_index == 0, "sonsuzda yeni gün gelmedi")
+	_check(int(_saved().get_value("ilerleme", "gun", -1)) == saved_day, "sonsuz dedektiflik kayıtlı günü değiştirdi")
+
+
+func _saved() -> ConfigFile:
+	var config := ConfigFile.new()
+	config.load(SAVE)
+	return config
+
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	root.push_input(event, true)
+	var up := InputEventKey.new()
+	up.keycode = code
+	up.pressed = false
+	root.push_input(up, true)
 
 
 # Büroda vakayı verilen günün ilk vakasıyla değiştirir
