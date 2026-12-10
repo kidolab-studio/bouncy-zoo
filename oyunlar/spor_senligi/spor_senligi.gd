@@ -66,6 +66,8 @@ var event_id: String = ""
 ## Kayıtlı rekorlar: dal → {"deger": oran ya da sayı, "hayvan": rekoru kıran}
 var records: Dictionary = {}
 var run_id: int = 0                    # ekran değişince eski beklemeler devam etmesin
+var day_ranks: Dictionary = {}         # bugün biten dal → madalyasının sırası (1 altın, 2 gümüş, 3 bronz)
+var last_rank: int = 1                 # son biten dalın sırası (tören ve albüm için)
 
 var _finger: int = -1
 
@@ -267,7 +269,12 @@ func _start_day(index: int, endless_mode: bool, keep_done: bool = false) -> void
 	day_info = Settings.day_info(day, endless)
 	if not keep_done:
 		done_today = []
+		day_ranks = {}
 	done_today = done_today.filter(func(id: String) -> bool: return day_info["events"].has(id))
+	for id: String in day_ranks.keys():
+		if not done_today.has(id):
+			day_ranks.erase(id)
+	field.ranks = day_ranks
 	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
 	if endless:
 		field.stars.set_current(Settings.DAYS.size())
@@ -350,30 +357,34 @@ func _start_event() -> void:
 # Dal bitti: rekor mu, kaydedilir; tören başlar
 func _on_event_finished(result: Dictionary) -> void:
 	var value: float = result["value"]
+	last_rank = clampi(int(result.get("rank", 1)), 1, Settings.RANK_PARTICIPATION)
 	var is_record: bool = Settings.EVENTS[event_id]["record"] and value > record_value(event_id)
 	if is_record:
 		records[event_id] = {"deger": value, "hayvan": athlete_id}
 		_save()
 	_finger = -1
 	await _fade_to("podium")
-	podium.start(athlete_id, kit, is_record)
+	podium.start(athlete_id, kit, is_record, last_rank)
 	state = State.PODIUM
 
 
-# Madalya takıldı: dal bugün bitti sayılır; şenlik alanına dönülür, madalya albüme uçar; iki dal da bittiyse gün sonu
+# Madalya takıldı: 1-3. olunca dal bugün bitti sayılır (katılım rozetinde dal açık kalır, yeniden denenir); şenlik
+# alanına dönülür, madalya albüme uçar; iki dal da bittiyse gün sonu
 func _on_podium_finished() -> void:
-	var awarded := Settings.EVENT_ORDER.has(event_id)
+	var awarded := Settings.EVENT_ORDER.has(event_id) and last_rank < Settings.RANK_PARTICIPATION
 	if awarded:
-		album.add(athlete_id, event_id)
+		album.add(athlete_id, event_id, last_rank)
 		_save_album()
-	if day_info["events"].has(event_id) and not done_today.has(event_id):
+	var won := last_rank < Settings.RANK_PARTICIPATION
+	if won and day_info["events"].has(event_id) and not done_today.has(event_id):
 		done_today.append(event_id)
+		day_ranks[event_id] = last_rank
 		if not endless:
 			_save()
 	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
 	await _to_field()
 	if awarded:
-		_fly_medal(athlete_id, event_id)
+		_fly_medal(athlete_id, event_id, last_rank)
 	if done_today.size() >= day_info["events"].size():
 		if awarded:
 			var my_run := run_id
@@ -453,11 +464,11 @@ func _on_medal_tapped(animal: String) -> void:
 
 
 # Kazanılan madalya mekânın üstünde büyüyerek belirir, albüm düğmesine uçup küçülür
-func _fly_medal(animal: String, id: String) -> void:
+func _fly_medal(animal: String, id: String, rank: int = 1) -> void:
 	var medal := AlbumMedal.new()
 	medal.z_index = 36
 	add_child(medal)
-	medal.setup(animal, id, 110.0, true)
+	medal.setup(animal, id, 110.0, true, rank)
 	medal.position = field.to_global(field.venue_center(id))
 	medal.scale = Vector2.ZERO
 	var tween := medal.create_tween()
@@ -474,7 +485,7 @@ func _save_album() -> void:
 	var config := ConfigFile.new()
 	config.load(SAVE_PATH)
 	for key: String in album.stickers:
-		config.set_value("album", key, true)
+		config.set_value("album", key, album.sticker_rank(key.get_slice("_", 0), key.substr(key.find("_") + 1)))
 	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
@@ -520,6 +531,11 @@ func _load() -> void:
 	var saved_done: Variant = config.get_value("ilerleme", "tamam", [])
 	if saved_done is Array:
 		done_today = saved_done.filter(func(id: Variant) -> bool: return id is String and Settings.EVENTS.has(id))
+		var saved_ranks: Variant = config.get_value("ilerleme", "siralar", {})
+		if saved_ranks is Dictionary:
+			for id: Variant in saved_ranks:
+				if id is String and saved_ranks[id] is int:
+					day_ranks[id] = clampi(saved_ranks[id], 1, 3)
 	var last: Variant = config.get_value("forma", "son", {})
 	if last is Dictionary:
 		if Settings.ANIMALS.has(last.get("hayvan", "")):
@@ -527,8 +543,11 @@ func _load() -> void:
 		kit = Kit.normalize(last)
 	if config.has_section("album"):
 		for key in config.get_section_keys("album"):
-			if config.get_value("album", key, false):
-				album.stickers[key] = true
+			var value: Variant = config.get_value("album", key, false)
+			if value is int and value > 0:
+				album.stickers[key] = clampi(value, 1, 3)
+			elif value == true:
+				album.stickers[key] = 1       # eski kayıt: altın
 	if config.has_section("rekor"):
 		for id in config.get_section_keys("rekor"):
 			var value: Variant = config.get_value("rekor", id, {})
@@ -542,6 +561,7 @@ func _save() -> void:
 	if not endless:
 		config.set_value("ilerleme", "gun", day)
 		config.set_value("ilerleme", "tamam", done_today)
+		config.set_value("ilerleme", "siralar", day_ranks)
 	for id: String in records:
 		config.set_value("rekor", id, records[id])
 	var last := kit.duplicate()

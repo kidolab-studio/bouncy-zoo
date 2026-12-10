@@ -61,7 +61,7 @@ func layout(screen_local: Rect2) -> void:
 
 
 ## Sporcu (formasıyla) kürsüde belirir, madalya askıda bekler
-func start(animal_id: String, kit: Dictionary, is_record: bool) -> void:
+func start(animal_id: String, kit: Dictionary, is_record: bool, medal_rank: int = 1) -> void:
 	_run_id += 1
 	_clear_cast()
 	record = is_record
@@ -82,7 +82,7 @@ func start(animal_id: String, kit: Dictionary, is_record: bool) -> void:
 	medal = Medal.new()
 	medal.z_index = 3
 	add_child(medal)
-	medal.setup(Settings.MEDAL_RADIUS)
+	medal.setup(Settings.MEDAL_RADIUS, medal_rank)
 	medal.position = medal_home()
 	athlete.watch(to_global(medal.position))
 	_stands.setup(Settings.spectators(animal_id), [Settings.PODIUM_X, Settings.MEDAL_STAND.x] as Array[float])

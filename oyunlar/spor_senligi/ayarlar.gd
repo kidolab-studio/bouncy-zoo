@@ -225,6 +225,17 @@ const MEDAL_STAND := Vector2(1000.0, 330.0)   # madalyanın asılı durduğu ask
 const MEDAL_RADIUS := 50.0
 const MEDAL_REACH := 120.0            # madalya göğse bu kadar yakın bırakılınca takılır
 const MEDAL_LIFT := 40.0              # tutulan madalya parmağın bu kadar üstünde
+## Sıra (rank): 1 altın, 2 gümüş, 3 bronz, 4 katılım rozeti. Madalya renkleri: açık, ana, koyu
+const RANK_PARTICIPATION := 4
+const MEDAL_TIERS := {
+	1: [Color("fff1a8"), Color("ffcc33"), Color("d99a1e")],
+	2: [Color("f6f8ff"), Color("cfd6ea"), Color("8f9ab8")],
+	3: [Color("ffddb8"), Color("e8995a"), Color("a8602e")],
+	4: [Color("d8f6f2"), Color("4fcfc4"), Color("26998f")],
+}
+## Tek kişilik dallarda madalya eşikleri (altın, gümüş, bronz için en az): basket giren atış, okçuluk puan oranı
+const TIER_BASKET: Array[float] = [4.0, 2.0, 1.0]
+const TIER_ARCHERY: Array[float] = [0.6, 0.4, 0.2]
 
 # --- Süreler ---
 const FADE_TIME := 0.5
@@ -299,6 +310,19 @@ static func opened_today(day: int) -> Array[String]:
 		if not before.has(id):
 			out.append(id)
 	return out
+
+
+## Değerin sırası: thresholds altın, gümüş, bronz için en az değerler; hiçbirine yetmezse katılım (4)
+static func rank_for(value: float, thresholds: Array[float]) -> int:
+	for i in thresholds.size():
+		if value >= thresholds[i] - 0.0001:
+			return i + 1
+	return RANK_PARTICIPATION
+
+
+## Madalya renkleri (rank 1..4; bilinmeyen sıra altın)
+static func tier_colors(rank: int) -> Array:
+	return MEDAL_TIERS.get(rank, MEDAL_TIERS[1])
 
 
 ## Albüm düğmesinin ortası (ekranda): sağ üst köşe, geri düğmesiyle aynı yükseklik
