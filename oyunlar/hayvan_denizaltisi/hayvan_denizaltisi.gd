@@ -20,11 +20,14 @@ extends Control
 # Görev yeri her dalışta sağda ya da solda olur; dalışın bittiği yerden renkli şamandıralı ipler iner: balondaki
 # renkteki ip görev yerine gider, öbür renk (varsa) öbür yandaki büyük deniz kabuğu sürprizine. İki görevli dalışta aynı
 # yerde iki görev sırayla yapılır (ör. ağdaki kaplumbağa + çöpler); iki alet de takılır.
-# Kaptan binince iskelede alet rafı açılır (LEVEL tools > 0): görevin aletini (balondaki simgede görünür: makas, kıskaç,
+# Kaptan binince iskelede alet rafı açılır (günün zorluğunda tools > 0): görevin aletini (balondaki simgede görünür: makas, kıskaç,
 # fener) denizaltıya sürükle; yanlış alet nazikçe rafa döner. Dalış simidi alet takılınca parlar.
 # Denizaltı kayalara, dibe ve yüzeye değince yumuşakça seker (boing).
 # Sonunda canlı denizaltının çevresinde yüzer, kalpler; denizaltı yüzeye çıkar, sıradaki görev gelir. Skor, süre,
 # can, oksijen yok.
+# Günler: her gün 3 dalış (kaptan bütün gün aynı); gün bitince limanda kaptan dans eder, üstteki yıldız dolar; 12.
+# günden sonra final ekranı (OyunBitti; sonsuz dalış: rastgele dalışlar, kaydedilmez). 7. günden sonra akıntı
+# denizaltıyı hafifçe yana iter (ok biçimli kabarcıklar). Gün user://hayvan_denizaltisi.cfg'ye kaydedilir.
 #
 # Ayarlar ayarlar.gd'de. Dünya (World) tek uzun sahne: yukarıda liman, aşağısı deniz; kamera (camera) dünyanın
 # ekranın tepesindeki yeri. Dokunmayı bu script okur: aynı anda tek parmak, geri düğmesine düşen dokunuş düğmeye
@@ -48,6 +51,9 @@ const Effects := preload("res://oyunlar/hayvan_denizaltisi/efektler.gd")
 const Sounds := preload("res://oyunlar/hayvan_denizaltisi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
+const Stars := preload("res://oyunlar/hayvan_denizaltisi/yildizlar.gd")
+const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_denizaltisi/gorseller/kart_kaptan.svg")
+const SAVE_PATH := "user://hayvan_denizaltisi.cfg"
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
 
 ## Sepetteki çöplerin renkleri (görselin ana rengi)
@@ -67,6 +73,7 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var glows: Glows = $World/Glows
 @onready var weeds: Weeds = $World/Weeds
 @onready var chest: Chest = $World/Chest
+@onready var stars: Stars = $Stars
 @onready var corals: Corals = $World/Corals
 @onready var mothers_node: Node2D = $World/Mothers
 @onready var sub: Sub = $World/Sub
@@ -81,6 +88,10 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 var state: State = State.TRANSITION
 var screen: String = "dock"             # "dock" (liman) ya da "sea" (dalış)
 var next_mission: String = ""           # boş değilse sıradaki görev bu olur (testler)
+var day: int = 0                        # bugün (0'dan)
+var served: int = 0                     # bugün biten dalış
+var day_jobs: Array = []                # günün dalışları (gorev.gd make_day)
+var endless: bool = false               # sonsuz dalış (oyun bittikten sonra)
 var job: Dictionary = {}                # görev (gorev.gd make)
 var steps: Array = []
 var step: int = 0
@@ -113,14 +124,19 @@ var _area: Rect2
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan Denizaltısı ayarları: " + problem)
+	_load_progress()
 	back_button.completed.connect(_on_back)
+	stars.setup(Settings.DAYS.size())
 	sub.bumped.connect(func() -> void: sounds.play("boing", randf_range(0.95, 1.1)))
 	glows.found.connect(_on_glow_found)
 	_layout()
 	EkranYardimcisi.degisince(_layout)
 	get_viewport().size_changed.connect(_layout)
-	_new_mission()
+	_start_day(day, false)
 	IpucuEli.ekle(self, "hayvan_denizaltisi", _ipucu)
+	OyunBitti.kisayol(self, _dev_finish_day)
+	if OyunBitti.tamamlandi_mi("hayvan_denizaltisi"):
+		_oyun_bitti(true)
 
 
 func _exit_tree() -> void:
@@ -232,6 +248,7 @@ func _layout() -> void:
 	sub.bounds = plan["bounds"]
 	sub.obstacles = sea.obstacles()
 	shelf.relayout(plan["tools"])
+	stars.layout(plan["stars_center"], plan["stars_width"])
 	darkness.setup(Rect2(-60.0, plan["water_y"], _view.x + 120.0, plan["floor_y"] + _view.y + 300.0 - plan["water_y"]),
 		plan["water_y"] + 300.0, plan["floor_y"] - 560.0)
 	darkness.set_beam_shape(Settings.BEAM_LENGTH, Settings.BEAM_HALF)
@@ -281,9 +298,15 @@ func _new_mission() -> void:
 	screen = "dock"
 	_set_back_capture(false)
 	_release()
-	var mission := next_mission if next_mission != "" else Settings.MISSION_ORDER[randi() % Settings.MISSION_ORDER.size()]
-	next_mission = ""
-	job = Mission.make(mission)
+	if next_mission != "":
+		var level: Dictionary = (Settings.day_info(day, endless)["level"] as Dictionary).duplicate()
+		level["double"] = 0.0
+		job = Mission.make(next_mission, level, day_jobs[0]["captain"] if not day_jobs.is_empty() else "")
+		next_mission = ""
+	elif served < day_jobs.size():
+		job = day_jobs[served]
+	else:
+		job = Mission.make_day(day, endless)[0]
 	for problem in Mission.problems(job):
 		push_error("Hayvan Denizaltısı görevi: " + problem)
 	steps = Mission.steps(job)
@@ -335,6 +358,8 @@ func _new_mission() -> void:
 	sea.fish = 0.0
 	sea.ropes.clear()
 	sea.shell = 0.0
+	sea.current = 0.0
+	sub.drift = Vector2.ZERO
 	_decoy_seen = false
 	# Alet rafı (kaptan binince açılır); seçim yoksa alet baştan takılı
 	shelf.setup(job["options"], plan["tools"], Settings.TOOL_SIZE)
@@ -485,8 +510,16 @@ func _advance() -> void:
 	step += 1
 	idle_time = 0.0
 	_active_tool()
+	_update_drift()
 	if step >= steps.size():
 		_finish_mission()
+
+
+# Akıntı yalnızca sürerken iter (görev yerinde park edince durur)
+func _update_drift() -> void:
+	var kind := int(_current().get("kind", -1))
+	var on: bool = screen == "sea" and (kind == Settings.Kind.STEER or kind == Settings.Kind.LEAD)
+	sub.drift = Vector2(float(job.get("current", 0.0)) * Settings.CURRENT_SPEED, 0.0) if on else Vector2.ZERO
 
 
 # İki aletli dalışta kolun ucu sıradaki işe göre değişir (makas keser, kıskaç tutar)
@@ -599,6 +632,8 @@ func _dive() -> void:
 			chest.visible = true
 		corals.visible = _has("mercan"))
 	sub.floating = false
+	# Akıntı (varsa): ok biçimli kabarcıklar; sürerken denizaltıyı hafifçe yana iter
+	sea.current = job["current"]
 	# Şamandıra ipleri: balondaki renk görev yerine, öbürü sürpriz yerine
 	sea.ropes = [[Settings.BUOY_COLORS[job["rope"]], plan["park"]]]
 	if job["decoy"] != "":
@@ -958,7 +993,7 @@ func _finish_mission() -> void:
 		return
 	await _fade(1.0)
 	if id == run_id:
-		_new_mission()
+		_dive_done()
 
 
 func _wait(sec: float, id: int) -> bool:
@@ -970,6 +1005,152 @@ func _fade(alpha: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(curtain, "color:a", alpha, Settings.FADE_TIME * 0.5)
 	await tween.finished
+
+
+# --- Günler, final, kayıt ---
+
+func _start_day(index: int, endless_mode: bool) -> void:
+	endless = endless_mode
+	day = index
+	served = 0
+	day_jobs = Mission.make_day(day, endless)
+	stars.set_current(Settings.DAYS.size() if endless else day)
+	if not endless:
+		_save_progress()
+	stars.set_served(0, Settings.DAY_DIVES)
+	_new_mission()
+
+
+# Bir dalış (iki görevlide ikisi de) bitti ve denizaltı limana döndü: günün noktası dolar; üçü de bittiyse gün sonu
+func _dive_done() -> void:
+	served += 1
+	stars.set_served(served, Settings.DAY_DIVES)
+	if served >= Settings.DAY_DIVES:
+		_finish_day()
+	else:
+		_new_mission()
+
+
+# Gün sonu: limanda denizaltı yüzer, günün kaptanı iskelede dans eder, yıldız dolar, konfeti; son günden sonra final
+func _finish_day() -> void:
+	run_id += 1
+	var id := run_id
+	state = State.CELEBRATING
+	_set_back_capture(false)
+	_release()
+	if curtain.color.a < 0.99:
+		await _fade(1.0)
+		if id != run_id:
+			return
+	_dock_scene()
+	await _fade(0.0)
+	if id != run_id:
+		return
+	if not endless:
+		stars.complete(day)
+	sounds.play("gun_sonu")
+	effects.confetti(90)
+	if is_instance_valid(captain):
+		captain.dance(0.0, 4)
+	if not await _wait(Settings.DAY_END_TIME, id):
+		return
+	if not endless and day >= Settings.DAYS.size() - 1:
+		_finale()
+		return
+	await _fade(1.0)
+	if id == run_id:
+		_start_day(day + 1, endless)
+
+
+# Gün sonu ve final için boş liman: denizaltı iskelenin yanında, kaptan iskelede; görev nesneleri gizli
+func _dock_scene() -> void:
+	screen = "dock"
+	camera = 0.0
+	world.position = Vector2.ZERO
+	sub.steering = false
+	sub.velocity = Vector2.ZERO
+	sub.drift = Vector2.ZERO
+	sub.floating = true
+	sub.facing = 1.0
+	sub.set_captain("")
+	sub.lantern_on = false
+	sub.position = plan["dock_sub"]
+	for node: CanvasItem in [creature, net, litter, chest, corals, glows, weeds, mothers_node, dive_button]:
+		node.visible = false
+	following = false
+	darkness.strength = 0.0
+	sea.ropes.clear()
+	sea.shell = 0.0
+	sea.current = 0.0
+	shelf.vanish()
+	bubble.visible = false
+	bubble.shown = false
+	if is_instance_valid(captain):
+		captain.queue_free()
+	captain = Animal.new()
+	captain.setup(Settings.animal(job["captain"]), plan["animal"])
+	captain.position = plan["captain"]
+	captain.dress(true)
+	captain.set_happy()
+	animals.add_child(captain)
+
+
+# Son gün de bitti: büyük kutlama, sonra ortak final ekranı (gün seç / baştan oyna / sonsuz dalış / ana menü)
+func _finale() -> void:
+	var id := run_id
+	sounds.play("final")
+	effects.finale(plan["animal"] * 0.6)
+	stars.celebrate_all()
+	if is_instance_valid(captain):
+		captain.dance(0.3, 6)
+	if not await _wait(Settings.FINALE_TIME, id):
+		return
+	_oyun_bitti(false)
+
+
+func _oyun_bitti(kisa: bool) -> void:
+	OyunBitti.goster(self, {
+		"ad": "hayvan_denizaltisi", "karakter": TEX_CHARACTER, "bolum_sayisi": Settings.DAYS.size(), "kisa": kisa,
+		"bolum_baslat": func(i: int) -> void: _restart(i, false),
+		"bastan": func() -> void: _restart(0, false),
+		"sonsuz": func() -> void: _restart(0, true),
+	})
+
+
+# Final ekranından seçilen gün (ya da sonsuz dalış): ekran kararır, gün baştan başlar
+func _restart(index: int, endless_mode: bool) -> void:
+	run_id += 1
+	var id := run_id
+	state = State.TRANSITION
+	_set_back_capture(false)
+	_release()
+	await _fade(1.0)
+	if id == run_id:
+		_start_day(index, endless_mode)
+
+
+# Geliştirici kısayolu (F9): bugünün kalan dalışları bitmiş sayılır, gün biter
+func _dev_finish_day() -> void:
+	if state != State.PLAYING:
+		return
+	served = Settings.DAY_DIVES
+	stars.set_served(served, Settings.DAY_DIVES)
+	_finish_day()
+
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+
+
+# Sonsuz dalışta yazılmaz
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("ilerleme", "gun", day)
+	GuvenliKayit.save_config(config, SAVE_PATH)
 
 
 func _release() -> void:

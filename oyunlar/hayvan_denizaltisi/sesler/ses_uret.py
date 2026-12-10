@@ -22,6 +22,7 @@
 # - tikir: yengeç: hızlı tıkır tıkır kıskaç.
 # - sisir: kaldırma balonu şişer: kısa yükselen hava sesi (basılı tutarken tekrar çalar).
 # - kum: kum savrulur: yumuşak "fşş".
+# - gun_sonu (günün üç dalışı bitti), final (son gün bitti): Hayvanları Besle'nin.
 # - piti: denizatının sevinci: üç minik, yükselen "pit" ve kabarcık.
 # - boing (kayaya değdi), tamam, pop, hayir, kikir.
 # - Hayvan sesleri Hayvanları Besle'den KOPYADIR (bu betik kopyalar): kedi, kopek, inek (CC0 kayıtlar,
@@ -254,6 +255,8 @@ if __name__ == "__main__":
     save("sisir.wav", inflate())
     save("kum.wav", sand())
     save("piti.wav", seahorse_voice())
+    save("gun_sonu.wav", besle.level_end())
+    save("final.wav", besle.finale())
     save("boing.wav", tamir.boing())
     save("tamam.wav", tamir.happy())
     save("pop.wav", besle.pop())

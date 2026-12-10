@@ -19,7 +19,11 @@ iki alet de takılır, kol sıradaki işe göre makas / kıskaç olur, görevler
 şamandıradan aşağı renkli ipler iner (`BUOY_COLORS`): balondaki renkteki ip görev yerine gider; ikinci ip (`ropes` 2)
 öbür yana, oraya gidilince tarak kabuğu ve inci çıkar (sürpriz, ceza yok; görev sürer). Görev yeri sağda ya da solda
 olabilir (`side`; görev yerindeki her şey aynalanır). Canlı teşekkür eder,
-denizaltı yüzeye çıkar, sıradaki görev limanda başlar. Görev balonu (resimle) ne yapılacağını gösterir; dalınca
+denizaltı yüzeye çıkar, sıradaki görev limanda başlar. Günler (`DAYS`, 12): her gün 3 dalış, kaptan bütün gün
+aynı, o günün yeni görevi ilk dalış; 1. gün alet seçimi yok, 2. günden raf, 4. günden iki ip, 7. günden akıntı (ok
+biçimli kabarcıklar; yalnızca sürerken denizaltıyı yana iter), 9. günden iki görevli dalışlar. Gün sonunda kaptan
+iskelede dans eder, üstteki yıldız dolar; 12. günden sonra `OyunBitti` (karakter `kart_kaptan.svg`), sonsuz dalış
+(`ENDLESS_LEVEL`). Geliştiricide F9 o günü bitirir. Görev balonu (resimle) ne yapılacağını gösterir; dalınca
 köşeye küçülür.
 
 ## Dosyalar
@@ -28,7 +32,8 @@ köşeye küçülür.
   CELEBRATING; `run_id` ile iptal edilen beklemeler; `camera` = dünyanın aşağı kayması).
 - `ayarlar.gd` — bütün sayılar: hayvanlar, canlılar, görevler (`MISSIONS`, `MISSION_ORDER`), adım türleri (`Kind`),
   hız / yakınlık sabitleri, `layout()` (ekran düzeni; tasarım alanına göre) ve `problems()` (tablo denetimi).
-- `gorev.gd` — bir görevin rastgele örneği (`make`), adımları (`steps`), denetimi (`problems`).
+- `gorev.gd` — bir görevin rastgele örneği (`make`), günün dalışları (`make_day`), adımları (`steps`), denetimi (`problems`).
+- `yildizlar.gd` — üstteki gün yıldızları ve günün dalış noktaları.
 - `deniz.gd` (gökyüzü, su, iskele, dip, kayalar, yosunlar; `front`: dalga şeridi; `obstacles()`: çarpılan kayalar;
   `bloom` / `fish`: görev yerindeki mercanların rengi ve balık sürüsü; `ropes`: şamandıra ipleri, `shell`: sürpriz kabuk), `denizalti.gd` (gövde, lomboz
   içinde kaptan, kıskaçlı kol: `reach`, `fetch` (alıp sepete koyar); `tool`: takılı alet, `lantern_on` / `beam_dir` /
@@ -42,4 +47,5 @@ köşeye küçülür.
 
 ## Kayıt
 
-`user://hayvan_denizaltisi.cfg` (gün, albüm; 5. adımda gelir).
+`user://hayvan_denizaltisi.cfg`: `[ilerleme] gun` (0'dan; sonsuz dalışta yazılmaz). Albüm ve kabuk rafı 6. adımda.
+Test (`oynanis_testi.gd`) 5. günden başlar (kaydı yedekler, sonunda geri yazar).

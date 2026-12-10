@@ -29,6 +29,7 @@ var bloom: float = 1.0                  # görev yerindeki mercanlar: 0 solgun .
 var fish: float = 0.0                   # görev yerindeki balık sürüsü: 0 yok .. 1 tam görünür
 var ropes: Array = []                   # [renk, bitiş noktası]
 var shell: float = 0.0                  # sürpriz yerindeki kabuk: 0 yok .. 1 görünür
+var current: float = 0.0                # akıntı: 1 sağa, -1 sola, 0 yok (ok biçimli kabarcıklar akar)
 var garden: bool = false                # mercan bahçesi: görev yerinin kayası ve dipteki süs mercanları yok (yuvalar var)
 
 var _screen: Vector2
@@ -224,6 +225,8 @@ func _draw() -> void:
 		draw_arc(Vector2(b[0], b[1]), b[2], 0.0, TAU, 14, Color(1, 1, 1, 0.55), 2.0, true)
 	if fish > 0.0:
 		_draw_fish(site)
+	if current != 0.0:
+		_draw_current()
 	for rope in ropes:
 		_draw_rope(rope[0], rope[1])
 	if shell > 0.0:
@@ -310,6 +313,23 @@ func _shell(at: Vector2, color: Color, k: float = 1.0) -> void:
 	draw_polyline(pts, OUT, 3.0 * maxf(1.0, k * 0.7), true)
 	for j in 3:
 		draw_line(at + Vector2(0, -14) * k, at + Vector2(-10 + j * 10, 4) * k, color.darkened(0.25), 2.0 * maxf(1.0, k * 0.7), true)
+
+
+# Akıntı: derinlikte sıra sıra, akıntı yönüne bakan ok biçimli küçük kabarcıklar (yavaşça akar)
+func _draw_current() -> void:
+	var w := _screen.x + 200.0
+	var top: float = _plan["water_y"] + 260.0
+	var rows := 6
+	var gap := (float(_plan["floor_y"]) - 260.0 - top) / rows
+	for r in rows:
+		for c in 3:
+			var x := fposmod(_time * 55.0 * current + c * w / 3.0 + r * 137.0, w) - 100.0
+			var y := top + r * gap + sin(_time * 1.3 + r + c) * 10.0
+			for j in 3:
+				var arm := Vector2(-current * 16.0, 0.0)
+				draw_circle(Vector2(x, y) + arm * j + Vector2(0.0, -12.0 * j), 5.0 - j, Color(1, 1, 1, 0.45))
+				if j > 0:
+					draw_circle(Vector2(x, y) + arm * j + Vector2(0.0, 12.0 * j), 5.0 - j, Color(1, 1, 1, 0.45))
 
 
 # Tarak kabuğu (yelpaze, kaburgalı) ve önünde parlak inci; k: büyüklük

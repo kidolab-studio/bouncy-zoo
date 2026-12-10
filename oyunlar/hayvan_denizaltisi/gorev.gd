@@ -7,7 +7,9 @@ extends RefCounted
 #   yavrunun saklandığı yosun öbeği, dots: balondaki sayı noktaları (görevde sayı yoksa 0), side: görev yeri sağda (1)
 #   ya da solda (-1), rope: yolu gösteren ipin rengi, decoy: ikinci ipin rengi ("" yok), second: aynı yerdeki ikinci görev
 #   ("" yok; ör. ağ + çöp), tools: gereken bütün aletler (tool ilki), corals: mercan görevinde yavru mercanların
-#   renkleri (count kadar, hepsi ayrı), beds: yuvaların renkleri (aynı renkler, başka sırada).
+#   renkleri (count kadar, hepsi ayrı), beds: yuvaların renkleri (aynı renkler, başka sırada), current: akıntının yönü
+#   (1 sağa, -1 sola, 0 yok).
+# make_day(gün) günün dalışlarını verir (DAY_DIVES tane; kaptan bütün gün aynı, yeni görev ilk dalış).
 # steps(job) adımları verir: liman adımları (bin, alet seç, dal, sür) ve görevin adımları.
 
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
@@ -87,7 +89,34 @@ static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: S
 		"beds": beds,
 		"tool": tool,
 		"options": options,
+		"current": (1.0 if randf() < 0.5 else -1.0) if level.get("current", false) else 0.0,
 	}
+
+
+## Günün dalışları (index: 0'dan; endless: sonsuz dalış)
+static func make_day(index: int, endless: bool = false) -> Array:
+	var info := Settings.day_info(index, endless)
+	var level: Dictionary = (info["level"] as Dictionary).duplicate()
+	var double := float(level["double"])
+	level["double"] = 0.0                   # çifti burada seçeriz (günün görevlerinden)
+	var pairs := Settings.day_pairs(info)
+	var captain: String = Settings.ANIMALS[randi() % Settings.ANIMALS.size()]
+	var out: Array = []
+	var last := ""
+	for k in Settings.DAY_DIVES:
+		var job: Dictionary
+		if k == 0 and info["new"] != "":
+			job = make(info["new"], level, captain)
+		elif not pairs.is_empty() and randf() < double:
+			var options := pairs.filter(func(pair: Array) -> bool: return pair[0] != last)
+			var pair: Array = (options if not options.is_empty() else pairs)[randi() % (options if not options.is_empty() else pairs).size()]
+			job = make(pair[0] + "+" + pair[1], level, captain)
+		else:
+			var pool: Array = info["missions"].filter(func(id: String) -> bool: return id != last)
+			job = make(pool[randi() % pool.size()], level, captain)
+		last = job["mission"]
+		out.append(job)
+	return out
 
 
 ## İkinci görevin balondaki sayısı (çöp görevi: çöp sayısı)

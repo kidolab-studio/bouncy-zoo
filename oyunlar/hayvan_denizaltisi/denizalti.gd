@@ -37,6 +37,7 @@ var tool: String = ""                   # takılı alet ("" yok)
 var lantern_on: bool = false
 var beam_dir: Vector2 = Vector2.RIGHT   # fener ışığının yönü (birim)
 var obstacles: Array = []               # [merkez, yarıçaplar (Vector2)]: elips kayalar (üst düğümün koordinatında)
+var drift: Vector2 = Vector2.ZERO       # akıntının itişi (px/sn; sürüşe eklenir)
 
 var arm_target: Vector2                 # kıskacın uzandığı yer (ekranda)
 var arm_t: float = 0.0                  # 0 katlı .. 1 hedefte
@@ -206,8 +207,8 @@ func _process(delta: float) -> void:
 		velocity = velocity.move_toward(want, Settings.ACCEL * delta)
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, Settings.ACCEL * delta)
-	if velocity != Vector2.ZERO:
-		position += velocity * delta
+	if velocity != Vector2.ZERO or drift != Vector2.ZERO:
+		position += (velocity + drift) * delta
 		_keep_inside()
 	if velocity.x > 40.0:
 		facing = 1.0
@@ -227,11 +228,15 @@ func _process(delta: float) -> void:
 
 func _keep_inside() -> void:
 	var clamped := Vector2(clampf(position.x, bounds.position.x, bounds.end.x), clampf(position.y, bounds.position.y, bounds.end.y))
-	var hit := clamped != position
-	if clamped.x != position.x:
+	# Yalnızca dışarı doğru giderken seker (akıntı kenara yaslasa da içeri sürüş tersine dönmez)
+	var out := (position - clamped).sign()
+	var hit := false
+	if out.x != 0.0 and velocity.x * out.x > 0.0:
 		velocity.x = -velocity.x * 0.3
-	if clamped.y != position.y:
+		hit = true
+	if out.y != 0.0 and velocity.y * out.y > 0.0:
 		velocity.y = -velocity.y * 0.3
+		hit = true
 	position = clamped
 	# Kayalar: denizaltının kabaca boyu kadar büyütülmüş elipsin dışına itilir, hız yüzeyden yansır
 	var pad := Vector2(unit * 0.36, unit * 0.2)
