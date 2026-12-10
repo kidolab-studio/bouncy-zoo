@@ -3,7 +3,8 @@ extends Node2D
 # parçalar gövde, boyundan dönen kafa ve kafanın üstünde kodla çizilen yüz. Gövde önden çizilir.
 # Tepkiler: sevinir (cheer), dans eder (dance), el sallar gibi sallanır (wave), nazikçe başını sallar (shake_head),
 # zıplayarak yürür (walk_to), belirir / kaybolur (come_out / enter). Eşyasını kaybeden sahibi üzgündür (sad); eşyası
-# geri gelince mutlu olur (set_happy). Eşya göğsünün önünde tutulur (hold). Şüphelinin aksesuarı kafa tuvalinde
+# geri gelince mutlu olur (set_happy). Yakalanan (eşyayı izinsiz ödünç alan) hayvan utanır (ashamed: kızaran yanaklar,
+# ter damlası, aşağı bakan gözler, öne eğik kafa, küçülür gibi). Eşya göğsünün önünde tutulur (hold). Şüphelinin aksesuarı kafa tuvalinde
 # (set_accessory; aksesuar.gd), yanlış seçimde parlar (glow_accessory).
 
 const Face := preload("res://oyunlar/hayvan_dedektifi/hayvan_yuzu.gd")
@@ -20,6 +21,8 @@ var size: float = 300.0               # 256'lık tuvalin ekrandaki boyu (kurulur
 var happy: bool = false               # eşyasına kavuştu: mutlu, keyifle sallanır
 ## Eşyasını kaybetti: üzgün kaşlar, asık ağız
 var sad: bool = false
+## Yakalandı: utanır (sahibi affedince set_happy ile geçer)
+var ashamed: bool = false
 
 var _rig: Node2D
 var _body: Node2D
@@ -159,6 +162,7 @@ func shake_head() -> void:
 func set_happy() -> void:
 	happy = true
 	sad = false
+	ashamed = false
 
 
 ## El sallar gibi gülümseyerek sağa sola sallanır (elenen hayvan banka oturmadan önce)
@@ -242,6 +246,10 @@ func _process(delta: float) -> void:
 		smile_t = 0.0
 		sad_t = 1.0
 		blush_t = 0.1
+	if ashamed:
+		smile_t = 0.15
+		sad_t = 0.75
+		blush_t = 1.0
 	if _time < _no_until:
 		smile_t = 0.6
 		sad_t = 0.0
@@ -259,6 +267,7 @@ func _process(delta: float) -> void:
 	_face.happy_eyes = happy_t
 	_face.eye_scale = lerpf(_face.eye_scale, 1.0, k)
 	_face.blush = lerpf(_face.blush, blush_t, k)
+	_face.shame = lerpf(_face.shame, 1.0 if ashamed and _time >= _cheer_until else 0.0, k)
 	_face.blink = lerpf(_face.blink, blink_t, 1.0 - exp(-25.0 * delta))
 	_face.look = _face.look.lerp(_look_target(), 1.0 - exp(-8.0 * delta))
 	_face.queue_redraw()
@@ -267,9 +276,15 @@ func _process(delta: float) -> void:
 	var breathe := 1.0 + 0.012 * sin(_time * 2.4)
 	var sway := sin(_time * 2.2) * 0.05 if happy else 0.0
 	_body.scale = Vector2(2.0 - breathe, breathe)
+	var shy := _face.shame
+	if shy > 0.01:
+		# Utanınca hafifçe büzülür ve kafası yana eğik, yavaşça kıpırdanır
+		breathe -= 0.03 * shy
+		sway += sin(_time * 3.0) * 0.03 * shy
+	_body.scale = Vector2(2.0 - breathe, breathe)
 	_rig.rotation = sway + dance_rot
-	_rig.position = Vector2(slide_x, hop_y)
-	_head.rotation = shake_rot + (sin(_time * 1.3) * 0.04 if sad else 0.0)
+	_rig.position = Vector2(slide_x, hop_y + size * 0.02 * shy)
+	_head.rotation = shake_rot + (sin(_time * 1.3) * 0.04 if sad else 0.0) + 0.12 * shy
 
 
 # Gözlerin bakacağı yön: izlediği nokta varsa ona, üzgünse aşağı, yoksa yavaşça etrafa
@@ -277,6 +292,8 @@ func _look_target() -> Vector2:
 	if _watching:
 		var eyes := _face.to_global(Vector2(128.0, data.eye_y))
 		return ((_watch_point - eyes) / (size * 0.9 * global_scale.x)).limit_length(1.0)
+	if ashamed:
+		return Vector2(0.55 + sin(_time * 0.7) * 0.15, 0.9)
 	if sad:
 		return Vector2(sin(_time * 0.4) * 0.3, 0.6)
 	return Vector2(sin(_time * 0.45) * 0.4, 0.3 + sin(_time * 0.31) * 0.2)
