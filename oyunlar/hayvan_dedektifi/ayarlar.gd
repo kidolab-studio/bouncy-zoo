@@ -207,6 +207,7 @@ const ENTER_TIME := 1.1                # sahibi kapıdan girip yerine yürür
 const LINEUP_Y := 610.0                # ayakların yüksekliği
 const LINEUP_SIZE := 230.0
 const LINEUP_SPACING := 300.0
+const LINEUP_WIDTH := 920.0            # en soldaki ile en sağdaki şüphelinin arası (çentikten uzak)
 const LINEUP_STEP := 36.0              # ipucuna uyan hayvan bu kadar öne adım atar
 const BENCH_Y := 372.0                 # elenenlerin oturduğu bankın oturağı (ayaklarının yüksekliği)
 const BENCH_SCALE := 0.62
@@ -284,7 +285,7 @@ static func feet_similar(a: String, b: String) -> bool:
 ## Şüphelilerin sıradaki yerleri (ayakları), ortada eşit aralıkla
 static func lineup_positions(count: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	var spacing := minf(LINEUP_SPACING, 1000.0 / maxf(count - 1, 1))
+	var spacing := minf(LINEUP_SPACING, LINEUP_WIDTH / maxf(count - 1, 1))
 	for k in count:
 		out.append(Vector2(640.0 + (k - (count - 1) / 2.0) * spacing, LINEUP_Y))
 	return out
