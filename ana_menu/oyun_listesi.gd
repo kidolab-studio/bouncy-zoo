@@ -139,6 +139,9 @@ const OYUNLAR := [
 	{"ad": "Hayvan Denizaltısı", "klasor": "hayvan_denizaltisi", "sahne": "res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.tscn", "kart": "hayvan_denizaltisi.svg",
 		"renk": "turkuaz", "kategori": "hareket", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Hayvan Dedektifi", "klasor": "hayvan_dedektifi", "sahne": "res://oyunlar/hayvan_dedektifi/hayvan_dedektifi.tscn", "kart": "hayvan_dedektifi.svg",
+		"renk": "lavanta", "kategori": "bulmaca", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 

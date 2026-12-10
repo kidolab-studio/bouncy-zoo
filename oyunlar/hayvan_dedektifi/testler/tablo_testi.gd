@@ -161,7 +161,7 @@ func _check_layout() -> void:
 				_check(not card.intersects(back.grow(8.0)), label + ": kart geri düğmesine değiyor")
 				_check(_circle_clear(card, badge, Settings.BADGE_RADIUS + 8.0), label + ": kart rozete değiyor")
 			var stars_half := (Settings.DAYS.size() - 1) * minf(48.0, Settings.STARS_WIDTH / Settings.DAYS.size()) / 2.0 + 80.0
-			var stars := Rect2(area.x + Settings.STARS_CENTER.x - stars_half, Settings.STARS_CENTER.y + area.y - 26.0, stars_half * 2.0, 52.0)
+			var stars := Rect2(area.x + Settings.STARS_CENTER.x - stars_half, Settings.STARS_CENTER.y - 26.0, stars_half * 2.0, 52.0)
 			_check(not stars.intersects(back.grow(8.0)), label + ": yıldızlar geri düğmesine değiyor")
 			_check(_circle_clear(stars, book, Settings.BOOK_BUTTON_RADIUS + 8.0), label + ": yıldızlar defter düğmesine değiyor")
 			_check(book.x + Settings.BOOK_BUTTON_RADIUS <= screen.x - pad + 1.0, label + ": defter düğmesi payın dışında")

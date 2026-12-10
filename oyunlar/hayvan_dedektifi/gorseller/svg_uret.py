@@ -10,6 +10,8 @@
 # - kart_dedektif.svg: büroda duran ve final ekranında dans eden dedektif baykuş (kahverengi tüy, krem göğüs,
 #   kocaman gözler, düz yeşil kasket (ekose / kulaklı değil), kanadında büyüteç; pipo yok).
 # - esya_<ad>.svg: kaybolan eşyalar (256 tuval): top (renkli plaj topu), ayi (oyuncak ayı), ucurtma.
+# - Menü kapağının parçaları (yalnızca ana_menu/svg_uret.py kullanır): kart_<hayvan>.svg (kedi, tavsan, kopek, panda:
+#   Besle çizimi + mutlu yüz + göğsünde kavuştuğu eşya), kart_buyutec.svg (büyüteç), kart_izler.svg (üç pati izi).
 # - yiyecek_<ad>.svg (ipucu: yiyecek kırıntısı), yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 # Büro, olay yerleri, ayak izleri, büyüteç ve ipucu kartları kodla çizilir (buro.gd, olay_yeri.gd, ipucu.gd).
 
@@ -101,7 +103,7 @@ def detective() -> None:
     write("kart_dedektif.svg", 256, 256, b, defs + besle.EYE_DEFS)
 
 
-def item_ball() -> None:
+def item_ball() -> tuple:
     # Renkli plaj topu: dilimler, beyaz göbek
     defs = besle.radial("parlak", [(0, "#FFFFFF"), (1, "#FFFFFF00")], 0.35, 0.3, 0.6)
     cx, cy, r = 128, 132, 100
@@ -116,12 +118,12 @@ def item_ball() -> None:
     b += f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="none" {st(8)}/>\n'
     b += f'  <circle cx="{cx}" cy="{cy}" r="18" fill="#FFFFFF" {st(5)}/>\n'
     b += shine(88, 82, 24, 11)
-    write("esya_top.svg", 256, 256, b, defs)
+    return defs, b
 
 
-def item_teddy() -> None:
+def item_teddy() -> tuple:
     # Oyuncak ayı: oturur, düğme gözlü, kırmızı papyonlu
-    defs = ten("pelus", "#C98A55") + ten("burun", "#F3D3A8") + ten("papyon", "#F05A5A")
+    defs = ten("pelus", "#C98A55") + ten("pburun", "#F3D3A8") + ten("papyon", "#F05A5A")
     b = ""
     for x in (84, 172):
         b += f'  <ellipse cx="{x}" cy="220" rx="30" ry="22" fill="url(#pelus)" {st(6)}/>\n'
@@ -143,10 +145,10 @@ def item_teddy() -> None:
     b += f'  <path d="M128 136 L100 122 L100 150 Z M128 136 L156 122 L156 150 Z" fill="url(#papyon)" {st(5)}/>\n'
     b += f'  <circle cx="128" cy="136" r="8" fill="#C23A3A" {st(4)}/>\n'
     b += shine(98, 64, 13, 6)
-    write("esya_ayi.svg", 256, 256, b, defs)
+    return defs, b.replace("url(#burun)", "url(#pburun)")
 
 
-def item_kite() -> None:
+def item_kite() -> tuple:
     # Eşkenar dörtgen uçurtma, çapraz çıtalar, fiyonklu kuyruk
     defs = ten("ust", "#FF8FC0") + ten("alt", "#4F9DF0")
     b = f'  <path d="M128 112 C110 160 150 180 126 214 C110 236 140 244 132 252" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linecap="round"/>\n'
@@ -157,16 +159,63 @@ def item_kite() -> None:
     b += f'  <path d="M128 12 L196 70 L128 126 L60 70 Z" fill="none" {st(7)}/>\n'
     b += '  <path d="M128 14 V124 M62 70 H194" stroke="#B0703A" stroke-width="5" stroke-linecap="round"/>\n'
     b += shine(104, 52, 12, 5, -40)
-    write("esya_ucurtma.svg", 256, 256, b, defs)
+    return defs, b
+
+
+ITEMS = {"top": item_ball, "ayi": item_teddy, "ucurtma": item_kite}
+
+
+def items() -> None:
+    for name, draw in ITEMS.items():
+        defs, b = draw()
+        write(f"esya_{name}.svg", 256, 256, b, defs)
+
+
+KART_ESYALARI = {"kedi": "top", "tavsan": "ayi", "kopek": "ucurtma", "panda": "top"}
+
+
+def card_animal(name: str) -> None:
+    # Menü kapağındaki hayvan (256 tuval): Besle çizimi, göğsünde kavuştuğu eşya, mutlu yüz
+    bd, b, hd, h = besle.ANIMALS[name]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    item_defs, item = ITEMS[KART_ESYALARI[name]]()
+    s = 0.4
+    held = f'  <g transform="translate({128 - 128 * s - 30:.1f} {184 - 128 * s:.1f}) rotate(-12 128 128) scale({s})">\n{item}  </g>\n'
+    write(f"kart_{name}.svg", 256, 256, b + h + posta.happy_face(name) + held, bd + head_defs + besle.EYE_DEFS + item_defs)
+
+
+def card_lens() -> None:
+    # Büyüteç: yeşil çerçeveli cam, tahta sap
+    defs = ten("cam", "#CDEFFF") + ten("sap", "#B0703A")
+    b = f'  <rect x="150" y="150" width="34" height="110" rx="14" transform="rotate(-45 167 205)" fill="url(#sap)" {st(7)}/>\n'
+    b += f'  <circle cx="108" cy="108" r="78" fill="url(#cam)" opacity="0.9"/>\n'
+    b += f'  <circle cx="108" cy="108" r="78" fill="none" stroke="#3B2F6B" stroke-width="26"/>\n'
+    b += f'  <circle cx="108" cy="108" r="78" fill="none" stroke="#3FAE9C" stroke-width="14"/>\n'
+    b += '  <path d="M70 84 Q80 58 108 54" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>\n'
+    write("kart_buyutec.svg", 256, 256, b, defs)
+
+
+def card_prints() -> None:
+    # Üç pati izi, çapraz yürüyen (kahverengi)
+    b = ""
+    for k, (x, y) in enumerate(((60, 200), (128, 128), (196, 56))):
+        off = 16 if k % 2 == 0 else -16
+        cx, cy = x + off, y + off
+        b += f'  <ellipse cx="{cx}" cy="{cy + 10}" rx="22" ry="18" fill="#7A5236" transform="rotate(45 {cx} {cy})"/>\n'
+        for dx, dy in ((-24, -10), (-10, -26), (10, -26), (24, -10)):
+            b += f'  <ellipse cx="{cx + dx}" cy="{cy + dy}" rx="7" ry="9" fill="#7A5236" transform="rotate(45 {cx} {cy})"/>\n'
+    write("kart_izler.svg", 256, 256, b)
 
 
 if __name__ == "__main__":
     animals()
     faces()
     detective()
-    item_ball()
-    item_teddy()
-    item_kite()
+    items()
+    for name in KART_ESYALARI:
+        card_animal(name)
+    card_lens()
+    card_prints()
     for name in ("yildiz.svg", "isilti.svg", "kalp.svg"):
         copy(os.path.join("hayvan_besle", "gorseller", name), name)
     for name in ("balik", "kemik", "bal", "bambu", "ot", "tohum", "havuc", "muz", "palamut", "peynir"):

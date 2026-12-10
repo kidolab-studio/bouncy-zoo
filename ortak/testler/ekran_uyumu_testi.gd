@@ -89,6 +89,10 @@ const ADIMLAR := {
 	# çift dokunuş albümü kapatır (soyunma odası, dallar ve kürsünün yerleşimi oyunun tablo testinde 7 oran × çentik için
 	# denetlenir)
 	"spor_senligi": [180, Vector2(0.93, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
+	# Hayvan Dedektifi: büro ilk ekran (sahibi girer, balon); iz defteri düğmesi (sağ üst) → defter; geri düğmesine çift
+	# dokunuş defteri kapatır (olay yerleri, şüpheli sırası ve buluşun yerleşimi oyunun tablo testinde 7 oran × çentik
+	# için denetlenir)
+	"hayvan_dedektifi": [180, "book.button_center", 60, "cek", "back_button", 25, "back_button", 60],
 }
 
 var gecis: Node

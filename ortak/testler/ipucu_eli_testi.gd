@@ -22,6 +22,8 @@ const ADIMLAR := {
 	"boyama_kitabi": ["screen.new_button", 60, "screen._cards.0", 60],
 	# Hayvan Spor Şenliği: ilk gün mekânların açılış kutlaması bitsin
 	"spor_senligi": [150],
+	# Hayvan Dedektifi: sahibi büroya girsin, balon açılsın
+	"hayvan_dedektifi": [150],
 }
 
 var gecis: Node
