@@ -85,7 +85,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 ### 7. Açık sorular
 
 - Paketin adı ve fiyatı ne olacak?
-- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık. Beşincisi Hayvan Kuaförü, bkz. 12. bölüm. Altıncısı planlandı: Hayvan Postacısı, bkz. 13. bölüm; ilk Öğren kategorisi premium oyunu. Yedincisi planlandı: Hayvan Spor Şenliği, bkz. 14. bölüm; ilk Hareket kategorisi premium oyunu.)
+- İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık. Beşincisi Hayvan Kuaförü, bkz. 12. bölüm. Altıncısı planlandı: Hayvan Postacısı, bkz. 13. bölüm; ilk Öğren kategorisi premium oyunu. Yedincisi planlandı: Hayvan Spor Şenliği, bkz. 14. bölüm; ilk Hareket kategorisi premium oyunu. Onuncusu planlandı: Hayvan Dedektifi, bkz. 17. bölüm; İnşaatçılar'dan sonra ikinci Bulmaca premium oyunu.)
 - Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
@@ -618,3 +618,68 @@ Görseller `gorseller/svg_uret.py` ile (Besle'ninkini içe aktarır; cam başlı
 6. Fotoğraf makinesi ve keşif albümü; limandaki kabuk rafı.
 7. Cila ve testler: `IpucuEli` (her adım), sesler, `tablo_testi.gd` (headless: `problems()`, her görev yerine sürülebildiği, 12 gün + sonsuz için binlerce görev, 7 ekran oranında yerleşim), `oynanis_testi.gd` (pencereli: her görev uçtan uca, yanlış seçimler, gün sonu, final, sonsuz, geri, albüm).
 8. **Menü kartı** (ortak dosya, ayrı küçük PR, emirsalihgmrk'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "hareket"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada denizaltı ve kaptan ayı, iki yanında mutlu deniz canlıları, kabarcıklar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`), `python lisans_denetle.py` (denizaltı / deniz temalı tanınan çizgi film ve şarkı adları `MARKALAR`'a eklenir). CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+### 17. Onuncu premium oyun: Hayvan Dedektifi (`oyunlar/hayvan_dedektifi/`)
+
+**Durum:** Plan. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Dedektifi" / "Animal Detective" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Kategori **Bulmaca** (İnşaatçılar'dan sonra ikinci Bulmaca premium oyunu). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+
+**Neden premium ve öteki oyunlardan farkı:** Premium oyunların çoğu "müşteri gelir, raftan alet alınır" döngüsündedir; burada alet rafı yoktur. Çekirdek **gözlem + eleme**: olay yerinde büyüteçle gizli ipuçları aranır, sonra ipuçlarına göre şüpheli sırası daralır ve sonunda tek hayvan kalır (küme mantığı). Bir vaka 4 ekrandır (büro → olay yeri → şüpheli sırası → buluş). **6 olay yeri**, **7 etkileşim türü**, **4 ipucu türü**, **12 gün × 2 vaka**, **iz defteri**, **vaka panosu** ve **sonsuz dedektiflik** modu var. Skor, süre, can, para ve yazı yok.
+
+**Ton ve güvenlik:** Hırsızlık, suç, polis, kelepçe ve hapis yok. Eşyayı bir arkadaş **ödünç almıştır**, masum bir nedenle (sincap topla oynuyordur, kuş şapkayı yuva yapmıştır). Ödünç alan eşyayı gülerek geri verir, iki hayvan birlikte oynar: oyun paylaşmayı ve izin istemeyi anlatır. Elenen hayvanlar gülümseyip el sallayarak oturur; kimse suçlu gösterilmez. Pipo yok. Tanınan dedektif karakterlerine benzeyen çizim yok (ünlü romanın kahramanı, pembe kedi, alet dolu pardösülü müfettiş, minibüslü köpek ekibi, çocuk dedektif); dedektif kasketi düzdür, ekose / kulaklı değil. Adlar menü kartı PR'ında `MARKALAR`'a eklenir, gerekçe `LISANSLAR.md`'ye yazılır.
+
+**Öğrettikleri:** gözlem ve dikkat, sınıflandırma ve eleme (birden fazla özelliğe göre süzme), hayvanların ayak izleri, tüyleri ve en sevdiği yiyecekler (Hayvanları Besle'ye köprü), renk, sıralı düşünme, paylaşma.
+
+**Akış (bir vaka)**
+1. **Büro:** kapı çalar, sahibi üzgün yüzle girer; balonunda kaybolan eşya görünür (balon vaka boyunca köşede kalır). Büroda dedektif baykuş ve duvarda vaka panosu durur. Çocuk büyük yazısız "yola çık" düğmesine (büyüteç) dokunur.
+2. **Olay yeri:** sabit, kaydırmasız sahne (tasarım alanı 1280x720, arka plan ekranı kaplar). Sahnede 1–3 gizli ipucu ve birkaç örtü (çalı, yastık, kum tepesi, kutu) olur. Bazı örtülerin altından yalnızca sürpriz çıkar (kurbağa zıplar, kelebek uçar); ceza yok. Bulunan ipucu üstteki **ipucu şeridine** kart olarak uçar. Hepsi bulununca şüpheli sırasına geçilir.
+3. **Şüpheli sırası:** 3–6 hayvan önden görünür, her birinde rastgele bir aksesuar olur (renkli şapka, atkı, gözlük, fiyonk). İpucu kartları sırayla parlar; çocuk ipucuna **uyan** her hayvana dokunur, dokunulan öne adım atar. Uyanların hepsi seçilince uymayanlar el sallayıp banka oturur. Uymayana dokunulursa hayvan nazikçe başını sallar ve ipucunun yeri hayvanın üstünde gösterilir (ayağını kaldırıp tabanını gösterir, tüyü parlar, düşünce balonunda sevdiği yiyecek çıkar, aksesuarı parlar). Sonraki ipucu kalanlar arasında uygulanır; son ipucundan sonra tek hayvan kalır.
+4. **Buluş:** ödünç alan eşyayı arkasından çıkarır, masum nedenini kısa bir animasyonla gösterir. Çocuk eşyayı sahibine sürükler; sahibi sevinir, ikisi birlikte oynar, kalpler uçar. Flaş patlar, vakanın fotoğrafı büro panosuna asılır, iz defterine kayıt düşer.
+5. İki vaka bitince **gün sonu** olur (12 yıldızdan biri dolar). 12. günden sonra `OyunBitti` gelir (karakter: kasketli, büyüteçli **dedektif baykuş**, yeni çizim `kart_dedektif.svg`), "sonsuz" düğmesiyle sonsuz dedektiflik başlar.
+
+**Etkileşim türleri** (`ayarlar.gd` `Kind`)
+
+| Tür | Nasıl | Nerede |
+|---|---|---|
+| SCAN tara | büyüteci sahnede gezdir; gizli ipucu yalnızca camın içinde görünür, üstünde kısa tutunca bulunur | her olay yeri |
+| LIFT kaldır | örtüye dokun; çalı aralanır, yastık kalkar, kum dağılır | her olay yeri |
+| DUST toz sür | fırçayı camın / kapının üstünde sürt; pati izi belirir (Doktor'daki sürtme gibi) | 5. günden sonra |
+| LAMP fener | kamp gecesinde ekran loş, parmağın çevresinde ışık halkası | kamp (10. gün) |
+| PIECES parça | yırtık fotoğrafın 2–4 parçasını yerine sürükle; fotoğrafta ödünç alanın aksesuarı görünür | oyuncak odası (9. gün) |
+| PICK seç | ipucuna uyan şüphelilere dokun | şüpheli sırası |
+| RETURN teslim | eşyayı sahibine sürükle | buluş |
+
+**İpucu türleri** (hayvanın özellikleri `TRAITS`'te; aksesuarlar vaka başına rastgele)
+- **Ayak izi:** pati (kedi, köpek, ayı, panda), toynak (inek), kuş ayağı (kuş), uzun ayak (tavşan), el (maymun, sincap), minik pati (fare). Sonraki günlerde boy da sayılır (büyük / küçük).
+- **Tüy:** hayvanın rengi (turuncu, kahverengi, beyaz, gri, siyah-beyaz, kızıl, mavi kuş tüyü).
+- **Yiyecek kırıntısı:** hayvanın Besle'deki yiyeceği (havuç, kemik, muz, peynir, fındık, bal, bambu, ot, tohum, balık); görseller Besle'den.
+- **Aksesuar parçası:** şapka, atkı, gözlük, fiyonk; son günlerde rengiyle. Aynı türden iki hayvan olsa da tek çözümü bu ipucu mümkün kılar.
+
+**Olay yerleri** (günlerle açılır, `PLACES`): park (1), mutfak (3), bahçe (5), plaj (7), oyuncak odası (9), kamp gecesi (10). Her yerin tasarım biriminde gizli nokta listesi, örtüleri ve sürprizleri olur. Kayıp eşyalar (`ITEMS`): top, şapka, uçurtma, oyuncak ayı, kova-kürek, kitap, davul, balon, kaşık; her birinin masum neden animasyonu var, olmayanda genel "oynuyordu" animasyonu.
+
+**Zorluk** (`DAYS`, 12 gün)
+- 1–2. gün: park, 3 şüpheli, 1 ipucu (ayak izi; türler belirgin farklı), yalnızca SCAN ve LIFT.
+- 3–4. gün: mutfak ve yiyecek ipucu, 4 şüpheli, 2 ipucu. 5–6. gün: bahçe, tüy ipucu, DUST. 7–8. gün: plaj, aksesuar ipucu, 5 şüpheli. 9. gün oyuncak odası ve PIECES, 10. gün kamp ve LAMP.
+- 11–12. gün: 6 şüpheli, 3 ipucu, aksesuar + renk, yerler karışık.
+- Yeni ipucu türü ilk geldiği gün tek başına gelir. **Sonsuz:** rastgele yer, 4–6 şüpheli, 2–3 ipucu.
+- Hayvanlar Hayvanları Besle'deki 10 hayvandır. Sahibi aynı vakada şüpheli olmaz.
+
+**Koleksiyon**
+- **İz defteri** (albüm): her hayvanın bir sayfası, sayfada üç kayıt: ayak izi, tüy, yiyecek (10 × 3 = 30). Kayıt, o hayvanın o türdeki ipucu bir vakada bulununca dolar. Sayfadaki hayvana dokununca sesini çıkarır; kazanılmamış kayıt kesik çizgili siluettir.
+- **Vaka panosu:** büro duvarında son 8 vakanın fotoğrafı (sahibi, eşya ve ödünç alan bir arada), renkli iplerle bağlı. Dokununca fotoğraf büyür, hayvanlar el sallar. Kaydedilir.
+
+**Teknik:** Hayvan Spor Şenliği'nden kopyalanıp uyarlanır (hayvanlar önden çizilir, kafa ölçüleri hazır); Şenlik'e ve öteki oyunlara dokunulmaz. Uyarlanacaklar: `hayvan.gd` (yeni pozlar `step_forward`, `sit_down`, `show_foot`, `think` (yiyecek balonu), `reveal_item`, `play_with`), `hayvan_yuzu.gd`, `hayvan_verisi.gd` + `hayvanlar/*.tres` (`head_center_y`, `head_size`, `torso_width`), `forma.gd` `draw_accessory` → `aksesuar.gd` (şapka, gözlük, fiyonk + yeni atkı; renkli), `yildizlar.gd`, `efektler.gd`, `sesler.gd`, kökteki durum makinesi ve `run_id` / geri / F9 (`OyunBitti.kisayol`) / `_ipucu` örüntüsü. Albüm Hayvan Postacısı'nın `album.gd`'sinden (`iz_defteri.gd`). Ortaklar: `IpucuEli`, `OyunBitti`, `EkranYardimcisi` + `ortak/arayuz_koku.tscn`, ortak geri düğmesi, `SahneGecis.geri_yakalayici`, `SesYoneticisi`, `ortak/suruklenebilir.gd` + `surukleme_girdisi.gd` (büyüteç, fırça, parça, eşya). Yeni dosyalar şunlardır:
+- `ayarlar.gd` (tek yer): `Kind`, `ANIMALS`, `TRAITS`, `FOOTPRINTS`, `FURS`, `FOODS`, `ACCESSORIES`, `ACCESSORY_COLORS`, `ITEMS`, `PLACES`, `CLUE_KINDS`, `DAYS`, `ENDLESS`, süreler, `office_layout()`, `scene_layout(yer)`, `lineup_layout(n)`, `reveal_layout()`, `problems()`.
+- `vaka.gd`: sahneden bağımsız vaka üreticisi (headless test edilir): `make_case(gün tanımı)` → sahibi, eşya, ödünç alan, şüpheliler ve aksesuarları, sıralı ipuçları, yer, gizli noktalar; `matches(hayvan, ipucu)`, `filter`, `problems(vaka)` (tek çözüm, her ipucu en az bir hayvanı eler, son küme yalnızca ödünç alan, sahibi şüpheli değil).
+- `ipucu.gd` (ayak izi, tüy, kırıntı, aksesuar parçası ve ipucu kartı statik çizimleri), `buro.gd`, `olay_yeri.gd` (yer çizimleri, örtüler, sürprizler), `buyutec.gd`, `mercek.gdshader` (camın içini gösteren küçük canvas_item shader'ı; fener halkası da bununla), `parca.gd`, `supheli_sirasi.gd`, `bulus.gd`, `pano.gd`, `arka_plan.gd`.
+- `hayvan_dedektifi.gd/.tscn` (kök; durumlar OFFICE / SCENE / LINEUP / REVEAL / TRANSITION / CELEBRATING; arayüz `ortak/arayuz_koku.tscn` altında). Geri: olay yeri / şüpheli sırası → büro → ana menü; vaka bellekte kalır, büroda "yola çık" kaldığı yerden açar.
+
+Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; `kart_dedektif` (baykuş), eşyalar, büyüteç, fırça, fener, örtüler, sürpriz canlılar, menü kapağının parçaları; yiyecekler Besle'den). Sesler `sesler/ses_uret.py` ile (ortak `sentez.py`: büyüteç "tın", bulundu "ding", çalı hışırtısı, fırça, fener "tık", flaş, kâğıt, öne adım, oturma, `hayir`, sayfa, gün sonu, final; hayvan sesleri Besle'den). Müzik yok. Kayıt dosyası `user://hayvan_dedektifi.cfg` (`[ilerleme] gun`, sonsuzda yazılmaz; `[defter] <hayvan>_<tür>`; `[pano] vakalar`). Oyunda yazı yoktur; yalnızca menü adı çevrilir.
+
+**Uygulama sırası** (küçük PR'lar, dallar `emir/hayvan-dedektifi-*`; her adımda oyun F6 ile açılıp denenir, ekran görüntüsüne bakılır)
+1. İskelet + tek vaka uçtan uca: büro, park, SCAN + LIFT, 3 şüpheli + ayak izi ipucu, PICK, buluş + RETURN. F6 ile açılır, menüde yok. Oyun klasörüne `CLAUDE.md` konur.
+2. `vaka.gd` ve eleme: dört ipucu türü, aksesuarlar (`aksesuar.gd`), 3–6 şüpheli, yanlış seçim geri bildirimi.
+3. Olay yerleri: mutfak, bahçe, plaj, oyuncak odası, kamp; DUST, LAMP, PIECES; sürprizler.
+4. Günler (12), kayıt, gün sonu, `OyunBitti` (baykuş), sonsuz dedektiflik.
+5. İz defteri ve vaka panosu.
+6. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: `problems()`, 12 gün + sonsuz × 500 vaka, hepsinin çözümü tek; gizli noktalar tasarım alanında, dokunma alanları ≥120 px; 7 ekran oranı × çentik için büro / olay yeri / sıra / buluş yerleşimi), `oynanis_testi.gd` (pencereli: her etkileşim, yanlış seçim, gün sonu, final, sonsuz mod, ortada geri, defter ve pano, kayıtların yedeklenmesi).
+7. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "bulmaca"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada dedektif baykuş, iki yanında eşyasına kavuşan mutlu hayvanlar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`, `ipucu_eli_testi.gd`), tanınan dedektif karakterlerinin adları `MARKALAR`'a, `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
