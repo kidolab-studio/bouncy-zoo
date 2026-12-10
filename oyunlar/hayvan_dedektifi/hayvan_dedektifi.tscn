@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/efektler.gd" id="7_efekt"]
 [ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="8_geri"]
 [ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/sesler.gd" id="9_sesler"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/iz_defteri.gd" id="10_defter"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/pano.gd" id="11_pano"]
 
 [node name="HayvanDedektifi" type="Control"]
 texture_filter = 4
@@ -44,6 +46,14 @@ script = ExtResource("6_serit")
 [node name="Effects" type="Node2D" parent="."]
 z_index = 20
 script = ExtResource("7_efekt")
+
+[node name="Board" type="Node2D" parent="."]
+z_index = 35
+script = ExtResource("11_pano")
+
+[node name="Book" type="Node2D" parent="."]
+z_index = 35
+script = ExtResource("10_defter")
 
 [node name="BackButton" type="Control" parent="."]
 z_index = 40

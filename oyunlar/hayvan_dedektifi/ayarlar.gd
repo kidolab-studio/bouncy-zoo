@@ -190,6 +190,8 @@ const BADGE_RADIUS := 56.0             # sağ üstte sahibin yüzü ve kaybolan 
 # --- Büro ---
 const STARS_CENTER := Vector2(640, 62)  # gün yıldızları (büroda)
 const STARS_WIDTH := 560.0
+const BOARD_RECT := Rect2(320, 110, 300, 200)   # duvardaki vaka panosu (dokununca büyük pano açılır)
+const BOOK_BUTTON_RADIUS := 52.0       # büronun sağ üstündeki iz defteri düğmesi
 const DOOR_RECT := Rect2(70, 210, 170, 350)
 const FLOOR_Y := 560.0
 const OWNER_AT := Vector2(450, 620)

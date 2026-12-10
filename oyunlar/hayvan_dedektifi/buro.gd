@@ -4,7 +4,8 @@ extends Node2D
 # eşya görünür. Çocuk büyük yazısız "yola çık" düğmesine (büyüteç) dokunur (go_pressed). Vaka yarıdaysa (geri ile
 # dönülmüşse) sahibi zaten içeride bekler, düğme vakayı kaldığı yerden açar.
 # Üstte gün yıldızları (yildizlar.gd; sağdaki noktalar günün vakaları). Gün sonunda baykuş dans eder (celebrate).
-# Vaka panosu 5. adımda çözülen vakaların fotoğraflarıyla dolar; şimdilik renkli notlar.
+# Duvardaki vaka panosu (pano.gd draw_small): çözülen vakaların fotoğrafları; boşken renkli notlar. Panoya dokununca
+# board_pressed (oyun büyük panoyu açar).
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 const Clue := preload("res://oyunlar/hayvan_dedektifi/ipucu.gd")
@@ -14,6 +15,7 @@ const TEX_OWL: Texture2D = preload("res://oyunlar/hayvan_dedektifi/gorseller/kar
 const OUT := Color("3b2f6b")
 
 signal go_pressed
+signal board_pressed
 
 var sounds: Node
 var effects: Node2D
@@ -22,6 +24,8 @@ var case: Dictionary = {}
 var owner_animal: Node2D
 var ready_to_go: bool = false
 var stars := Stars.new()
+## Vaka panosu (oyun verir; pano.gd)
+var board: Node2D
 
 var _item_texture: Texture2D
 
@@ -126,6 +130,9 @@ func go_center() -> Vector2:
 # --- Dokunma ---
 
 func touch_down(point: Vector2) -> bool:
+	if Settings.BOARD_RECT.grow(16.0).has_point(to_local(point)):
+		board_pressed.emit()
+		return false
 	if ready_to_go and to_local(point).distance_to(go_center()) < Settings.GO_RADIUS * 1.15:
 		ready_to_go = false
 		_press = 1.0
@@ -197,7 +204,7 @@ func _draw() -> void:
 		row += 1
 	draw_rect(Rect2(v.position.x, floor_y, v.size.x, 8.0), Color(0, 0, 0, 0.08))
 	_draw_door()
-	_draw_board(Rect2(320, 110, 300, 200))
+	_draw_board(Settings.BOARD_RECT)
 	_draw_window(Rect2(720, 120, 230, 200))
 	_draw_desk()
 
@@ -218,7 +225,7 @@ func _draw_door() -> void:
 	draw_circle(leaf.position + Vector2(leaf.size.x * 0.84, r.size.y * 0.55), 7.0, Color("ffcc4d"))
 
 
-# Vaka panosu: mantar pano, renkli notlar ve iplerle bağlı raptiyeler (5. adımda fotoğraflar)
+# Vaka panosu: mantar pano; çözülen vakaların fotoğrafları (pano.gd), yoksa renkli notlar ve iplerle bağlı raptiyeler
 func _draw_board(r: Rect2) -> void:
 	draw_rect(r.grow(14.0), OUT)
 	draw_rect(r.grow(10.0), Color("a0663a"))
@@ -227,6 +234,8 @@ func _draw_board(r: Rect2) -> void:
 		var h := absf(sin(k * 12.9898) * 43758.5453)
 		h -= floorf(h)
 		draw_circle(r.position + Vector2(fmod(h * 997.0, r.size.x), fmod(h * 613.0, r.size.y)), 3.0, Color("c99a5e"))
+	if board != null and board.draw_small(self, r):
+		return
 	var notes := [[Vector2(30, 26), Color("fff1b0"), -0.08], [Vector2(170, 40), Color("c8f4f0"), 0.06], [Vector2(96, 112), Color("ffd6e8"), 0.04]]
 	var pins: Array[Vector2] = []
 	for note: Array in notes:
