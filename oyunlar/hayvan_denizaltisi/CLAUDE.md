@@ -48,7 +48,8 @@ köşeye küçülür.
   balıklar), `yosunlar.gd` (yavrunun saklandığı yosun öbekleri), `sandik.gd` (kumdaki sandık, kaldırma balonu), `mercanlar.gd` (mercan bahçesi: yuvalar ve saksılı yavrular), `hayvan.gd` (kaptan; cam başlık), `gorev_balonu.gd`, `dalis_dugmesi.gd` (simit),
   `efektler.gd` (yıldız, kalp, kabarcık), `sesler.gd` (+ `sesler/ses_uret.py`).
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvan İtfaiyesi'nden kopya; canlılar ve görev resimleri burada).
-- Test: `testler/oynanis_testi.gd` (pencereli; altı görev türü ve iki görevli dalışlar baştan sona, şamandıra ipleri ve sürpriz, alet rafı, kayaya çarpma, yanlış hareketler, geri düğmesi).
+- Test: `testler/tablo_testi.gd` (headless; tablo, 12 günün ve sonsuz dalışın üretimi, 7 ekran oranında çentikli /
+  çentiksiz yerleşim, görev yeri iki yanda) ve `testler/oynanis_testi.gd` (pencereli; altı görev türü ve iki görevli dalışlar baştan sona, şamandıra ipleri ve sürpriz, alet rafı, kayaya çarpma, yanlış hareketler, geri düğmesi).
 
 ## Kayıt
 
