@@ -1,49 +1,36 @@
 extends RefCounted
 # Hayvan Spor Şenliği: sahneden bağımsız saf hesaplar (headless test edilir; testler/tablo_testi.gd).
-# Uzun atlama: koşu hızı (basılı tut / bırak), atlayışın oranı ve uzunluğu, havadaki yay. Çuval: ritim halkası.
+# Okçuluk: nişanın gezinmesi, okun puanı. Çuval: ritim halkası.
 # Yüzme: kulacın uzunluğu. Basket: atış hızı, topun bir adımı (pano, çember, basket), atış sonucu, bulunabilir atış.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 
+# --- Okçuluk ---
 
-## Bir kare sonra koşu hızı: basılı tutarken MAX_SPEED'e doğru hızlanır, bırakınca JOG_SPEED'e yavaşlar
-static func run_speed(speed: float, holding: bool, delta: float) -> float:
-	if holding:
-		return minf(speed + Settings.RUN_ACCEL * delta, Settings.MAX_SPEED)
-	return maxf(speed - Settings.RUN_DECEL * delta, Settings.JOG_SPEED) if speed > Settings.JOG_SPEED else Settings.JOG_SPEED
-
-
-## Hız 0..1 (JOG_SPEED → 0, MAX_SPEED → 1)
-static func speed_ratio(speed: float) -> float:
-	return clampf((speed - Settings.JOG_SPEED) / (Settings.MAX_SPEED - Settings.JOG_SPEED), 0.0, 1.0)
+## Nişanın hedef ortasına göre yeri: pull 0..1 (yayın gerilmesi), t süre (sn), speed düzeye göre hız. Gevşek yayda nişan
+## geniş gezinir, gerildikçe daralır; yarım gerilmemiş yayda ok aşağı düşer
+static func aim_offset(t: float, pull: float, speed: float = 1.0) -> Vector2:
+	var tight := lerpf(1.0, Settings.AIM_TIGHTEN, clampf(pull, 0.0, 1.0))
+	var swing := Vector2(sin(t * 2.3 * speed), sin(t * 3.1 * speed + 1.3)) * Settings.AIM_RANGE * tight
+	var droop := clampf(1.0 - pull / 0.5, 0.0, 1.0) * Settings.AIM_DROOP
+	return swing + Vector2(0.0, droop)
 
 
-## Parmak bu x'te kalktı: tam zamanında mı (tahtadan önceki parlak şeritte)
-static func in_zone(x: float, zone: float = Settings.ZONE_LENGTH) -> bool:
-	return x >= Settings.BOARD_X - zone and x <= Settings.BOARD_X
+## Okun puanı: yeri hedef ortasına göre (offset); sarı 3, kırmızı 2, mavi 1, dışı 0
+static func arrow_score(offset: Vector2) -> int:
+	var d := offset.length()
+	for i in Settings.TARGET_RINGS.size():
+		if d <= Settings.TARGET_RINGS[i]:
+			return 3 - i
+	return 0
 
 
-## Atlayışın oranı 0..1: hiç hızlanmadan JUMP_BASE, hız ve tam zamanında bırakmak ekler. Hızla tekdüze artar.
-static func jump_ratio(speed: float, perfect: bool) -> float:
-	var r := Settings.JUMP_BASE + Settings.JUMP_SPEED_SHARE * speed_ratio(speed)
-	if perfect:
-		r += Settings.JUMP_PERFECT_BONUS
-	return clampf(r, 0.0, 1.0)
-
-
-## Atlayışın uzunluğu (tahtadan iniş yerine, tasarım birimi)
-static func jump_length(ratio: float) -> float:
-	return lerpf(Settings.JUMP_MIN, Settings.JUMP_MAX, ratio)
-
-
-static func flight_time(ratio: float) -> float:
-	return lerpf(Settings.FLIGHT_TIME.x, Settings.FLIGHT_TIME.y, ratio)
-
-
-## Havadaki yer: t 0..1 (tahtadan inişe); y yukarı eksi
-static func flight_point(ratio: float, t: float) -> Vector2:
-	var height := lerpf(Settings.FLIGHT_HEIGHT.x, Settings.FLIGHT_HEIGHT.y, ratio)
-	return Vector2(Settings.BOARD_X + jump_length(ratio) * t, Settings.GROUND_Y - 4.0 * height * t * (1.0 - t))
+## Atışların toplam puanının oranı (0..1)
+static func archery_ratio(scores: Array) -> float:
+	var total := 0
+	for s: int in scores:
+		total += s
+	return float(total) / (3.0 * maxf(1.0, float(Settings.EVENTS["okculuk"]["attempts"])))
 
 
 # --- Çuval yarışı ---

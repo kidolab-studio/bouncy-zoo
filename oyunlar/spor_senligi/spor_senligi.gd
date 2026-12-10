@@ -2,7 +2,7 @@ extends Control
 # Hayvan Spor Şenliği (SportsGame): 4-8 yaş, yatay ekran, hiç yazı yok, premium oyun (plan: kök ROADMAP.md 14. bölüm).
 # Şenlik alanı (senlik_alani.gd) oyunun merkezidir: bir günde iki dal (ayarlar.gd DAYS), mekânları parlar, sıra serbest.
 # Mekâna dokununca soyunma odası (soyunma_odasi.gd: 10 hayvandan sporcu, forma; düdük), sonra dal (dallar/; her biri ayrı
-# bir dokunma hareketi: çuval yarışı dokun, uzun atlama basılı tut / bırak, yüzme sol-sağ, basket sürükle-fırlat,
+# bir dokunma hareketi: çuval yarışı dokun, okçuluk basılı tut / bırak, yüzme sol-sağ, basket sürükle-fırlat,
 # bisiklet daire çiz, kayak yukarı-aşağı sürükle), sonra tören (kursu.gd: madalyayı göğse takma; rekor kırıldıysa
 # bayrak). Törenden sonra şenlik alanına dönülür, dalın mekânında madalya asılıdır. İki dal bitince gün yıldızı dolar,
 # yeni gün başlar; yeni mekân açıldıysa kurdelesi kopar. 12. gün meydanda bayrak koşusu (dört koşucu, sopa devri);
@@ -21,7 +21,7 @@ const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 ## Dalların script'leri (ayarlar.gd EVENTS ile aynı adlar)
 const EVENT_SCRIPTS := {
 	"cuval": preload("res://oyunlar/spor_senligi/dallar/cuval.gd"),
-	"uzun_atlama": preload("res://oyunlar/spor_senligi/dallar/uzun_atlama.gd"),
+	"okculuk": preload("res://oyunlar/spor_senligi/dallar/okculuk.gd"),
 	"yuzme": preload("res://oyunlar/spor_senligi/dallar/yuzme.gd"),
 	"basket": preload("res://oyunlar/spor_senligi/dallar/basket.gd"),
 	"bisiklet": preload("res://oyunlar/spor_senligi/dallar/bisiklet.gd"),
@@ -146,7 +146,7 @@ func _set_back_capture(on: bool) -> void:
 
 
 # Başlangıç ipucu eli (durumu yalnızca okur): şenlik alanında günün mekânına dokun, soyunma odasında düdüğe dokun,
-# dalda dalın hareketi (çuvalda sporcuya dokun, uzun atlamada basılı tut, yüzmede sol-sağ, baskette topu potaya doğru
+# dalda dalın hareketi (çuvalda sporcuya dokun, okçulukta basılı tut, yüzmede sol-sağ, baskette topu potaya doğru
 # sürükle, bisiklette pedalın çevresinde daire, kayakta kayakçıyı kapının yüksekliğine sürükle), törende madalyayı
 # göğse sürükle
 func _ipucu() -> Dictionary:

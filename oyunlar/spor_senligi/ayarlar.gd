@@ -11,7 +11,7 @@ const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fa
 ## Dallar: hareketi, kaç deneme (atış), rekoru var mı (rekor: büyük değer iyi)
 const EVENTS := {
 	"cuval": {"kind": Kind.TAP, "record": true},
-	"uzun_atlama": {"kind": Kind.HOLD_RELEASE, "attempts": 3, "record": true},
+	"okculuk": {"kind": Kind.HOLD_RELEASE, "attempts": 5, "record": true},
 	"yuzme": {"kind": Kind.ALTERNATE, "record": false},
 	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true},
 	"bisiklet": {"kind": Kind.CIRCLE, "record": false},
@@ -19,36 +19,36 @@ const EVENTS := {
 	"bayrak_kosusu": {"kind": Kind.HANDOFF, "record": false},
 }
 ## Altı dal (mekânları ve madalya albümü bunlar; bayrak koşusu yalnızca 12. gün, meydanda)
-const EVENT_ORDER: Array[String] = ["cuval", "uzun_atlama", "yuzme", "basket", "bisiklet", "kayak"]
+const EVENT_ORDER: Array[String] = ["cuval", "okculuk", "yuzme", "basket", "bisiklet", "kayak"]
 
 # --- Günler ve şenlik alanı ---
 ## Günler: o günün dalları (iki dal; 12. gün yalnızca bayrak koşusu) ve zorluk düzeyi (0 kolay, 1 orta, 2 zor). Bir
 ## dalın mekânı ilk geldiği gün açılır.
 const DAYS: Array[Dictionary] = [
-	{"events": ["cuval", "uzun_atlama"], "level": 0},
+	{"events": ["cuval", "okculuk"], "level": 0},
 	{"events": ["yuzme", "cuval"], "level": 0},
-	{"events": ["basket", "uzun_atlama"], "level": 0},
+	{"events": ["basket", "okculuk"], "level": 0},
 	{"events": ["bisiklet", "yuzme"], "level": 0},
 	{"events": ["kayak", "basket"], "level": 0},
 	{"events": ["cuval", "bisiklet"], "level": 1},
-	{"events": ["uzun_atlama", "kayak"], "level": 1},
+	{"events": ["okculuk", "kayak"], "level": 1},
 	{"events": ["yuzme", "basket"], "level": 1},
 	{"events": ["bisiklet", "cuval"], "level": 2},
-	{"events": ["kayak", "uzun_atlama"], "level": 2},
+	{"events": ["kayak", "okculuk"], "level": 2},
 	{"events": ["basket", "yuzme"], "level": 2},
 	{"events": ["bayrak_kosusu"], "level": 2},
 ]
 const ENDLESS_LEVEL := 2
-## Zorluk düzeyine göre (0, 1, 2): çuval halkasının süresi, uzun atlamanın parlak şeridi, kayak kapısının yarı
+## Zorluk düzeyine göre (0, 1, 2): çuval halkasının süresi, okçuluk nişanının hızı, kayak kapısının yarı
 ## açıklığı ve pistin hızı
 const LEVEL_BEAT_TIME: Array[float] = [0.75, 0.66, 0.58]
-const LEVEL_ZONE: Array[float] = [210.0, 175.0, 145.0]
+const LEVEL_AIM: Array[float] = [0.8, 1.0, 1.25]
 const LEVEL_GATE_HALF: Array[float] = [56.0, 50.0, 45.0]
 const LEVEL_SKI_SPEED: Array[float] = [270.0, 300.0, 330.0]
 ## Mekânların şenlik alanındaki yerleri (tasarım alanında) ve platform renkleri
 const VENUES := {
 	"cuval": {"at": Vector2(230, 320), "color": Color("ffb36b")},
-	"uzun_atlama": {"at": Vector2(495, 250), "color": Color("ffd96b")},
+	"okculuk": {"at": Vector2(495, 250), "color": Color("ffd96b")},
 	"yuzme": {"at": Vector2(785, 250), "color": Color("7fd0f5")},
 	"basket": {"at": Vector2(1050, 320), "color": Color("ff9a7a")},
 	"bisiklet": {"at": Vector2(380, 555), "color": Color("9fe08a")},
@@ -124,26 +124,18 @@ const SPECTATOR_SPOTS: Array[Vector2] = [Vector2(250, 1), Vector2(420, 0), Vecto
 ## Törende kürsüdeki sporcunun ve madalya askısının arkasında bu kadar yakın yerler boş kalır
 const STAND_GAP := 110.0
 
-# --- Uzun atlama ---
-const RUN_START_X := 150.0            # sporcunun bekleme yeri
-const BOARD_X := 560.0                # atlama tahtası: sporcu hep burada sıçrar (faul yok)
-const BOARD_WIDTH := 34.0
-const ZONE_LENGTH := 210.0            # tahtadan önceki parlak şerit: burada bırakmak "tam zamanında" sayılır
-const SAND_START := 610.0
-const SAND_END := 1230.0
-const SAND_DEPTH := 46.0
-const JOG_SPEED := 150.0              # parmak kalkınca sporcu bu hıza yavaşlar ama tahtaya koşmaya devam eder
-const MAX_SPEED := 540.0
-const RUN_ACCEL := 440.0              # basılı tutarken hızlanma (px/sn²)
-const RUN_DECEL := 320.0              # bırakınca yavaşlama
-const JUMP_MIN := 150.0               # en kısa atlayış (tahtadan iniş yerine)
-const JUMP_MAX := 600.0               # en uzun atlayış
-const JUMP_BASE := 0.22               # hiç hızlanmadan atlayışın oranı
-const JUMP_SPEED_SHARE := 0.58        # hızın katkısı (0..1 hız → bu kadar)
-const JUMP_PERFECT_BONUS := 0.2       # şeritte bırakınca eklenen
-const FLIGHT_TIME := Vector2(0.6, 1.0)     # atlayışın süresi (en kısa, en uzun)
-const FLIGHT_HEIGHT := Vector2(90.0, 220.0)  # atlayışın tepe yüksekliği
-const SPEED_BAR := Vector2(150.0, 22.0)    # sporcunun üstündeki hız şeridi (genişlik, yükseklik)
+# --- Okçuluk ---
+const ARCHER_X := 250.0               # okçunun ayakları (GROUND_Y'de)
+const TARGET := Vector2(1010, 410)    # hedef tahtasının ortası
+const TARGET_RADIUS := 108.0          # en dış halka (içeri girmeyen ok ıskalar)
+const TARGET_RINGS: Array[float] = [30.0, 66.0, 108.0]   # sarı (3 puan), kırmızı (2), mavi (1) halkaların yarıçapı
+const DRAW_TIME := 0.85               # yayın tam gerilme süresi (basılı tutarken)
+const AIM_RANGE := Vector2(150.0, 120.0)   # nişanın hedef çevresindeki salınım genişliği (yatay, dikey; yay gevşekken)
+const AIM_TIGHTEN := 0.5              # yay tam gerilince salınım bu kata iner
+const AIM_DROOP := 100.0              # yarım gerilmemiş yayda okun aşağı düşme payı
+const ARROW_TIME := 0.5               # okun hedefe uçuş süresi
+const ARROW_ARC := 46.0
+const ARROW_REST := 0.7               # okun ardından sonraki oka geçmeden önce bekleme (sn)
 
 # --- Çuval yarışı ---
 const SACK_START_X := 150.0
@@ -357,16 +349,10 @@ static func problems() -> Array[String]:
 			out.append("hayvan verisi yok: %s" % id)
 	if SPECTATOR_SPOTS.size() > ANIMALS.size() - 1:
 		out.append("tribünde hayvandan fazla yer var")
-	if BOARD_X - ZONE_LENGTH <= RUN_START_X:
-		out.append("parlak şerit koşu başlangıcından önce başlıyor")
-	if BOARD_X + JUMP_MAX > SAND_END - 30.0:
-		out.append("en uzun atlayış kum havuzunun dışına düşüyor")
-	if BOARD_X + JUMP_MIN < SAND_START + 20.0:
-		out.append("en kısa atlayış kum havuzunun önüne düşüyor")
-	if JUMP_BASE + JUMP_SPEED_SHARE + JUMP_PERFECT_BONUS > 1.001:
-		out.append("atlayış oranları 1'i aşıyor")
-	if JOG_SPEED >= MAX_SPEED:
-		out.append("koşu hızları ters")
+	if TARGET_RINGS.size() != 3 or TARGET_RINGS[2] != TARGET_RADIUS or TARGET_RINGS[0] >= TARGET_RINGS[1] or TARGET_RINGS[1] >= TARGET_RINGS[2]:
+		out.append("hedef halkaları bozuk")
+	if TARGET.x - TARGET_RADIUS <= ARCHER_X + 120.0 or TARGET.y + TARGET_RADIUS >= GROUND_Y:
+		out.append("hedef okçuya çok yakın ya da yere değiyor")
 	for tab in LOCKER_TABS:
 		if tab_options(tab).size() > 10:
 			out.append("soyunma odasında 10'dan fazla seçenek: %s" % tab)

@@ -1,5 +1,5 @@
 extends Node2D
-# Bir dalın temel sınıfı (Event): her dal (uzun_atlama.gd, cuval.gd, yuzme.gd, basket.gd, bisiklet.gd, kayak.gd; ileride
+# Bir dalın temel sınıfı (Event): her dal (okculuk.gd, cuval.gd, yuzme.gd, basket.gd, bisiklet.gd, kayak.gd; ileride
 # bayrak koşusu) bunu extends eder. Düğüm tasarım alanının sol üstündedir; arka planı ekranın tamamını kaplar.
 # Katmanlar (arkadan öne): gökyüzü (_draw; dal _draw_sky'ı değiştirebilir), tribün (tribun.gd), zemin (_draw_ground),
 # sporcu (athlete), ön katman (_draw_front; su gibi sporcunun önünde kalan şeyler), gösterge (_draw_hud).

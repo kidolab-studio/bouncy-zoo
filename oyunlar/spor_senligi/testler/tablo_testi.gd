@@ -2,10 +2,8 @@ extends SceneTree
 # Hayvan Spor Şenliği tablo ve hesap testi (headless). Proje kökünden:
 #   godot --headless --path . -s res://oyunlar/spor_senligi/testler/tablo_testi.gd
 # Denetler: ayarlar.gd problems() boş; her hayvanın verisi yüklenir; tribüne yeter hayvan (sporcu hariç, tekrarsız);
-# uzun atlama hesabı: koşu hızı basılı tutunca artar, bırakınca JOG_SPEED'e iner ve altına düşmez; atlayış oranı hızla
-# tekdüze artar, tam zamanında bırakmak uzatır; her hız ve zamanlamada iniş kum havuzunun içinde; havadaki yay tahtada
-# başlar, inişte yere değer, hep yerin üstündedir; şerit tahtadan hemen öncedir; hiç bırakmayan ve hiç basılı tutmayan
-# çocuk da tahtaya varır (her deneme biter); forma: normalize eksik / bozuk alanları varsayılana döndürür, atlet
+# okçuluk: madalya eşikleri, ok puanı, nişan yay gerildikçe daralır, gevşek yayda ok düşer, puan ortalaması dengeli; forma:
+# normalize eksik / bozuk alanları varsayılana döndürür, atlet
 # çokgeni gövdede ve ayakların üstünde; soyunma odası: 7 ekran oranında ve geniş sağ kenar payında sekmeler, hücreler
 # ve düdük ekranda, birbirine değmez, dokunma hedefleri büyük, büyük sporcu ekranda; çuval: halka hedefte biter,
 # ritim penceresi doğru yerde, hop'larla bitişe varılır; yüzme: sıralı kulaç güçlü, aynı taraf zayıf, duvara varılır;
@@ -44,7 +42,7 @@ func _initialize() -> void:
 			unique[f] = true
 		_check(fans.size() == Settings.SPECTATOR_SPOTS.size() and unique.size() == fans.size() and not fans.has(id),
 			"tribün bozuk (%s): %s" % [id, fans])
-	_long_jump()
+	_archery()
 	_kit()
 	_locker()
 	_sack()
@@ -263,51 +261,32 @@ func _locker() -> void:
 			_check(visible.encloses(Rect2(p.x - half, p.y - plan["preview_size"], half * 2.0, plan["preview_size"])), "büyük sporcu ekranda değil")
 
 
-func _long_jump() -> void:
-	# Koşu hızı
-	var v := Settings.JOG_SPEED
-	for k in 120:
-		var next := Hesap.run_speed(v, true, 1.0 / 60.0)
-		_check(next >= v and next <= Settings.MAX_SPEED, "basılı tutunca hız artmıyor / taşıyor")
-		v = next
-	_check(is_equal_approx(v, Settings.MAX_SPEED), "basılı tutunca en yüksek hıza varılmıyor")
-	for k in 240:
-		var next := Hesap.run_speed(v, false, 1.0 / 60.0)
-		_check(next <= v and next >= Settings.JOG_SPEED, "bırakınca hız artıyor / koşu hızının altına düşüyor")
-		v = next
-	_check(is_equal_approx(v, Settings.JOG_SPEED), "bırakınca koşu hızına inilmiyor")
-	_check(Hesap.run_speed(0.0, false, 0.016) == Settings.JOG_SPEED, "duran sporcu koşu hızıyla başlamıyor")
-	# Atlayış oranı ve iniş yeri
-	var last := -1.0
-	for k in 101:
-		var speed := lerpf(Settings.JOG_SPEED, Settings.MAX_SPEED, k / 100.0)
-		for perfect in [false, true]:
-			var r := Hesap.jump_ratio(speed, perfect)
-			var land := Settings.BOARD_X + Hesap.jump_length(r)
-			_check(r >= 0.0 and r <= 1.0, "oran 0..1 dışında: %.3f" % r)
-			_check(land > Settings.SAND_START and land < Settings.SAND_END, "iniş kumun dışında: %.0f" % land)
-		var plain := Hesap.jump_ratio(speed, false)
-		_check(plain >= last, "oran hızla artmıyor")
-		_check(Hesap.jump_ratio(speed, true) > plain, "tam zamanında bırakmak atlayışı uzatmıyor")
-		last = plain
-	# Havadaki yay
-	for r in [0.0, 0.5, 1.0]:
-		var start := Hesap.flight_point(r, 0.0)
-		var end := Hesap.flight_point(r, 1.0)
-		_check(start.is_equal_approx(Vector2(Settings.BOARD_X, Settings.GROUND_Y)), "yay tahtada başlamıyor")
-		_check(is_equal_approx(end.y, Settings.GROUND_Y), "yay yerde bitmiyor")
-		for k in 21:
-			_check(Hesap.flight_point(r, k / 20.0).y <= Settings.GROUND_Y + 0.01, "sporcu yerin altına iniyor")
-	# Şerit
-	_check(Hesap.in_zone(Settings.BOARD_X - 1.0) and not Hesap.in_zone(Settings.BOARD_X - Settings.ZONE_LENGTH - 1.0)
-		and not Hesap.in_zone(Settings.RUN_START_X), "şerit yanlış yerde")
-	# Her deneme biter: hiç basılı tutmayan da tahtaya varır (en geç şu kadar sürede)
-	for holding in [false, true]:
-		var x := Settings.RUN_START_X
-		var speed := Settings.JOG_SPEED
-		var t := 0.0
-		while x < Settings.BOARD_X and t < 10.0:
-			speed = Hesap.run_speed(speed, holding, 1.0 / 60.0)
-			x += speed / 60.0
-			t += 1.0 / 60.0
-		_check(x >= Settings.BOARD_X and t < 4.0, "sporcu tahtaya varmıyor ya da çok geç varıyor (%.1f sn)" % t)
+func _archery() -> void:
+	# Madalya eşikleri: altın, gümüş, bronz, katılım
+	_check(Settings.rank_for(0.9, Settings.TIER_ARCHERY) == 1 and Settings.rank_for(0.5, Settings.TIER_ARCHERY) == 2
+		and Settings.rank_for(0.25, Settings.TIER_ARCHERY) == 3 and Settings.rank_for(0.0, Settings.TIER_ARCHERY) == 4, "okçuluk madalya eşikleri yanlış")
+	_check(Settings.rank_for(5.0, Settings.TIER_BASKET) == 1 and Settings.rank_for(2.0, Settings.TIER_BASKET) == 2
+		and Settings.rank_for(1.0, Settings.TIER_BASKET) == 3 and Settings.rank_for(0.0, Settings.TIER_BASKET) == 4, "basket madalya eşikleri yanlış")
+	# Puan: merkez 3, kırmızı 2, mavi 1, dışı 0
+	_check(Hesap.arrow_score(Vector2.ZERO) == 3 and Hesap.arrow_score(Vector2(Settings.TARGET_RINGS[1] - 1.0, 0.0)) == 2
+		and Hesap.arrow_score(Vector2(0.0, Settings.TARGET_RINGS[2] - 1.0)) == 1 and Hesap.arrow_score(Vector2(Settings.TARGET_RADIUS + 5.0, 0.0)) == 0, "ok puanı yanlış")
+	_check(is_equal_approx(Hesap.archery_ratio([3, 3, 3, 3, 3]), 1.0) and Hesap.archery_ratio([0, 0, 0, 0, 0]) == 0.0, "okçuluk oranı yanlış")
+	# Yay gerildikçe nişan daralır; gevşek yayda ok aşağı düşer; hep sınırlar içinde
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var wide := 0.0
+	var tight := 0.0
+	var sum_full := 0
+	for k in 600:
+		var t := rng.randf() * 60.0
+		var loose := Hesap.aim_offset(t, 0.5, 1.0)
+		var full := Hesap.aim_offset(t, 1.0, 1.0)
+		wide = maxf(wide, absf(loose.x))
+		tight = maxf(tight, absf(full.x))
+		_check(absf(full.x) <= Settings.AIM_RANGE.x * Settings.AIM_TIGHTEN + 0.01 and absf(full.y) <= Settings.AIM_RANGE.y * Settings.AIM_TIGHTEN + 0.01, "gergin yayda nişan taşıyor")
+		sum_full += Hesap.arrow_score(full)
+	_check(tight < wide, "yay gerilince nişan daralmıyor")
+	_check(Hesap.aim_offset(1.0, 0.0).y > Hesap.aim_offset(1.0, 1.0).y + 10.0 or absf(Hesap.aim_offset(1.0, 0.0).y - Hesap.aim_offset(1.0, 1.0).y) > 10.0, "gevşek yayda düşme yok")
+	# Rastgele bırakan çocuk ortalamada orta madalyayı yakalar (hepsi 0 ya da hepsi 3 değil)
+	var mean := float(sum_full) / 600.0
+	_check(mean > 0.8 and mean < 2.4, "okçuluk puan ortalaması dengesiz: %.2f" % mean)
