@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="tuy" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#D8C2AF"/><stop offset="0.55" stop-color="#A8784E"/><stop offset="1" stop-color="#906854"/></radialGradient>
+    <radialGradient id="gogus" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FBF2E2"/><stop offset="0.55" stop-color="#F6E2BE"/><stop offset="1" stop-color="#CDBBAC"/></radialGradient>
+    <radialGradient id="kasket" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#A9DBD2"/><stop offset="0.55" stop-color="#3FAE9C"/><stop offset="1" stop-color="#3E9291"/></radialGradient>
+    <radialGradient id="ayak" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFD7A9"/><stop offset="0.55" stop-color="#FFA640"/><stop offset="1" stop-color="#D48C49"/></radialGradient>
+    <radialGradient id="cam" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#E8F8FF"/><stop offset="0.55" stop-color="#CDEFFF"/><stop offset="1" stop-color="#ADC5DE"/></radialGradient>
+    <radialGradient id="sap" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#DBBFA6"/><stop offset="0.55" stop-color="#B0703A"/><stop offset="1" stop-color="#966245"/></radialGradient>
+    <radialGradient id="golge" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3A2A4A" stop-opacity="0.3"/><stop offset="1" stop-color="#3A2A4A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="goz" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#6A5A96"/><stop offset="0.55" stop-color="#2A1F45"/><stop offset="1" stop-color="#150F26"/></radialGradient>
+    <radialGradient id="yanak" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF7FA3" stop-opacity="0.85"/><stop offset="1" stop-color="#FF7FA3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="128" cy="246" rx="78" ry="9" fill="url(#golge)"/>
+  <path d="M88 240 Q92 226 104 226 Q116 226 120 240 Q104 246 88 240 Z" fill="url(#ayak)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M136 240 Q140 226 152 226 Q164 226 168 240 Q152 246 136 240 Z" fill="url(#ayak)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="172" rx="70" ry="72" fill="url(#tuy)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="184" rx="44" ry="50" fill="url(#gogus)"/>
+  <path d="M95 166 Q104 176 113 166" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M119 166 Q128 176 137 166" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M143 166 Q152 176 161 166" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M107 186 Q116 196 125 186" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M131 186 Q140 196 149 186" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M95 206 Q104 216 113 206" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M119 206 Q128 216 137 206" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M143 206 Q152 216 161 206" fill="none" stroke="#C99A62" stroke-width="4" stroke-linecap="round"/>
+  <path d="M62 150 Q40 190 64 230 Q84 214 86 176 Z" fill="url(#tuy)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="176" y="150" width="14" height="62" rx="6" transform="rotate(-35 183 181)" fill="url(#sap)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="214" cy="128" r="30" fill="url(#cam)" opacity="0.9" stroke="#3B2F6B" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M200 116 Q206 108 216 108" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M194 150 Q214 186 190 222 Q172 206 170 172 Z" fill="url(#tuy)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M88 70 L68 30 L110 58 Z" fill="url(#tuy)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M168 70 L188 30 L146 58 Z" fill="url(#tuy)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="100" rx="66" ry="54" fill="url(#tuy)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="100" cy="104" r="28" fill="#FFF6E2" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="102" cy="106" r="15" fill="url(#goz)"/>
+  <circle cx="97" cy="100" r="5" fill="#FFFFFF"/>
+  <ellipse cx="86" cy="132" rx="11" ry="6" fill="url(#yanak)"/>
+  <circle cx="156" cy="104" r="28" fill="#FFF6E2" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="158" cy="106" r="15" fill="url(#goz)"/>
+  <circle cx="153" cy="100" r="5" fill="#FFFFFF"/>
+  <ellipse cx="170" cy="132" rx="11" ry="6" fill="url(#yanak)"/>
+  <path d="M118 124 L138 124 L128 142 Z" fill="url(#ayak)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M74 66 Q80 30 128 28 Q176 30 182 66 Z" fill="url(#kasket)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M70 64 L186 64 Q196 72 182 78 L74 78 Q60 72 70 64 Z" fill="#2E8A7C" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="128" cy="30" r="6" fill="#2E8A7C"/>
+  <ellipse cx="100" cy="42" rx="12" ry="5" transform="rotate(-25 100 42)" fill="#FFFFFF" opacity="0.8"/>
+  <ellipse cx="92" cy="150" rx="10" ry="5" transform="rotate(-25 92 150)" fill="#FFFFFF" opacity="0.8"/>
+</svg>

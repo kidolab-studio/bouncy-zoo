@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="pelus" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#E7CAB2"/><stop offset="0.55" stop-color="#C98A55"/><stop offset="1" stop-color="#AA765A"/></radialGradient>
+    <radialGradient id="burun" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#FAEBD8"/><stop offset="0.55" stop-color="#F3D3A8"/><stop offset="1" stop-color="#CBAF9B"/></radialGradient>
+    <radialGradient id="papyon" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#F8B5B5"/><stop offset="0.55" stop-color="#F05A5A"/><stop offset="1" stop-color="#C8515E"/></radialGradient>
+  </defs>
+  <ellipse cx="84" cy="220" rx="30" ry="22" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="84" cy="224" rx="15" ry="11" fill="url(#burun)"/>
+  <ellipse cx="172" cy="220" rx="30" ry="22" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="172" cy="224" rx="15" ry="11" fill="url(#burun)"/>
+  <ellipse cx="128" cy="180" rx="58" ry="56" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="190" rx="32" ry="32" fill="url(#burun)"/>
+  <ellipse cx="70" cy="172" rx="17" ry="30" transform="rotate(30 70 172)" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="186" cy="172" rx="17" ry="30" transform="rotate(-30 186 172)" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="80" cy="48" r="24" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="80" cy="50" r="11" fill="url(#burun)"/>
+  <circle cx="176" cy="48" r="24" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="176" cy="50" r="11" fill="url(#burun)"/>
+  <ellipse cx="128" cy="86" rx="58" ry="52" fill="url(#pelus)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="104" rx="26" ry="20" fill="url(#burun)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="128" cy="96" rx="9" ry="7" fill="#3B2F6B"/>
+  <path d="M118 110 Q128 118 138 110" fill="none" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="106" cy="78" r="7" fill="#3B2F6B"/>
+  <circle cx="104" cy="76" r="2.5" fill="#FFFFFF"/>
+  <circle cx="150" cy="78" r="7" fill="#3B2F6B"/>
+  <circle cx="148" cy="76" r="2.5" fill="#FFFFFF"/>
+  <path d="M128 136 L100 122 L100 150 Z M128 136 L156 122 L156 150 Z" fill="url(#papyon)" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="128" cy="136" r="8" fill="#C23A3A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="98" cy="64" rx="13" ry="6" transform="rotate(-25 98 64)" fill="#FFFFFF" opacity="0.8"/>
+</svg>

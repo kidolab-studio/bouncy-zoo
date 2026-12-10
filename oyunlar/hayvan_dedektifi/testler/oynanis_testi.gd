@@ -1,0 +1,306 @@
+extends SceneTree
+# Hayvan Dedektifi oynanış testi (pencereli). Proje kökünden:
+#   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_dedektifi/testler/oynanis_testi.gd -- <klasör> [centik]
+# centik: iki yanda 100, altta 30 piksellik güvensiz bölge taklit edilir (EkranYardimcisi.deneme_bosluklari).
+# Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
+#   - ayarlar.gd problems() boş; vaka üreticisi 500 vakada kurallara uyar (tek çözüm, sahibi şüpheli değil);
+#   - büro: sahibi kapıdan girer, balon açılır, yola çık düğmesi; ipucu eli düğmeyi gösterir; düğme olay yerini açar;
+#   - olay yeri: ipucu olmayan örtüden sürpriz çıkar; açıktaki ipucu büyüteç üstüne gelince bulunur, örtü altındaki
+#     dokununca bulunur; kart şeride uçar; hepsi bulununca şüpheli sırası;
+#   - olay yerinde çift dokunuşlu geri büroya döner, yola çık kaldığı yerden açar (bulunan ipuçları ve örtüler korunur);
+#   - şüpheli sırası: uymayan hayvana dokunmak onu seçmez (başını sallar), uyan hayvan öne adım atar; tek hayvan
+#     kalınca buluş;
+#   - buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan verilir; kutlama, sonra büroda yeni vaka;
+#   - büroda geri ana menüye döner.
+# Kullanıcının ipucu eli kaydı yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
+
+const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
+const Case := preload("res://oyunlar/hayvan_dedektifi/vaka.gd")
+const GAME_SCENE := "res://oyunlar/hayvan_dedektifi/hayvan_dedektifi.tscn"
+const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
+const SAVES := ["user://ipucu_eli.cfg"]
+
+var out := ""
+var game: Node
+var _fails := 0
+var _backups := {}
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_fails += 1
+		printerr("HATA: " + message)
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	out = args[0] if args.size() > 0 else OS.get_user_data_dir()
+	if args.has("centik"):
+		EkranYardimcisi.deneme_bosluklari = Vector4(100, 0, 100, 30)
+	for path in SAVES:
+		if FileAccess.file_exists(path):
+			_backups[path] = FileAccess.get_file_as_bytes(path)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
+	_check_cases()
+	await _open()
+	if game != null:
+		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
+		# İlk vakada ipucu açıkta (büyüteçle aranır); örtü altındaki ipucu ikinci vakada denenir
+		game.case["clues"][0]["cover"] = -1
+		game.case["clues"][0]["at"] = Settings.PLACES["park"]["spots"][0]
+		await _office(true)
+		await _scene()
+		await _lineup()
+		await _reveal()
+		await _office(false)
+		await _back_from_scene()
+		await _back_to_menu()
+	for path in SAVES:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if _backups.has(path):
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_buffer(_backups[path])
+			file.close()
+	if _fails == 0:
+		print("Oynanış testi: hepsi tamam")
+	else:
+		print("Oynanış testi: %d hata" % _fails)
+	quit(1 if _fails > 0 else 0)
+
+
+func _check_cases() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var last := ""
+	for k in 500:
+		var c := Case.make_case(rng, last)
+		var problems := Case.problems(c)
+		_check(problems.is_empty(), "vaka %d: %s" % [k, ", ".join(problems)])
+		_check(c["owner"] != last, "aynı sahibi art arda geldi")
+		last = c["owner"]
+
+
+func _open() -> void:
+	game = null
+	if current_scene == null or current_scene.scene_file_path != MENU_SCENE:
+		var menu: Node = load(MENU_SCENE).instantiate()
+		root.add_child(menu)
+		current_scene = menu
+	await _frames(90)
+	root.get_node("SahneGecis").sahne_degistir(GAME_SCENE)
+	for k in 400:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == GAME_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == GAME_SCENE, "oyun açılmadı")
+	if current_scene and current_scene.has_method("_new_case"):
+		game = current_scene
+	else:
+		_check(false, "oyun script'i yüklenemedi")
+
+
+# Büro: sahibi girer, balon açılır; yola çık
+func _office(first: bool) -> void:
+	await _wait_state(game.State.OFFICE, 300)
+	for k in 300:
+		await process_frame
+		if game.office.ready_to_go:
+			break
+	_check(game.office.ready_to_go, "büroda yola çık düğmesi hazır olmadı")
+	_check(not game._ipucu().is_empty(), "büroda ipucu eli bir şey göstermiyor")
+	if first:
+		await _shot("0_buro")
+	_tap(game.office.to_global(game.office.go_center()))
+	await _wait_state(game.State.SCENE, 120)
+
+
+# Olay yeri: sürpriz, açıktaki ipucu büyüteçle, örtü altındaki dokununca
+func _scene() -> void:
+	var scene: Node2D = game.scene
+	var case: Dictionary = game.case
+	await _frames(20)
+	await _shot("1_olay_yeri")
+	_check(not game._ipucu().is_empty(), "olay yerinde ipucu eli bir şey göstermiyor")
+	var clue_covers: Array = case["clues"].map(func(c: Dictionary) -> int: return c["cover"])
+	for k in game.lifted.size():
+		if not clue_covers.has(k):
+			_tap(scene.cover_point(k))
+			await _frames(30)
+			_check(game.lifted[k] and not game.found.has(true), "ipucu olmayan örtü kalkmadı ya da ipucu buldu")
+			await _shot("2_surpriz")
+			break
+	for i in case["clues"].size():
+		var clue: Dictionary = case["clues"][i]
+		if clue["cover"] != -1:
+			_tap(scene.cover_point(clue["cover"]))
+			await _frames(10)
+		else:
+			var start: Vector2 = scene.to_global(Settings.LENS_REST + Vector2(0, Settings.LENS_LIFT))
+			start.y = minf(start.y, 700.0)
+			var target: Vector2 = scene.finger_for(i)
+			_touch(start, true, 0)
+			for s in 20:
+				_drag_event(start.lerp(target, (s + 1) / 20.0), 0)
+				await process_frame
+			await _frames(4)
+			_check(not game.found[i], "ipucu cam gelir gelmez bulundu (bekleme yok)")
+			await _shot("3_buyutec")
+			await _frames(30)
+			_touch(target, false, 0)
+		_check(game.found[i], "ipucu bulunamadı: %d" % i)
+	await _frames(40)
+	await _shot("4_kart_seritte")
+	await _wait_state(game.State.LINEUP, 200)
+
+
+func _lineup() -> void:
+	var lineup: Node2D = game.lineup
+	await _frames(50)
+	await _shot("5_supheliler")
+	_check(lineup.active.size() == Settings.CASE_SUSPECTS, "sırada şüpheli sayısı yanlış")
+	_check(not game._ipucu().is_empty(), "sırada ipucu eli bir şey göstermiyor")
+	var clue: Dictionary = lineup.current_clue()
+	for id: String in lineup.active:
+		if not Case.matches(id, clue):
+			_tap(lineup.animals[id].center_global())
+			await _frames(10)
+			_check(not lineup.chosen.has(id), "uymayan hayvan seçildi: " + id)
+			await _shot("6_yanlis")
+			break
+	var right: String = lineup.remaining()[0]
+	_tap(lineup.animals[right].center_global())
+	await _frames(20)
+	await _shot("7_dogru")
+	await _wait_state(game.State.REVEAL, 300)
+	_check(lineup.active == [game.case["borrower"]] or game.state == game.State.REVEAL, "tek hayvan kalmadı")
+
+
+func _reveal() -> void:
+	var reveal: Node2D = game.reveal
+	for k in 200:
+		await process_frame
+		if reveal._ready_to_give:
+			break
+	_check(reveal._ready_to_give, "buluşta eşya verilmeye hazır olmadı")
+	await _shot("8_bulus")
+	_check(not game._ipucu().is_empty(), "buluşta ipucu eli bir şey göstermiyor")
+	var from: Vector2 = reveal.item.global_position
+	await _drag(from, Vector2(640, 250))
+	await _frames(30)
+	_check(not reveal.given and reveal.item.get_parent() != reveal, "uzağa bırakılan eşya ödünç alana dönmedi")
+	from = reveal.item.global_position
+	await _drag(from, reveal.owner_animal.chest_global() + Vector2(0, Settings.DRAG_LIFT))
+	await _frames(20)
+	_check(reveal.given, "eşya sahibine verilmedi")
+	await _shot("9_kavusma")
+	var first_owner: String = game.case["owner"]
+	await _wait_state(game.State.OFFICE, 400)
+	_check(game.case["owner"] != first_owner, "yeni vaka başlamadı")
+
+
+# Olay yerinde geri büroya döner; yola çık kaldığı yerden açar
+func _back_from_scene() -> void:
+	var scene: Node2D = game.scene
+	var case: Dictionary = game.case
+	await _frames(20)
+	var lifted_cover := -1
+	for k in game.lifted.size():
+		var under := false
+		for c: Dictionary in case["clues"]:
+			under = under or c["cover"] == k
+		if not under:
+			_tap(scene.cover_point(k))
+			lifted_cover = k
+			break
+	await _frames(20)
+	await _double_back()
+	await _wait_state(game.State.OFFICE, 200)
+	_check(game.office.owner_animal != null, "büroda sahibi yok")
+	for k in 100:
+		await process_frame
+		if game.office.ready_to_go:
+			break
+	_tap(game.office.to_global(game.office.go_center()))
+	await _wait_state(game.State.SCENE, 120)
+	_check(lifted_cover == -1 or game.lifted[lifted_cover], "geri dönünce kalkan örtü kayboldu")
+	# Örtünün altındaki ipucu dokununca bulunur (ipucu, kalkmamış bir örtünün altına konur)
+	for k in game.lifted.size():
+		if not game.lifted[k]:
+			case["clues"][0]["cover"] = k
+			case["clues"][0]["at"] = Settings.PLACES["park"]["covers"][k]["at"]
+			_tap(scene.cover_point(k))
+			await _frames(30)
+			_check(game.found[0], "örtünün altındaki ipucu dokununca bulunmadı")
+			await _shot("10_ortu_alti")
+			break
+	# Son ipucu bulununca şüpheli sırası açılır; oradan geri de büroya döner
+	await _wait_state(game.State.LINEUP, 200)
+	await _frames(40)
+	await _double_back()
+	await _wait_state(game.State.OFFICE, 200)
+
+
+func _back_to_menu() -> void:
+	await _frames(30)
+	await _double_back()
+	for k in 300:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == MENU_SCENE and not root.get_node("SahneGecis").gecis_suruyor:
+			break
+	_check(current_scene != null and current_scene.scene_file_path == MENU_SCENE, "geri ana menüye dönmedi")
+
+
+func _double_back() -> void:
+	var c: Vector2 = game.back_button.get_global_rect().get_center()
+	_tap(c)
+	await _frames(30)
+	_tap(c)
+
+
+func _wait_state(s: int, frames: int = 300) -> void:
+	for k in frames:
+		await process_frame
+		if game.state == s:
+			return
+	_check(false, "beklenen duruma geçilmedi: %d (şu an %d)" % [s, game.state])
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	_touch(from, true, 0)
+	await process_frame
+	for s in 15:
+		_drag_event(from.lerp(to, (s + 1) / 15.0), 0)
+		await process_frame
+	_touch(to, false, 0)
+	await process_frame
+
+
+func _touch(pos: Vector2, pressed: bool, index: int) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = pos
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func _tap(pos: Vector2) -> void:
+	_touch(pos, true, 0)
+	_touch(pos, false, 0)
+
+
+func _drag_event(pos: Vector2, index: int) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = pos
+	root.push_input(event, true)
+
+
+func _frames(count: int) -> void:
+	for k in count:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
