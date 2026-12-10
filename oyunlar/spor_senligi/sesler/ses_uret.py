@@ -8,7 +8,8 @@
 # - kosu: koşarken bir ayak sesi (yumuşak "pat"; dal hızlandıkça daha sık çalar).
 # - zipla: tahtadan sıçrayış ("vınnn" yükselen hava sesi + tahta "tok").
 # - kum: kuma iniş (yumuşak "pof" + saçılan kum hışırtısı).
-# - alkis: tribünden alkış ve tezahürat (gürültü patlamaları; birkaç kişi, dağınık).
+# - Alkış burada üretilmez: gerçek kalabalık kayıtlarından kurulan ortak/sesler/alkis_kalabalik.ogg (CC0; bkz.
+#   ortak/sesler/SESLER.md, ses_hazirla.py).
 # - madalya: madalya boyna takılınca parlak "çın" (iki çan).
 # - rekor: rekor kırılınca kısa yükselen melodi.
 # - hop: çuvalla hop (tok, yumuşak "pof"); super: ritimde süper hop (yükselen parlak "tiriring").
@@ -94,26 +95,6 @@ def sand() -> list:
     out = envelope(lowpass(noise(0.3, 305), 500), 0.003, 14.0)
     mix(out, sweep(140, 70, 0.15, 0.002, 18.0), 0.0, 0.6)
     mix(out, envelope(bandpass(noise(0.35, 306), 2000, 7000), 0.02, 9.0), 0.04, 0.35)
-    return out
-
-
-def applause() -> list:
-    # Alkış ve tezahürat: dağınık el çırpmaları (kısa gürültü patlamaları) + hafif "yaşasın" mırıltısı
-    length = 1.8
-    out = [0.0] * int(RATE * length)
-    claps = 70
-    for k in range(claps):
-        start = (k * 0.6180339 % 1.0) * (length - 0.25)
-        clap = envelope(bandpass(noise(0.05, 400 + k), 700 + (k * 97) % 900, 5000), 0.001, 60.0)
-        fade = 1.0 if start < length * 0.6 else (length - start) / (length * 0.4)
-        mix(out, clap, start, 0.45 * fade)
-    crowd = []
-    for i in range(int(RATE * length)):
-        t = i / RATE
-        f0 = 260 + 40 * math.sin(2 * math.pi * 1.3 * t)
-        env = min(1.0, t / 0.15) * max(0.0, 1.0 - t / length) ** 1.5
-        crowd.append((math.sin(2 * math.pi * f0 * t) + 0.5 * math.sin(2 * math.pi * f0 * 1.5 * t)) * env * 0.08)
-    mix(out, lowpass(crowd, 1500), 0.0)
     return out
 
 
@@ -223,7 +204,6 @@ if __name__ == "__main__":
     save("kosu.wav", footstep())
     save("zipla.wav", jump())
     save("kum.wav", sand())
-    save("alkis.wav", applause(), 0.08)
     save("madalya.wav", medal())
     save("rekor.wav", record())
     save("hop.wav", sack_hop())

@@ -9,14 +9,15 @@ enum Kind { TAP, HOLD_RELEASE, ALTERNATE, FLING, CIRCLE, STEER, HANDOFF }
 const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fare", "ayi", "sincap", "panda", "kus"]
 
 ## Dallar: hareketi, kaç deneme (atış), rekoru var mı (rekor: büyük değer iyi)
+## music: dal boyunca çalan müzik (ortak/sesler/muzik_<ad>.ogg; SesYoneticisi.muzik)
 const EVENTS := {
-	"cuval": {"kind": Kind.TAP, "record": false},
-	"okculuk": {"kind": Kind.HOLD_RELEASE, "attempts": 5, "record": true},
-	"yuzme": {"kind": Kind.ALTERNATE, "record": false},
-	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true},
-	"bisiklet": {"kind": Kind.CIRCLE, "record": false},
-	"kayak": {"kind": Kind.STEER, "record": false},
-	"bayrak_kosusu": {"kind": Kind.HANDOFF, "record": false},
+	"cuval": {"kind": Kind.TAP, "record": false, "music": "spor_cuval"},
+	"okculuk": {"kind": Kind.HOLD_RELEASE, "attempts": 5, "record": true, "music": "spor_okculuk"},
+	"yuzme": {"kind": Kind.ALTERNATE, "record": false, "music": "spor_yuzme"},
+	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true, "music": "spor_basket"},
+	"bisiklet": {"kind": Kind.CIRCLE, "record": false, "music": "spor_bisiklet"},
+	"kayak": {"kind": Kind.STEER, "record": false, "music": "spor_kayak"},
+	"bayrak_kosusu": {"kind": Kind.HANDOFF, "record": false, "music": "spor_bayrak"},
 }
 ## Altı dal (mekânları ve madalya albümü bunlar; bayrak koşusu yalnızca 12. gün, meydanda)
 const EVENT_ORDER: Array[String] = ["cuval", "okculuk", "yuzme", "basket", "bisiklet", "kayak"]
@@ -384,6 +385,9 @@ static func problems() -> Array[String]:
 			out.append("hayvan verisi yok: %s" % id)
 	if SPECTATOR_SPOTS.size() > ANIMALS.size() - 1:
 		out.append("tribünde hayvandan fazla yer var")
+	for id: String in EVENTS:
+		if not ResourceLoader.exists("res://ortak/sesler/muzik_%s.ogg" % EVENTS[id].get("music", "")):
+			out.append("dalın müziği yok: %s" % id)
 	if TARGET_RINGS.size() != 3 or TARGET_RINGS[2] != TARGET_RADIUS or TARGET_RINGS[0] >= TARGET_RINGS[1] or TARGET_RINGS[1] >= TARGET_RINGS[2]:
 		out.append("hedef halkaları bozuk")
 	if TARGET.x - TARGET_RADIUS <= ARCHER_X + 120.0 or TARGET.y + TARGET_RADIUS >= GROUND_Y:

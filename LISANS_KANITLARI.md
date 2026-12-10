@@ -47,6 +47,15 @@ dosyalar CC0 kalır.
 | Ducks (0276) | Joseph Sardin (BigSoundBank) | CC0 (public domain) | https://bigsoundbank.com/ducks-s0276.html | [2026-06-06](https://web.archive.org/web/20260606042637/https://bigsoundbank.com/ducks-s0276.html) |  |
 | Rooster Song (0283) | Joseph Sardin (BigSoundBank) | CC0 (public domain) | https://bigsoundbank.com/song-of-rooster-s0283.html | [2026-08-11](https://web.archive.org/web/20260811005309/https://bigsoundbank.com/song-of-rooster-s0283.html) |  |
 | BigSoundBank lisans sayfası | Joseph Sardin | Creative Commons CC0 1.0 Universal | https://bigsoundbank.com/licenses.html | [2026-09-28](https://web.archive.org/web/20260928164231/https://bigsoundbank.com/licenses.html) | "Use, including for commercial purposes. Without any restrictions." |
+| Applause in a large hall or church | eXpl0it3r | CC0 | https://opengameart.org/content/applause-in-a-large-hall-or-church | [2025-12-08](https://web.archive.org/web/20251208171346/https://opengameart.org/content/applause-in-a-large-hall-or-church) | kalabalığın kilisede konser öncesi alkışı; sayfa 10 Aralık 2026'da okundu |
+| Well Done | qubodup | CC0 | https://opengameart.org/content/well-done | [2026-11-20](https://web.archive.org/web/20261120071023/https://opengameart.org/content/well-done) | "Changed to CC0 on 2024-10-05" (dosya adındaki CCBY3 eskidir); sayfa 10 Aralık 2026'da okundu |
+| Joyful Jungle | MintoDog | CC0 | https://opengameart.org/content/joyful-jungle | [2025-08-14](https://web.archive.org/web/20250814135314/https://opengameart.org/content/joyful-jungle) | bestecinin kendi yüklemesi; sayfa 10 Aralık 2026'da okundu |
+| Sunny City | MintoDog | CC0 | https://opengameart.org/content/sunny-city | [2025-11-11](https://web.archive.org/web/20251111225903/https://opengameart.org/content/sunny-city) | bestecinin kendi yüklemesi; sayfa 10 Aralık 2026'da okundu |
+| Sky Blue Street | MintoDog | CC0 | https://opengameart.org/content/sky-blue-street | [2025-12-04](https://web.archive.org/web/20251204225728/https://opengameart.org/content/sky-blue-street) | bestecinin kendi yüklemesi; sayfa 10 Aralık 2026'da okundu |
+| Fever Stadium | MintoDog | CC0 | https://opengameart.org/content/fever-stadium | [2026-09-09](https://web.archive.org/web/20260909030135/https://opengameart.org/content/fever-stadium) | bestecinin kendi yüklemesi; sayfa 10 Aralık 2026'da okundu |
+| Pure Raceway | MintoDog | CC0 | https://opengameart.org/content/pure-raceway | [2026-01-25](https://web.archive.org/web/20260125063418/https://opengameart.org/content/pure-raceway) | bestecinin kendi yüklemesi; sayfa 10 Aralık 2026'da okundu |
+| Blossom Mountain (+Remake) | MintoDog | CC0 | https://opengameart.org/content/blossom-mountainremake | [2026-12-10](https://web.archive.org/web/20261210121003/https://opengameart.org/content/blossom-mountainremake) | arşiv kopyası bu projede alındı; remake sürümü kullanıldı; sayfa 10 Aralık 2026'da okundu |
+| Bravery Run | MintoDog | CC0 | https://opengameart.org/content/bravery-run | [2026-09-09](https://web.archive.org/web/20260909011739/https://opengameart.org/content/bravery-run) | bestecinin kendi yüklemesi; sayfa 10 Aralık 2026'da okundu |
 | Nunito (OFL.txt) | The Nunito Project Authors | SIL Open Font License 1.1 | https://github.com/googlefonts/nunito/blob/main/OFL.txt | [2025-08-25](https://web.archive.org/web/20250825203217/https://github.com/googlefonts/nunito/blob/main/OFL.txt) | yazı tipinin kendi deposu |
 
 Arşiv kopyalarının hepsi açılıp lisans satırı okundu: OpenGameArt sayfalarında lisans kutusu, Kenney sayfalarında
@@ -55,7 +64,7 @@ Arşiv kopyalarının hepsi açılıp lisans satırı okundu: OpenGameArt sayfal
 ## Ortak seslerde kullanılan orijinal dosyalar
 
 `ortak/sesler/` içindeki her dosyanın hangi orijinal dosyadan üretildiği. Özetler, `ses_hazirla.py`'nin indirdiği
-dosyalardan 2 Ekim 2026'da alındı. Paket kısa adları `SESLER.md`'deki "Kaynak paketler" tablosuyla aynıdır.
+dosyalardan 2 Ekim 2026'da alındı (Spor Şenliği'nin alkışı ve müzikleri 10 Aralık 2026'da). Paket kısa adları `SESLER.md`'deki "Kaynak paketler" tablosuyla aynıdır.
 
 | Bizim dosya | Paket | Orijinal dosya | SHA-256 |
 |---|---|---|---|
@@ -105,6 +114,15 @@ dosyalardan 2 Ekim 2026'da alındı. Paket kısa adları `SESLER.md`'deki "Kayna
 | muzik_yol_yap.ogg | m_yol | Cozy Puzzle Clear (Loop)_BPM85.ogg | `4d5d422b2ca3a1b7a49cef1e1a748e4d79b1d18cc067153d090c1e49e33b0f36` |
 | muzik_hafiza.ogg | m_hafiza | Heavenly Loop_0.ogg | `a842e9e054019132cacc8fd352e7b31c000ebb51e0b227a2511e1bccb4eb166e` |
 | muzik_meyve_topla.ogg | m_meyve | Children's March Theme.ogg | `34f5ed0980ffc21a7ef7ac606ec7f915b0659d0262107bffcb75133c29bd66de` |
+| alkis_kalabalik.ogg | alkis_salon | applause-clapping-church-crowd-immersive.wav | `0d3bfde5a050f3c5e6685bd7f1efc7ab1d289fbad65c88c1ce9b4691228c69c9` |
+| alkis_kalabalik.ogg | alkis_yakin | Well Done CCBY3.flac | `41e7646fc7ff5ffd66947bda50a07f194683318b23cb193d57c1650a5ec4953b` |
+| muzik_spor_cuval.ogg | m_orman | joyful_jungle_bpm140_0.ogg | `cb51965c9f2ee728cf30d6dce3d9b43e88921ed93f8e82782d94f695a02ae21c` |
+| muzik_spor_okculuk.ogg | m_sehir | sunny_city_bpm120_0.ogg | `76c025ea1ea5bce1d7f3fd881e64fca7d73e0f886e778c97c03af05d0614fde1` |
+| muzik_spor_yuzme.ogg | m_gok | sky_blue_street_bpm165_0.ogg | `75cb909a27d16618b0dae01088d3a543fb167ee71dac89663fe3e3029916a0a5` |
+| muzik_spor_basket.ogg | m_stadyum | fever_stadium_bpm165_0.ogg | `65c892eba361402e1519c01e5082781931879d247c39a80e45af044303766a6a` |
+| muzik_spor_bisiklet.ogg | m_pist | pure_raceway_bpm160_0.ogg | `e384208fc0bed123b68fd31e28df2d7bc3e8463551e49d681d700b2c21565e5d` |
+| muzik_spor_kayak.ogg | m_dag | blossom_mountain_remake_bpm140_0.ogg | `b2bac5a75b203178f119b5a01b6a8ce1eee4796fe585cd544f4a4d3825052f21` |
+| muzik_spor_bayrak.ogg | m_cesaret | bravery_run_bpm170_0.ogg | `5218b3706cad46976d98cc2b82f87ebf40354b298f366db95027935383999254` |
 
 ## Müzik Kutusu ve Hayvanları Besle'deki hayvan sesleri
 

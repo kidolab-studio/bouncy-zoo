@@ -2,7 +2,8 @@
 
 Bütün indirilen sesler **CC0** (kamu malı): isim vermek gerekmez, ticari kullanım serbest. CC-BY veya lisansı belirsiz ses yok.
 "sentez" paketindeki sesler indirilmedi, `ses_hazirla.py` içinde kodla üretildi (bize ait).
-Tren sesleri (`tren_*.ogg`) indirilen gerçek buhar kayıtlarından `ses_hazirla.py` içindeki fonksiyonlarla kuruldu.
+Tren sesleri (`tren_*.ogg`) ve Spor Şenliği'nin kalabalık alkışı (`alkis_kalabalik.ogg`) indirilen gerçek kayıtlardan
+`ses_hazirla.py` içindeki fonksiyonlarla kuruldu.
 Dosyalar `ses_hazirla.py` ile hazırlandı: kırpma, gerekirse perde değiştirme ve tiz yumuşatma (alçak geçiren süzgeç),
 seviye eşitleme, .ogg Vorbis. Efektler mono, müzikler stereo ve döngülü (`.import` içinde `loop=true`).
 Çalma: `ortak/ses_yoneticisi.gd` (autoload `SesYoneticisi`).
@@ -32,6 +33,15 @@ Paketler proje dışındaki bir önbellek klasörüne indirilir; projeye sadece 
 | m_meyve | Children's March Theme | cleytonkauffman | https://opengameart.org/content/childrens-march-theme | CC0 |
 | buhar_duduk | Steam whistle | bart | https://opengameart.org/content/steam-whistle | CC0 |
 | buhar | Steam release sounds | bart | https://opengameart.org/content/steam-release-sounds | CC0 |
+| alkis_salon | Applause in a large hall or church | eXpl0it3r | https://opengameart.org/content/applause-in-a-large-hall-or-church | CC0 |
+| alkis_yakin | Well Done | qubodup | https://opengameart.org/content/well-done | CC0 |
+| m_orman | Joyful Jungle | MintoDog | https://opengameart.org/content/joyful-jungle | CC0 |
+| m_sehir | Sunny City | MintoDog | https://opengameart.org/content/sunny-city | CC0 |
+| m_gok | Sky Blue Street | MintoDog | https://opengameart.org/content/sky-blue-street | CC0 |
+| m_stadyum | Fever Stadium | MintoDog | https://opengameart.org/content/fever-stadium | CC0 |
+| m_pist | Pure Raceway | MintoDog | https://opengameart.org/content/pure-raceway | CC0 |
+| m_dag | Blossom Mountain (+Remake) | MintoDog | https://opengameart.org/content/blossom-mountainremake | CC0 |
+| m_cesaret | Bravery Run | MintoDog | https://opengameart.org/content/bravery-run | CC0 |
 | sentez | (bu projede üretildi) | Bouncy Zoo | `ses_hazirla.py` içindeki sentez fonksiyonları | bize ait |
 
 \* Feel Good Island sayfada iki lisanslı (CC0 ve OGA-BY 3.0); CC0 seçeneğiyle kullanıldı. Sayfaya göre orijinal
@@ -85,5 +95,13 @@ Denenip kullanılmayan: "dings" (OpenGameArt, CC-BY-SA 4.0), isim verme ve aynı
 | muzik_yol_yap.ogg | m_yol | Cozy Puzzle Clear (Loop)_BPM85.ogg | tiz yumuşatma | Yol Yap |
 | muzik_hafiza.ogg | m_hafiza | Heavenly Loop_0.ogg | | Hafıza |
 | muzik_meyve_topla.ogg | m_meyve | Children's March Theme.ogg | tiz yumuşatma | Meyve Topla |
+| alkis_kalabalik.ogg | alkis_salon | applause-clapping-church-crowd-immersive.wav + (alkis_yakin paketinden) Well Done CCBY3.flac | `alkis_kalabalik()`: salon alkışının sık bölümünden üç parça (biri %6 pes, biri %6 tiz) üst üste + yakın alkış + iki parmak ıslığı (kodla), hızlı başlangıç, 1,2 sn sönme, tiz yumuşatma (9 kHz) | Hayvan Spor Şenliği: tribün alkışı (dal sonu, sıralama, tören, şenlik alanı) |
+| muzik_spor_cuval.ogg | m_orman | joyful_jungle_bpm140_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: çuval yarışı |
+| muzik_spor_okculuk.ogg | m_sehir | sunny_city_bpm120_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: okçuluk |
+| muzik_spor_yuzme.ogg | m_gok | sky_blue_street_bpm165_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: yüzme |
+| muzik_spor_basket.ogg | m_stadyum | fever_stadium_bpm165_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: basket |
+| muzik_spor_bisiklet.ogg | m_pist | pure_raceway_bpm160_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: bisiklet |
+| muzik_spor_kayak.ogg | m_dag | blossom_mountain_remake_bpm140_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: kayak |
+| muzik_spor_bayrak.ogg | m_cesaret | bravery_run_bpm170_0.ogg | tiz yumuşatma (8 kHz), sıkı sıkıştırma | Hayvan Spor Şenliği: bayrak koşusu (son gün) |
 
-Toplam boyut yaklaşık 5.4 MB.
+Toplam boyut yaklaşık 11.8 MB (Spor Şenliği'nin yedi müziği 6.3 MB; bunlar daha sıkı sıkıştırıldı).

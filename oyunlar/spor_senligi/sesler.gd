@@ -1,6 +1,6 @@
 extends "res://ortak/ses_havuzu.gd"
 # Hayvan Spor Şenliği sesleri (ortak ses havuzu; Hayvan Postacısı sesler.gd uyarlaması). Sesler sesler/ses_uret.py ile
-# üretildi; hayvan sesleri Hayvanları Besle'den kopya.
+# üretildi; hayvan sesleri Hayvanları Besle'den kopya. Alkış ortak: gerçek kalabalık kayıtlarından (ortak/sesler/SESLER.md).
 
 const S := "res://oyunlar/spor_senligi/sesler/"
 const STREAMS := {
@@ -8,7 +8,7 @@ const STREAMS := {
 	"kosu": preload(S + "kosu.wav"),
 	"zipla": preload(S + "zipla.wav"),
 	"kum": preload(S + "kum.wav"),
-	"alkis": preload(S + "alkis.wav"),
+	"alkis": preload("res://ortak/sesler/alkis_kalabalik.ogg"),
 	"madalya": preload(S + "madalya.wav"),
 	"rekor": preload(S + "rekor.wav"),
 	"hop": preload(S + "hop.wav"),
