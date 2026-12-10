@@ -115,7 +115,7 @@ func setup(new_case: Dictionary, found_list: Array, lifted_list: Array) -> void:
 	_drag_piece = -1
 	_idle = 0.0
 	_build_pieces()
-	_lens_target = Settings.LENS_REST
+	_lens_target = rest_point()
 	_clamp_lens()
 	lens = _lens_target
 	queue_redraw()
@@ -253,6 +253,12 @@ func cancel() -> void:
 		_drop_piece()
 	_brush_surface = -1
 	_dragging = false
+
+
+## Büyütecin ilk yeri: LENS_REST, sağ kenar payı (çentik) büyükse içeri alınır
+func rest_point() -> Vector2:
+	var pad := EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0)
+	return Vector2(minf(Settings.LENS_REST.x, _view.end.x - pad - Settings.LENS_RADIUS - 10.0), Settings.LENS_REST.y)
 
 
 func _clamp_lens() -> void:
