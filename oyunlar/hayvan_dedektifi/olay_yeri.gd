@@ -250,7 +250,7 @@ func _draw_hidden() -> void:
 	for k in case["clues"].size():
 		var clue: Dictionary = case["clues"][k]
 		if not found[k] and clue["cover"] == -1:
-			Clue.draw_trail(_hidden, clue["value"], clue["at"], Settings.FOOTPRINT_SIZE, Settings.TRAIL_STEP, Clue.MUD)
+			Clue.draw_scene_clue(_hidden, clue, clue["at"])
 
 
 func _draw_front() -> void:
@@ -264,7 +264,7 @@ func _draw_front() -> void:
 		var clue: Dictionary = case["clues"][k]
 		if _found_glow[k] > 0.0:
 			_front.draw_circle(clue["at"], 90.0 + 30.0 * (1.0 - _found_glow[k]), Color(1.0, 0.85, 0.3, 0.35 * _found_glow[k]))
-		Clue.draw_trail(_front, clue["value"], clue["at"], Settings.FOOTPRINT_SIZE, Settings.TRAIL_STEP, Clue.MUD)
+		Clue.draw_scene_clue(_front, clue, clue["at"])
 	for k in covers.size():
 		var at: Vector2 = covers[k]["at"] + Vector2(sin(_time * 40.0) * 6.0 * _wiggle[k], 0)
 		if covers[k]["kind"] == "cali":

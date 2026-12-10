@@ -3,9 +3,11 @@ extends Node2D
 # parçalar gövde, boyundan dönen kafa ve kafanın üstünde kodla çizilen yüz. Gövde önden çizilir.
 # Tepkiler: sevinir (cheer), dans eder (dance), el sallar gibi sallanır (wave), nazikçe başını sallar (shake_head),
 # zıplayarak yürür (walk_to), belirir / kaybolur (come_out / enter). Eşyasını kaybeden sahibi üzgündür (sad); eşyası
-# geri gelince mutlu olur (set_happy). Eşya göğsünün önünde tutulur (hold).
+# geri gelince mutlu olur (set_happy). Eşya göğsünün önünde tutulur (hold). Şüphelinin aksesuarı kafa tuvalinde
+# (set_accessory; aksesuar.gd), yanlış seçimde parlar (glow_accessory).
 
 const Face := preload("res://oyunlar/hayvan_dedektifi/hayvan_yuzu.gd")
+const Acc := preload("res://oyunlar/hayvan_dedektifi/aksesuar.gd")
 
 const CANVAS := 256.0
 const FEET := Vector2(128, 246)       # tuvalde ayakların yere değdiği nokta
@@ -23,6 +25,8 @@ var _rig: Node2D
 var _body: Node2D
 var _head: Node2D
 var _face: Face
+var _head_canvas: Node2D
+var accessory: Acc
 var _time: float = 0.0
 var _watching: bool = false
 var _watch_point: Vector2
@@ -55,11 +59,29 @@ func setup(animal: DetectiveAnimalData, animal_size: float) -> void:
 	_head = Node2D.new()
 	_head.position = (NECK - FEET) * s
 	_rig.add_child(_head)
-	var head_canvas := _canvas_layer(animal.head_texture, -NECK * s, s)
-	_head.add_child(head_canvas)
+	_head_canvas = _canvas_layer(animal.head_texture, -NECK * s, s)
+	_head.add_child(_head_canvas)
 	_face = Face.new()
 	_face.setup(animal)
-	head_canvas.add_child(_face)
+	_head_canvas.add_child(_face)
+
+
+## Aksesuarı takar (aksesuar.gd sözlüğü {kind, color}); boş sözlük çıkarır
+func set_accessory(acc: Dictionary) -> void:
+	if accessory == null:
+		accessory = Acc.new()
+		_head_canvas.add_child(accessory)
+	accessory.setup(data, acc)
+
+
+## Aksesuar kısa süre parlar (yanlış seçimde ipucunun hayvandaki yeri)
+func glow_accessory() -> void:
+	if accessory == null:
+		return
+	var tween := create_tween()
+	tween.tween_method(func(v: float) -> void:
+		accessory.glow = v
+		accessory.queue_redraw(), 1.0, 0.0, 1.6)
 
 
 # Tuval birimiyle çizen katman: sol üstü offset'te, 1 birim = s piksel; içinde görsel (2x içe aktarılmış)

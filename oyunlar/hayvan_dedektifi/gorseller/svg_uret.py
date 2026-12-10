@@ -10,7 +10,7 @@
 # - kart_dedektif.svg: büroda duran ve final ekranında dans eden dedektif baykuş (kahverengi tüy, krem göğüs,
 #   kocaman gözler, düz yeşil kasket (ekose / kulaklı değil), kanadında büyüteç; pipo yok).
 # - esya_<ad>.svg: kaybolan eşyalar (256 tuval): top (renkli plaj topu), ayi (oyuncak ayı), ucurtma.
-# - yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
+# - yiyecek_<ad>.svg (ipucu: yiyecek kırıntısı), yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
 # Büro, olay yerleri, ayak izleri, büyüteç ve ipucu kartları kodla çizilir (buro.gd, olay_yeri.gd, ipucu.gd).
 
 import importlib.util
@@ -169,3 +169,5 @@ if __name__ == "__main__":
     item_kite()
     for name in ("yildiz.svg", "isilti.svg", "kalp.svg"):
         copy(os.path.join("hayvan_besle", "gorseller", name), name)
+    for name in ("balik", "kemik", "bal", "bambu", "ot", "tohum", "havuc", "muz", "palamut", "peynir"):
+        copy(os.path.join("hayvan_besle", "gorseller", "yiyecekler", name + ".svg"), "yiyecek_" + name + ".svg")

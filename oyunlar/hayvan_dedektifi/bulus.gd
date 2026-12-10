@@ -44,6 +44,7 @@ func start(new_case: Dictionary) -> void:
 	owner_animal = _make_animal(case["owner"], Settings.REVEAL_OWNER)
 	owner_animal.sad = true
 	borrower_animal = _make_animal(case["borrower"], Settings.REVEAL_BORROWER)
+	borrower_animal.set_accessory(case["accessories"][case["borrower"]])
 	item = Node2D.new()
 	var sprite := Sprite2D.new()
 	sprite.texture = Settings.item_texture(case["item"])

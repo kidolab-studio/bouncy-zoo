@@ -3,13 +3,15 @@ extends SceneTree
 #   godot --path . --fixed-fps 60 --resolution 1280x720 -s res://oyunlar/hayvan_dedektifi/testler/oynanis_testi.gd -- <klasör> [centik]
 # centik: iki yanda 100, altta 30 piksellik güvensiz bölge taklit edilir (EkranYardimcisi.deneme_bosluklari).
 # Oyun henüz menüde olmadığı için menü açıldıktan sonra SahneGecis ile açılır. Denetler:
-#   - ayarlar.gd problems() boş; vaka üreticisi 500 vakada kurallara uyar (tek çözüm, sahibi şüpheli değil);
+#   - ayarlar.gd problems() boş; vaka üreticisi her günde ve sonsuzda 300 vakada kurallara uyar (tek çözüm, her ipucu
+#     birini eler, sahibi şüpheli değil, şüpheli sayısı ve ipucu türleri günün tanımında);
 #   - büro: sahibi kapıdan girer, balon açılır, yola çık düğmesi; ipucu eli düğmeyi gösterir; düğme olay yerini açar;
 #   - olay yeri: ipucu olmayan örtüden sürpriz çıkar; açıktaki ipucu büyüteç üstüne gelince bulunur, örtü altındaki
 #     dokununca bulunur; kart şeride uçar; hepsi bulununca şüpheli sırası;
 #   - olay yerinde çift dokunuşlu geri büroya döner, yola çık kaldığı yerden açar (bulunan ipuçları ve örtüler korunur);
-#   - şüpheli sırası: uymayan hayvana dokunmak onu seçmez (başını sallar), uyan hayvan öne adım atar; tek hayvan
-#     kalınca buluş;
+#   - şüpheli sırası: uymayan hayvana dokunmak onu seçmez (başını sallar), uyan hayvan öne adım atar; her ipucunda
+#     uymayanlar banka oturur; tek hayvan kalınca buluş;
+#   - 11. günün vakası (6 şüpheli, üç ipucu: ayak izi / tüy / aksesuar ya da tüy / ayak izi / aksesuar) uçtan uca;
 #   - buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan verilir; kutlama, sonra büroda yeni vaka;
 #   - büroda geri ana menüye döner.
 # Kullanıcının ipucu eli kaydı yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
@@ -46,13 +48,21 @@ func _initialize() -> void:
 	await _open()
 	if game != null:
 		_check(root.content_scale_size == Vector2i(1280, 720), "ekran yatay değil: %s" % root.content_scale_size)
-		# İlk vakada ipucu açıkta (büyüteçle aranır); örtü altındaki ipucu ikinci vakada denenir
-		game.case["clues"][0]["cover"] = -1
-		game.case["clues"][0]["at"] = Settings.PLACES["park"]["spots"][0]
+		# İlk vakada ipucu açıkta (büyüteçle aranır); örtü altındaki ipucu sonra denenir
+		_open_clues()
 		await _office(true)
-		await _scene()
-		await _lineup()
+		await _scene("")
+		await _lineup("")
 		await _reveal()
+		# 11. günün vakası: 6 şüpheli, üç ipucu
+		await _force_day(10)
+		_check(game.case["suspects"].size() == 6 and game.case["clues"].size() == 3, "11. günün vakası yanlış")
+		_open_clues()
+		await _office(false)
+		await _scene("d11_")
+		await _lineup("d11_")
+		await _reveal()
+		await _force_day(0)
 		await _office(false)
 		await _back_from_scene()
 		await _back_to_menu()
@@ -73,12 +83,35 @@ func _check_cases() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var last := ""
-	for k in 500:
-		var c := Case.make_case(rng, last)
-		var problems := Case.problems(c)
-		_check(problems.is_empty(), "vaka %d: %s" % [k, ", ".join(problems)])
-		_check(c["owner"] != last, "aynı sahibi art arda geldi")
-		last = c["owner"]
+	for d in Settings.DAYS.size() + 1:
+		var endless := d == Settings.DAYS.size()
+		for k in 300:
+			var info := Settings.day_info(d, endless, rng)
+			var c := Case.make_case(rng, info, k, last)
+			var problems := Case.problems(c, info["suspects"])
+			_check(problems.is_empty(), "gün %d vaka %d: %s" % [d + 1, k, ", ".join(problems)])
+			_check(c["owner"] != last, "aynı sahibi art arda geldi")
+			var kinds: Array = c["clues"].map(func(clue: Dictionary) -> String: return clue["kind"])
+			_check(kinds == info["cases"][k % info["cases"].size()], "gün %d: ipucu türleri yanlış %s" % [d + 1, kinds])
+			last = c["owner"]
+
+
+# Büroda vakayı verilen günün ilk vakasıyla değiştirir
+func _force_day(d: int) -> void:
+	await _wait_state(game.State.OFFICE, 400)
+	game.day = d
+	game.case_index = 0
+	game.day_info = {}
+	game._new_case()
+	game.office.start(game.case, false)
+
+
+# Vakanın ipuçlarını açıktaki yerlere koyar (büyüteçle aranır)
+func _open_clues() -> void:
+	var spots: Array = Settings.PLACES[game.case["place"]]["spots"]
+	for k in game.case["clues"].size():
+		game.case["clues"][k]["cover"] = -1
+		game.case["clues"][k]["at"] = spots[k]
 
 
 func _open() -> void:
@@ -116,11 +149,11 @@ func _office(first: bool) -> void:
 
 
 # Olay yeri: sürpriz, açıktaki ipucu büyüteçle, örtü altındaki dokununca
-func _scene() -> void:
+func _scene(prefix: String) -> void:
 	var scene: Node2D = game.scene
 	var case: Dictionary = game.case
 	await _frames(20)
-	await _shot("1_olay_yeri")
+	await _shot(prefix + "1_olay_yeri")
 	_check(not game._ipucu().is_empty(), "olay yerinde ipucu eli bir şey göstermiyor")
 	var clue_covers: Array = case["clues"].map(func(c: Dictionary) -> int: return c["cover"])
 	for k in game.lifted.size():
@@ -128,7 +161,7 @@ func _scene() -> void:
 			_tap(scene.cover_point(k))
 			await _frames(30)
 			_check(game.lifted[k] and not game.found.has(true), "ipucu olmayan örtü kalkmadı ya da ipucu buldu")
-			await _shot("2_surpriz")
+			await _shot(prefix + "2_surpriz")
 			break
 	for i in case["clues"].size():
 		var clue: Dictionary = case["clues"][i]
@@ -145,35 +178,47 @@ func _scene() -> void:
 				await process_frame
 			await _frames(4)
 			_check(not game.found[i], "ipucu cam gelir gelmez bulundu (bekleme yok)")
-			await _shot("3_buyutec")
+			await _shot(prefix + "3_buyutec")
 			await _frames(30)
 			_touch(target, false, 0)
 		_check(game.found[i], "ipucu bulunamadı: %d" % i)
 	await _frames(40)
-	await _shot("4_kart_seritte")
+	await _shot(prefix + "4_kart_seritte")
 	await _wait_state(game.State.LINEUP, 200)
 
 
-func _lineup() -> void:
+func _lineup(prefix: String) -> void:
 	var lineup: Node2D = game.lineup
+	var case: Dictionary = game.case
 	await _frames(50)
-	await _shot("5_supheliler")
-	_check(lineup.active.size() == Settings.CASE_SUSPECTS, "sırada şüpheli sayısı yanlış")
+	await _shot(prefix + "5_supheliler")
+	_check(lineup.active.size() == game.day_info["suspects"], "sırada şüpheli sayısı yanlış")
 	_check(not game._ipucu().is_empty(), "sırada ipucu eli bir şey göstermiyor")
-	var clue: Dictionary = lineup.current_clue()
-	for id: String in lineup.active:
-		if not Case.matches(id, clue):
+	for index in case["clues"].size():
+		for k in 200:
+			if not lineup._busy and lineup.clue_index == index:
+				break
+			await process_frame
+		var clue: Dictionary = lineup.current_clue()
+		var before: int = lineup.active.size()
+		for id: String in lineup.active:
+			if not Case.matches(case, id, clue):
+				_tap(lineup.animals[id].center_global())
+				await _frames(10)
+				_check(not lineup.chosen.has(id), "uymayan hayvan seçildi: " + id)
+				await _shot(prefix + "6_yanlis_%d" % index)
+				break
+		var right: Array = lineup.remaining()
+		var expected := Case.filter(case, lineup.active, clue).size()
+		for id: String in right:
 			_tap(lineup.animals[id].center_global())
-			await _frames(10)
-			_check(not lineup.chosen.has(id), "uymayan hayvan seçildi: " + id)
-			await _shot("6_yanlis")
-			break
-	var right: String = lineup.remaining()[0]
-	_tap(lineup.animals[right].center_global())
-	await _frames(20)
-	await _shot("7_dogru")
+			await _frames(12)
+		await _shot(prefix + "7_dogru_%d" % index)
+		await _frames(140)
+		if index < case["clues"].size() - 1:
+			_check(lineup.active.size() == expected and expected < before, "%d. ipucunda eleme yanlış" % index)
+			await _shot(prefix + "7_bank_%d" % index)
 	await _wait_state(game.State.REVEAL, 300)
-	_check(lineup.active == [game.case["borrower"]] or game.state == game.State.REVEAL, "tek hayvan kalmadı")
 
 
 func _reveal() -> void:
@@ -183,7 +228,7 @@ func _reveal() -> void:
 		if reveal._ready_to_give:
 			break
 	_check(reveal._ready_to_give, "buluşta eşya verilmeye hazır olmadı")
-	await _shot("8_bulus")
+	await _shot("8_bulus_%d" % game.day)
 	_check(not game._ipucu().is_empty(), "buluşta ipucu eli bir şey göstermiyor")
 	var from: Vector2 = reveal.item.global_position
 	await _drag(from, Vector2(640, 250))

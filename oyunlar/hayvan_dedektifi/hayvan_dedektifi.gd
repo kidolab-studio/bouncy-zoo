@@ -5,8 +5,8 @@ extends Control
 #   → olay yeri (olay_yeri.gd: büyüteçle gizli ipuçlarını bul, örtüleri kaldır; kartlar üstteki şeride uçar)
 #   → şüpheli sırası (supheli_sirasi.gd: ipucuna uyan hayvanlara dokun; uymayanlar banka oturur, tek hayvan kalır)
 #   → buluş (bulus.gd: ödünç alan eşyayı çıkarır; çocuk eşyayı sahibine sürükler, ikisi dans eder).
-# Sonra büroya dönülür, yeni vaka başlar. 1. adım: tek tür vaka (park, 3 şüpheli, ayak izi); günler, kayıt, final
-# ve sonsuz mod 4. adımda.
+# Sonra büroya dönülür, yeni vaka başlar. Bir gün iki vakadır (ayarlar.gd DAYS: şüpheli sayısı, ipucu türleri, yer);
+# iki vaka bitince sonraki gün. Gün yıldızları, kayıt, final ve sonsuz mod 4. adımda.
 # Hırsızlık yok: eşyayı bir arkadaş ödünç almıştır. Skor, süre, can, para yok.
 #
 # Ayarlar ayarlar.gd'de. Dokunmayı bu script okur: aynı anda tek parmak (ikinci parmak yok sayılır), geri düğmesine
@@ -40,6 +40,10 @@ enum State { OFFICE, SCENE, LINEUP, REVEAL, TRANSITION, CELEBRATING }
 @onready var sounds: Sounds = $Sounds
 
 var state: State = State.TRANSITION
+var day: int = 0                       # gün, 0'dan
+var endless: bool = false
+var case_index: int = 0                # günün kaçıncı vakası
+var day_info: Dictionary = {}
 var case: Dictionary = {}
 ## Vakanın vardığı ekran: "scene", "lineup", "reveal" (büroya dönülüp gelinince oradan sürer)
 var phase: String = "scene"
@@ -193,8 +197,10 @@ func _notification(what: int) -> void:
 
 func _new_case() -> void:
 	var last_owner: String = case.get("owner", "")
-	case = Case.make_case(rng, last_owner)
-	for problem in Case.problems(case):
+	if case_index == 0 or day_info.is_empty():
+		day_info = Settings.day_info(day, endless, rng)
+	case = Case.make_case(rng, day_info, case_index, last_owner)
+	for problem in Case.problems(case, day_info["suspects"]):
 		push_error("Hayvan Dedektifi vakası: " + problem)
 	phase = "scene"
 	found = []
@@ -283,6 +289,12 @@ func _on_returned() -> void:
 
 func _next_case() -> void:
 	run_id += 1
+	case_index += 1
+	if case_index >= Settings.CASES_PER_DAY:
+		case_index = 0
+		day_info = {}
+		if not endless:
+			day = mini(day + 1, Settings.DAYS.size() - 1)
 	_new_case()
 	await _fade_to("office")
 	office.start(case, true)
