@@ -12,6 +12,9 @@ extends SceneTree
 #   - şüpheli sırası: uymayan hayvana dokunmak onu seçmez (başını sallar), uyan hayvan öne adım atar; her ipucunda
 #     uymayanlar banka oturur; tek hayvan kalınca buluş;
 #   - 11. günün vakası (6 şüpheli, üç ipucu: ayak izi / tüy / aksesuar ya da tüy / ayak izi / aksesuar) uçtan uca;
+#   - 9. gün oyuncak odası: ayak izi yüzeyde fırçayla belirir (önce yetmez, sürtünce bulunur), aksesuar yırtık
+#     fotoğrafta: uzağa bırakılan parça yerinde kalır, çerçeveye bırakılan oturur, hepsi oturunca bulunur;
+#   - 10. gün kamp gecesi: loş sahne, fenerle arama; mutfak, bahçe, plaj olay yerlerinin görüntüleri;
 #   - buluş: uzağa bırakılan eşya ödünç alana döner, sahibine bırakılan verilir; kutlama, sonra büroda yeni vaka;
 #   - büroda geri ana menüye döner.
 # Kullanıcının ipucu eli kaydı yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
@@ -62,6 +65,38 @@ func _initialize() -> void:
 		await _scene("d11_")
 		await _lineup("d11_")
 		await _reveal()
+		# 9. gün oyuncak odası: toz ve yırtık fotoğraf
+		await _force_day(8)
+		game.case["place"] = "oyuncak"
+		_open_clues()
+		for clue: Dictionary in game.case["clues"]:
+			if clue["kind"] == "foot":
+				clue["find"] = "dust"
+				clue["at"] = Settings.PLACES["oyuncak"]["dust"][0]
+			elif clue["kind"] == "accessory":
+				clue["find"] = "pieces"
+				clue["at"] = Settings.PLACES["oyuncak"]["frame"]
+				clue["pieces"] = 4
+		await _office(false)
+		await _scene("d9_")
+		await _lineup("d9_")
+		await _reveal()
+		# 10. gün kamp gecesi; öteki yerlerin görüntüleri
+		await _force_day(9)
+		game.case["place"] = "kamp"
+		_open_clues()
+		await _office(false)
+		await _scene("d10_")
+		await _lineup("d10_")
+		await _reveal()
+		for place: String in ["mutfak", "bahce", "plaj"]:
+			await _force_day(5)
+			game.case["place"] = place
+			_open_clues()
+			await _office(false)
+			await _frames(30)
+			await _shot("yer_" + place)
+			await _double_back()
 		await _force_day(0)
 		await _office(false)
 		await _back_from_scene()
@@ -106,12 +141,19 @@ func _force_day(d: int) -> void:
 	game.office.start(game.case, false)
 
 
-# Vakanın ipuçlarını açıktaki yerlere koyar (büyüteçle aranır)
+# Vakanın ipuçlarını açıktaki yerlere koyar (büyüteçle aranır); vakanın yeri değiştiyse sürprizler de o yerin
 func _open_clues() -> void:
-	var spots: Array = Settings.PLACES[game.case["place"]]["spots"]
+	var info: Dictionary = Settings.PLACES[game.case["place"]]
+	var spots: Array = info["spots"]
 	for k in game.case["clues"].size():
+		game.case["clues"][k]["find"] = "scan"
 		game.case["clues"][k]["cover"] = -1
 		game.case["clues"][k]["at"] = spots[k]
+	game.case["surprises"] = {}
+	for k in info["covers"].size():
+		game.case["surprises"][k] = info["surprises"][k % info["surprises"].size()]
+	game.lifted.resize(info["covers"].size())
+	game.lifted.fill(false)
 
 
 func _open() -> void:
@@ -165,7 +207,34 @@ func _scene(prefix: String) -> void:
 			break
 	for i in case["clues"].size():
 		var clue: Dictionary = case["clues"][i]
-		if clue["cover"] != -1:
+		if clue["find"] == "dust":
+			var at: Vector2 = scene.to_global(clue["at"])
+			_touch(at, true, 0)
+			for s in 8:
+				_drag_event(at + Vector2(-50 + 100 * (s % 2), 10), 0)
+				await process_frame
+			_check(not game.found[i], "toz: kısa fırçalama izi hemen buldu")
+			await _shot(prefix + "3_toz")
+			for s in 30:
+				_drag_event(at + Vector2(-60 + 120 * (s % 2), -20 + s), 0)
+				await process_frame
+			_touch(at, false, 0)
+			await _frames(5)
+		elif clue["find"] == "pieces":
+			var pieces: Array[Dictionary] = scene.pieces_of(i)
+			await _shot(prefix + "3_parcalar")
+			await _drag(pieces[0]["at"], Vector2(640, 600))
+			await _frames(5)
+			_check(not scene.pieces_of(i)[0]["placed"], "uzağa bırakılan parça oturdu")
+			for p in scene.pieces_of(i).size():
+				var piece: Dictionary = scene.pieces_of(i)[p]
+				await _drag(piece["at"], piece["slot"])
+				await _frames(12)
+				if p < scene.pieces_of(i).size() - 1:
+					_check(not game.found[i], "fotoğraf bitmeden ipucu bulundu")
+			_check(scene.pieces_of(i).all(func(piece: Dictionary) -> bool: return piece["placed"]), "parçalar oturmadı")
+			await _shot(prefix + "3_fotograf")
+		elif clue["cover"] != -1:
 			_tap(scene.cover_point(clue["cover"]))
 			await _frames(10)
 		else:
