@@ -10,12 +10,12 @@ const ANIMALS: Array[String] = ["kedi", "kopek", "tavsan", "inek", "maymun", "fa
 
 ## Dallar: hareketi, kaç deneme (atış), rekoru var mı (rekor: büyük değer iyi)
 const EVENTS := {
-	"cuval": {"kind": Kind.TAP, "record": true},
+	"cuval": {"kind": Kind.TAP, "record": false},
 	"okculuk": {"kind": Kind.HOLD_RELEASE, "attempts": 5, "record": true},
 	"yuzme": {"kind": Kind.ALTERNATE, "record": false},
 	"basket": {"kind": Kind.FLING, "attempts": 5, "record": true},
 	"bisiklet": {"kind": Kind.CIRCLE, "record": false},
-	"kayak": {"kind": Kind.STEER, "record": true},
+	"kayak": {"kind": Kind.STEER, "record": false},
 	"bayrak_kosusu": {"kind": Kind.HANDOFF, "record": false},
 }
 ## Altı dal (mekânları ve madalya albümü bunlar; bayrak koşusu yalnızca 12. gün, meydanda)

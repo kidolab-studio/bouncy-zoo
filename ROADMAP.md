@@ -447,6 +447,8 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; k
 
 **Öğrettikleri:** sol ve sağ (yüzme), 1–5 sayma (basket, noktalarla gösterilir), ritim (çuval), zamanlama (uzun atlama), renk ve desen (forma), sıra bekleme ve takım (bayrak koşusu).
 
+**Güncelleme (2026-12, uygulanan tasarım):** uzun atlama kalktı, yerine **okçuluk** geldi (basılı tut, nişan gezinir, bırakınca ok). Çuval, yüzme, bisiklet ve kayak artık **rakipli yarış** (sporcu + 3 rakip, 4 şerit, daha uzun pist); yarış bitince sıralama panosu açılır, madalya sıraya göre (1 altın, 2 gümüş, 3 bronz, 4 katılım rozeti; 4. olunca dal yeniden denenir). Basket ve okçuluk tek kişilik, madalya puana göre. Albümde hücre başına en iyi madalya. Aşağıdaki dal tablosu ilk plandır; güncel hâli `oyunlar/spor_senligi/CLAUDE.md`.
+
 **Akış (bir gün = 2 dal + tören)**
 1. **Şenlik alanı (merkez):** sabit, kaydırmasız harita (tasarım alanı 1280x720; arka plan ekranı kaplar). Haritada 6 mekân (pist, kum havuzu, yüzme havuzu, basket sahası, bisiklet yolu, karlı tepe), soyunma odası, tören kürsüsü ve albüm düğmesi olur. Kapalı mekânın önünde kurdele ve balonlar durur, açıldığı gün kısa bir açılış kutlaması yapılır. Günün iki dalı parlar, sırası serbesttir. Rekoru olan mekânın önünde, rekoru kıran hayvanın yüzüyle bir rekor bayrağı durur.
 2. **Soyunma odası:** dolaplarda 10 hayvan bekler, çocuk birine dokunur. Sonra formayı seçer: renk (8), desen (düz, yatay çizgi, puantiye, yıldızlı, yarım), göğüste amblem (yıldız, kalp, şimşek, çiçek, nota; rakam yok), aksesuar (ter bandı, şapka, gözlük, fiyonk). Yazısız büyük "hazır" düğmesi (düdük). Son kullanılan forma hazır gelir, böylece hızlı geçilebilir.
