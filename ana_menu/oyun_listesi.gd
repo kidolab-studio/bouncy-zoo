@@ -136,6 +136,9 @@ const OYUNLAR := [
 	{"ad": "Hayvan İtfaiyesi", "klasor": "hayvan_itfaiyesi", "sahne": "res://oyunlar/hayvan_itfaiyesi/hayvan_itfaiyesi.tscn", "kart": "hayvan_itfaiyesi.svg",
 		"renk": "seftali", "kategori": "hareket", "yon": "yatay",
 		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
+	{"ad": "Hayvan Denizaltısı", "klasor": "hayvan_denizaltisi", "sahne": "res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.tscn", "kart": "hayvan_denizaltisi.svg",
+		"renk": "turkuaz", "kategori": "hareket", "yon": "yatay",
+		"ilerleme": {"anahtar": "ilerleme/gun", "ekle": 1, "en_fazla": 12}, "yeni": true, "genis": true, "premium": true},
 ]
 
 

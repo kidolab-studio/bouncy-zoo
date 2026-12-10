@@ -706,9 +706,36 @@ def spor_senligi():
     ]
 
 
+def hayvan_denizaltisi():
+    # Hayvan Denizaltısı: ortada lombozunda kaptan ayı olan turuncu-turkuaz denizaltı; iki yanında kurtarılan mutlu deniz
+    # canlıları (yengeç, yunus, kaplumbağa / ahtapot, denizatı, fok); yukarı çıkan kabarcıklar, kalpler, yıldızlar
+    g = "hayvan_denizaltisi/gorseller/"
+    kabarcik = ""
+    for (x, y, r) in ((-176, -58, 9), (-160, -78, 6), (176, -62, 8), (192, -80, 5), (-310, -68, 7), (312, -70, 7),
+                      (-452, -62, 6), (458, -60, 6)):
+        kabarcik += ('<circle cx="%d" cy="%d" r="%d" fill="#FFFFFF" fill-opacity="0.75" stroke="#3B2F6B" '
+                     'stroke-width="3"/>\n' % (x, y, r))
+    return [
+        '<ellipse cx="0" cy="86" rx="560" ry="14" fill="#FFFFFF" opacity="0.6"/>\n',
+        kabarcik,
+        parca(g + "yildiz.svg", 28, (-560, -60), -0.3),
+        parca(g + "yildiz.svg", 30, (560, -58), 0.3),
+        parca(g + "canli_yengec.svg", 110, (-515, 38)),
+        parca(g + "canli_yunus.svg", 165, (-378, 12), -0.1),
+        parca(g + "canli_kaplumbaga.svg", 150, (-228, 28)),
+        parca(g + "canli_ahtapot.svg", 145, (232, 22)),
+        parca(g + "canli_denizati.svg", 115, (382, 16), ayna=True),
+        parca(g + "canli_fok.svg", 130, (515, 32), ayna=True),
+        parca(g + "kart_denizalti.svg", 280, (0, 0)),
+        parca(g + "kalp.svg", 30, (-150, -46), -0.25),
+        parca(g + "kalp.svg", 28, (156, -50), 0.3),
+    ]
+
+
 GENIS_KARTLAR = {"hayvan_doktoru": hayvan_doktoru, "hayvan_pastanesi": hayvan_pastanesi, "tamirhane": tamirhane,
                  "hayvan_kuaforu": hayvan_kuaforu, "hayvan_insaatcilari": hayvan_insaatcilari,
                  "hayvan_postacisi": hayvan_postacisi, "hayvan_itfaiyesi": hayvan_itfaiyesi,
+                 "hayvan_denizaltisi": hayvan_denizaltisi,
                  "spor_senligi": spor_senligi}
 
 

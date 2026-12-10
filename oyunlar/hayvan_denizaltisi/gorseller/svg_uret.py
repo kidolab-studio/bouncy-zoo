@@ -24,6 +24,7 @@
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
 
 import importlib.util
+import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -621,6 +622,63 @@ def card_captain() -> None:
         dome += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="#CFF1FF" stroke="{OUT}" stroke-width="3"/>\n'
     write("kart_kaptan.svg", 256, 256, b + wave + h + _happy_face("ayi") + dome, defs)
 
+def _capsule(x: float, y: float, w: float, h: float, fill: str, extra: str = "") -> str:
+    return f'  <rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{h / 2:.1f}" fill="{fill}" {extra}/>\n'
+
+
+def card_sub() -> None:
+    # Menü kartı: turuncu-turkuaz denizaltı (oyundaki denizalti.gd çizimiyle aynı oranlar); büyük lombozda kaptan ayının
+    # mutlu yüzü, kulede periskop, arkada pervane ve yüzgeçler. Tuval 400x264, birim u = 340, gövdenin ortası (206, 170)
+    u, cx, cy = 340.0, 206.0, 170.0
+
+    def p(x: float, y: float) -> str:
+        return f"{cx + x * u:.1f} {cy + y * u:.1f}"
+
+    body, light, dark, stripe, stripe_dark, metal, glass = ("#FF9F40", "#FFC27A", "#E07A24", "#2EC4B6", "#1F978C",
+                                                             "#C9C3D6", "#BFEFFF")
+    g = ""
+    # Kuyruk yüzgeçleri ve pervane
+    for pts in (((-0.36, -0.06), (-0.5, -0.24), (-0.46, -0.02)), ((-0.36, 0.08), (-0.5, 0.24), (-0.46, 0.06))):
+        g += f'  <path d="M{p(*pts[0])} L{p(*pts[1])} L{p(*pts[2])} Z" fill="{stripe}" {st(6)} stroke-linejoin="round"/>\n'
+    g += f'  <ellipse cx="{cx - 0.5 * u:.1f}" cy="{cy - 0.03 * u:.1f}" rx="7" ry="22" fill="{metal}" {st(5)}/>\n'
+    g += f'  <ellipse cx="{cx - 0.5 * u:.1f}" cy="{cy + 0.07 * u:.1f}" rx="7" ry="22" fill="{metal}" {st(5)}/>\n'
+    g += f'  <circle cx="{cx - 0.5 * u:.1f}" cy="{cy + 0.02 * u:.1f}" r="10" fill="{metal}" {st(5)}/>\n'
+    # Periskop ve kule
+    g += f'  <path d="M{p(0.04, -0.33)} L{p(0.04, -0.44)} L{p(0.1, -0.44)}" fill="none" stroke="{OUT}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    g += f'  <path d="M{p(0.04, -0.33)} L{p(0.04, -0.44)} L{p(0.1, -0.44)}" fill="none" stroke="{metal}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>\n'
+    tx, ty, tw, th = cx - 0.15 * u, cy - 0.33 * u, 0.24 * u, 0.22 * u
+    g += f'  <rect x="{tx:.1f}" y="{ty:.1f}" width="{tw:.1f}" height="{th:.1f}" rx="18" fill="{body}" {st(6)}/>\n'
+    g += f'  <rect x="{tx + 3:.1f}" y="{ty + th * 0.5:.1f}" width="{tw - 6:.1f}" height="{th * 0.18:.1f}" fill="{stripe}"/>\n'
+    g += f'  <path d="M{tx + 10:.1f} {ty + 1:.1f} Q{tx + tw / 2:.1f} {ty - 22:.1f} {tx + tw - 10:.1f} {ty + 1:.1f} Z" fill="{stripe}" {st(5)}/>\n'
+    # Gövde: yuvarlak uçlu kapsül, koyu karın, turkuaz şerit, parlama
+    hx, hy, hw, hh = cx - 0.44 * u, cy - 0.17 * u, 0.84 * u, 0.36 * u
+    g += _capsule(hx, hy, hw, hh, body, st(7))
+    g += _capsule(cx - 0.4 * u, cy + 0.06 * u, 0.76 * u, 0.11 * u, dark)
+    g += f'  <path d="M{p(-0.4, 0.07)} L{p(0.36, 0.07)}" stroke="{stripe}" stroke-width="{0.035 * u:.1f}" stroke-linecap="round"/>\n'
+    g += f'  <path d="M{p(-0.3, -0.11)} L{p(0.0, -0.13)}" stroke="{light}" stroke-width="{0.035 * u:.1f}" stroke-linecap="round"/>\n'
+    for x in (-0.08, -0.26):
+        g += f'  <circle cx="{cx + x * u:.1f}" cy="{cy - 0.02 * u:.1f}" r="{0.05 * u:.1f}" fill="{metal}" {st(5)}/>\n'
+        g += f'  <circle cx="{cx + x * u:.1f}" cy="{cy - 0.02 * u:.1f}" r="{0.033 * u:.1f}" fill="{glass}"/>\n'
+    g += f'  <circle cx="{cx + 0.4 * u:.1f}" cy="{cy - 0.06 * u:.1f}" r="11" fill="#FFF3A0" {st(5)}/>\n'
+    # Büyük lomboz: içinde kaptan ayının başı (Hayvan Besle çiziminden, mutlu yüz), önünde cam ve perçinli çerçeve
+    px, py, r = cx + 0.17 * u, cy - 0.02 * u, 0.13 * u
+    bd, b, hd, h = besle.ANIMALS["ayi"]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS + f'    <clipPath id="lomboz"><circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}"/></clipPath>\n'
+    g += f'  <circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="#FFE8C8"/>\n'
+    k = 0.52
+    g += (f'  <g clip-path="url(#lomboz)"><g transform="translate({px - 128 * k:.1f} {py - 128 * k:.1f}) scale({k})">\n'
+          + h + _happy_face("ayi") + '  </g></g>\n')
+    g += f'  <circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="{glass}" opacity="0.18"/>\n'
+    g += f'  <circle cx="{px:.1f}" cy="{py:.1f}" r="{r + 3:.1f}" fill="none" stroke="{OUT}" stroke-width="14"/>\n'
+    g += f'  <circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="none" stroke="{metal}" stroke-width="7"/>\n'
+    g += f'  <path d="M{px - r * 0.62:.1f} {py - r * 0.3:.1f} A{r * 0.7:.1f} {r * 0.7:.1f} 0 0 1 {px - r * 0.3:.1f} {py - r * 0.62:.1f}" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>\n'
+    for j in range(6):
+        a = 6.2832 * j / 6 + 0.3
+        g += f'  <circle cx="{px + math.cos(a) * (r + 3):.1f}" cy="{py + math.sin(a) * (r + 3):.1f}" r="3" fill="{OUT}"/>\n'
+    write("kart_denizalti.svg", 400, 264, g, defs)
+
+
 ALBUM_COLORS = {
     "denizanasi": ("#FBE3FF", "#E7A8F5", "#B77AD6"),
     "denizyildizi": ("#FFD9B0", "#FF9F5A", "#E0703A"),
@@ -755,4 +813,5 @@ if __name__ == "__main__":
     seahorse()
     mission_coral()
     card_captain()
+    card_sub()
     album_creatures()
