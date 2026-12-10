@@ -1,8 +1,10 @@
 extends RefCounted
-# İpuçlarının statik çizimleri (olay yeri, ipucu şeridi ve şüphelinin balonu kullanır): ayak izleri ve ipucu kartı.
-# Ayak izleri birim ölçüde tanımlıdır (boy = size); parmaklar yukarıda. 2. adımda tüy, kırıntı ve aksesuar parçası
-# eklenir.
+# İpuçlarının statik çizimleri (olay yeri, ipucu şeridi ve şüphelinin balonu kullanır): ayak izi, tüy tutamı,
+# yiyecek kırıntısı, aksesuar parçası (aksesuar.gd) ve ipucu kartı. Ayak izleri birim ölçüde tanımlıdır (boy = size);
+# parmaklar yukarıda. draw_clue bir ipucunu (kart ve balon), draw_scene_clue olay yerindeki hâlini çizer.
 
+const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
+const Acc := preload("res://oyunlar/hayvan_dedektifi/aksesuar.gd")
 const OUT := Color("3b2f6b")
 const MUD := Color("7a5236")           # olay yerindeki çamurlu iz
 const CARD := Color("fffaf0")
@@ -59,9 +61,55 @@ static func draw_card(ci: CanvasItem, rect: Rect2, clue: Dictionary, glow: float
 	_rounded(ci, rect.grow(5.0), OUT, 22.0)
 	_rounded(ci, rect, CARD if not done else CARD.darkened(0.08), 18.0)
 	_rounded(ci, rect.grow(-7.0), Color(CARD_EDGE, 0.5), 13.0, false, 3.0)
-	var color := MUD if not done else Color(MUD, 0.5)
-	if clue.get("kind", "") == "foot":
-		draw_footprint(ci, clue["value"], rect.get_center(), rect.size.y * 0.66, color)
+	draw_clue(ci, clue["kind"], clue["value"], rect.get_center(), rect.size.y * 0.7, 0.5 if done else 1.0)
+
+
+## Bir ipucu değeri (kart ve balon): ayak izi, tüy tutamı, yiyecek, aksesuar parçası
+static func draw_clue(ci: CanvasItem, kind: String, value: String, center: Vector2, size: float, alpha: float = 1.0) -> void:
+	match kind:
+		"foot":
+			draw_footprint(ci, value, center, size * 0.95, Color(MUD, alpha))
+		"fur":
+			draw_fur(ci, value, center, size, alpha)
+		"food":
+			draw_food(ci, value, center, size, alpha)
+		"accessory":
+			Acc.draw_piece(ci, Settings.accessory_from_key(value), center, size, alpha)
+
+
+## Olay yerindeki ipucu: ayak izinde üç izlik iz, öteki türlerde yerde duran tutam, kırıntılı yiyecek, aksesuar
+static func draw_scene_clue(ci: CanvasItem, clue: Dictionary, at: Vector2) -> void:
+	match clue["kind"]:
+		"foot":
+			draw_trail(ci, clue["value"], at, Settings.FOOTPRINT_SIZE, Settings.TRAIL_STEP, MUD)
+		"food":
+			for k in 4:
+				ci.draw_circle(at + Vector2(-38.0 + k * 26.0, 30.0 + (k % 2) * 8.0), 5.0, Color("d9a86a"))
+			draw_food(ci, clue["value"], at, Settings.SCENE_CLUE_SIZE * 0.85)
+		_:
+			draw_clue(ci, clue["kind"], clue["value"], at, Settings.SCENE_CLUE_SIZE)
+
+
+## Tüy yumağı: iç içe yuvarlaklardan kabarık bir tutam, üstünde kıvrık tüyler (rengi FURS'tan)
+static func draw_fur(ci: CanvasItem, fur: String, center: Vector2, size: float, alpha: float = 1.0) -> void:
+	var colors: Array = Settings.FURS.get(fur, Settings.FURS["kahve"])
+	var main: Color = Color(colors[0], alpha)
+	var dark: Color = Color(colors[1], alpha)
+	var puffs := [[Vector2(-0.22, 0.08), 0.2], [Vector2(0.0, -0.06), 0.24], [Vector2(0.22, 0.06), 0.2],
+		[Vector2(-0.1, 0.2), 0.18], [Vector2(0.12, 0.2), 0.18], [Vector2(0.3, -0.1), 0.12], [Vector2(-0.3, -0.08), 0.12]]
+	for puff: Array in puffs:
+		ci.draw_circle(center + puff[0] * size, puff[1] * size + 4.0, Color(OUT, alpha))
+	for puff: Array in puffs:
+		ci.draw_circle(center + puff[0] * size, puff[1] * size, main)
+	# Kıvrık tüyler ve parıltı
+	for k in 4:
+		var at: Vector2 = center + Vector2(-0.2 + k * 0.13, -0.02 + (k % 2) * 0.12) * size
+		ci.draw_arc(at, size * 0.07, PI * 0.1, PI * 1.3, 8, dark, maxf(size * 0.035, 2.0), true)
+	ci.draw_circle(center + Vector2(-0.08, -0.16) * size, size * 0.06, Color(1, 1, 1, 0.55 * alpha))
+
+
+static func draw_food(ci: CanvasItem, food: String, center: Vector2, size: float, alpha: float = 1.0) -> void:
+	ci.draw_texture_rect(Settings.food_texture(food), Rect2(center - Vector2(size, size) / 2.0, Vector2(size, size)), false, Color(1, 1, 1, alpha))
 
 
 ## Boş kart yeri (henüz bulunmamış ipucu): kesik çizgili soluk çerçeve ve soru işareti yerine büyüteç simgesi

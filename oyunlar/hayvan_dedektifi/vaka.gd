@@ -1,93 +1,183 @@
 extends RefCounted
 # Vaka üreticisi (sahneden bağımsız; testler de kullanır). Bir vaka: eşyasını kaybeden sahibi, eşya, eşyayı ödünç
-# alan hayvan, şüpheli sırası (ödünç alan dahil, karışık), sıralı ipuçları, olay yeri ve ipuçlarının yerleri.
-# 1. adım: tek ipucu (ayak izi), 3 şüpheli, park; ödünç alanın ayak izi sırada tektir, benzer izler aynı sırada gelmez.
-# İpuçlarının dört türü, aksesuarlar ve 3-6 şüpheli 2. adımda gelir.
+# alan hayvan, şüpheli sırası (ödünç alan dahil, karışık), her şüphelinin aksesuarı, sıralı ipuçları, olay yeri ve
+# ipuçlarının yerleri.
+# Eleme: ipuçları sırayla uygulanır; her ipucu sırada kalanlardan en az birini eler, sonunda yalnızca ödünç alan kalır.
+# Üretim: her ipucunun eleyeceği en az bir "yanlış iz" hayvanı seçilir; i. ipucunda elenen hayvan önceki ipuçlarında
+# ödünç alanla aynıdır (yoksa daha önce elenirdi), i.'de farklıdır. Aksesuar vakaya göre verilir (gerektiğinde ödünç
+# alanınkiyle aynı ya da farklı). Uymayan dağılımda baştan denenir.
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 
+const ATTEMPTS := 400
 
-## Yeni vaka. avoid_owner: son vakanın sahibi (art arda aynı hayvan gelmesin)
-static func make_case(rng: RandomNumberGenerator, avoid_owner: String = "") -> Dictionary:
+
+## Yeni vaka. day: günün tanımı (ayarlar.gd DAYS / day_info), index: günün kaçıncı vakası, avoid_owner: son vakanın
+## sahibi (art arda aynı hayvan gelmesin)
+static func make_case(rng: RandomNumberGenerator, day: Dictionary, index: int, avoid_owner: String = "") -> Dictionary:
+	var kinds: Array = day["cases"][index % day["cases"].size()]
+	var suspects: int = day["suspects"]
+	for attempt in ATTEMPTS:
+		var made := _try(rng, kinds, suspects, bool(day.get("color", false)), avoid_owner)
+		if not made.is_empty():
+			made["place"] = _pick_place(rng, day["place"])
+			_place_clues(rng, made)
+			return made
+	push_error("Hayvan Dedektifi: vaka üretilemedi %s" % [kinds])
+	return make_case(rng, Settings.DAYS[0], 0, avoid_owner)
+
+
+static func _pick_place(rng: RandomNumberGenerator, place: Variant) -> String:
+	var options: Array = place if place is Array else [place]
+	options = options.filter(func(p: String) -> bool: return Settings.PLACES.has(p))
+	if options.is_empty():
+		return "park"
+	return options[rng.randi() % options.size()]
+
+
+static func _try(rng: RandomNumberGenerator, kinds: Array, count: int, by_color: bool, avoid_owner: String) -> Dictionary:
 	var pool := Settings.ANIMALS.duplicate()
 	pool.erase(avoid_owner)
 	var owner: String = pool[rng.randi() % pool.size()]
-	var candidates := Settings.ANIMALS.duplicate()
-	candidates.erase(owner)
-	var borrower: String = candidates[rng.randi() % candidates.size()]
-	var foot := Settings.trait_of(borrower, "foot")
-	# Öteki şüpheliler: ayak izi ödünç alanınkinden (ve birbirinden çok benzemeyecek kadar) farklı
-	var others: Array[String] = []
-	var rest := candidates.duplicate()
-	rest.erase(borrower)
-	_shuffle(rest, rng)
-	for id: String in rest:
-		if others.size() >= Settings.CASE_SUSPECTS - 1:
-			break
-		var other_foot := Settings.trait_of(id, "foot")
-		if other_foot == foot or Settings.feet_similar(other_foot, foot):
-			continue
-		others.append(id)
+	var free := Settings.ANIMALS.duplicate()
+	free.erase(owner)
+	var borrower: String = free[rng.randi() % free.size()]
+	free.erase(borrower)
+	var accessories := {borrower: _random_accessory(rng)}
+	# Hangi ipucunda kaç hayvan elenecek: her ipucuna en az bir, kalanlar rastgele
+	var slots: Array[int] = []
+	for i in kinds.size():
+		slots.append(i)
+	while slots.size() < count - 1:
+		slots.append(rng.randi() % kinds.size())
+	var decoys: Array[String] = []
+	for i: int in slots:
+		var options := free.filter(func(a: String) -> bool: return _fits(a, borrower, kinds, i))
+		if options.is_empty():
+			return {}
+		var pick: String = options[rng.randi() % options.size()]
+		free.erase(pick)
+		decoys.append(pick)
+		accessories[pick] = _decoy_accessory(rng, accessories[borrower], kinds, i, by_color)
 	var suspects: Array[String] = [borrower]
-	suspects.append_array(others)
+	suspects.append_array(decoys)
 	_shuffle(suspects, rng)
-	var place := "park"
-	var info: Dictionary = Settings.PLACES[place]
-	# İpucunun yeri: açıkta (büyüteçle) ya da bir örtünün altında
 	var clues: Array[Dictionary] = []
+	for kind: String in kinds:
+		var value := Settings.accessory_key(accessories[borrower]) if kind == "accessory" else Settings.trait_of(borrower, kind)
+		clues.append({"kind": kind, "value": value, "cover": -1, "at": Vector2.ZERO})
+	return {
+		"owner": owner, "borrower": borrower, "item": Settings.ITEMS[rng.randi() % Settings.ITEMS.size()],
+		"suspects": suspects, "accessories": accessories, "clues": clues, "surprises": {},
+	}
+
+
+# i. ipucunda elenecek hayvan: önceki (aksesuar olmayan) ipuçlarında ödünç alanla aynı, i.'de farklı (aksesuar
+# ipucunda farkı aksesuar verir); ayak izinde benzer izler (pati-minik, el-uzun) çeldirici olmaz
+static func _fits(animal: String, borrower: String, kinds: Array, i: int) -> bool:
+	for j in i:
+		if kinds[j] != "accessory" and Settings.trait_of(animal, kinds[j]) != Settings.trait_of(borrower, kinds[j]):
+			return false
+	var kind: String = kinds[i]
+	if kind == "accessory":
+		return true
+	var mine := Settings.trait_of(animal, kind)
+	var theirs := Settings.trait_of(borrower, kind)
+	if mine == theirs:
+		return false
+	return not (kind == "foot" and Settings.feet_similar(mine, theirs))
+
+
+static func _random_accessory(rng: RandomNumberGenerator) -> Dictionary:
+	var colors := Settings.ACCESSORY_COLORS.keys()
+	return {"kind": Settings.ACCESSORIES[rng.randi() % Settings.ACCESSORIES.size()], "color": colors[rng.randi() % colors.size()]}
+
+
+# i. ipucunda elenen hayvanın aksesuarı: önceki ipuçlarından biri aksesuarsa ödünç alanınkiyle aynı; i. ipucu
+# aksesuarsa farklı (renkli günde aynı tür başka renk de olabilir, değilse türü farklı); yoksa rastgele
+static func _decoy_accessory(rng: RandomNumberGenerator, theirs: Dictionary, kinds: Array, i: int, by_color: bool) -> Dictionary:
+	if kinds.slice(0, i).has("accessory"):
+		return theirs.duplicate()
+	if kinds[i] != "accessory":
+		return _random_accessory(rng)
+	for k in 50:
+		var acc := _random_accessory(rng)
+		if by_color and rng.randf() < 0.6:
+			acc["kind"] = theirs["kind"]
+		if acc["kind"] == theirs["kind"] and (not by_color or acc["color"] == theirs["color"]):
+			continue
+		return acc
+	return {"kind": Settings.ACCESSORIES[(Settings.ACCESSORIES.find(theirs["kind"]) + 1) % Settings.ACCESSORIES.size()], "color": theirs["color"]}
+
+
+# İpuçlarının yerleri: açıkta (büyüteçle) ya da bir örtünün altında; ipucu olmayan örtülerin altında sürpriz
+static func _place_clues(rng: RandomNumberGenerator, made: Dictionary) -> void:
+	var info: Dictionary = Settings.PLACES[made["place"]]
 	var free_spots: Array = info["spots"].duplicate()
 	var free_covers: Array = range(info["covers"].size())
 	_shuffle(free_spots, rng)
 	_shuffle(free_covers, rng)
-	for k in Settings.CASE_CLUES:
-		var clue := {"kind": "foot", "value": foot, "cover": -1, "at": Vector2.ZERO}
-		if rng.randf() < 0.4 and not free_covers.is_empty():
+	for clue: Dictionary in made["clues"]:
+		if (rng.randf() < 0.4 or free_spots.is_empty()) and not free_covers.is_empty():
 			clue["cover"] = free_covers.pop_back()
 			clue["at"] = info["covers"][clue["cover"]]["at"]
 		else:
 			clue["at"] = free_spots.pop_back()
-		clues.append(clue)
-	# İpucu olmayan örtülerin altında sürpriz
 	var surprises := {}
 	for cover: int in free_covers:
 		surprises[cover] = Settings.SURPRISES[rng.randi() % Settings.SURPRISES.size()]
-	return {
-		"owner": owner, "borrower": borrower, "item": Settings.ITEMS[rng.randi() % Settings.ITEMS.size()],
-		"suspects": suspects, "clues": clues, "place": place, "surprises": surprises,
-	}
+	made["surprises"] = surprises
+
+
+## Hayvanın bu vakada bir ipucu türündeki değeri (aksesuar vakaya bağlı)
+static func trait_value(case: Dictionary, animal: String, kind: String) -> String:
+	if kind == "accessory":
+		return Settings.accessory_key(case["accessories"][animal])
+	return Settings.trait_of(animal, kind)
 
 
 ## Hayvan ipucuna uyuyor mu
-static func matches(animal_id: String, clue: Dictionary) -> bool:
-	return Settings.trait_of(animal_id, clue["kind"]) == clue["value"]
+static func matches(case: Dictionary, animal: String, clue: Dictionary) -> bool:
+	return trait_value(case, animal, clue["kind"]) == clue["value"]
 
 
-static func filter(ids: Array, clue: Dictionary) -> Array[String]:
+static func filter(case: Dictionary, ids: Array, clue: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in ids:
-		if matches(id, clue):
+		if matches(case, id, clue):
 			out.append(id)
 	return out
 
 
-## Vakanın kuralları: tek çözüm, her ipucu en az bir hayvanı eler, son küme yalnızca ödünç alan, sahibi şüpheli değil
-static func problems(case: Dictionary) -> Array[String]:
+## Vakanın kuralları: tek çözüm, her ipucu en az bir hayvanı eler, son küme yalnızca ödünç alan, sahibi şüpheli
+## değil, her şüphelinin aksesuarı var, ipuçlarının yerleri farklı
+static func problems(case: Dictionary, expected_suspects: int = -1) -> Array[String]:
 	var out: Array[String] = []
 	var suspects: Array = case["suspects"]
 	if suspects.has(case["owner"]):
 		out.append("sahibi şüpheli")
 	if not suspects.has(case["borrower"]):
 		out.append("ödünç alan sırada yok")
-	if suspects.size() != Settings.CASE_SUSPECTS:
+	if expected_suspects > 0 and suspects.size() != expected_suspects:
 		out.append("şüpheli sayısı %d" % suspects.size())
+	for id: String in suspects:
+		if suspects.count(id) > 1:
+			out.append("aynı hayvan iki kez: " + id)
+		if not case["accessories"].has(id):
+			out.append("aksesuarsız: " + id)
 	var left: Array = suspects.duplicate()
 	for clue: Dictionary in case["clues"]:
-		var kept := filter(left, clue)
+		var kept := filter(case, left, clue)
 		if kept.size() == left.size():
 			out.append("ipucu kimseyi elemiyor: %s" % clue["value"])
 		left = kept
 	if left != [case["borrower"]]:
 		out.append("çözüm tek değil: %s" % [left])
+	var spots := {}
+	for clue: Dictionary in case["clues"]:
+		if spots.has(clue["at"]):
+			out.append("iki ipucu aynı yerde")
+		spots[clue["at"]] = true
 	return out
 
 

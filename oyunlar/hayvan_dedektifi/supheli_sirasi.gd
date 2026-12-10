@@ -3,7 +3,9 @@ extends Node2D
 # çocuk ipucuna uyan her hayvana dokunur (PICK), dokunulan öne adım atar. Uyanların hepsi seçilince uymayanlar
 # gülümseyip el sallar ve arkadaki banka oturur; sonraki ipucu kalanlar arasında uygulanır. Son ipucundan sonra tek
 # hayvan kalır: eşyayı ödünç alan (solved). Uymayana dokunulursa hayvan nazikçe başını sallar (wrong; oyun kartı
-# sallar). Dokunulan hayvanın başının üstünde ipucunun hayvandaki yeri balonla görünür (ayak izinde tabanının izi).
+# sallar). Dokunulan hayvanın başının üstünde ipucunun hayvandaki karşılığı balonla görünür (ayak izinde tabanının
+# izi, tüyde tüyünden tutam, yiyecekte en sevdiği yiyecek, aksesuarda aksesuarı; aksesuar ayrıca parlar).
+# Her şüpheli vakadaki aksesuarını takar.
 # Arka plan park (olay_yeri.gd draw_park) ve bank.
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
@@ -61,6 +63,7 @@ func start(new_case: Dictionary) -> void:
 		var id := active[k]
 		var animal := Animal.new()
 		animal.setup(Settings.animal(id), Settings.LINEUP_SIZE)
+		animal.set_accessory(case["accessories"][id])
 		animal.position = spots[k]
 		animal.z_index = 1
 		add_child(animal)
@@ -90,7 +93,7 @@ func remaining() -> Array[String]:
 	if clue.is_empty():
 		return []
 	var out: Array[String] = []
-	for id in Case.filter(active, clue):
+	for id in Case.filter(case, active, clue):
 		if not chosen.has(id):
 			out.append(id)
 	return out
@@ -124,7 +127,9 @@ func _pick(id: String) -> void:
 	var animal: Node2D = animals[id]
 	var clue := current_clue()
 	_bubbles[id] = _time + Settings.TRAIT_BUBBLE_TIME
-	if not Case.matches(id, clue):
+	if clue["kind"] == "accessory":
+		animal.glow_accessory()
+	if not Case.matches(case, id, clue):
 		animal.shake_head()
 		sounds.play("hayir")
 		wrong.emit(clue_index)
@@ -159,8 +164,12 @@ func _finish_clue() -> void:
 		var animal: Node2D = animals[seated[k]]
 		animal.z_index = 0
 		animal.walk_to(bench[k], 0.7, Settings.BENCH_SCALE)
-	for id in chosen:
-		animals[id].walk_to(_home[id], 0.4, 1.0)
+	# Kalanlar sırada ortaya toplanır (soldan sağa sıraları korunur)
+	chosen.sort_custom(func(a: String, b: String) -> bool: return _home[a].x < _home[b].x)
+	var spots := Settings.lineup_positions(chosen.size())
+	for k in chosen.size():
+		_home[chosen[k]] = spots[k]
+		animals[chosen[k]].walk_to(spots[k], 0.5, 1.0)
 	active.assign(chosen)
 	chosen.clear()
 	clue_done.emit(clue_index)
@@ -233,6 +242,6 @@ func _draw_bubbles() -> void:
 		_bubble_layer.draw_circle(head + Vector2(0, -6.0 * s), 9.0 * s, Color(OUT, alpha))
 		_bubble_layer.draw_circle(head + Vector2(0, -6.0 * s), 6.0 * s, Color(1, 1, 1, alpha))
 		_bubble_layer.draw_circle(center, r + 5.0, Color(OUT, alpha))
-		var good := Case.matches(id, clue)
+		var good := Case.matches(case, id, clue)
 		_bubble_layer.draw_circle(center, r, Color(Color("eaffdf") if good else Color.WHITE, alpha))
-		Clue.draw_footprint(_bubble_layer, Settings.trait_of(id, clue["kind"]), center, r * 1.3, Color(Clue.MUD, alpha))
+		Clue.draw_clue(_bubble_layer, clue["kind"], Case.trait_value(case, id, clue["kind"]), center, r * 1.3, alpha)
