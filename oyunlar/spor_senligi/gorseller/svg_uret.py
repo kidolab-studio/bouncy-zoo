@@ -13,7 +13,7 @@
 #   Besle çizimi + mutlu yüz + renkli atlet + göğsünde altın madalya), kart_madalya.svg, kart_top.svg (basket topu),
 #   kart_bayrak.svg (direkte dama desenli bitiş bayrağı).
 # - yildiz.svg, isilti.svg, kalp.svg Hayvanları Besle'den kopya.
-# Pist, kum havuzu, tribün, kürsü ve madalya kodla çizilir (dallar/uzun_atlama.gd, kursu.gd, madalya.gd).
+# Pist, hedef tahtası, tribün, kürsü ve madalya kodla çizilir (dallar/okculuk.gd, kursu.gd, madalya.gd).
 
 import importlib.util
 import math

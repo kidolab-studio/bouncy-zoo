@@ -4,7 +4,7 @@ extends Node2D
 # albüm: her dal bir sayfa (ayarlar.gd EVENT_ORDER; başında dalın simgesi, yazı yok), sayfada her hayvanın madalyası
 # (5 x 2; kazanılmamışlar soluk; album_madalyasi.gd). Sayfa sağa / sola kaydırılarak ya da yandaki büyük oklarla
 # çevrilir; altta sayfa noktaları. Kazanılmış madalyaya dokununca sallanır, yüz zıplar, hayvan sesini çıkarır
-# (sticker_tapped). Dokunmayı oyun yönetir: press / release. Madalyalar stickers sözlüğünde ("<hayvan>_<dal>": true;
+# (sticker_tapped). Dokunmayı oyun yönetir: press / release. Madalyalar stickers sözlüğünde ("<hayvan>_<dal>": en iyi sıra 1-3;
 # oyun kaydeder). 10 hayvan x 6 dal = 60 madalya; bayrak koşusu albüme girmez.
 
 signal sticker_tapped(animal: String)
@@ -70,19 +70,30 @@ func button_contains(point: Vector2) -> bool:
 	return show_button and not shown and point.distance_to(button_center) <= button_radius * 1.25
 
 
-## Kazanılan çıkartma: düğme zıplar, yeni noktası yanar
-func add(animal: String, kind: String) -> bool:
+## Kazanılan çıkartma (rank 1-3; katılım rozeti albüme girmez): hücrede en iyi sıra kalır. Yeni ya da daha iyi
+## madalyada düğme zıplar, yeni noktası yanar
+func add(animal: String, kind: String, rank: int = 1) -> bool:
+	if rank >= Settings.RANK_PARTICIPATION:
+		return false
 	var key := "%s_%s" % [animal, kind]
-	var fresh := not stickers.has(key)
-	stickers[key] = true
-	if fresh:
+	var better := not stickers.has(key) or rank < sticker_rank(animal, kind)
+	if better:
+		stickers[key] = rank
 		has_new = true
 	_button_pop = 1.0
-	return fresh
+	return better
 
 
 func has_sticker(animal: String, kind: String) -> bool:
 	return stickers.has("%s_%s" % [animal, kind])
+
+
+## Hücredeki en iyi sıra (1-3; eski kayıttaki true altın sayılır; madalya yoksa 0)
+func sticker_rank(animal: String, kind: String) -> int:
+	var value: Variant = stickers.get("%s_%s" % [animal, kind], 0)
+	if value is bool:
+		return 1 if value else 0
+	return clampi(int(value), 0, 3)
 
 
 func open() -> void:
@@ -179,7 +190,7 @@ func _build_page() -> void:
 		var sticker := Sticker.new()
 		_page_node.add_child(sticker)
 		sticker.position = grid.position + Vector2((i % COLUMNS + 0.5) * cell.x, (i / COLUMNS + 0.5) * cell.y)
-		sticker.setup(animals[i], kind, size, has_sticker(animals[i], kind))
+		sticker.setup(animals[i], kind, size, has_sticker(animals[i], kind), maxi(1, sticker_rank(animals[i], kind)))
 		_slots.append(sticker)
 
 

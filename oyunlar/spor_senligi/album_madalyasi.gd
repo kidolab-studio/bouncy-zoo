@@ -14,13 +14,15 @@ var animal: String = ""
 var event: String = ""
 var size: float = 130.0               # madalyanın genişliği (kurdeleyle yüksekliği ~1.3 katı)
 var filled: bool = false
+var rank: int = 1                      # madalyanın sırası (1 altın, 2 gümüş, 3 bronz)
 var _wiggle: float = 0.0
 var _hop: float = 0.0
 var _face: Texture2D
 var _head: Texture2D
 
 
-func setup(animal_id: String, event_id: String, medal_size: float, is_filled: bool) -> void:
+func setup(animal_id: String, event_id: String, medal_size: float, is_filled: bool, medal_rank: int = 1) -> void:
+	rank = medal_rank
 	animal = animal_id
 	event = event_id
 	size = medal_size
@@ -72,9 +74,9 @@ func _draw() -> void:
 		poly.append(poly[0])
 		draw_polyline(poly, OUT, 2.5)
 	draw_circle(c + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
-	Medal.draw_medal(self, c, r)
+	Medal.draw_medal(self, c, r, rank)
 	# Ortada hayvanın gülen yüzü (dokununca zıplar)
-	draw_circle(c, r * 0.7, Color("fff1a8"))
+	draw_circle(c, r * 0.7, Settings.tier_colors(rank)[0])
 	var s := r * 1.55
 	var lift := -absf(sin(_hop * PI * 2.0)) * size * 0.08
 	draw_texture_rect(_face, Rect2(c - Vector2(s / 2.0, s * 0.55 - lift), Vector2(s, s)), false)

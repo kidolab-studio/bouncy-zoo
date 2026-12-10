@@ -1,11 +1,11 @@
 extends Node2D
-# Bir dalın temel sınıfı (Event): her dal (uzun_atlama.gd, cuval.gd, yuzme.gd, basket.gd, bisiklet.gd, kayak.gd; ileride
+# Bir dalın temel sınıfı (Event): her dal (okculuk.gd, cuval.gd, yuzme.gd, basket.gd, bisiklet.gd, kayak.gd; ileride
 # bayrak koşusu) bunu extends eder. Düğüm tasarım alanının sol üstündedir; arka planı ekranın tamamını kaplar.
 # Katmanlar (arkadan öne): gökyüzü (_draw; dal _draw_sky'ı değiştirebilir), tribün (tribun.gd), zemin (_draw_ground),
 # sporcu (athlete), ön katman (_draw_front; su gibi sporcunun önünde kalan şeyler), gösterge (_draw_hud).
 # Akış: oyun start(sporcu, forma, düzey) çağırır (sporcu ve tribün kurulur, dal _begin ile başlar); dokunmayı oyun okuyup
 # touch_down / touch_move / touch_up ile iletir (tek parmak); dal bitince finished(sonuç) yayar: {"value": rekor değeri
-# (oran ya da sayı; büyük olan iyi), "great": kutlama büyük mü}. Her karede _tick(delta) çağrılır.
+# (oran ya da sayı; büyük olan iyi), "great": kutlama büyük mü, "rank": madalyanın sırası 1-4}. Her karede _tick(delta) çağrılır.
 # hint(): başlangıç ipucu eli için (oyunun _ipucu'su çağırır; IpucuEli sözlüğü ya da {}).
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
@@ -71,9 +71,10 @@ func start(animal_id: String, athlete_kit: Dictionary, difficulty: int = 0) -> v
 	athlete.set_kit(athlete_kit)
 	athlete.stepped.connect(_on_step)
 	_stands.visible = true
-	_stands.setup(Settings.spectators(animal_id), _stand_gaps())
+	_stands.setup(Settings.spectators(animal_id, _reserved_ids()), _stand_gaps())
 	_begin()
-	sounds.play("duduk")
+	if _whistle_at_start():
+		sounds.play("duduk")
 
 
 ## Ekran değişti: screen_local ekranın tamamı yerel birimde
@@ -115,6 +116,16 @@ func hint() -> Dictionary:
 
 func _begin() -> void:
 	pass
+
+
+## Tribüne oturmayacak hayvanlar (yarışta rakipler)
+func _reserved_ids() -> Array[String]:
+	return []
+
+
+## Dal başlarken düdük çalsın mı (yarışta düdük yeşil ışıkta çalar)
+func _whistle_at_start() -> bool:
+	return true
 
 
 ## Tribünde boş kalacak yerler (x; ör. potanın arkası)
@@ -164,15 +175,15 @@ func to_screen(point: Vector2) -> Vector2:
 	return effects.to_local(to_global(point))
 
 
-## Dal bitti: sporcu sevinir, tribün dans eder; kısa bir süre sonra finished
-func _finish(value: float, great: bool) -> void:
+## Dal bitti: sporcu sevinir, tribün dans eder; kısa bir süre sonra finished (rank: madalyanın sırası, 1 altın .. 4 katılım)
+func _finish(value: float, great: bool, rank: int = 1) -> void:
 	athlete.cheer()
 	_stands.cheer(true)
 	sounds.play("alkis")
 	effects.stars(to_screen(athlete.position + Vector2(0.0, -Settings.ATHLETE_SIZE * 0.6)), 160.0)
 	if not await _wait(Settings.LANDED_TIME):
 		return
-	finished.emit({"value": value, "great": great})
+	finished.emit({"value": value, "great": great, "rank": rank})
 
 
 func _draw() -> void:

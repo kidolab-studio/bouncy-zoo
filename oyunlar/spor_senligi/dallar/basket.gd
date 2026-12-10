@@ -149,7 +149,7 @@ func _shot_over() -> void:
 		return
 	if shot_index >= shots():
 		shot = {}
-		_finish(scored(), scored() >= GREAT_SCORE)
+		_finish(scored(), scored() >= GREAT_SCORE, Settings.rank_for(scored(), Settings.TIER_BASKET))
 		return
 	_ready_shot()
 	sounds.play("pop")

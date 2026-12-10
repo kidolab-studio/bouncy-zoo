@@ -23,16 +23,20 @@ static func draw(ci: CanvasItem, event: String, c: Vector2, size: float) -> void
 			ci.draw_line(c + Vector2(-20, -2) * s, c + Vector2(20, -2) * s, Color("8a5a2c"), 5.0 * s)
 			ci.draw_arc(c + Vector2(0, -6) * s, 34.0 * s, PI * 1.15, PI * 1.85, 14, OUT, 5.0 * s)
 			_arrow_tip(ci, c + Vector2.from_angle(PI * 1.85) * 34.0 * s + Vector2(0, -6) * s, Vector2(1, 0.9).normalized(), 10.0 * s)
-		"uzun_atlama":
-			# Kum havuzu, iki iz ve üstünde atlayış yayı
-			ci.draw_rect(Rect2(c + Vector2(-40, 20) * s, Vector2(80, 18) * s), Color("ffe2a0"))
-			ci.draw_rect(Rect2(c + Vector2(-40, 20) * s, Vector2(80, 18) * s), OUT, false, 3.0 * s)
-			for dx in [14.0, 26.0]:
-				ci.draw_circle(c + Vector2(dx, 29) * s, 4.0 * s, Color("e8bf6a"))
-			ci.draw_arc(c + Vector2(-4, 22) * s, 32.0 * s, PI * 1.05, PI * 1.9, 16, OUT, 5.0 * s)
-			_arrow_tip(ci, c + Vector2(-4, 22) * s + Vector2.from_angle(PI * 1.9) * 32.0 * s, Vector2(0.4, 1).normalized(), 10.0 * s)
-			ci.draw_rect(Rect2(c + Vector2(-46, 14) * s, Vector2(10, 24) * s), Color.WHITE)
-			ci.draw_rect(Rect2(c + Vector2(-46, 14) * s, Vector2(10, 24) * s), OUT, false, 2.5 * s)
+		"okculuk":
+			# Hedef tahtası ve ortasına saplanmış ok
+			var t := c + Vector2(4, 0) * s
+			ci.draw_circle(t, 40.0 * s, OUT)
+			for k in 3:
+				ci.draw_circle(t, (36.0 - k * 12.0) * s, [Color("4f9df0"), Color("ff5a6e"), Color("ffd23f")][k])
+			ci.draw_arc(t, 36.0 * s, 0.0, TAU, 32, OUT, 2.0 * s)
+			ci.draw_arc(t, 24.0 * s, 0.0, TAU, 32, OUT, 2.0 * s)
+			ci.draw_arc(t, 12.0 * s, 0.0, TAU, 32, OUT, 2.0 * s)
+			var tail := t + Vector2(-46, -30) * s
+			ci.draw_line(tail, t, OUT, 7.0 * s)
+			ci.draw_line(tail, t, Color("b07a4a"), 3.5 * s)
+			ci.draw_line(tail, tail + Vector2(-10, -4) * s, Color("ff5a6e"), 6.0 * s)
+			ci.draw_line(tail + Vector2(8, 5) * s, tail + Vector2(-2, 1) * s, Color.WHITE, 5.0 * s)
 		"yuzme":
 			# Üç dalga ve sıçrayan damlalar
 			for k in 3:

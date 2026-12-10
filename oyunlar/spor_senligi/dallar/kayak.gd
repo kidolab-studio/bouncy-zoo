@@ -1,10 +1,11 @@
-extends "res://oyunlar/spor_senligi/dallar/dal.gd"
-# Kayak (STEER): karlı tepe; yandan görünen pist sola akar, kayakçı ekranın solunda kayar. Arkada karlı dağlar ve çam
-# ağaçları daha yavaş akar (derinlik); tribün yok. Çocuk ekrana ilk dokununca kayış başlar; parmağı yukarı aşağı
-# sürüklemek kayakçıyı o yüksekliğe götürür (yukarısı arka şerit, aşağısı ön şerit; önde kayakçı biraz büyük). Bayrak
-# kapıları (iki direk, aralarında açıklık) farklı yüksekliklerde gelir; kayakçı kapının içinden geçerse kapı parlar,
-# yıldız; kaçarsa kapı yalnızca sallanır (ceza yok). Bitiş takının altından geçince dal biter. Sonuç: geçilen kapı sayısı
-# (rekor: üstteki noktalarda bayrak). Kapılar ve geçiş hesap.gd'de (ski_gates, through_gate, gate_distance).
+extends "res://oyunlar/spor_senligi/dallar/yaris.gd"
+# Kayak (STEER, yarış): karlı tepe; sporcu ve üç rakip kayakçı yan yana, derinlikte farklı yüksekliklerde kayar (arkadaki
+# kayakçı küçük, öndeki büyük). Kamera sporcuyu izler; arkada karlı dağlar ve çam ağaçları daha yavaş akar (derinlik);
+# tribün yok. Yeşil ışıkta kayış kendiliğinden başlar; parmağı yukarı aşağı sürüklemek kayakçıyı o yüksekliğe götürür
+# (yukarısı arka şerit, aşağısı ön şerit). Bayrak kapıları (iki direk, aralarında açıklık) farklı yüksekliklerde gelir;
+# kayakçı kapının içinden geçerse kapı parlar, yıldız ve kısa bir hızlanma (SKI_BOOST) kazanır; kaçırırsa kapı sallanır
+# ve hafif yavaşlar (ceza yok). Bitiş çizgisini ilk geçen birinci olur; sıra, kendinden önce bitiren rakip sayısıdır
+# (yaris.gd). Kapılar ve geçiş hesap.gd'de (ski_gates, through_gate, gate_distance).
 
 enum Phase { READY, SKI, DONE }
 
@@ -22,12 +23,14 @@ var phase: Phase = Phase.DONE
 var dist: float = 0.0                  # pistte gidilen yol
 var skier_y: float = 0.0
 var target_y: float = 0.0
+var boost: float = 0.0                 # kapılardan kazanılan hızlanma (SKI_MISS .. 1)
 var gates: Array[float] = []           # kapıların yükseklikleri
 var results: Array[bool] = []          # geçilen kapılar
 
-var _rng := RandomNumberGenerator.new()
+var _gate_rng := RandomNumberGenerator.new()
 var _flash := {}                       # kapı → parlama / sallanma zamanı
 var _spray: float = 0.0
+var _wx: float = 0.0                   # sporcunun dünya x'i
 
 
 class Skis extends Node2D:
@@ -43,19 +46,34 @@ class Skis extends Node2D:
 			draw_polyline(ski, out, 4.0, true)
 
 
-func _begin() -> void:
+func _ref_time() -> float:
+	return Settings.REF_TIME["kayak"]
+
+
+func _begin_race() -> void:
 	_stands.visible = false
-	_rng.randomize()
-	gates = Hesap.ski_gates(_rng)
+	_gate_rng.randomize()
+	gates = Hesap.ski_gates(_gate_rng)
 	results.clear()
 	_flash.clear()
 	dist = 0.0
+	boost = 0.0
+	course_length = Hesap.ski_length()
+	_wx = course_start
 	skier_y = Settings.GATE_LANES[1]
 	target_y = skier_y
 	athlete.add_body_overlay(Skis.new())
 	athlete.eager = true
 	_place_skier()
 	phase = Phase.READY
+
+
+func _dress_rival(node: Animal, _pick: Dictionary) -> void:
+	node.add_body_overlay(Skis.new())
+
+
+func player_x() -> float:
+	return _wx
 
 
 ## Kapının yarı açıklığı (düzeye göre)
@@ -74,14 +92,17 @@ func next_gate() -> int:
 
 ## Kapının ekrandaki x'i
 func gate_x(i: int) -> float:
-	return Settings.SKIER_X + Hesap.gate_distance(i) - dist
+	return screen_x(course_start + Hesap.gate_distance(i))
+
+
+## Pistin şu anki hızı (düzeye göre; kapılardan kazanılan hızlanma eklenir)
+func speed() -> float:
+	return Settings.LEVEL_SKI_SPEED[level] * (1.0 + Settings.SKI_BOOST * boost)
 
 
 func touch_down(point: Vector2) -> bool:
-	if phase == Phase.DONE:
+	if phase == Phase.DONE or not racing:
 		return false
-	if phase == Phase.READY:
-		phase = Phase.SKI
 	steer_to(to_local(point).y)
 	return true
 
@@ -102,25 +123,29 @@ func stop() -> void:
 
 
 func hint() -> Dictionary:
-	if phase == Phase.DONE:
+	if phase == Phase.DONE or race_state == RaceState.OVER:
 		return {}
 	var i := next_gate()
 	var to_y: float = gates[i] if i >= 0 else skier_y
 	if phase == Phase.SKI and absf(to_y - skier_y) < gate_half() * 0.5:
 		return {}
-	var from := to_screen(Vector2(Settings.SKIER_X, skier_y - Settings.ATHLETE_SIZE * 0.4))
+	var from := to_screen(Vector2(athlete.position.x, skier_y - Settings.ATHLETE_SIZE * 0.4 * scale_at(skier_y)))
 	return IpucuEli.surukle(from, from + Vector2(0.0, to_y - skier_y))
 
 
-func _tick(delta: float) -> void:
+func _tick_event(delta: float) -> void:
 	for k in _flash.keys():
 		_flash[k] -= delta
 		if _flash[k] <= 0.0:
 			_flash.erase(k)
+	if racing and phase == Phase.READY:
+		phase = Phase.SKI
 	if phase != Phase.SKI:
 		return
 	var before := dist
-	dist += Settings.LEVEL_SKI_SPEED[level] * delta
+	boost = move_toward(boost, 0.0, Settings.SKI_BOOST_DECAY * delta)
+	dist += speed() * delta
+	_wx = course_start + dist
 	var old_y := skier_y
 	skier_y = lerpf(skier_y, target_y, 1.0 - exp(-Settings.SKI_STEER * delta))
 	var vy := (skier_y - old_y) / maxf(delta, 0.001)
@@ -128,7 +153,7 @@ func _tick(delta: float) -> void:
 	_spray += absf(vy) * delta
 	if _spray > 40.0:
 		_spray = 0.0
-		effects.puff(to_screen(Vector2(Settings.SKIER_X - 40.0, skier_y)), 90.0, 4)
+		effects.puff(to_screen(Vector2(athlete.position.x - 30.0, skier_y)), 90.0, 4)
 		sounds.play("kar", randf_range(0.9, 1.1))
 	_place_skier()
 	# Kapı geçişi: kapı kayakçının hizasına geldiğinde
@@ -138,25 +163,37 @@ func _tick(delta: float) -> void:
 		results.append(ok)
 		_flash[i] = 0.6
 		if ok:
+			boost = minf(boost + Settings.SKI_BOOST_GAIN, 1.0)
 			sounds.play("super", randf_range(0.95, 1.1))
-			effects.sparkle(to_screen(Vector2(Settings.SKIER_X, gates[i] - 60.0)), 170.0)
+			effects.sparkle(to_screen(Vector2(athlete.position.x, gates[i] - 40.0)), 170.0)
 			athlete.cheer()
 		else:
+			boost = Settings.SKI_MISS
 			sounds.play("kar", 0.8)
 	if dist >= Hesap.ski_length():
 		phase = Phase.DONE
 		athlete.air_lean = 0.0
 		athlete.eager = false
-		effects.puff(to_screen(Vector2(Settings.SKIER_X + 30.0, skier_y)), 180.0, 12)
+		effects.puff(to_screen(Vector2(athlete.position.x + 30.0, skier_y)), 180.0, 12)
 		sounds.play("kar")
-		var count := passed()
-		_finish(count, count >= int(Settings.GATES * 0.7))
+		player_finished()
 
 
 func _place_skier() -> void:
-	var depth := (skier_y - Settings.SKI_TOP) / (Settings.SKI_BOTTOM - Settings.SKI_TOP)
-	athlete.position = Vector2(Settings.SKIER_X, skier_y)
-	athlete.scale = Vector2.ONE * lerpf(0.82, 1.02, depth)
+	athlete.position = Vector2(screen_x(_wx), skier_y)
+	athlete.scale = Vector2.ONE * scale_at(skier_y)
+	athlete.z_index = z_at(skier_y)
+
+
+# Rakip: kendi şeridinde hafifçe sağa sola salınarak kayar (kapılara girmez; hızı yarış tabanının zaman eğrisi belirler)
+func _pose_rival(r: Dictionary, wx: float, _delta: float) -> void:
+	var node: Node2D = r["node"]
+	var lane: int = r["lane"]
+	var y := lane_y(lane) + 8.0 * sin(_time * 1.3 + float(r["phase"]))
+	node.position = Vector2(screen_x(wx), y)
+	node.scale = Vector2.ONE * scale_at(y)
+	node.air_lean = 0.12 * sin(_time * 1.3 + float(r["phase"]) + 1.0) if not r["done"] else 0.0
+	node.run_amount = 0.0
 
 
 # --- Çizim ---
@@ -171,7 +208,7 @@ func _draw_ground() -> void:
 	var left := screen.position.x - 10.0
 	var right := screen.end.x + 10.0
 	# Uzak dağlar (çok yavaş akar)
-	var far := dist * 0.08
+	var far := cam_x * 0.08
 	var x := left - fmod(far, 420.0) - 420.0
 	while x < right + 420.0:
 		var peak := Vector2(x + 210.0, 210.0 + 40.0 * sin(x * 0.01))
@@ -182,25 +219,31 @@ func _draw_ground() -> void:
 	_ground.draw_rect(Rect2(left, 420.0, right - left, screen.end.y - 410.0), SNOW)
 	_ground.draw_line(Vector2(left, 420.0), Vector2(right, 420.0), SNOW_SHADE, 6.0)
 	# Arkadaki çamlar (yarı hızda akar)
-	var mid := dist * 0.5
+	var mid := cam_x * 0.5
 	x = left - fmod(mid, 190.0) - 190.0
 	while x < right + 190.0:
 		_pine(Vector2(x + 60.0, 440.0), 0.8)
 		x += 190.0
-	# Kar üstünde hafif izler (pistle aynı hızda)
-	var near := fmod(dist, 160.0)
-	for row in 4:
-		var y := 470.0 + row * 60.0
-		x = left - near + row * 40.0
-		while x < right:
-			_ground.draw_line(Vector2(x, y), Vector2(x + 60.0, y), SNOW_SHADE, 3.0)
-			x += 160.0
-	# Kayakçının arkasında kalan kapı direkleri ve bitiş direği
+	# Pistte şerit izleri (kayak izi çizgileri, öne doğru kalınlaşır) ve mesafe işaretleri
+	for i in Settings.LANES:
+		var y := Hesap.lane_edge(i + 1) - 4.0
+		_ground.draw_line(Vector2(left, y), Vector2(right, y), SNOW_SHADE, 2.0 + 2.5 * lane_scale(i))
+	_draw_ticks(_ground, Color(SNOW_SHADE, 0.9), 220.0)
+	_draw_slanted_line(_ground, course_start - 60.0, Color("ff5a6e"), 5.0)
+	# Bitiş: dama desenli çizgi, üst ucunda altın bayrak (alttaki bayrak önde çizilir)
+	_draw_cross_line(_ground, finish_x() - 12.0)
+	var ref_y := Hesap.lane_edge(Settings.LANES / 2)
+	var top := Hesap.lane_edge(0)
+	draw_flag(_ground, Vector2(screen_x(finish_x()) + (ref_y - top) * Settings.FINISH_SLANT + 20.0, top), GOLD, true)
+	# Kayakçının arkasında kalan kapı direkleri
 	_draw_gates(_ground, true)
 
 
 func _draw_front() -> void:
 	_draw_gates(_front, false)
+	var ref_y := Hesap.lane_edge(Settings.LANES / 2)
+	var bottom := Hesap.lane_edge(Settings.LANES)
+	draw_flag(_front, Vector2(screen_x(finish_x()) + (ref_y - bottom) * Settings.FINISH_SLANT + 20.0, bottom), GOLD, true)
 
 
 func _pine(foot: Vector2, s: float) -> void:
@@ -213,18 +256,19 @@ func _pine(foot: Vector2, s: float) -> void:
 	_ground.draw_colored_polygon(PackedVector2Array([foot + Vector2(-10, -84) * s, foot + Vector2(0, -98) * s, foot + Vector2(10, -84) * s]), Color.WHITE)
 
 
-# Kapılar: her kapı iki direk (gate_y ± GATE_HALF); kayakçıdan geride (yukarıda) kalan direkler arkada, önde kalanlar
-# önde çizilir. Geçilen kapı altın parlar, kaçan kapı sallanır.
+# Kapılar: her kapı iki direk (gate_y ± gate_half); kayakçıdan geride (yukarıda) kalan direkler arkada, önde kalanlar
+# önde çizilir. Geçilen kapı altın parlar, kaçan kapı sallanır. Direk boyu derinlikle (şeridin boyuyla) değişir.
 func _draw_gates(ci: Node2D, behind: bool) -> void:
 	for i in gates.size():
 		var gx := gate_x(i)
 		if gx < screen.position.x - 80.0 or gx > screen.end.x + 80.0:
 			continue
 		var gy := gates[i]
+		var k := scale_at(gy) / 0.85
 		var color := FLAG_COLORS[i % 2]
 		if behind:
 			# Kapının açıklığı: iki direk arasında karda renkli şerit (geçilecek yer)
-			var band := Rect2(gx - 16.0, gy - gate_half(), 32.0, gate_half() * 2.0)
+			var band := Rect2(gx - 16.0 * k, gy - gate_half(), 32.0 * k, gate_half() * 2.0)
 			ci.draw_rect(band, Color(color, 0.22))
 			ci.draw_line(band.position, band.position + Vector2(0, band.size.y), Color(color, 0.5), 3.0)
 			ci.draw_line(band.position + Vector2(band.size.x, 0), band.end, Color(color, 0.5), 3.0)
@@ -238,37 +282,26 @@ func _draw_gates(ci: Node2D, behind: bool) -> void:
 			var base := Vector2(gx, gy + side * gate_half())
 			if (base.y < skier_y) != behind:
 				continue
-			var top := base + Vector2.from_angle(-PI / 2.0 + wobble) * 92.0
-			ci.draw_line(base, top, OUT, 7.0)
-			ci.draw_line(base, top, Color.WHITE, 3.0)
-			var flag := PackedVector2Array([top, top + Vector2(38, 14).rotated(wobble), top + Vector2(0, 30).rotated(wobble)])
+			var top := base + Vector2.from_angle(-PI / 2.0 + wobble) * 92.0 * k
+			ci.draw_line(base, top, OUT, 7.0 * k)
+			ci.draw_line(base, top, Color.WHITE, 3.0 * k)
+			var flag := PackedVector2Array([top, top + Vector2(38, 14).rotated(wobble) * k, top + Vector2(0, 30).rotated(wobble) * k])
 			ci.draw_colored_polygon(flag, color)
 			flag.append(flag[0])
 			ci.draw_polyline(flag, OUT, 3.0)
 			if done and results[i] and _flash.has(i):
-				ci.draw_circle(top + Vector2(14, 15), 22.0 * _flash[i], Color(1, 1, 0.7, 0.5))
-	# Bitiş: karda dama desenli çizgi, iki ucunda altın bayraklı direk
-	var fx := Settings.SKIER_X + Hesap.ski_length() - dist
-	if fx > screen.end.x + 120.0:
-		return
-	var y0 := Settings.SKI_TOP - 30.0
-	var y1 := Settings.SKI_BOTTOM + 40.0
-	if behind:
-		var y := y0
-		var row := 0
-		while y < y1:
-			for j in 2:
-				ci.draw_rect(Rect2(fx - 12.0 + j * 12.0, y, 12.0, minf(12.0, y1 - y)), Color.WHITE if (row + j) % 2 == 0 else OUT)
-			y += 12.0
-			row += 1
-	for y in [y0, y1]:
-		if (y < skier_y) == behind:
-			draw_flag(ci, Vector2(fx, y), GOLD, true)
+				ci.draw_circle(top + Vector2(14, 15) * k, 22.0 * _flash[i] * k, Color(1, 1, 0.7, 0.5))
 
 
-func _draw_hud() -> void:
-	var filled := []
-	for ok in results:
-		filled.append(ok)
-	var record_at := int(record) - 1 if record > 0.0 else -1
-	_draw_dots(gates.size(), filled, GOLD, results.size() if phase != Phase.DONE else -1, record_at)
+func _draw_event_hud() -> void:
+	# Kapılar (barın altında): geçilen altın, kaçan soluk, sıradaki nabız gibi atar; hızlanma varken yanında alev
+	var count := gates.size()
+	var gap := 24.0
+	for i in count:
+		var c := Vector2(640.0 + (i - (count - 1) / 2.0) * gap, 104.0)
+		_hud.draw_circle(c, 9.0, Color(1, 1, 1, 0.7))
+		if i < results.size():
+			_hud.draw_circle(c, 6.5, GOLD if results[i] else Color(OUT, 0.25))
+		elif i == results.size() and phase != Phase.DONE:
+			_hud.draw_circle(c, 3.0 + 1.5 * sin(_time * 5.0), Color(OUT, 0.5))
+		_hud.draw_arc(c, 9.0, 0.0, TAU, 16, OUT, 2.0)

@@ -28,6 +28,7 @@ var today: Array = []                  # günün dalları
 var done: Array = []                   # bugün biten dallar
 var open: Array[String] = []           # açık mekânlar
 var records: Dictionary = {}           # dal → {"deger", "hayvan"} (oyunun kayıtları)
+var ranks: Dictionary = {}             # dal → bugünkü madalyasının sırası (1 altın, 2 gümüş, 3 bronz)
 var opening: Dictionary = {}           # açılan mekân → kurdelenin kopuşu (0..1)
 var stars: Stars
 var screen := Rect2(0, 0, 1280, 720)
@@ -235,9 +236,9 @@ func _venue(id: String) -> void:
 		var m := c + Vector2(r * 0.72, -r * 0.72)
 		draw_line(m + Vector2(-10, -26), m, Color("ff5a7a"), 7.0)
 		draw_line(m + Vector2(10, -26), m, Color("d93a5e"), 7.0)
-		Medal.draw_medal(self, m, 22.0)
-	# Rekor bayrağı: rekoru kıran hayvanın yüzü
-	if records.has(id) and open.has(id):
+		Medal.draw_medal(self, m, 22.0, int(ranks.get(id, 1)))
+	# Rekor bayrağı: rekoru kıran hayvanın yüzü (yalnızca rekorlu dallarda)
+	if records.has(id) and open.has(id) and Settings.EVENTS.get(id, {}).get("record", false):
 		var foot := c + Vector2(-r * 0.92, r * 0.3)
 		var pole_top := foot + Vector2(0, -r * 1.25)
 		draw_line(foot, pole_top, OUT, 5.0)
