@@ -36,7 +36,10 @@ MARKALAR = ("flappy", "lego", "whack", "mario", "nintendo", "pokemon", "pikachu"
             # "memory" Ravensburger'in tescilli markası (eşleştirme kartı oyunu); oyun adında kullanılmaz
             "memory",
     # Uluslararası olimpiyat adı ve halkaları korumalıdır; Hayvan Spor Şenliği bu sözcükleri kullanmaz
-    "olymp", "olimpiyat")
+    "olymp", "olimpiyat",
+    # Tanınan dedektif karakterleri (Hayvan Dedektifi bunları çağrıştırmaz)
+    "sherlock", "scooby", "inspector gadget", "müfettiş gadget", "pink panther", "pembe panter", "detective conan",
+    "dedektif conan")
 AG_VE_IZIN = ("HTTPRequest", "HTTPClient", "WebSocketPeer", "StreamPeerTCP", "PacketPeerUDP", "ENetConnection",
               "ENetMultiplayerPeer", "WebRTC", "TCPServer", "UDPServer", "UPNP", "JavaScriptBridge", "shell_open",
               "vibrate_handheld", "AudioStreamMicrophone", "AudioEffectRecord", "AudioEffectCapture", "CameraFeed",

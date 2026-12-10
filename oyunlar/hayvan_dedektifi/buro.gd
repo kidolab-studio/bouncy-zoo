@@ -55,6 +55,8 @@ func _ready() -> void:
 
 func layout(view: Rect2) -> void:
 	_view = view
+	# Gün yıldızları ekranın üstüne yapışır (tablette tasarım alanıyla aşağı kaymaz)
+	stars.layout(Vector2(Settings.STARS_CENTER.x, view.position.y + Settings.STARS_CENTER.y), Settings.STARS_WIDTH)
 	queue_redraw()
 
 
