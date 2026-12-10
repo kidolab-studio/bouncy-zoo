@@ -46,6 +46,16 @@ PAKETLER = {
     "m_yol": (OGA + "ogg_cozy_puzzle_jingle_result.zip", "https://opengameart.org/content/cozy-puzzle-jingle-result"),
     "m_hafiza": (OGA + "Heavenly%20Loop_0.ogg", "https://opengameart.org/content/heavenly-loop"),
     "m_meyve": (OGA + "childrens_march_theme.zip", "https://opengameart.org/content/childrens-march-theme"),
+    # Hayvan Spor Şenliği: kalabalık alkışı ve dalların müzikleri (MintoDog'un yarış müzikleri, hepsi CC0)
+    "alkis_salon": (OGA + "applause-clapping-church-crowd-immersive.wav", "https://opengameart.org/content/applause-in-a-large-hall-or-church"),
+    "alkis_yakin": (OGA + "Well%20Done%20CCBY3.flac", "https://opengameart.org/content/well-done"),
+    "m_orman": (OGA + "joyful_jungle_bpm140_0.ogg", "https://opengameart.org/content/joyful-jungle"),
+    "m_sehir": (OGA + "sunny_city_bpm120_0.ogg", "https://opengameart.org/content/sunny-city"),
+    "m_gok": (OGA + "sky_blue_street_bpm165_0.ogg", "https://opengameart.org/content/sky-blue-street"),
+    "m_stadyum": (OGA + "fever_stadium_bpm165_0.ogg", "https://opengameart.org/content/fever-stadium"),
+    "m_pist": (OGA + "pure_raceway_bpm160_0.ogg", "https://opengameart.org/content/pure-raceway"),
+    "m_dag": (OGA + "blossom_mountain_remake_bpm140_0.ogg", "https://opengameart.org/content/blossom-mountainremake"),
+    "m_cesaret": (OGA + "bravery_run_bpm170_0.ogg", "https://opengameart.org/content/bravery-run"),
 }
 # Kenney casino ve rpg paketlerinin tam bağlantısı sayfadan okunur (sürüm kodu değişebilir)
 
@@ -58,7 +68,7 @@ MENU_CUMLE = 12 * 60 / 70     # menü müziğinde bir cümle: 12 vuruş, 70 BPM 
 #             dikis (sn: döngünün iki ucuna çok kısa kısılma; dikişte "tık" duyulan döngüler için),
 #             dongu ((dönüş sn, son sn, geçiş sn): dosya "son"da biter, çalınca "dönüş"e döner (.import loop_offset'i
 #             buradan yazılır); sondaki "geçiş" kadar bölüm dönüşten önceki bölümle karıştırılır, ek duyulmaz),
-#             seviye (dB: türün hedef seviyesi yerine)
+#             seviye (dB: türün hedef seviyesi yerine), sikistirma (0-1: türün sıkıştırması yerine; büyük = küçük dosya)
 SESLER = {
     # --- Ortak ---
     "dugme_tik": ("interface", "drop_003.ogg", "arayuz", {}),
@@ -103,6 +113,8 @@ SESLER = {
     "tren_duduk": ("kurgu", "tren_duduk", "efekt", {"alcak": 5000}),
     "tren_cufcuf": ("kurgu", "tren_cufcuf", "dongu", {}),
     "tren_fren": ("kurgu", "tren_fren", "efekt", {"alcak": 3000, "sonu_sustur": 0.35}),
+    # --- Hayvan Spor Şenliği (kalabalık alkışı gerçek kayıtlardan kuruldu; kaynak paketler: alkis_salon, alkis_yakin) ---
+    "alkis_kalabalik": ("kurgu", "alkis_kalabalik", "efekt", {"alcak": 9000, "sonu_sustur": 0.4}),
     # --- Müzikler (döngülü) ---
     # Menü: 8 cümle ve kapanış; kapanış atılır, döngü 2. cümleye döner (giriş sadece ilk çalışta tam duyulur)
     "muzik_menu": ("m_ev", "children_soundtrack_3.wav", "muzik",
@@ -112,6 +124,14 @@ SESLER = {
     "muzik_yol_yap": ("m_yol", "Cozy Puzzle Clear (Loop)_BPM85.ogg", "muzik", {"alcak": 7000}),
     "muzik_hafiza": ("m_hafiza", "Heavenly Loop_0.ogg", "muzik", {}),
     "muzik_meyve_topla": ("m_meyve", "Children's March Theme.ogg", "muzik", {"alcak": 7000}),
+    # Hayvan Spor Şenliği: her dalın kendi müziği (parçaların tamamı dikişsiz döngü; tiz yumuşatma, daha sıkı sıkıştırma)
+    "muzik_spor_cuval": ("m_orman", "joyful_jungle_bpm140_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
+    "muzik_spor_okculuk": ("m_sehir", "sunny_city_bpm120_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
+    "muzik_spor_yuzme": ("m_gok", "sky_blue_street_bpm165_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
+    "muzik_spor_basket": ("m_stadyum", "fever_stadium_bpm165_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
+    "muzik_spor_bisiklet": ("m_pist", "pure_raceway_bpm160_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
+    "muzik_spor_kayak": ("m_dag", "blossom_mountain_remake_bpm140_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
+    "muzik_spor_bayrak": ("m_cesaret", "bravery_run_bpm170_0.ogg", "muzik", {"alcak": 8000, "sikistirma": 0.85}),
 }
 
 HEDEF = {"arayuz": -26.0, "efekt": -21.0, "ezgi": -19.0, "dongu": -30.0, "muzik": -22.0}
@@ -278,7 +298,49 @@ def tren_fren(onbellek):
     return (ses * _kenar(len(ses), 0.04, 0.3))[:, None]
 
 
-SENTEZ = {"vuus": vuus, "tren_duduk": tren_duduk, "tren_cufcuf": tren_cufcuf, "tren_fren": tren_fren}
+def _islik(frekans, uzunluk, tohum):
+    """Parmak ıslığı "fiyuuu-fit": yükselip tutunan, hafif titreşimli saf ses, üstünde biraz nefes"""
+    n = int(uzunluk * SR)
+    t = np.arange(n) / SR
+    yukselis = np.minimum(t / 0.18, 1.0)
+    egri = frekans * (0.62 + 0.38 * np.sin(yukselis * np.pi / 2))
+    egri *= np.where(t > uzunluk - 0.12, 1.0 - 0.18 * (t - (uzunluk - 0.12)) / 0.12, 1.0)
+    egri *= 1.0 + 0.012 * np.sin(2 * np.pi * 6.0 * t)
+    faz = 2 * np.pi * np.cumsum(egri) / SR
+    nefes = signal.sosfilt(signal.butter(2, [frekans * 0.7, frekans * 1.3], "band", fs=SR, output="sos"),
+                           np.random.default_rng(tohum).standard_normal(n))
+    ses = np.sin(faz) + 0.15 * nefes / max(np.abs(nefes).max(), 1e-9)
+    return ses * _kenar(n, 0.03, 0.06)
+
+
+def alkis_kalabalik(onbellek):
+    """Kalabalık tribün alkışı: büyük bir salondaki kalabalığın sık alkışından üç ayrı bölüm (biri biraz pes, biri biraz
+    tiz; üst üste binince seyirci çoğalır) + yakından alkışlayan küçük bir grup (canlılık) + iki parmak ıslığı.
+    Hızlı başlar, yaklaşık 1,2 sn'de söner."""
+    salon = oku(bul(onbellek, "alkis_salon", "applause-clapping-church-crowd-immersive.wav"), False)[:, 0]
+    yakin = oku(bul(onbellek, "alkis_yakin", "Well Done CCBY3.flac"), False)[:, 0]
+    uzunluk = 3.2
+    n = int(uzunluk * SR)
+    cikis = np.zeros(n)
+    for bas, oran, kazanc in ((2.5, 1.0, 1.0), (12.0, 0.94, 0.85), (21.0, 1.06, 0.85)):
+        parca = salon[int(bas * SR):int((bas + uzunluk * oran + 0.1) * SR)]
+        parca = signal.resample(parca, int(len(parca) / oran))[:n]
+        parca = parca / np.sqrt(np.mean(parca ** 2))
+        cikis[:len(parca)] += kazanc * parca
+    yakin_parca = yakin[int(0.9 * SR):int(0.9 * SR) + n]
+    yakin_parca = yakin_parca / np.sqrt(np.mean(yakin_parca[:int(1.8 * SR)] ** 2))
+    cikis[:len(yakin_parca)] += 0.9 * yakin_parca
+    for bas, frekans, sure, kazanc, tohum in ((0.25, 2500.0, 0.55, 0.9, 3), (1.15, 2250.0, 0.7, 0.7, 4)):
+        islik = _islik(frekans, sure, tohum)
+        i = int(bas * SR)
+        cikis[i:i + len(islik)] += kazanc * islik
+    t = np.arange(n) / SR
+    zarf = np.minimum(t / 0.06, 1.0) * np.where(t < uzunluk - 1.2, 1.0, ((uzunluk - t) / 1.2) ** 1.6)
+    return (cikis * zarf)[:, None]
+
+
+SENTEZ = {"vuus": vuus, "tren_duduk": tren_duduk, "tren_cufcuf": tren_cufcuf, "tren_fren": tren_fren,
+          "alkis_kalabalik": alkis_kalabalik}
 
 
 def _donus_yaz(ad, saniye):
@@ -348,7 +410,8 @@ def hazirla(onbellek, ad, paket, dosya, tur, isl):
     veri = veri * kazanc
     cikti = os.path.join(BURASI, ad + ".ogg")
     # libsndfile Vorbis'e uzun tampon tek seferde yazılınca (Windows'ta) yığın taşıyor: parça parça yaz
-    with sf.SoundFile(cikti, "w", SR, veri.shape[1], format="OGG", subtype="VORBIS", compression_level=SIKISTIRMA[tur]) as f:
+    sikistirma = isl.get("sikistirma", SIKISTIRMA[tur])
+    with sf.SoundFile(cikti, "w", SR, veri.shape[1], format="OGG", subtype="VORBIS", compression_level=sikistirma) as f:
         for i in range(0, len(veri), 4096):
             f.write(veri[i:i + 4096].astype(np.float32))
     return len(veri) / SR, 20 * np.log10(max(pencere_rms_max(veri), 1e-9)), os.path.getsize(cikti)

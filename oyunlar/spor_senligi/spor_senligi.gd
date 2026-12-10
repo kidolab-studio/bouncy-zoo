@@ -351,6 +351,7 @@ func _start_event() -> void:
 	run_id += 1
 	event.record = record_value(event_id)
 	event.start(athlete_id, kit, int(day_info.get("level", 0)))
+	SesYoneticisi.muzik(Settings.EVENTS[event_id]["music"], self)
 	state = State.EVENT
 
 
@@ -518,6 +519,8 @@ func _show(view: String) -> void:
 			node.stop()
 	if view != "podium":
 		podium.stop()
+	if view != "event" and SesYoneticisi.muzik_caliyor() != "":
+		SesYoneticisi.muzik_durdur()          # dalın müziği yalnızca dalda (tören, şenlik alanı, soyunma odası sessiz)
 	_set_back_capture(view != "field")
 
 

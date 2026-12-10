@@ -86,6 +86,7 @@ func start(animal_id: String, kit: Dictionary, is_record: bool, medal_rank: int 
 	medal.position = medal_home()
 	athlete.watch(to_global(medal.position))
 	_stands.setup(Settings.spectators(animal_id), [Settings.PODIUM_X, Settings.MEDAL_STAND.x] as Array[float])
+	_stands.support(animal_id, kit)
 	_stands.watch(to_global(athlete.position))
 	_front.queue_redraw()
 
@@ -124,6 +125,7 @@ func closing(animal_id: String, kit: Dictionary) -> void:
 		a.come_out(0.3 + i * 0.05)
 		cast.append(a)
 	_stands.setup(Settings.spectators(animal_id), [] as Array[float])
+	_stands.support(animal_id, kit)
 	_dance_loop(_run_id)
 	_front.queue_redraw()
 

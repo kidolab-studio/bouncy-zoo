@@ -72,6 +72,7 @@ func start(animal_id: String, athlete_kit: Dictionary, difficulty: int = 0) -> v
 	athlete.stepped.connect(_on_step)
 	_stands.visible = true
 	_stands.setup(Settings.spectators(animal_id, _reserved_ids()), _stand_gaps())
+	_stands.support(animal_id, athlete_kit)
 	_begin()
 	if _whistle_at_start():
 		sounds.play("duduk")
