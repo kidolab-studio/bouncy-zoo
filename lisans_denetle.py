@@ -31,6 +31,8 @@ MARKALAR = ("flappy", "lego", "whack", "mario", "nintendo", "pokemon", "pikachu"
             "niloya", "rafadan", "kral şakir", "algida",
             # itfaiye temalı tanınan çizgi filmler (Hayvan İtfaiyesi)
             "fireman sam", "itfaiyeci sam", "robocar", "firehouse tales",
+            # denizaltı / deniz kurtarma temalı tanınan çizgi filmler (Hayvan Denizaltısı)
+            "octonaut", "oktonot", "finding nemo", "kayıp balık", "dory", "little mermaid", "ariel",
             # "memory" Ravensburger'in tescilli markası (eşleştirme kartı oyunu); oyun adında kullanılmaz
             "memory",
     # Uluslararası olimpiyat adı ve halkaları korumalıdır; Hayvan Spor Şenliği bu sözcükleri kullanmaz

@@ -35,7 +35,7 @@ const COZUNURLUKLER := [
 #   Vector2(x, y)   görünen alanın oranı olarak dokunuş
 #   sayı            o kadar kare bekle
 #   "yol"           sahnenin kökünden nokta ile ayrılmış özellik yolu (dizi için sıra numarası); bulunan düğümün
-#                   ortasına dokunur. Ör. "level_buttons.0", "screen.new_button"
+#                   ortasına dokunur (yol bir Vector2 verirse o noktaya). Ör. "level_buttons.0", "screen.new_button"
 #   "cek"           ekran görüntüsü al
 const ADIMLAR := {
 	"ucan_kus": [Vector2(0.6, 0.6), 50, "cek"],
@@ -82,6 +82,9 @@ const ADIMLAR := {
 	# albüm; geri düğmesine çift dokunuş albümü kapatır (yol ve olay yerlerinin yerleşimi oyunun tablo testinde
 	# 7 oran × çentik için denetlenir)
 	"hayvan_itfaiyesi": [240, Vector2(0.92, 0.097), 60, "cek", "back_button", 25, "back_button", 60],
+	# Hayvan Denizaltısı: liman ilk ekran (kaptan, denizaltı, görev balonu, kabuk ipi); canlı gelince albüm düğmesi
+	# (sağ alt) → keşif albümü; geri önce albümü kapatır
+	"hayvan_denizaltisi": [240, "album.button_center", 60, "cek", "back_button", 25, "back_button", 60],
 	# Hayvan Spor Şenliği: şenlik alanı ilk ekran (açılış kutlaması); albüm düğmesi (sağ üst) → albüm; geri düğmesine
 	# çift dokunuş albümü kapatır (soyunma odası, dallar ve kürsünün yerleşimi oyunun tablo testinde 7 oran × çentik için
 	# denetlenir)
@@ -223,6 +226,8 @@ func _dugum_bul(yol: String) -> Variant:
 
 
 func _orta(dugum: Variant) -> Vector2:
+	if dugum is Vector2:
+		return dugum
 	if dugum is Control:
 		return (dugum as Control).get_global_rect().get_center()
 	if dugum is Node2D:

@@ -50,6 +50,8 @@ const OYUNLAR := {
 	"spor_senligi": {"giris": [], "bolum": "day"},
 	# Hayvan İtfaiyesi: bölüm = gün; F9 (çağrı sürerken) günü bitirir
 	"hayvan_itfaiyesi": {"giris": [], "bolum": "day"},
+	# Hayvan Denizaltısı: bölüm = gün; F9 (dalış sürerken) günü bitirir
+	"hayvan_denizaltisi": {"giris": [], "bolum": "day"},
 }
 
 var gecis: Node
