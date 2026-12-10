@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/hayvan_dedektifi.gd" id="1_oyun"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/buro.gd" id="2_buro"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/olay_yeri.gd" id="3_olay"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/supheli_sirasi.gd" id="4_sira"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/bulus.gd" id="5_bulus"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/serit.gd" id="6_serit"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/efektler.gd" id="7_efekt"]
+[ext_resource type="Script" path="res://ortak/basili_geri_dugmesi.gd" id="8_geri"]
+[ext_resource type="Script" path="res://oyunlar/hayvan_dedektifi/sesler.gd" id="9_sesler"]
+
+[node name="HayvanDedektifi" type="Control"]
+texture_filter = 4
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_oyun")
+
+[node name="Office" type="Node2D" parent="."]
+script = ExtResource("2_buro")
+
+[node name="Scene" type="Node2D" parent="."]
+visible = false
+script = ExtResource("3_olay")
+
+[node name="Lineup" type="Node2D" parent="."]
+visible = false
+script = ExtResource("4_sira")
+
+[node name="Reveal" type="Node2D" parent="."]
+visible = false
+script = ExtResource("5_bulus")
+
+[node name="Strip" type="Node2D" parent="."]
+visible = false
+z_index = 10
+script = ExtResource("6_serit")
+
+[node name="Effects" type="Node2D" parent="."]
+z_index = 20
+script = ExtResource("7_efekt")
+
+[node name="BackButton" type="Control" parent="."]
+z_index = 40
+layout_mode = 0
+offset_left = 36.0
+offset_top = 20.0
+offset_right = 136.0
+offset_bottom = 120.0
+mouse_filter = 2
+script = ExtResource("8_geri")
+
+[node name="Flash" type="ColorRect" parent="."]
+z_index = 45
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="Fade" type="ColorRect" parent="."]
+z_index = 50
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.968627, 0.952941, 1, 0)
+
+[node name="Sounds" type="Node" parent="."]
+script = ExtResource("9_sesler")

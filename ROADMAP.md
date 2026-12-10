@@ -621,7 +621,7 @@ Görseller `gorseller/svg_uret.py` ile (Besle'ninkini içe aktarır; cam başlı
 
 ### 17. Onuncu premium oyun: Hayvan Dedektifi (`oyunlar/hayvan_dedektifi/`)
 
-**Durum:** Plan. Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Dedektifi" / "Animal Detective" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Kategori **Bulmaca** (İnşaatçılar'dan sonra ikinci Bulmaca premium oyunu). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
+**Durum:** 1. adım bitti (iskelet: büro, park, büyüteç ve örtüler, 3 şüpheli ve ayak izi ipucu, buluş ve eşyayı sahibine verme; vakalar art arda gelir; F6 ile açılır, menüde yok). Sahibi: **emirsalihgmrk**. Menü adı "Hayvan Dedektifi" / "Animal Detective" (öneri; tescilli sözcük yok, `lisans_denetle.py` ile denetlenir). Kategori **Bulmaca** (İnşaatçılar'dan sonra ikinci Bulmaca premium oyunu). Bu plan yalnızca oyunun kendisini kapsar; faturalama ve ebeveyn kapısı (3. bölüm) ayrı iştir. Kart, öteki premium oyunlardaki gibi `"premium": true` ile yalnızca debug derlemede görünür.
 
 **Neden premium ve öteki oyunlardan farkı:** Premium oyunların çoğu "müşteri gelir, raftan alet alınır" döngüsündedir; burada alet rafı yoktur. Çekirdek **gözlem + eleme**: olay yerinde büyüteçle gizli ipuçları aranır, sonra ipuçlarına göre şüpheli sırası daralır ve sonunda tek hayvan kalır (küme mantığı). Bir vaka 4 ekrandır (büro → olay yeri → şüpheli sırası → buluş). **6 olay yeri**, **7 etkileşim türü**, **4 ipucu türü**, **12 gün × 2 vaka**, **iz defteri**, **vaka panosu** ve **sonsuz dedektiflik** modu var. Skor, süre, can, para ve yazı yok.
 

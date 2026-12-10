@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="parlak" cx="0.35" cy="0.3" r="0.6"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF00"/></radialGradient>
+  </defs>
+  <path d="M128 132 L128.0 32.0 A100 100 0 0 1 214.6 82.0 Z" fill="#F05A5A"/>
+  <path d="M128 132 L214.6 82.0 A100 100 0 0 1 214.6 182.0 Z" fill="#FFD23F"/>
+  <path d="M128 132 L214.6 182.0 A100 100 0 0 1 128.0 232.0 Z" fill="#4F9DF0"/>
+  <path d="M128 132 L128.0 232.0 A100 100 0 0 1 41.4 182.0 Z" fill="#5CC24A"/>
+  <path d="M128 132 L41.4 182.0 A100 100 0 0 1 41.4 82.0 Z" fill="#FF9A3D"/>
+  <path d="M128 132 L41.4 82.0 A100 100 0 0 1 128.0 32.0 Z" fill="#A274F0"/>
+  <circle cx="128" cy="132" r="100" fill="url(#parlak)" opacity="0.45"/>
+  <circle cx="128" cy="132" r="100" fill="none" stroke="#3B2F6B" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="128" cy="132" r="18" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="88" cy="82" rx="24" ry="11" transform="rotate(-25 88 82)" fill="#FFFFFF" opacity="0.8"/>
+</svg>
