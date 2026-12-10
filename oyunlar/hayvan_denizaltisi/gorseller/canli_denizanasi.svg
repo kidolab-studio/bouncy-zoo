@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192" viewBox="0 0 256 192">
+  <defs>
+    <radialGradient id="goz" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#6A5A96"/><stop offset="0.55" stop-color="#2A1F45"/><stop offset="1" stop-color="#150F26"/></radialGradient>
+    <radialGradient id="yanak" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF7FA3" stop-opacity="0.85"/><stop offset="1" stop-color="#FF7FA3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="denizanasi" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#FBE3FF"/><stop offset="0.6" stop-color="#E7A8F5"/><stop offset="1" stop-color="#B77AD6"/></radialGradient>
+    <radialGradient id="denizyildizi" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFD9B0"/><stop offset="0.6" stop-color="#FF9F5A"/><stop offset="1" stop-color="#E0703A"/></radialGradient>
+    <radialGradient id="kirpi" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFF6C8"/><stop offset="0.6" stop-color="#FFE07A"/><stop offset="1" stop-color="#E8B53C"/></radialGradient>
+    <radialGradient id="vatoz" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#D8E6F5"/><stop offset="0.6" stop-color="#9DB8D9"/><stop offset="1" stop-color="#6F8DB8"/></radialGradient>
+    <radialGradient id="fener" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#D6E4FF"/><stop offset="0.6" stop-color="#8FA8F0"/><stop offset="1" stop-color="#6478D0"/></radialGradient>
+  </defs>
+  <path d="M88 100 Q76 124 88 146 Q100 166 88 184" fill="none" stroke="#3B2F6B" stroke-width="15" stroke-linecap="round"/>
+  <path d="M88 100 Q76 124 88 146 Q100 166 88 184" fill="none" stroke="#B77AD6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M112 100 Q100 124 112 146 Q124 166 112 184" fill="none" stroke="#3B2F6B" stroke-width="15" stroke-linecap="round"/>
+  <path d="M112 100 Q100 124 112 146 Q124 166 112 184" fill="none" stroke="#B77AD6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M144 100 Q132 124 144 146 Q156 166 144 184" fill="none" stroke="#3B2F6B" stroke-width="15" stroke-linecap="round"/>
+  <path d="M144 100 Q132 124 144 146 Q156 166 144 184" fill="none" stroke="#B77AD6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M168 100 Q156 124 168 146 Q180 166 168 184" fill="none" stroke="#3B2F6B" stroke-width="15" stroke-linecap="round"/>
+  <path d="M168 100 Q156 124 168 146 Q180 166 168 184" fill="none" stroke="#B77AD6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M60 100 Q60 22 128 22 Q196 22 196 100 Q180 110 162 100 Q146 112 128 100 Q110 112 94 100 Q76 110 60 100 Z" fill="url(#denizanasi)" stroke="#3B2F6B" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="100" cy="46" rx="22" ry="8" transform="rotate(-20 100 46)" fill="#FFFFFF" opacity="0.7"/>
+  <circle cx="158" cy="44" r="6" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="172" cy="62" r="4" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="84" cy="76" r="4" fill="#FFFFFF" opacity="0.6"/>
+  <ellipse cx="108" cy="66" rx="10" ry="12" fill="url(#goz)"/>
+  <circle cx="111" cy="62" r="3.6" fill="#FFFFFF"/>
+  <ellipse cx="148" cy="66" rx="10" ry="12" fill="url(#goz)"/>
+  <circle cx="151" cy="62" r="3.6" fill="#FFFFFF"/>
+  <ellipse cx="92" cy="84" rx="10" ry="6" fill="url(#yanak)"/>
+  <ellipse cx="164" cy="84" rx="10" ry="6" fill="url(#yanak)"/>
+  <path d="M116 82 Q128.0 92 140 82" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linecap="round"/>
+</svg>
