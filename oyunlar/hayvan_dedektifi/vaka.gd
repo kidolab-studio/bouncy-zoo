@@ -6,6 +6,8 @@ extends RefCounted
 # Üretim: her ipucunun eleyeceği en az bir "yanlış iz" hayvanı seçilir; i. ipucunda elenen hayvan önceki ipuçlarında
 # ödünç alanla aynıdır (yoksa daha önce elenirdi), i.'de farklıdır. Aksesuar vakaya göre verilir (gerektiğinde ödünç
 # alanınkiyle aynı ya da farklı). Uymayan dağılımda baştan denenir.
+# İpuçlarının bulunma yolu (find): scan (açıkta, büyüteçle), lift (örtünün altında), dust (5. günden sonra ayak izi
+# bazen yüzeyde, fırçayla), pieces (oyuncak odasında aksesuar ipucu yırtık fotoğrafta: parçalar çerçeveye dizilir).
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 
@@ -21,7 +23,7 @@ static func make_case(rng: RandomNumberGenerator, day: Dictionary, index: int, a
 		var made := _try(rng, kinds, suspects, bool(day.get("color", false)), avoid_owner)
 		if not made.is_empty():
 			made["place"] = _pick_place(rng, day["place"])
-			_place_clues(rng, made)
+			_place_clues(rng, made, int(day.get("index", 0)))
 			return made
 	push_error("Hayvan Dedektifi: vaka üretilemedi %s" % [kinds])
 	return make_case(rng, Settings.DAYS[0], 0, avoid_owner)
@@ -44,28 +46,32 @@ static func _try(rng: RandomNumberGenerator, kinds: Array, count: int, by_color:
 	var borrower: String = free[rng.randi() % free.size()]
 	free.erase(borrower)
 	var accessories := {borrower: _random_accessory(rng)}
-	# Hangi ipucunda kaç hayvan elenecek: her ipucuna en az bir, kalanlar rastgele
-	var slots: Array[int] = []
-	for i in kinds.size():
-		slots.append(i)
-	while slots.size() < count - 1:
-		slots.append(rng.randi() % kinds.size())
+	# Hangi ipucunda kim elenecek: önce her ipucuna bir hayvan, kalanlar uygun adayı olan ipuçlarına rastgele
 	var decoys: Array[String] = []
-	for i: int in slots:
-		var options := free.filter(func(a: String) -> bool: return _fits(a, borrower, kinds, i))
+	for n in count - 1:
+		var slot := n
+		if n >= kinds.size():
+			var open: Array[int] = []
+			for i in kinds.size():
+				if free.any(func(a: String) -> bool: return _fits(a, borrower, kinds, i)):
+					open.append(i)
+			if open.is_empty():
+				return {}
+			slot = open[rng.randi() % open.size()]
+		var options := free.filter(func(a: String) -> bool: return _fits(a, borrower, kinds, slot))
 		if options.is_empty():
 			return {}
 		var pick: String = options[rng.randi() % options.size()]
 		free.erase(pick)
 		decoys.append(pick)
-		accessories[pick] = _decoy_accessory(rng, accessories[borrower], kinds, i, by_color)
+		accessories[pick] = _decoy_accessory(rng, accessories[borrower], kinds, slot, by_color)
 	var suspects: Array[String] = [borrower]
 	suspects.append_array(decoys)
 	_shuffle(suspects, rng)
 	var clues: Array[Dictionary] = []
 	for kind: String in kinds:
 		var value := Settings.accessory_key(accessories[borrower]) if kind == "accessory" else Settings.trait_of(borrower, kind)
-		clues.append({"kind": kind, "value": value, "cover": -1, "at": Vector2.ZERO})
+		clues.append({"kind": kind, "value": value, "find": "scan", "cover": -1, "at": Vector2.ZERO})
 	return {
 		"owner": owner, "borrower": borrower, "item": Settings.ITEMS[rng.randi() % Settings.ITEMS.size()],
 		"suspects": suspects, "accessories": accessories, "clues": clues, "surprises": {},
@@ -110,22 +116,32 @@ static func _decoy_accessory(rng: RandomNumberGenerator, theirs: Dictionary, kin
 	return {"kind": Settings.ACCESSORIES[(Settings.ACCESSORIES.find(theirs["kind"]) + 1) % Settings.ACCESSORIES.size()], "color": theirs["color"]}
 
 
-# İpuçlarının yerleri: açıkta (büyüteçle) ya da bir örtünün altında; ipucu olmayan örtülerin altında sürpriz
-static func _place_clues(rng: RandomNumberGenerator, made: Dictionary) -> void:
+# İpuçlarının yerleri ve bulunma yolları; ipucu olmayan örtülerin altında yerin sürprizleri
+static func _place_clues(rng: RandomNumberGenerator, made: Dictionary, day_index: int) -> void:
 	var info: Dictionary = Settings.PLACES[made["place"]]
 	var free_spots: Array = info["spots"].duplicate()
 	var free_covers: Array = range(info["covers"].size())
+	var free_dust: Array = info["dust"].duplicate()
 	_shuffle(free_spots, rng)
 	_shuffle(free_covers, rng)
 	for clue: Dictionary in made["clues"]:
-		if (rng.randf() < 0.4 or free_spots.is_empty()) and not free_covers.is_empty():
+		if clue["kind"] == "accessory" and made["place"] == Settings.PIECES_PLACE and info.has("frame"):
+			clue["find"] = "pieces"
+			clue["at"] = info["frame"]
+			clue["pieces"] = Settings.PIECES_EASY if day_index <= 8 else Settings.PIECES_HARD
+		elif clue["kind"] == "foot" and day_index >= Settings.DUST_FROM_DAY and not free_dust.is_empty() and rng.randf() < Settings.DUST_CHANCE:
+			clue["find"] = "dust"
+			clue["at"] = free_dust.pop_back()
+		elif (rng.randf() < 0.4 or free_spots.is_empty()) and not free_covers.is_empty():
+			clue["find"] = "lift"
 			clue["cover"] = free_covers.pop_back()
 			clue["at"] = info["covers"][clue["cover"]]["at"]
 		else:
 			clue["at"] = free_spots.pop_back()
 	var surprises := {}
+	var kinds: Array = info["surprises"]
 	for cover: int in free_covers:
-		surprises[cover] = Settings.SURPRISES[rng.randi() % Settings.SURPRISES.size()]
+		surprises[cover] = kinds[rng.randi() % kinds.size()]
 	made["surprises"] = surprises
 
 

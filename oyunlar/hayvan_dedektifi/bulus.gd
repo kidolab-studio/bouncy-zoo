@@ -2,10 +2,10 @@ extends Node2D
 # Buluş (Reveal): solda eşyasını kaybeden sahibi (üzgün), sağda eşyayı ödünç alan. Ödünç alan zıplar, eşyayı
 # arkasından çıkarır ve onunla oynar (masum neden: eşya elinde sallanır). Sonra eşya parlar; çocuk eşyayı sahibine
 # sürükler (RETURN). Sahibine yakın bırakılırsa sahibi eşyayı alır ve sevinir, ikisi birlikte dans eder (returned);
-# uzağa bırakılırsa eşya ödünç alanın eline döner. Arka plan park (olay_yeri.gd draw_park).
+# uzağa bırakılırsa eşya ödünç alanın eline döner. Arka plan vakanın olay yeri (yerler.gd).
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
-const Scene := preload("res://oyunlar/hayvan_dedektifi/olay_yeri.gd")
+const Places := preload("res://oyunlar/hayvan_dedektifi/yerler.gd")
 const Animal := preload("res://oyunlar/hayvan_dedektifi/hayvan.gd")
 
 signal returned
@@ -40,6 +40,7 @@ func layout(view: Rect2) -> void:
 func start(new_case: Dictionary) -> void:
 	stop()
 	case = new_case
+	queue_redraw()
 	given = false
 	owner_animal = _make_animal(case["owner"], Settings.REVEAL_OWNER)
 	owner_animal.sad = true
@@ -183,7 +184,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	Scene.draw_park(self, _view)
+	Places.draw_place(self, case.get("place", "park"), _view)
 
 
 # Verilmeyi bekleyen eşyanın çevresinde nabız gibi atan altın halka

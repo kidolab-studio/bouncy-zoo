@@ -6,12 +6,12 @@ extends Node2D
 # sallar). Dokunulan hayvanın başının üstünde ipucunun hayvandaki karşılığı balonla görünür (ayak izinde tabanının
 # izi, tüyde tüyünden tutam, yiyecekte en sevdiği yiyecek, aksesuarda aksesuarı; aksesuar ayrıca parlar).
 # Her şüpheli vakadaki aksesuarını takar.
-# Arka plan park (olay_yeri.gd draw_park) ve bank.
+# Arka plan vakanın olay yeri (yerler.gd) ve bank.
 
 const Settings := preload("res://oyunlar/hayvan_dedektifi/ayarlar.gd")
 const Clue := preload("res://oyunlar/hayvan_dedektifi/ipucu.gd")
 const Case := preload("res://oyunlar/hayvan_dedektifi/vaka.gd")
-const Scene := preload("res://oyunlar/hayvan_dedektifi/olay_yeri.gd")
+const Places := preload("res://oyunlar/hayvan_dedektifi/yerler.gd")
 const Animal := preload("res://oyunlar/hayvan_dedektifi/hayvan.gd")
 const OUT := Color("3b2f6b")
 
@@ -52,6 +52,7 @@ func layout(view: Rect2) -> void:
 func start(new_case: Dictionary) -> void:
 	stop()
 	case = new_case
+	queue_redraw()
 	clue_index = 0
 	active.assign(case["suspects"])
 	chosen.clear()
@@ -203,7 +204,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	Scene.draw_park(self, _view)
+	Places.draw_place(self, case.get("place", "park"), _view)
 	_draw_bench()
 
 

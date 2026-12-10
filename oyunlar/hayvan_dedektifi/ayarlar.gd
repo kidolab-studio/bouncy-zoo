@@ -77,22 +77,97 @@ const ENDLESS_CASES: Array = [["foot", "food"], ["fur", "foot"], ["foot", "fur"]
 const ENDLESS_SUSPECTS := Vector2i(4, 6)
 const CASES_PER_DAY := 2
 
-# --- Olay yerleri (tasarım alanında) ---
-## spots: açıkta saklanan ipuçlarının yerleri (büyüteçle bulunur); covers: örtüler (dokununca kalkar; altında ipucu
-## ya da sürpriz olur), kind: cali (çalı) / yaprak (yaprak yığını)
+# --- Olay yerleri (tasarım alanında; yerler.gd çizer) ---
+## floor: zeminin başladığı yükseklik (ipuçları ve örtüler bunun altında); spots: açıkta saklanan ipuçlarının yerleri
+## (büyüteçle bulunur); covers: örtüler (dokununca kalkar; altında ipucu ya da sürpriz olur; kind: cali, yaprak, kum,
+## kutu, havlu, tencere, yastik, kova, saksi); dust: fırçayla toz sürülen yüzeylerin ortası (buzdolabı kapağı, pencere,
+## kaya; ayak izi orada belirir); surprises: örtülerin altından çıkanlar; dark: gece (ekran loş, büyüteç yerine fener);
+## frame: yırtık fotoğrafın parçalarının yerleştiği çerçeve (yalnızca oyuncak odası); lamp: gecede yanan fener
 const PLACES := {
 	"park": {
+		"floor": 330.0,
 		"spots": [Vector2(540, 440), Vector2(760, 540), Vector2(250, 640), Vector2(930, 630)],
 		"covers": [
 			{"at": Vector2(300, 480), "kind": "cali"},
 			{"at": Vector2(1010, 455), "kind": "cali"},
 			{"at": Vector2(620, 625), "kind": "yaprak"},
 		],
+		"dust": [],
+		"surprises": ["kelebek", "kurbaga"],
+	},
+	"mutfak": {
+		"floor": 400.0,
+		"spots": [Vector2(540, 480), Vector2(780, 560), Vector2(240, 660), Vector2(900, 650)],
+		"covers": [
+			{"at": Vector2(250, 505), "kind": "havlu"},
+			{"at": Vector2(620, 655), "kind": "kutu"},
+			{"at": Vector2(960, 480), "kind": "tencere"},
+		],
+		"dust": [Vector2(1110, 290)],
+		"surprises": ["ugur", "kelebek"],
+	},
+	"bahce": {
+		"floor": 330.0,
+		"spots": [Vector2(540, 440), Vector2(770, 540), Vector2(240, 650), Vector2(920, 640)],
+		"covers": [
+			{"at": Vector2(300, 470), "kind": "cali"},
+			{"at": Vector2(980, 470), "kind": "saksi"},
+			{"at": Vector2(640, 640), "kind": "yaprak"},
+		],
+		"dust": [Vector2(1120, 240)],
+		"surprises": ["kelebek", "ugur", "kurbaga"],
+	},
+	"plaj": {
+		"floor": 360.0,
+		"spots": [Vector2(560, 470), Vector2(790, 560), Vector2(260, 650), Vector2(900, 650)],
+		"covers": [
+			{"at": Vector2(430, 560), "kind": "kum"},
+			{"at": Vector2(640, 655), "kind": "havlu"},
+			{"at": Vector2(990, 480), "kind": "kova"},
+		],
+		"dust": [Vector2(240, 410)],
+		"surprises": ["yengec", "kelebek"],
+	},
+	"oyuncak": {
+		"floor": 400.0,
+		"spots": [Vector2(420, 520), Vector2(240, 660), Vector2(620, 650), Vector2(800, 500)],
+		"covers": [
+			{"at": Vector2(250, 500), "kind": "yastik"},
+			{"at": Vector2(990, 470), "kind": "kutu"},
+			{"at": Vector2(860, 650), "kind": "havlu"},
+		],
+		"dust": [Vector2(1120, 250)],
+		"surprises": ["balon", "ugur"],
+		"frame": Vector2(640, 440),
+	},
+	"kamp": {
+		"floor": 360.0,
+		"spots": [Vector2(540, 470), Vector2(780, 560), Vector2(250, 650), Vector2(910, 650)],
+		"covers": [
+			{"at": Vector2(300, 490), "kind": "cali"},
+			{"at": Vector2(640, 650), "kind": "yaprak"},
+			{"at": Vector2(990, 480), "kind": "kutu"},
+		],
+		"dust": [],
+		"surprises": ["atesbocegi", "kurbaga"],
+		"dark": true,
+		"lamp": Vector2(960, 270),       # çadırdaki fener (loşlukta onun çevresi de aydınlık)
 	},
 }
-const HORIZON_Y := 330.0               # gökyüzü ile çimenin sınırı
+## İpucunun bulunma yolu: scan (açıkta, büyüteçle), lift (örtünün altında), dust (yüzeyde fırçayla; yalnızca ayak
+## izi), pieces (yırtık fotoğrafın parçalarını çerçeveye diz; yalnızca oyuncak odasında aksesuar ipucu)
+const DUST_FROM_DAY := 4               # 5. günden sonra ayak izi bazen yüzeyde (fırça)
+const DUST_CHANCE := 0.5
+const DUST_SIZE := Vector2(150, 140)   # toz sürülen yüzeyin dokunma alanı
+const DUST_RUB := 900.0                # iz bu kadar fırçalama yoluyla (px) tam belirir
+const PIECES_PLACE := "oyuncak"
+const PIECES_EASY := 2                 # 9. günde fotoğraf iki parça, sonra dört
+const PIECES_HARD := 4
+const PHOTO_SIZE := 150.0              # çerçevedeki fotoğrafın kenarı
+const PIECE_SNAP := 80.0               # parça yerine bu kadar yakın bırakılınca oturur
+const PIECE_STARTS: Array[Vector2] = [Vector2(-260, 150), Vector2(240, 160), Vector2(-300, -10), Vector2(300, 0)]
+const DARK_ALPHA := 0.72               # gece sahnesinin loşluğu (fener halkası dışında)
 const COVER_RADIUS := 84.0             # örtünün dokunma yarıçapı
-const SURPRISES: Array[String] = ["kelebek", "kurbaga"]
 const FOOTPRINT_SIZE := 54.0           # olay yerindeki bir ayak izinin boyu
 const SCENE_CLUE_SIZE := 78.0          # olay yerindeki tüy, kırıntı ve aksesuar parçasının boyu
 const TRAIL_STEP := Vector2(62, -18)   # izin bir adımı (üç iz)
@@ -183,12 +258,14 @@ static func accessory_from_key(key: String) -> Dictionary:
 ## Günün tanımı (sonsuzda rastgele); yeri dizi olan günde vaka başına yer vaka.gd seçer
 static func day_info(day: int, endless: bool, rng: RandomNumberGenerator) -> Dictionary:
 	if not endless:
-		return DAYS[clampi(day, 0, DAYS.size() - 1)]
+		var info: Dictionary = DAYS[clampi(day, 0, DAYS.size() - 1)].duplicate()
+		info["index"] = clampi(day, 0, DAYS.size() - 1)
+		return info
 	var cases: Array = []
 	for k in CASES_PER_DAY:
 		cases.append(ENDLESS_CASES[rng.randi() % ENDLESS_CASES.size()])
 	return {"place": PLACES.keys(), "suspects": rng.randi_range(ENDLESS_SUSPECTS.x, ENDLESS_SUSPECTS.y),
-		"color": true, "cases": cases}
+		"color": true, "cases": cases, "index": DAYS.size()}
 
 
 static func feet_similar(a: String, b: String) -> bool:
@@ -251,11 +328,34 @@ static func problems() -> Array[String]:
 			for kind: String in case_kinds:
 				if not CLUE_KINDS.has(kind):
 					out.append("%d. gün: bilinmeyen ipucu türü %s" % [k + 1, kind])
+	for k in DAYS.size():
+		var places: Array = DAYS[k]["place"] if DAYS[k]["place"] is Array else [DAYS[k]["place"]]
+		for place: String in places:
+			if not PLACES.has(place):
+				out.append("%d. gün: bilinmeyen yer %s" % [k + 1, place])
 	for place: String in PLACES:
 		var info: Dictionary = PLACES[place]
 		if info["spots"].size() < 3:
 			out.append("%s: ipucu yeri az" % place)
+		var floor_y: float = info["floor"]
 		for at: Vector2 in info["spots"]:
-			if at.y < HORIZON_Y + 60.0 or at.distance_to(LENS_REST) < LENS_RADIUS * 2.0:
-				out.append("%s: ipucu yeri çimende değil ya da büyütecin üstünde: %s" % [place, at])
+			if at.y < floor_y + 40.0 or at.distance_to(LENS_REST) < LENS_RADIUS * 2.0:
+				out.append("%s: ipucu yeri zeminde değil ya da büyütecin üstünde: %s" % [place, at])
+		for cover: Dictionary in info["covers"]:
+			if cover["at"].distance_to(LENS_REST) < COVER_RADIUS + LENS_RADIUS:
+				out.append("%s: örtü büyütecin üstünde: %s" % [place, cover["at"]])
+			for at: Vector2 in info["spots"]:
+				if at.distance_to(cover["at"]) < COVER_RADIUS + 60.0:
+					out.append("%s: ipucu yeri örtüye çok yakın: %s" % [place, at])
+		for at: Vector2 in info["dust"]:
+			var rect := Rect2(at - DUST_SIZE / 2.0, DUST_SIZE)
+			if at.distance_to(LENS_REST) < LENS_RADIUS + DUST_SIZE.x:
+				out.append("%s: toz yüzeyi büyütecin üstünde" % place)
+			for cover: Dictionary in info["covers"]:
+				if rect.grow(COVER_RADIUS).has_point(cover["at"]):
+					out.append("%s: toz yüzeyi örtüye çok yakın" % place)
+			if rect.position.x < 160.0 or rect.end.x > 1200.0 or rect.position.y < 160.0:
+				out.append("%s: toz yüzeyi kenara / şeride çok yakın" % place)
+		if info.get("surprises", []).is_empty():
+			out.append("%s: sürpriz yok" % place)
 	return out
