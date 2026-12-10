@@ -23,7 +23,11 @@ denizaltı yüzeye çıkar, sıradaki görev limanda başlar. Günler (`DAYS`, 1
 aynı, o günün yeni görevi ilk dalış; 1. gün alet seçimi yok, 2. günden raf, 4. günden iki ip, 7. günden akıntı (ok
 biçimli kabarcıklar; yalnızca sürerken denizaltıyı yana iter), 9. günden iki görevli dalışlar. Gün sonunda kaptan
 iskelede dans eder, üstteki yıldız dolar; 12. günden sonra `OyunBitti` (karakter `kart_kaptan.svg`), sonsuz dalış
-(`ENDLESS_LEVEL`). Geliştiricide F9 o günü bitirir. Görev balonu (resimle) ne yapılacağını gösterir; dalınca
+(`ENDLESS_LEVEL`). Geliştiricide F9 o günü bitirir. Her dalışta yarı derinlikte bir canlı yanından geçer (önce albümde
+olmayanlar); ona dokununca flaş patlar, fotoğrafı keşif albümüne girer (`ALBUM`, 12 canlı; limanda sağ alttaki
+fotoğraf makinesi düğmesi açar, çekilmemişler gölge, fotoğrafa dokununca canlı zıplar ve ses çıkarır). Biten her
+görevin hatırası (`KEEPSAKES`: salyangoz kabuğu, deniz camı, inci, kum doları, oyuncak top, mercan dalı) limanın
+gökyüzündeki kabuk ipine asılır (son 8). Görev balonu (resimle) ne yapılacağını gösterir; dalınca
 köşeye küçülür.
 
 ## Dosyalar
@@ -34,6 +38,7 @@ köşeye küçülür.
   hız / yakınlık sabitleri, `layout()` (ekran düzeni; tasarım alanına göre) ve `problems()` (tablo denetimi).
 - `gorev.gd` — bir görevin rastgele örneği (`make`), günün dalışları (`make_day`), adımları (`steps`), denetimi (`problems`).
 - `yildizlar.gd` — üstteki gün yıldızları ve günün dalış noktaları.
+- `album.gd` — keşif albümü (düğme ve sayfa), `kabuk_rafi.gd` — limandaki kabuk ipi.
 - `deniz.gd` (gökyüzü, su, iskele, dip, kayalar, yosunlar; `front`: dalga şeridi; `obstacles()`: çarpılan kayalar;
   `bloom` / `fish`: görev yerindeki mercanların rengi ve balık sürüsü; `ropes`: şamandıra ipleri, `shell`: sürpriz kabuk), `denizalti.gd` (gövde, lomboz
   içinde kaptan, kıskaçlı kol: `reach`, `fetch` (alıp sepete koyar); `tool`: takılı alet, `lantern_on` / `beam_dir` /
@@ -47,5 +52,6 @@ köşeye küçülür.
 
 ## Kayıt
 
-`user://hayvan_denizaltisi.cfg`: `[ilerleme] gun` (0'dan; sonsuz dalışta yazılmaz). Albüm ve kabuk rafı 6. adımda.
+`user://hayvan_denizaltisi.cfg`: `[ilerleme] gun` (0'dan; sonsuz dalışta yazılmaz), `[album] <canlı> = true`,
+`[raf] kabuklar` (hatıraların görev adları; albüm ve ip sonsuz dalışta da yazılır).
 Test (`oynanis_testi.gd`) 5. günden başlar (kaydı yedekler, sonunda geri yazar).

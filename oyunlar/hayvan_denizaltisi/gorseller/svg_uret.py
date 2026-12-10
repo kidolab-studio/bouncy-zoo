@@ -17,6 +17,8 @@
 # - gorev_sandik.svg: görev simgesi (kumdaki sandık ve kaldırma balonu). Yavru görevinin simgesi yok: balon canlının
 #   küçük resmini ve kalbi gösterir.
 # - canli_denizati.svg: denizatı (yandan, sağa bakar, kıvrık kuyruk, gülümser; 256x192).
+# - canli_denizanasi.svg, canli_denizyildizi.svg, canli_kirpi.svg, canli_vatoz.svg, canli_fener.svg: albüm canlıları
+#   (denizanası, denizyıldızı, kirpi balığı, vatoz, ışıltılı fener balığı; hepsi gülümser, korkutucu değil; 256x192).
 # - kart_kaptan.svg: final ekranının karakteri: cam dalış başlıklı, el sallayan mutlu kaptan ayı (256x256).
 # - gorev_mercan.svg: görev simgesi (kumdaki mercan, renkli yuvaya inen yavru mercan; 216x200).
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
@@ -619,6 +621,122 @@ def card_captain() -> None:
         dome += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="#CFF1FF" stroke="{OUT}" stroke-width="3"/>\n'
     write("kart_kaptan.svg", 256, 256, b + wave + h + _happy_face("ayi") + dome, defs)
 
+ALBUM_COLORS = {
+    "denizanasi": ("#FBE3FF", "#E7A8F5", "#B77AD6"),
+    "denizyildizi": ("#FFD9B0", "#FF9F5A", "#E0703A"),
+    "kirpi": ("#FFF6C8", "#FFE07A", "#E8B53C"),
+    "vatoz": ("#D8E6F5", "#9DB8D9", "#6F8DB8"),
+    "fener": ("#D6E4FF", "#8FA8F0", "#6478D0"),
+}
+
+
+def _eyes(points, rx=11, ry=13) -> str:
+    g = ""
+    for (x, y) in points:
+        g += f'  <ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#goz)"/>\n'
+        g += f'  <circle cx="{x + 3}" cy="{y - 4}" r="{rx * 0.36:.1f}" fill="#FFFFFF"/>\n'
+    return g
+
+
+def _cheeks(points) -> str:
+    return "".join(f'  <ellipse cx="{x}" cy="{y}" rx="10" ry="6" fill="url(#yanak)"/>\n' for (x, y) in points)
+
+
+def _smile(x0, y0, x1, y1, depth=8) -> str:
+    return f'  <path d="M{x0} {y0} Q{(x0 + x1) / 2} {y0 + depth} {x1} {y1}" fill="none" stroke="{OUT}" stroke-width="5" stroke-linecap="round"/>\n'
+
+
+def _jellyfish() -> str:
+    c = ALBUM_COLORS["denizanasi"]
+    g = ""
+    for x in (88, 112, 144, 168):
+        d = f"M{x} 100 Q{x - 12} 124 {x} 146 Q{x + 12} 166 {x} 184"
+        g += f'  <path d="{d}" fill="none" stroke="{OUT}" stroke-width="15" stroke-linecap="round"/>\n'
+        g += f'  <path d="{d}" fill="none" stroke="{c[2]}" stroke-width="8" stroke-linecap="round"/>\n'
+    g += (f'  <path d="M60 100 Q60 22 128 22 Q196 22 196 100 Q180 110 162 100 Q146 112 128 100 Q110 112 94 100 '
+          f'Q76 110 60 100 Z" fill="url(#denizanasi)" {st(7)}/>\n')
+    g += shine(100, 46, 22, 8, -20, 0.7)
+    for (x, y, r) in ((158, 44, 6), (172, 62, 4), (84, 76, 4)):
+        g += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="#FFFFFF" opacity="0.6"/>\n'
+    g += _eyes(((108, 66), (148, 66)), 10, 12) + _cheeks(((92, 84), (164, 84))) + _smile(116, 82, 140, 82, 10)
+    return g
+
+
+def _starfish() -> str:
+    import math
+    pts = []
+    for k in range(10):
+        a = -math.pi / 2 + k * math.pi / 5
+        r = 84 if k % 2 == 0 else 38
+        pts.append(f"{128 + math.cos(a) * r:.1f} {102 + math.sin(a) * r:.1f}")
+    joined = " L".join(pts)
+    g = f'  <path d="M{joined} Z" fill="url(#denizyildizi)" stroke="{OUT}" stroke-width="9" stroke-linejoin="round"/>\n'
+    for k in range(5):
+        a = -math.pi / 2 + k * 2 * math.pi / 5
+        for d in (46, 62):
+            g += f'  <circle cx="{128 + math.cos(a) * d:.1f}" cy="{102 + math.sin(a) * d:.1f}" r="4" fill="#FFF0E0" opacity="0.85"/>\n'
+    g += shine(108, 70, 14, 6, -20, 0.6)
+    g += _eyes(((114, 94), (142, 94)), 9, 11) + _cheeks(((102, 110), (154, 110))) + _smile(118, 110, 138, 110, 9)
+    return g
+
+
+def _puffer() -> str:
+    import math
+    c = ALBUM_COLORS["kirpi"]
+    g = f'  <path d="M66 100 L24 70 Q34 100 24 130 Z" fill="{c[1]}" {st(6)}/>\n'
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        x0, y0 = 132 + math.cos(a) * 60, 100 + math.sin(a) * 56
+        x1, y1 = 132 + math.cos(a) * 80, 100 + math.sin(a) * 74
+        g += f'  <path d="M{x0:.1f} {y0:.1f} L{x1:.1f} {y1:.1f}" stroke="{OUT}" stroke-width="10" stroke-linecap="round"/>\n'
+        g += f'  <path d="M{x0:.1f} {y0:.1f} L{x1:.1f} {y1:.1f}" stroke="{c[2]}" stroke-width="5" stroke-linecap="round"/>\n'
+    g += f'  <ellipse cx="132" cy="100" rx="66" ry="62" fill="url(#kirpi)" {st(7)}/>\n'
+    g += f'  <path d="M90 124 Q132 156 176 124 Q160 150 132 152 Q104 150 90 124 Z" fill="#FFFFFF" opacity="0.7"/>\n'
+    g += shine(110, 60, 20, 8, -20, 0.7)
+    g += f'  <path d="M120 112 Q104 124 112 136" fill="{c[1]}" {st(5)}/>\n'
+    g += _eyes(((150, 84), (176, 86)), 12, 14) + _cheeks(((140, 108), (188, 108)))
+    g += f'  <ellipse cx="190" cy="116" rx="7" ry="8" fill="#8A2A4A" {st(4)}/>\n'
+    return g
+
+
+def _ray() -> str:
+    c = ALBUM_COLORS["vatoz"]
+    g = f'  <path d="M128 136 Q132 168 160 186" fill="none" stroke="{OUT}" stroke-width="12" stroke-linecap="round"/>\n'
+    g += f'  <path d="M128 136 Q132 168 160 186" fill="none" stroke="{c[2]}" stroke-width="6" stroke-linecap="round"/>\n'
+    g += (f'  <path d="M128 34 Q196 42 246 104 Q192 120 150 136 Q128 144 106 136 Q64 120 10 104 Q60 42 128 34 Z" '
+          f'fill="url(#vatoz)" {st(7)}/>\n')
+    for (x, y, r) in ((70, 92, 6), (190, 92, 6), (92, 112, 4), (168, 112, 4), (128, 124, 5)):
+        g += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="#FFFFFF" opacity="0.55"/>\n'
+    g += shine(112, 54, 22, 7, -10, 0.6)
+    g += _eyes(((110, 76), (146, 76)), 10, 12) + _cheeks(((98, 96), (158, 96))) + _smile(116, 96, 140, 96, 10)
+    return g
+
+
+def _lanternfish() -> str:
+    c = ALBUM_COLORS["fener"]
+    g = f'  <path d="M58 104 L16 72 Q28 104 16 136 Z" fill="{c[2]}" {st(6)}/>\n'
+    g += f'  <path d="M146 54 Q164 18 200 26" fill="none" stroke="{OUT}" stroke-width="9" stroke-linecap="round"/>\n'
+    g += f'  <path d="M146 54 Q164 18 200 26" fill="none" stroke="{c[2]}" stroke-width="4" stroke-linecap="round"/>\n'
+    g += '  <circle cx="204" cy="28" r="26" fill="#FFF3A0" opacity="0.45"/>\n'
+    g += f'  <circle cx="204" cy="28" r="13" fill="#FFE45C" {st(5)}/>\n'
+    g += '  <circle cx="200" cy="24" r="4" fill="#FFFFFF"/>\n'
+    g += f'  <ellipse cx="124" cy="104" rx="78" ry="58" fill="url(#fener)" {st(7)}/>\n'
+    for (x, y) in ((84, 120), (104, 134), (128, 140), (152, 134)):
+        g += f'  <circle cx="{x}" cy="{y}" r="5" fill="#FFE45C" opacity="0.9"/>\n'
+    g += shine(100, 74, 22, 8, -20, 0.6)
+    g += _eyes(((160, 92),), 15, 17) + _cheeks(((150, 118),))
+    g += _smile(170, 116, 192, 112, 9)
+    return g
+
+
+def album_creatures() -> None:
+    d = besle.EYE_DEFS
+    for name, col in ALBUM_COLORS.items():
+        d += radial(name, [(0, col[0]), (0.6, col[1]), (1, col[2])], 0.4, 0.3, 0.8)
+    for name, draw in (("denizanasi", _jellyfish), ("denizyildizi", _starfish), ("kirpi", _puffer), ("vatoz", _ray),
+                       ("fener", _lanternfish)):
+        write(f"canli_{name}.svg", 256, 192, draw(), d)
+
 
 if __name__ == "__main__":
     animals()
@@ -637,3 +755,4 @@ if __name__ == "__main__":
     seahorse()
     mission_coral()
     card_captain()
+    album_creatures()

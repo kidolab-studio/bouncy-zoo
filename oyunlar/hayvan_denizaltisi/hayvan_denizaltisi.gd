@@ -28,6 +28,9 @@ extends Control
 # Günler: her gün 3 dalış (kaptan bütün gün aynı); gün bitince limanda kaptan dans eder, üstteki yıldız dolar; 12.
 # günden sonra final ekranı (OyunBitti; sonsuz dalış: rastgele dalışlar, kaydedilmez). 7. günden sonra akıntı
 # denizaltıyı hafifçe yana iter (ok biçimli kabarcıklar). Gün user://hayvan_denizaltisi.cfg'ye kaydedilir.
+# Dalışta yarı derinlikte bir deniz canlısı yanından geçer (passer): ona dokununca flaş patlar, fotoğrafı albüme girer
+# (album.gd; limanda sağ alttaki düğme). Biten her görevden bir hatıra limanın gökyüzündeki kabuk ipine asılır
+# (kabuk_rafi.gd). Albüm ve ip de kaydedilir (sonsuz dalışta da).
 #
 # Ayarlar ayarlar.gd'de. Dünya (World) tek uzun sahne: yukarıda liman, aşağısı deniz; kamera (camera) dünyanın
 # ekranın tepesindeki yeri. Dokunmayı bu script okur: aynı anda tek parmak, geri düğmesine düşen dokunuş düğmeye
@@ -52,6 +55,8 @@ const Sounds := preload("res://oyunlar/hayvan_denizaltisi/sesler.gd")
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
 const Stars := preload("res://oyunlar/hayvan_denizaltisi/yildizlar.gd")
+const Album := preload("res://oyunlar/hayvan_denizaltisi/album.gd")
+const Keepsakes := preload("res://oyunlar/hayvan_denizaltisi/kabuk_rafi.gd")
 const TEX_CHARACTER: Texture2D = preload("res://oyunlar/hayvan_denizaltisi/gorseller/kart_kaptan.svg")
 const SAVE_PATH := "user://hayvan_denizaltisi.cfg"
 const HoldButton := preload("res://ortak/basili_geri_dugmesi.gd")
@@ -74,6 +79,8 @@ enum State { TRANSITION, PLAYING, CELEBRATING }
 @onready var weeds: Weeds = $World/Weeds
 @onready var chest: Chest = $World/Chest
 @onready var stars: Stars = $Stars
+@onready var album: Album = $Album
+@onready var keepsakes: Keepsakes = $World/Keepsakes
 @onready var corals: Corals = $World/Corals
 @onready var mothers_node: Node2D = $World/Mothers
 @onready var sub: Sub = $World/Sub
@@ -92,6 +99,11 @@ var day: int = 0                        # bugün (0'dan)
 var served: int = 0                     # bugün biten dalış
 var day_jobs: Array = []                # günün dalışları (gorev.gd make_day)
 var endless: bool = false               # sonsuz dalış (oyun bittikten sonra)
+var passer: Creature                    # dalışta yanından geçen canlı (fotoğrafı çekilir)
+var snapped: bool = false               # bu dalışta fotoğraf çekildi
+var _passer_dir: float = 1.0
+var _new_keepsake: bool = false
+var _flash: ColorRect
 var job: Dictionary = {}                # görev (gorev.gd make)
 var steps: Array = []
 var step: int = 0
@@ -124,6 +136,16 @@ var _area: Rect2
 func _ready() -> void:
 	for problem in Settings.problems():
 		push_error("Hayvan Denizaltısı ayarları: " + problem)
+	passer = Creature.new()
+	passer.z_index = 1
+	passer.visible = false
+	world.add_child(passer)
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.z_index = 70
+	add_child(_flash)
+	album.photo_tapped.connect(func(id: String) -> void: sounds.play(Settings.CREATURES[id]["voice"], 1.1))
 	_load_progress()
 	back_button.completed.connect(_on_back)
 	stars.setup(Settings.DAYS.size())
@@ -144,7 +166,10 @@ func _exit_tree() -> void:
 
 
 func _on_back() -> void:
-	if screen != "dock":
+	if album.shown:
+		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
+		_close_album()
+	elif screen != "dock":
 		back_button.reset()                 # sahne değişmiyor: düğme yeniden çalışsın
 		_back_to_dock()
 	else:
@@ -187,7 +212,7 @@ func to_screen(point: Vector2) -> Vector2:
 
 # Başlangıç ipucu eli: kaptanı kapağa sürükle; dalış simidine dokun; denizaltıyı görev yerine sür; düğüme / ağa dokun
 func _ipucu() -> Dictionary:
-	if state != State.PLAYING or _finger != -1:
+	if state != State.PLAYING or _finger != -1 or album.shown:
 		return {}
 	match _current().get("kind", -1):
 		Settings.Kind.BOARD:
@@ -244,6 +269,9 @@ func _layout() -> void:
 	plan = Settings.layout(_view, _area, EkranYardimcisi.kenar_payi(SIDE_RIGHT, 40.0), back, float(job.get("side", 1.0)))
 	sea.layout(_view, _area, plan)
 	curtain.size = _view
+	_flash.size = _view
+	album.layout(_view, _area, plan["album_at"], plan["album_radius"])
+	keepsakes.layout(plan["keepsakes_from"], plan["keepsakes_to"])
 	sub.setup(plan["sub"])
 	sub.bounds = plan["bounds"]
 	sub.obstacles = sea.obstacles()
@@ -401,9 +429,12 @@ func _new_mission() -> void:
 	chest.visible = false
 	bubble.pop_out()
 	_place_bubble()
+	passer.visible = false
+	album.show_button = true
 	await _fade(0.0)
 	if id != run_id:
 		return
+	_pop_keepsake()
 	# Canlı sudan başını çıkarır, balon açılır
 	var tween := creature.create_tween()
 	tween.tween_property(creature, "position", plan["dock_creature"], 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -650,9 +681,11 @@ func _dive() -> void:
 	if not await _wait(0.5, id):
 		return
 	dive_button.visible = false
+	album.show_button = false
 	if not await _wait(Settings.DIVE_TIME - 0.3, id):
 		return
 	state = State.PLAYING
+	_spawn_passer()
 	_advance()
 
 
@@ -954,6 +987,12 @@ func _litter_done() -> void:
 func _finish_mission() -> void:
 	var id := run_id
 	state = State.CELEBRATING
+	# Görevin hatırası kabuk ipine (limana dönünce görünür)
+	for m: String in [job["mission"], job["second"]]:
+		if m != "":
+			keepsakes.add(m)
+	_new_keepsake = true
+	_save_collection()
 	# Canlı denizaltının çevresinde bir tur yüzer, kalpler
 	var site: Vector2 = plan["site"]
 	var c: float = plan["creature"]
@@ -1046,6 +1085,7 @@ func _finish_day() -> void:
 	await _fade(0.0)
 	if id != run_id:
 		return
+	_pop_keepsake()
 	if not endless:
 		stars.complete(day)
 	sounds.play("gun_sonu")
@@ -1083,6 +1123,8 @@ func _dock_scene() -> void:
 	sea.shell = 0.0
 	sea.current = 0.0
 	shelf.vanish()
+	passer.visible = false
+	album.show_button = true
 	bubble.visible = false
 	bubble.shown = false
 	if is_instance_valid(captain):
@@ -1143,6 +1185,116 @@ func _load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	day = clampi(int(config.get_value("ilerleme", "gun", 0)), 0, Settings.DAYS.size() - 1)
+	if config.has_section("album"):
+		for key in config.get_section_keys("album"):
+			if key in Settings.ALBUM and config.get_value("album", key, false):
+				album.photos[key] = true
+	var saved = config.get_value("raf", "kabuklar", [])
+	keepsakes.set_items(saved if saved is Array else [])
+
+
+# Albüm ve kabuk ipi sonsuz dalışta da kaydedilir
+func _save_collection() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	for key: String in album.photos:
+		config.set_value("album", key, true)
+	config.set_value("raf", "kabuklar", Array(keepsakes.items))
+	GuvenliKayit.save_config(config, SAVE_PATH)
+
+
+# --- Keşif albümü, fotoğraf, kabuk ipi ---
+
+func _open_album() -> void:
+	_release()
+	album.open()
+	sounds.play("pop", 1.1)
+	SahneGecis.geri_yakalayici = _close_album
+
+
+func _close_album() -> void:
+	album.close()
+	sounds.play("pop", 0.9)
+	if SahneGecis.geri_yakalayici.is_valid() and SahneGecis.geri_yakalayici.get_object() == self:
+		SahneGecis.geri_yakalayici = Callable()
+	_set_back_capture(screen == "sea")
+
+
+# Dalınca yarı derinlikte bir canlı ekranın bir yanından girip yavaşça öbür yana yüzer (önce albümde olmayanlar)
+func _spawn_passer() -> void:
+	var missing: Array = Settings.ALBUM.filter(func(id: String) -> bool: return not album.photos.has(id))
+	var pool: Array = missing if not missing.is_empty() else Settings.ALBUM
+	var id: String = pool[randi() % pool.size()]
+	passer.setup(id, float(plan["creature"]) * Settings.PASSER_SIZE * float(Settings.CREATURES[id]["size"]))
+	passer.scale = Vector2.ONE
+	passer.hop_y = 0.0
+	passer.spin = 0.0
+	_passer_dir = 1.0 if randf() < 0.5 else -1.0
+	passer.facing = _passer_dir
+	var range_: Vector2 = plan["passer_y"]
+	passer.position = Vector2(-passer.size if _passer_dir > 0.0 else _view.x + passer.size, randf_range(range_.x, range_.y))
+	passer.visible = true
+	snapped = false
+
+
+func _move_passer(delta: float) -> void:
+	if not passer.visible or screen != "sea":
+		return
+	passer.position.x += _passer_dir * Settings.PASSER_SPEED * delta
+	if (_passer_dir > 0.0 and passer.position.x > _view.x + passer.size) or (_passer_dir < 0.0 and passer.position.x < -passer.size):
+		_passer_dir = -_passer_dir
+		passer.facing = _passer_dir
+		var range_: Vector2 = plan["passer_y"]
+		passer.position.y = randf_range(range_.x, range_.y)
+
+
+# Fotoğraf: flaş, deklanşör; canlı sevinir, küçük fotoğrafı sağ üste uçar; yeni canlıysa albüme girer
+func _snap() -> void:
+	snapped = true
+	sounds.play("foto")
+	_flash.color.a = 0.8
+	var flash := _flash.create_tween()
+	flash.tween_property(_flash, "color:a", 0.0, 0.35)
+	passer.cheer()
+	sounds.play(Settings.CREATURES[passer.id]["voice"], 1.1)
+	effects.sparkle(passer.position, plan["animal"] * 0.5)
+	var fresh := album.add(passer.id)
+	# Küçük fotoğraf (beyaz çerçeveli) sağ üste uçup kaybolur
+	var photo := Node2D.new()
+	photo.z_index = 70
+	var border := ColorRect.new()
+	border.color = Color("3b2f6b")
+	border.size = Vector2(118, 104)
+	border.position = -border.size * 0.5
+	photo.add_child(border)
+	var frame := ColorRect.new()
+	frame.color = Color.WHITE
+	frame.size = Vector2(110, 96)
+	frame.position = -frame.size * 0.5
+	photo.add_child(frame)
+	var pic := Sprite2D.new()
+	pic.texture = passer._sprite.texture
+	pic.scale = Vector2.ONE * 90.0 / pic.texture.get_width()
+	pic.position = Vector2(0, -4)
+	photo.add_child(pic)
+	photo.position = passer.global_position
+	add_child(photo)
+	var fly := photo.create_tween()
+	fly.tween_property(photo, "scale", Vector2.ONE * 1.2, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fly.tween_property(photo, "position", Vector2(_view.x - 90.0, _view.y * 0.32), 0.6).set_trans(Tween.TRANS_SINE)
+	fly.parallel().tween_property(photo, "scale", Vector2.ONE * 0.5, 0.6)
+	fly.tween_property(photo, "modulate:a", 0.0, 0.25)
+	fly.tween_callback(photo.queue_free)
+	if fresh:
+		sounds.play("cikartma")
+		_save_collection()
+
+
+func _pop_keepsake() -> void:
+	if _new_keepsake:
+		_new_keepsake = false
+		keepsakes.pop()
+		sounds.play("sepet", 1.2)
 
 
 # Sonsuz dalışta yazılmaz
@@ -1177,6 +1329,15 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if back_button.handle_touch(touch):
 			return
+		if album.shown:
+			if touch.pressed:
+				album.press(touch.position)
+			elif album.release(touch.position):
+				_close_album()
+			return
+		if touch.pressed and _finger == -1 and state == State.PLAYING and album.button_contains(touch.position):
+			_open_album()
+			return
 		if touch.pressed:
 			if _finger == -1:
 				_touch_down(touch.index, touch.position)
@@ -1184,13 +1345,16 @@ func _input(event: InputEvent) -> void:
 			_touch_up(touch.position)
 		return
 	var drag := event as InputEventScreenDrag
-	if drag and drag.index == _finger:
+	if drag and drag.index == _finger and not album.shown:
 		_touch_move(drag.position)
 
 
 func _touch_down(index: int, point: Vector2) -> void:
 	idle_time = 0.0
 	if state != State.PLAYING:
+		return
+	if screen == "sea" and passer.visible and not snapped and passer.contains(point):
+		_snap()
 		return
 	var at := point - world.global_position
 	match _current()["kind"]:
@@ -1380,7 +1544,8 @@ func _process(delta: float) -> void:
 		elif job["decoy"] != "" and not _decoy_seen and sub.position.distance_to(plan["decoy"]) <= Settings.ARRIVE_RADIUS:
 			_decoy_surprise()
 	# Uzun süre dokunulmazsa sırası gelen şey kıpırdar / parlar
-	if state == State.PLAYING and _finger == -1:
+	_move_passer(delta)
+	if state == State.PLAYING and _finger == -1 and not album.shown:
 		idle_time += delta
 		if idle_time >= Settings.HINT_DELAY:
 			idle_time = 0.0

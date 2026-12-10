@@ -30,6 +30,9 @@ extends SceneTree
 #   - günler: her gün 3 dalış (kaptan aynı, yeni görev ilk dalış, çift görev ve akıntı ancak gününde); 5. günden
 #     başlar (alet seçimi, iki ip); akıntı yalnızca sürerken iter; gün sonunda yıldız dolar, ertesi gün kaydedilir; son
 #     günde F9 günü bitirir, final ekranı açılır, sonsuz dalış başlar (kaydedilmez);
+#   - dalışta yanından canlı geçer; ona dokununca fotoğrafı albüme girer (kaydedilir); biten görevin hatırası kabuk
+#     ipine asılır (kaydedilir); limanda albüm düğmesi albümü açar, çekilmiş fotoğrafa dokununca kapanmaz, dışarı
+#     dokununca kapanır;
 #   - denizde çift dokunuşlu geri limana döner (yeni görev); limanda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -85,6 +88,7 @@ func _initialize() -> void:
 		await _play_mission("8", true)
 		await _play_mission("9", false)
 		await _play_days()
+		await _album_test()
 		await _back_from_sea()
 		await _back_to_menu()
 	_finish()
@@ -166,6 +170,8 @@ func _play_mission(prefix: String, full: bool) -> void:
 		game.next_mission = SEQUENCE[_next % SEQUENCE.size()]
 		_next += 1
 	_check(game.screen == "dock" and _kind() == Settings.Kind.BOARD, "%s: limanda biniş sırası yok" % prefix)
+	_check(game.album.show_button, "%s: limanda albüm düğmesi yok" % prefix)
+	var done_job: Dictionary = game.job
 	_check(game.bubble.shown, "%s: görev balonu açılmadı" % prefix)
 	_check_hint(prefix + " biniş")
 	if full:
@@ -204,6 +210,20 @@ func _play_mission(prefix: String, full: bool) -> void:
 	_check(_kind() == Settings.Kind.STEER, "%s: sürüş sırası gelmedi" % prefix)
 	_check(game.camera > 50.0, "%s: kamera aşağı inmedi (%.0f)" % [prefix, game.camera])
 	_check(game.sea.current == game.job["current"], "%s: akıntı görünmüyor" % prefix)
+	_check(game.passer.visible and not game.album.show_button, "%s: yanından canlı geçmiyor / albüm düğmesi denizde" % prefix)
+	if full:
+		# Canlıya dokununca fotoğrafı çekilir, albüme girer (sürüş başlamaz)
+		var id: String = game.passer.id
+		game.passer.position = game.to_world(Vector2(game._view.x * 0.8, game._view.y * 0.62))
+		await _frames(2)
+		_tap(game.passer.global_position)
+		await _frames(20)
+		_check(game.snapped and game.album.photos.has(id) and not game.sub.steering, "%s: fotoğraf çekilmedi" % prefix)
+		var saved := ConfigFile.new()
+		saved.load(SAVES[0])
+		_check(saved.get_value("album", id, false), "%s: fotoğraf kaydedilmedi" % prefix)
+		if prefix == "1":
+			await _shot(prefix + "_04_foto")
 	_check(game.sub.drift.x == game.job["current"] * Settings.CURRENT_SPEED, "%s: akıntı sürerken itmiyor" % prefix)
 	_check(game.sea.ropes.size() == (2 if game.job["decoy"] != "" else 1), "%s: şamandıra ipi sayısı yanlış" % prefix)
 	_check(game.sea.ropes[0][0] == Settings.BUOY_COLORS[game.job["rope"]] and game.sea.ropes[0][1] == game.plan["park"], "%s: ip görev yerine gitmiyor" % prefix)
@@ -291,6 +311,7 @@ func _play_mission(prefix: String, full: bool) -> void:
 			break
 	_check(game.screen == "dock" and game.state == game.State.PLAYING, "%s: sıradaki görev başlamadı" % prefix)
 	_check(game.camera < 5.0, "%s: kamera limana dönmedi" % prefix)
+	_check(game.keepsakes.items.has(done_job["mission"]), "%s: görevin hatırası kabuk ipine asılmadı" % prefix)
 
 
 func _choose_tool(prefix: String, full: bool) -> void:
@@ -615,6 +636,29 @@ func _play_days() -> void:
 	config = ConfigFile.new()
 	config.load(SAVES[0])
 	_check(int(config.get_value("ilerleme", "gun", -1)) == Settings.DAYS.size() - 1, "sonsuz dalış günü kaydetti")
+
+
+# Limanda albüm düğmesi albümü açar; çekilmiş fotoğrafa dokununca kapanmaz; dışarı dokununca kapanır
+func _album_test() -> void:
+	await _wait_playing()
+	var album: Node2D = game.album
+	_check(album.photos.size() > 0, "albümde fotoğraf yok")
+	_tap(album.button_center)
+	await _frames(30)
+	_check(album.shown, "albüm açılmadı")
+	_check(game._ipucu().is_empty(), "albüm açıkken ipucu eli")
+	await _shot("13_album")
+	var i: int = Settings.ALBUM.find(album.photos.keys()[0])
+	_tap(album.cell_center(i))
+	await _frames(20)
+	_check(album.shown, "fotoğrafa dokununca albüm kapandı")
+	_tap(Vector2(game._view.x * 0.5, 12.0))
+	await _frames(20)
+	_check(not album.shown and game.state == game.State.PLAYING, "dışarı dokununca albüm kapanmadı")
+	var saved := ConfigFile.new()
+	saved.load(SAVES[0])
+	_check((saved.get_value("raf", "kabuklar", []) as Array).size() == game.keepsakes.items.size(), "kabuk ipi kaydedilmedi")
+	await _shot("14_kabuk_ipi")
 
 
 func _back_from_sea() -> void:

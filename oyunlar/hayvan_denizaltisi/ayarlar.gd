@@ -25,7 +25,21 @@ const CREATURES := {
 	"fok": {"voice": "ork", "size": 0.95},
 	"yengec": {"voice": "tikir", "size": 0.75},
 	"denizati": {"voice": "piti", "size": 0.8},
+	"denizanasi": {"voice": "bulu", "size": 0.7},
+	"denizyildizi": {"voice": "piti", "size": 0.62},
+	"kirpi": {"voice": "pop", "size": 0.62},
+	"vatoz": {"voice": "uuu", "size": 0.95},
+	"fener": {"voice": "isilti", "size": 0.66},
 }
+## Keşif albümü: dalışta yanından geçen canlıların fotoğrafı (album.gd; sırası albümdeki sıra)
+const ALBUM: Array[String] = ["kaplumbaga", "yunus", "ahtapot", "balina", "fok", "yengec", "denizati", "denizanasi",
+	"denizyildizi", "kirpi", "vatoz", "fener"]
+## Geçen canlının hızı (px/sn) ve boyu (görev canlısının boyuna göre)
+const PASSER_SPEED := 70.0
+const PASSER_SIZE := 0.62
+## Kabuk ipindeki hatıralar (görev türü başına bir çeşit; kabuk_rafi.gd) ve ipte en çok kaç tane
+const KEEPSAKES: Array[String] = ["ag", "cop", "magara", "yavru", "sandik", "mercan"]
+const SHELF_MAX := 8
 ## Kaybolan yavru görevinin yavruları (anneleri aynı türün büyüğü)
 const BABIES: Array[String] = ["yunus", "balina", "fok"]
 ## Aletler (görseli gorseller/alet_<ad>.svg): makas (ağ), kıskaç (çöp), fener (karanlık mağara), balon (batık sandık)
@@ -227,6 +241,13 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2, 
 		# Üstte günün yıldızları (geri düğmesi hizasında, ortada)
 		"stars_center": Vector2(x0 + 640.0, back.get_center().y),
 		"stars_width": 560.0,
+		# Albüm düğmesi (limanda sağ altta) ve kabuk ipi (gökyüzünde sağ üstte)
+		"album_at": Vector2(minf(x0 + 1180.0, screen.x - right_pad - 66.0), area.end.y - 90.0),
+		"album_radius": 56.0,
+		"keepsakes_from": Vector2(x0 + 985.0, top + 124.0),
+		"keepsakes_to": Vector2(minf(x0 + 1235.0, screen.x - right_pad - 14.0), top + 114.0),
+		# Yanından geçen canlının yüksekliği (yarı derinlik)
+		"passer_y": Vector2(water_y + 450.0, water_y + 740.0),
 		"bubble_size": clampf(area.size.y * 0.27, 180.0, 210.0),
 		# Deniz
 		"dive_to": Vector2(x0 + 600.0, water_y + 300.0),
@@ -289,6 +310,14 @@ static func problems() -> Array[String]:
 		for id in pair:
 			if not MISSIONS.has(id):
 				out.append("çift görev tanımsız: %s" % id)
+	for id in ALBUM:
+		if not CREATURES.has(id):
+			out.append("albüm canlısı tanımsız: %s" % id)
+		elif not ResourceLoader.exists("res://oyunlar/hayvan_denizaltisi/gorseller/canli_%s.svg" % id):
+			out.append("albüm canlısının görseli yok: %s" % id)
+	for id in MISSION_ORDER:
+		if not id in KEEPSAKES:
+			out.append("görevin hatırası yok: %s" % id)
 	if MAX_COUNT > CORAL_COLORS.size():
 		out.append("mercan rengi az")
 	for baby in BABIES:
