@@ -71,9 +71,10 @@ func start(animal_id: String, athlete_kit: Dictionary, difficulty: int = 0) -> v
 	athlete.set_kit(athlete_kit)
 	athlete.stepped.connect(_on_step)
 	_stands.visible = true
-	_stands.setup(Settings.spectators(animal_id), _stand_gaps())
+	_stands.setup(Settings.spectators(animal_id, _reserved_ids()), _stand_gaps())
 	_begin()
-	sounds.play("duduk")
+	if _whistle_at_start():
+		sounds.play("duduk")
 
 
 ## Ekran değişti: screen_local ekranın tamamı yerel birimde
@@ -115,6 +116,16 @@ func hint() -> Dictionary:
 
 func _begin() -> void:
 	pass
+
+
+## Tribüne oturmayacak hayvanlar (yarışta rakipler)
+func _reserved_ids() -> Array[String]:
+	return []
+
+
+## Dal başlarken düdük çalsın mı (yarışta düdük yeşil ışıkta çalar)
+func _whistle_at_start() -> bool:
+	return true
 
 
 ## Tribünde boş kalacak yerler (x; ör. potanın arkası)

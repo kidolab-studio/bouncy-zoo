@@ -137,9 +137,26 @@ const ARROW_TIME := 0.5               # okun hedefe uçuş süresi
 const ARROW_ARC := 46.0
 const ARROW_REST := 0.7               # okun ardından sonraki oka geçmeden önce bekleme (sn)
 
+# --- Yarış (çuval, yüzme, bisiklet, kayak: sporcu + rakipler yan yana şeritlerde) ---
+const LANES := 4
+const PLAYER_LANE := 2                  # sporcunun şeridi (0 arkada, 3 önde)
+## Şeritlerin ayak noktaları (arkadan öne; aralık büyür = derinlik) ve boyutları (perspektif)
+const LANE_Y: Array[float] = [474.0, 531.0, 596.0, 668.0]
+const LANE_SCALE: Array[float] = [0.56, 0.62, 0.69, 0.77]
+const PLAYER_SCREEN_X := 330.0          # kamera sporcuyu ekranda bu x'te tutar
+const CAMERA_FINISH_X := 1030.0         # kamera durunca bitiş çizgisi ekranda burada
+const RIVALS := 3
+const LIGHTS_TIME := 2.1                # üç ışık yanıp yeşile döner, sonra yarış başlar
+const RANK_WAIT := 1.6                  # sporcu bitirdikten sonra rakipleri bekleme (en çok)
+const RANK_BOARD_TIME := 3.0            # sıralama panosu
+const FINISH_SLANT := 0.28              # bitiş çizgisinin eğikliği (derinlik hissi)
+## Rakibin bitiş süresi, referans sürenin bu aralıkla çarpımı (düzeye göre); kolayda rakipler yavaş, zorda hızlı
+const RIVAL_FACTOR: Array[Vector2] = [Vector2(1.1, 1.6), Vector2(0.95, 1.35), Vector2(0.85, 1.15)]
+## Dala göre referans süre (sn): iyi oynayan bir çocuğun yaklaşık süresi
+const REF_TIME := {"cuval": 24.0, "yuzme": 20.0, "bisiklet": 26.0, "kayak": 18.0}
+
 # --- Çuval yarışı ---
-const SACK_START_X := 150.0
-const FINISH_X := 1150.0             # bitiş çizgisi (kurdele)
+const SACK_LENGTH := 2400.0          # başlangıçtan bitiş çizgisine (kurdele); kamera sporcuyu izler
 const HOP_DISTANCE := 52.0           # her dokunuşta hop
 const SUPER_DISTANCE := 92.0         # ritimde dokununca süper hop
 const HOP_TIME := 0.34
@@ -152,11 +169,7 @@ const RING_RADIUS := 64.0            # hedef halka (sporcunun ortasında)
 const RING_START := 2.4              # küçülen halka bu kat büyük başlar
 
 # --- Yüzme ---
-const SWIM_START_X := 170.0
-const WALL_X := 1170.0               # havuzun sağ duvarı (bitiş)
-const POOL_TOP := 522.0              # arkadaki suyun üstü
-const WATER_Y := 546.0               # sporcunun önündeki su çizgisi (göğsü suyun üstünde)
-const SWIM_Y := 566.0                # yüzen sporcunun ayak noktası
+const SWIM_LENGTH := 4000.0          # başlangıçtan duvara; kamera yüzücüyü izler
 const STROKE_DISTANCE := 74.0        # sırayla (sol-sağ) kulaç
 const WEAK_DISTANCE := 26.0          # aynı taraf üst üste
 const STROKE_TIME := 0.32
@@ -180,14 +193,12 @@ const PREVIEW_TIME := 0.42           # kesik noktalı yörünge bu kadar saniyel
 const SHOT_TIME := 2.6               # bir atış en çok bu kadar sürer
 
 # --- Bisiklet ---
-const ROAD_START := 160.0             # bisikletin beklediği yer (arka tekerin önü)
-const ROAD_END := 900.0               # bitiş çizgisi
-const ROAD_Y := 540.0                 # düz yolun yüzeyi
+const BIKE_LENGTH := 2600.0           # başlangıçtan bitiş çizgisine (kamera bisikleti izler)
+const ROAD_Y := 540.0                 # düz yolun referans yüksekliği (tepe hesabı; şeritler kendi yüksekliğinde)
 ## Tepeler: (başlangıç x, bitiş x, yükseklik); yol iki uçta düz, aralarda yumuşak tümsek
-const HILLS: Array[Vector3] = [Vector3(320, 530, 70), Vector3(620, 860, 95)]
-const WHEEL_RADIUS := 40.0
-const WHEEL_BASE := 92.0              # iki teker arası
-const RIDER_SCALE := 0.8              # bisikletteki sporcu biraz küçük
+const HILLS: Array[Vector3] = [Vector3(520, 800, 55), Vector3(1150, 1500, 70), Vector3(1850, 2150, 60)]
+const WHEEL_RADIUS := 32.0
+const WHEEL_BASE := 74.0              # iki teker arası
 const PEDAL_GAIN := 13.5              # pedalın her radyanı bu kadar ilerletir (düz yolda)
 const UPHILL_SLOW := 0.55             # en dik yokuşta pedal bu kadar etkili
 const COAST_SPEED := 260.0            # inişte kendiliğinden kayma hızı (en dik inişte)
@@ -197,12 +208,14 @@ const CRANK_REACH := Vector2(28, 260) # parmağın pedala uzaklığı bu aralık
 const CRANK_STEP_MAX := 0.7           # bir dokunma olayında en çok bu kadar radyan
 
 # --- Kayak ---
-const SKIER_X := 330.0                # kayakçının ekrandaki yeri (pist sola akar)
 const SKI_TOP := 470.0                # kayakçının en yukarı / en aşağı ayak noktası (arka / ön şerit)
 const SKI_BOTTOM := 650.0
-const SKI_SPEED := 270.0              # pistin akış hızı
 const SKI_STEER := 9.0                # kayakçı parmağın yüksekliğine bu çabuklukla döner
-const GATES := 10                     # kapı sayısı
+const SKI_BOOST := 0.3                # hızlanma tamken pist hızı bu oranda artar (kapıdan geçince dolar)
+const SKI_BOOST_GAIN := 0.5           # her geçilen kapıda hızlanma payı
+const SKI_BOOST_DECAY := 0.25         # hızlanma saniyede bu kadar söner (0 a doğru)
+const SKI_MISS := -0.4                # kaçırılan kapıda hızlanma bu değere düşer (hafif yavaşlama)
+const GATES := 16                     # kapı sayısı
 const GATE_GAP := 330.0               # kapılar arası
 const GATE_FIRST := 700.0             # ilk kapının başlangıçtan uzaklığı
 const GATE_HALF := 56.0               # kapının yarı açıklığı (iki bayrak arası)
@@ -326,11 +339,33 @@ static func animal(id: String) -> SportAnimalData:
 	return load("res://oyunlar/spor_senligi/hayvanlar/%s.tres" % id) as SportAnimalData
 
 
-## Tribündeki arkadaşlar: sporcu dışındaki hayvanlardan SPECTATOR_SPOTS kadar (karışık sırayla)
-static func spectators(athlete: String) -> Array[String]:
-	var out: Array[String] = []
+## Yarışın rakipleri: sporcu dışından RIVALS hayvan, her biri farklı renkte formalı. [{"id", "kit", "lane"}]
+static func pick_rivals(athlete: String, athlete_kit: Dictionary) -> Array[Dictionary]:
+	var ids: Array[String] = []
 	for id in ANIMALS:
 		if id != athlete:
+			ids.append(id)
+	ids.shuffle()
+	var colors: Array = KIT_COLORS.keys()
+	colors.erase(athlete_kit.get("color", ""))
+	colors.shuffle()
+	var lanes: Array[int] = []
+	for i in LANES:
+		if i != PLAYER_LANE:
+			lanes.append(i)
+	lanes.shuffle()
+	var out: Array[Dictionary] = []
+	for i in RIVALS:
+		out.append({"id": ids[i], "lane": lanes[i], "kit": {"color": colors[i], "pattern": KIT_PATTERNS.pick_random(),
+			"emblem": EMBLEMS.pick_random(), "accessory": ACCESSORIES.pick_random()}})
+	return out
+
+
+## Tribündeki arkadaşlar: sporcu (ve exclude'daki rakipler) dışındaki hayvanlardan SPECTATOR_SPOTS kadar (karışık sırayla)
+static func spectators(athlete: String, exclude: Array[String] = []) -> Array[String]:
+	var out: Array[String] = []
+	for id in ANIMALS:
+		if id != athlete and not exclude.has(id):
 			out.append(id)
 	out.shuffle()
 	out.resize(SPECTATOR_SPOTS.size())
@@ -382,9 +417,9 @@ static func problems() -> Array[String]:
 			out.append("kayak kapısı şeritten geniş")
 	if BEAT_EARLY >= BEAT_TIME or SUPER_DISTANCE <= HOP_DISTANCE:
 		out.append("çuval ritmi bozuk")
-	if WEAK_DISTANCE >= STROKE_DISTANCE or WATER_Y <= POOL_TOP:
+	if WEAK_DISTANCE >= STROKE_DISTANCE:
 		out.append("yüzme ayarları bozuk")
-	if HILLS.any(func(h: Vector3) -> bool: return h.x <= ROAD_START or h.y >= ROAD_END):
+	if HILLS.any(func(h: Vector3) -> bool: return h.x <= 170.0 + 100.0 or h.y >= 170.0 + BIKE_LENGTH - 300.0):
 		out.append("tepe yolun ucunda")
 	if GATE_LANES.any(func(y: float) -> bool: return y < SKI_TOP or y > SKI_BOTTOM):
 		out.append("kapı kayak şeridinin dışında")

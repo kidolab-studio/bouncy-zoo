@@ -1,6 +1,6 @@
 extends RefCounted
 # Hayvan Spor Şenliği: sahneden bağımsız saf hesaplar (headless test edilir; testler/tablo_testi.gd).
-# Okçuluk: nişanın gezinmesi, okun puanı. Çuval: ritim halkası.
+# Okçuluk: nişanın gezinmesi, okun puanı. Yarış: rakip süresi ve ilerlemesi, şerit kenarları. Çuval: ritim halkası.
 # Yüzme: kulacın uzunluğu. Basket: atış hızı, topun bir adımı (pano, çember, basket), atış sonucu, bulunabilir atış.
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
@@ -31,6 +31,39 @@ static func archery_ratio(scores: Array) -> float:
 	for s: int in scores:
 		total += s
 	return float(total) / (3.0 * maxf(1.0, float(Settings.EVENTS["okculuk"]["attempts"])))
+
+
+# --- Yarış (rakipler, şeritler) ---
+
+## Rakibin bitiş süresi (sn): referans süre x düzeye göre aralıkta rastgele
+static func rival_time(ref: float, level: int, rng: RandomNumberGenerator) -> float:
+	var f := Settings.RIVAL_FACTOR[clampi(level, 0, Settings.RIVAL_FACTOR.size() - 1)]
+	return ref * rng.randf_range(f.x, f.y)
+
+
+## Rakibin ilerlemesi 0..1: t süre sonra, total sürede biter; ortası hafif dalgalı (öne geçip geri kalabilir), başı ve sonu kesin
+static func rival_progress(t: float, total: float, phase: float) -> float:
+	var p := clampf(t / maxf(total, 0.01), 0.0, 1.0)
+	return clampf(p + 0.03 * sin(p * PI * 3.0 + phase) * sin(p * PI), 0.0, 1.0)
+
+
+## Oyuncunun sırası: kendinden kısa sürede bitiren rakip sayısı + 1
+static func rank_among(player_time: float, rival_times: Array) -> int:
+	var rank := 1
+	for t: float in rival_times:
+		if t < player_time:
+			rank += 1
+	return rank
+
+
+## Şeridin kenarı (j: 0..LANES; üst kenar ... alt kenar): komşu şeritlerin ortası, uçlarda yarım aralık
+static func lane_edge(j: int) -> float:
+	var y := Settings.LANE_Y
+	if j <= 0:
+		return y[0] - (y[1] - y[0]) * 0.5
+	if j >= Settings.LANES:
+		return y[Settings.LANES - 1] + (y[Settings.LANES - 1] - y[Settings.LANES - 2]) * 0.5
+	return (y[j - 1] + y[j]) * 0.5
 
 
 # --- Çuval yarışı ---
