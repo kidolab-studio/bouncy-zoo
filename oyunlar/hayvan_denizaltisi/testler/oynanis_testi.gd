@@ -27,6 +27,9 @@ extends SceneTree
 #     sürer; görev yeri sağda ya da solda olabilir;
 #   - iki görevli dalışlar (ağ + çöp, sandık + çöp): iki alet de takılır, iki görev sırayla yapılır;
 #   - kutlama, yüzeye çıkış, sıradaki görev limanda başlar (beş görev türü ve iki çift de oynanır);
+#   - günler: her gün 3 dalış (kaptan aynı, yeni görev ilk dalış, çift görev ve akıntı ancak gününde); 5. günden
+#     başlar (alet seçimi, iki ip); akıntı yalnızca sürerken iter; gün sonunda yıldız dolar, ertesi gün kaydedilir; son
+#     günde F9 günü bitirir, final ekranı açılır, sonsuz dalış başlar (kaydedilmez);
 #   - denizde çift dokunuşlu geri limana döner (yeni görev); limanda ana menüye.
 # <klasör> içine ekran görüntüleri kaydeder. Kullanıcının kayıtları yedeklenip geri yazılır.
 
@@ -34,7 +37,10 @@ const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 const Mission := preload("res://oyunlar/hayvan_denizaltisi/gorev.gd")
 const GAME_SCENE := "res://oyunlar/hayvan_denizaltisi/hayvan_denizaltisi.tscn"
 const MENU_SCENE := "res://ana_menu/ana_menu.tscn"
-const SAVES := ["user://ipucu_eli.cfg", "user://ipucu_eli.cfg.bak"]
+const SAVES := ["user://hayvan_denizaltisi.cfg", "user://hayvan_denizaltisi.cfg.bak", "user://ipucu_eli.cfg",
+	"user://ipucu_eli.cfg.bak", "user://oyun_bitti.cfg", "user://oyun_bitti.cfg.bak"]
+## Test bu günden başlar (alet seçimi, iki ip, üç anne)
+const START_DAY := 4
 ## Oynanacak görevler sırayla (ilki rastgele gelir; sonra bu listeden sıradaki)
 const SEQUENCE := ["ag", "cop", "magara", "yavru", "sandik", "mercan", "ag+cop", "sandik+cop"]
 
@@ -42,6 +48,7 @@ var out := ""
 var game: Node
 var _fails := 0
 var _next := 0
+var _own_day := false                   # true: sıradaki görevi test seçmez (günün kendi dalışı gelir)
 var _backups := {}
 
 
@@ -59,6 +66,9 @@ func _initialize() -> void:
 		if FileAccess.file_exists(path):
 			_backups[path] = FileAccess.get_file_as_bytes(path)
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var config := ConfigFile.new()
+	config.set_value("ilerleme", "gun", START_DAY)
+	config.save(SAVES[0])
 	_check(Settings.problems().is_empty(), "ayarlar: %s" % ", ".join(Settings.problems()))
 	_check_missions()
 	await _open()
@@ -74,6 +84,7 @@ func _initialize() -> void:
 		await _play_mission("7", true)
 		await _play_mission("8", true)
 		await _play_mission("9", false)
+		await _play_days()
 		await _back_from_sea()
 		await _back_to_menu()
 	_finish()
@@ -89,6 +100,30 @@ func _check_missions() -> void:
 		var kinds := steps.map(func(step: Dictionary) -> int: return step["kind"])
 		_check(kinds.find(Settings.Kind.DIVE) == 1 + (job["tools"].size() if not job["options"].is_empty() else 0), "dalış yanlış sırada")
 		_check(kinds.count(Settings.Kind.CHOOSE) == (job["tools"].size() if not job["options"].is_empty() else 0), "alet seçimi sayısı yanlış")
+	# Günler: her gün 30 kez üretilir (sonsuz dahil)
+	for d in Settings.DAYS.size() + 1:
+		var endless := d == Settings.DAYS.size()
+		var info := Settings.day_info(d, endless)
+		var level: Dictionary = info["level"]
+		for k in 30:
+			var jobs := Mission.make_day(d, endless)
+			_check(jobs.size() == Settings.DAY_DIVES, "%d. gün: dalış sayısı yanlış" % (d + 1))
+			for i in jobs.size():
+				var job: Dictionary = jobs[i]
+				for problem in Mission.problems(job):
+					_check(false, "%d. gün: %s" % [d + 1, problem])
+				_check(job["captain"] == jobs[0]["captain"], "%d. gün: kaptan değişti" % (d + 1))
+				_check(job["mission"] in info["missions"] and (job["second"] == "" or job["second"] in info["missions"]), "%d. gün: günde olmayan görev" % (d + 1))
+				if info["new"] != "":
+					_check((i == 0) == (job["mission"] == info["new"]) or (i > 0 and job["mission"] == info["new"]), "%d. gün: yeni görev ilk dalış değil" % (d + 1))
+					_check(i > 0 or job["second"] == "", "%d. gün: yeni görev tek başına gelmedi" % (d + 1))
+				_check(job["second"] == "" or float(level["double"]) > 0.0, "%d. gün: iki görevli dalış erken geldi" % (d + 1))
+				_check((job["current"] != 0.0) == bool(level["current"]), "%d. gün: akıntı ayarı uyulmadı" % (d + 1))
+				_check((job["decoy"] != "") == (int(level["ropes"]) == 2), "%d. gün: ip sayısı uyulmadı" % (d + 1))
+				_check(job["options"].is_empty() == (int(level["tools"]) == 0 or job["tools"].is_empty()), "%d. gün: alet seçimi uyulmadı" % (d + 1))
+				_check(job["options"].size() <= Settings.SHELF_SLOTS, "%d. gün: rafa sığmıyor" % (d + 1))
+				if i > 0:
+					_check(job["mission"] != jobs[i - 1]["mission"], "%d. gün: aynı görev arka arkaya" % (d + 1))
 
 
 func _finish() -> void:
@@ -127,8 +162,9 @@ func _kind() -> int:
 func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
 	# Sıradaki görev listeden (hepsi oynansın)
-	game.next_mission = SEQUENCE[_next % SEQUENCE.size()]
-	_next += 1
+	if not _own_day:
+		game.next_mission = SEQUENCE[_next % SEQUENCE.size()]
+		_next += 1
 	_check(game.screen == "dock" and _kind() == Settings.Kind.BOARD, "%s: limanda biniş sırası yok" % prefix)
 	_check(game.bubble.shown, "%s: görev balonu açılmadı" % prefix)
 	_check_hint(prefix + " biniş")
@@ -167,6 +203,8 @@ func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
 	_check(_kind() == Settings.Kind.STEER, "%s: sürüş sırası gelmedi" % prefix)
 	_check(game.camera > 50.0, "%s: kamera aşağı inmedi (%.0f)" % [prefix, game.camera])
+	_check(game.sea.current == game.job["current"], "%s: akıntı görünmüyor" % prefix)
+	_check(game.sub.drift.x == game.job["current"] * Settings.CURRENT_SPEED, "%s: akıntı sürerken itmiyor" % prefix)
 	_check(game.sea.ropes.size() == (2 if game.job["decoy"] != "" else 1), "%s: şamandıra ipi sayısı yanlış" % prefix)
 	_check(game.sea.ropes[0][0] == Settings.BUOY_COLORS[game.job["rope"]] and game.sea.ropes[0][1] == game.plan["park"], "%s: ip görev yerine gitmiyor" % prefix)
 	_check_hint(prefix + " sürüş")
@@ -227,6 +265,7 @@ func _play_mission(prefix: String, full: bool) -> void:
 	await _wait_playing()
 	_check(_kind() != Settings.Kind.STEER, "%s: görev yerinde park etmedi" % prefix)
 	_check(game.sub.position.distance_to(game.plan["park"]) < 6.0, "%s: park yeri yanlış" % prefix)
+	_check(game.sub.drift == Vector2.ZERO, "%s: park edince akıntı itiyor" % prefix)
 	for mission in [game.job["mission"], game.job["second"]]:
 		match mission:
 			"ag":
@@ -531,6 +570,51 @@ func _net_mission(prefix: String, full: bool) -> void:
 		if game.state == game.State.CELEBRATING or (game.sub.carrying and game.state == game.State.PLAYING):
 			break
 	_check(net.taken and game.sub.carrying, "%s: ağ sepete alınmadı" % prefix)
+
+
+# Günler: günün son dalışı bitince gün sonu ve ertesi gün (kayıt); son günde F9 → final; sonsuz dalış
+func _play_days() -> void:
+	await _wait_playing()
+	var before: int = game.day
+	_check(before > START_DAY, "test günleri ilerlemedi (gün %d)" % before)
+	_check(game.stars.is_done(START_DAY) and not game.stars.is_done(before), "gün yıldızları yanlış")
+	game.served = Settings.DAY_DIVES - 1
+	game.next_mission = "cop"
+	game._new_mission()
+	_own_day = true
+	await _play_mission("10", false)
+	_own_day = false
+	_check(game.day == before + 1 and game.stars.is_done(before) and game.served == 0, "gün sonunda ertesi gün başlamadı (gün %d)" % game.day)
+	var config := ConfigFile.new()
+	_check(config.load(SAVES[0]) == OK and int(config.get_value("ilerleme", "gun", -1)) == game.day, "gün kaydedilmedi")
+	_check(game.job == game.day_jobs[0], "ertesi günün ilk dalışı gelmedi")
+	# Son gün: F9 kısayolu günü bitirir, gün sonu, final ve ortak final ekranı
+	game._start_day(Settings.DAYS.size() - 1, false)
+	await _wait_playing()
+	game._dev_finish_day()
+	await _frames(100)
+	_check(game.state == game.State.CELEBRATING and game.screen == "dock", "F9 günü bitirmedi")
+	await _shot("11_gun_sonu")
+	var screen: Node = null
+	for k in 900:
+		await process_frame
+		for child in root.get_children():
+			if child is OyunBitti:
+				screen = child
+		if screen:
+			break
+	_check(screen != null and OyunBitti.tamamlandi_mi("hayvan_denizaltisi"), "final ekranı açılmadı / oyun tamamlanmadı")
+	if screen == null:
+		return
+	await _frames(240)
+	await _shot("12_final")
+	screen._ayar["sonsuz"].call()
+	screen.queue_free()
+	await _wait_playing()
+	_check(game.endless and game.screen == "dock" and game.stars.current == Settings.DAYS.size(), "sonsuz dalış başlamadı")
+	config = ConfigFile.new()
+	config.load(SAVES[0])
+	_check(int(config.get_value("ilerleme", "gun", -1)) == Settings.DAYS.size() - 1, "sonsuz dalış günü kaydetti")
 
 
 func _back_from_sea() -> void:

@@ -71,11 +71,48 @@ const MISSION_ORDER: Array[String] = ["ag", "cop", "magara", "yavru", "sandik", 
 const DOUBLE_PAIRS: Array = [["ag", "cop"], ["sandik", "cop"]]
 ## Şamandıra ipleri: görev yerine giden yol balondaki renkte; ikinci ip (ropes 2) küçük bir sürprize gider
 const BUOY_COLORS := {"kirmizi": Color("ff6b6b"), "sari": Color("ffd23f"), "yesil": Color("7fd66b"), "mor": Color("c68bff")}
-## Zorluk (şimdilik tek): görevin sayısı (düğüm / çöp / ışıltı) aralığı; tools: raftaki alet sayısı (0: seçim yok,
-## denizaltıya görevin aleti kendiliğinden takılır), mothers: yavru görevindeki anne sayısı (2-3), ropes: şamandıra ipi
-## sayısı (1-2), double: iki görevli dalış olasılığı (0-1)
-const LEVEL := {"count": Vector2i(1, 3), "tools": 3, "mothers": 3, "ropes": 2, "double": 0.0}
+## Zorluk: görevin sayısı (düğüm / çöp / ışıltı / yığın / mercan) aralığı; tools: raftaki alet sayısı (0: seçim yok,
+## denizaltıya görevin aleti kendiliğinden takılır; en çok raftaki yer kadar), mothers: yavru görevindeki anne sayısı
+## (2-3), ropes: şamandıra ipi sayısı (1-2), double: iki görevli dalış olasılığı (0-1), current: akıntı var mı
+## Günler (bölümler): her gün DAY_DIVES dalış. missions: o gün gelebilecek görevler; new: o gün ilk kez gelen görev
+## (günün ilk dalışı olur ve o gün başka görevle birlikte gelmez); level: zorluk. Günün kaptanı bütün gün aynıdır; aynı
+## görev arka arkaya gelmez.
+const DAY_DIVES := 3
+const DAYS: Array[Dictionary] = [
+	{"missions": ["ag", "cop"], "new": "ag", "level": {"count": Vector2i(1, 2), "tools": 0, "mothers": 2, "ropes": 1,
+		"double": 0.0, "current": false}},
+	{"missions": ["ag", "cop", "magara"], "new": "magara", "level": {"count": Vector2i(1, 2), "tools": 2, "mothers": 2,
+		"ropes": 1, "double": 0.0, "current": false}},
+	{"missions": ["ag", "cop", "magara", "yavru"], "new": "yavru", "level": {"count": Vector2i(1, 3), "tools": 2,
+		"mothers": 2, "ropes": 1, "double": 0.0, "current": false}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik"], "new": "sandik", "level": {"count": Vector2i(1, 3),
+		"tools": 2, "mothers": 2, "ropes": 2, "double": 0.0, "current": false}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "mercan", "level": {"count": Vector2i(2, 3),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.0, "current": false}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(2, 4),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.0, "current": false}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(2, 4),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.0, "current": true}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(2, 4),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.0, "current": true}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(2, 5),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.34, "current": true}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(3, 5),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.34, "current": true}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(3, 5),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.5, "current": true}},
+	{"missions": ["ag", "cop", "magara", "yavru", "sandik", "mercan"], "new": "", "level": {"count": Vector2i(3, 5),
+		"tools": 3, "mothers": 3, "ropes": 2, "double": 0.67, "current": true}},
+]
+## Sonsuz dalış (oyun bittikten sonra): bütün görevler, rastgele zorluk bu aralıklarda
+const ENDLESS_LEVEL := {"count": Vector2i(1, 5), "tools": 3, "mothers": 3, "ropes": 2, "double": 0.4, "current": true}
+## Testlerde ve tek görev üretiminde kullanılan zorluk (gün seçilmezse)
+const LEVEL := {"count": Vector2i(1, 3), "tools": 3, "mothers": 3, "ropes": 2, "double": 0.0, "current": false}
 const MAX_COUNT := 5
+## Raftaki yer (en çok bu kadar alet)
+const SHELF_SLOTS := 3
+## Akıntı: denizaltıyı yana iten hız (px/sn; en yüksek hızın küçük bir parçası)
+const CURRENT_SPEED := 45.0
 
 ## Sürüş: en yüksek hız (px/sn), ivme (px/sn²); parmağa yaklaştıkça yavaşlar (SLOW_RADIUS içinde)
 const MAX_SPEED := 520.0
@@ -126,10 +163,26 @@ const FADE_TIME := 0.7
 const DIVE_TIME := 1.6
 const SURFACE_TIME := 2.0
 const CELEBRATION_TIME := 2.4
+## Gün sonu kutlaması ve final kutlaması (sn)
+const DAY_END_TIME := 3.2
+const FINALE_TIME := 3.4
 
 
 static func animal(id: String) -> SubAnimalData:
 	return load("res://oyunlar/hayvan_denizaltisi/hayvanlar/%s.tres" % id) as SubAnimalData
+
+
+## Günün bilgisi (index: 0'dan; sonsuzda bütün görevler, ENDLESS_LEVEL)
+static func day_info(index: int, endless: bool = false) -> Dictionary:
+	if endless:
+		return {"missions": MISSION_ORDER, "new": "", "level": ENDLESS_LEVEL}
+	return DAYS[clampi(index, 0, DAYS.size() - 1)]
+
+
+## Günün iki görevli çiftleri: iki görev de o gün gelebilir, hiçbiri o günün yeni görevi değil
+static func day_pairs(info: Dictionary) -> Array:
+	return DOUBLE_PAIRS.filter(func(pair: Array) -> bool:
+		return pair[0] in info["missions"] and pair[1] in info["missions"] and not info["new"] in pair)
 
 
 static func texture(id: String) -> Texture2D:
@@ -170,7 +223,10 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2, 
 		"dive": Vector2(x0 + 850.0, water_y + 110.0),
 		"dive_radius": clampf(area.size.y * 0.088, 58.0, 66.0),
 		"dock_creature": Vector2(x0 + 1100.0, water_y + 18.0),
-		"bubble": Vector2(x0 + 800.0, maxf(top + 175.0, back.end.y + 100.0)),
+		"bubble": Vector2(x0 + 800.0, maxf(top + 190.0, back.end.y + 112.0)),
+		# Üstte günün yıldızları (geri düğmesi hizasında, ortada)
+		"stars_center": Vector2(x0 + 640.0, back.get_center().y),
+		"stars_width": 560.0,
 		"bubble_size": clampf(area.size.y * 0.27, 180.0, 210.0),
 		# Deniz
 		"dive_to": Vector2(x0 + 600.0, water_y + 300.0),
@@ -204,19 +260,35 @@ static func problems() -> Array[String]:
 			out.append("%s: adımsız" % id)
 		if MISSIONS[id].get("tool", "") != "" and not MISSIONS[id]["tool"] in TOOLS:
 			out.append("%s: alet tanımsız" % id)
-	var count: Vector2i = LEVEL["count"]
-	if count.x < 1 or count.y > MAX_COUNT or count.x > count.y:
-		out.append("sayı aralığı geçersiz")
-	if LEVEL["tools"] < 0 or LEVEL["tools"] > TOOLS.size():
-		out.append("alet sayısı geçersiz")
+	out.append_array(level_problems(LEVEL, "LEVEL"))
+	out.append_array(level_problems(ENDLESS_LEVEL, "ENDLESS_LEVEL"))
+	var seen: Array = []
+	for i in DAYS.size():
+		var info: Dictionary = DAYS[i]
+		var name := "%d. gün" % (i + 1)
+		out.append_array(level_problems(info["level"], name))
+		for id: String in info["missions"]:
+			if not MISSIONS.has(id):
+				out.append("%s: görev tanımsız: %s" % [name, id])
+		var new: String = info["new"]
+		if new != "" and (not new in info["missions"] or new in seen):
+			out.append("%s: yeni görev geçersiz: %s" % [name, new])
+		for id: String in info["missions"]:
+			if not id in seen and id != new and i > 0:
+				out.append("%s: %s ilk kez geliyor ama yeni görev değil" % [name, id])
+			if not id in seen:
+				seen.append(id)
+		if (info["missions"] as Array).size() < 2:
+			out.append("%s: görev az (arka arkaya aynısı gelir)" % name)
+		if float(info["level"]["double"]) > 0.0 and day_pairs(info).is_empty():
+			out.append("%s: iki görevli dalış için uygun çift yok" % name)
+	for id in MISSION_ORDER:
+		if not id in seen:
+			out.append("görev hiçbir günde gelmiyor: %s" % id)
 	for pair in DOUBLE_PAIRS:
 		for id in pair:
 			if not MISSIONS.has(id):
 				out.append("çift görev tanımsız: %s" % id)
-	if LEVEL["ropes"] < 1 or LEVEL["ropes"] > 2:
-		out.append("ip sayısı geçersiz")
-	if LEVEL["mothers"] < 2 or LEVEL["mothers"] > BABIES.size():
-		out.append("anne sayısı geçersiz")
 	if MAX_COUNT > CORAL_COLORS.size():
 		out.append("mercan rengi az")
 	for baby in BABIES:
@@ -225,5 +297,25 @@ static func problems() -> Array[String]:
 	for id in MISSIONS:
 		if not id in MISSION_ORDER:
 			out.append("görev sırada yok: %s" % id)
+	return out
+
+
+static func level_problems(level: Dictionary, name: String) -> Array[String]:
+	var out: Array[String] = []
+	for key in ["count", "tools", "mothers", "ropes", "double", "current"]:
+		if not level.has(key):
+			out.append("%s: %s yok" % [name, key])
+			return out
+	var count: Vector2i = level["count"]
+	if count.x < 1 or count.y > MAX_COUNT or count.x > count.y:
+		out.append("%s: sayı aralığı geçersiz" % name)
+	if level["tools"] < 0 or level["tools"] > SHELF_SLOTS:
+		out.append("%s: alet sayısı geçersiz" % name)
+	if level["ropes"] < 1 or level["ropes"] > 2:
+		out.append("%s: ip sayısı geçersiz" % name)
+	if level["mothers"] < 2 or level["mothers"] > BABIES.size():
+		out.append("%s: anne sayısı geçersiz" % name)
+	if float(level["double"]) < 0.0 or float(level["double"]) > 1.0:
+		out.append("%s: iki görev olasılığı geçersiz" % name)
 	return out
 

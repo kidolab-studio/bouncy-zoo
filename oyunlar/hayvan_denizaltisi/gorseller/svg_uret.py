@@ -17,6 +17,7 @@
 # - gorev_sandik.svg: görev simgesi (kumdaki sandık ve kaldırma balonu). Yavru görevinin simgesi yok: balon canlının
 #   küçük resmini ve kalbi gösterir.
 # - canli_denizati.svg: denizatı (yandan, sağa bakar, kıvrık kuyruk, gülümser; 256x192).
+# - kart_kaptan.svg: final ekranının karakteri: cam dalış başlıklı, el sallayan mutlu kaptan ayı (256x256).
 # - gorev_mercan.svg: görev simgesi (kumdaki mercan, renkli yuvaya inen yavru mercan; 216x200).
 # Logo, yazı, amblem yok; tanınan bir çizgi film ekibini ya da deniz karakterini çağrıştıran çizim yapılmaz.
 
@@ -582,6 +583,43 @@ def mission_coral() -> None:
     write("gorev_mercan.svg", 216, 200, g)
 
 
+def _happy_face(name: str) -> str:
+    # Mutlu yüz (256 tuval; Hayvan İtfaiyesi svg_uret.py'den kopya): kapalı yay gözler, pembe yanaklar, gülen ağız
+    f = besle.FACES[name]
+    y, dx, rx, ry = f["eye"]
+    face = ""
+    for x in (128 - dx, 128 + dx):
+        face += f'  <path d="M{x - rx} {y + 4} Q{x} {y - ry - 2} {x + rx} {y + 4}" fill="none" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/>\n'
+    cy, cdx = f["cheek"]
+    face += "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
+    my, mw = f["mouth"]
+    k = mw / 13.0
+    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
+             f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
+    return face
+
+
+def card_captain() -> None:
+    # Final ekranı karakteri: cam dalış başlıklı mutlu ayı, sağ eliyle el sallar (yanında hareket çizgileri, kabarcıklar)
+    bd, b, hd, h = besle.ANIMALS["ayi"]()
+    head_defs = "".join(line + "\n" for line in hd.splitlines() if line and line not in bd)
+    defs = bd + head_defs + besle.EYE_DEFS + radial("cam", [(0, "#FFFFFF"), (0.7, "#CFF1FF"), (1, "#8FD6F5")], 0.35, 0.3, 0.8)
+    wave = f'  <path d="M196 196 Q214 160 220 128" fill="none" stroke="{OUT}" stroke-width="26" stroke-linecap="round"/>\n'
+    wave += '  <path d="M196 196 Q214 160 220 128" fill="none" stroke="#B07A4A" stroke-width="16" stroke-linecap="round"/>\n'
+    wave += f'  <circle cx="221" cy="120" r="17" fill="#C98F5A" {st(6)}/>\n'
+    for r in (34, 48):
+        wave += f'  <path d="M{221 + r * 0.7:.1f} {120 - r * 0.7:.1f} Q{221 + r:.1f} {120:.1f} {221 + r * 0.7:.1f} {120 + r * 0.7:.1f}" fill="none" stroke="{OUT}" stroke-width="5" stroke-linecap="round" opacity="0.7"/>\n'
+    dome = '  <circle cx="128" cy="122" r="112" fill="url(#cam)" opacity="0.28"/>\n'
+    dome += f'  <circle cx="128" cy="122" r="112" fill="none" stroke="{OUT}" stroke-width="9"/>\n'
+    dome += '  <circle cx="128" cy="122" r="106" fill="none" stroke="#BFEFFF" stroke-width="5" opacity="0.9"/>\n'
+    dome += '  <path d="M62 70 Q82 36 124 28" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.85"/>\n'
+    for (x, y, r) in ((30, 60, 9), (18, 30, 6), (38, 12, 4)):
+        dome += f'  <circle cx="{x}" cy="{y}" r="{r}" fill="#CFF1FF" stroke="{OUT}" stroke-width="3"/>\n'
+    write("kart_kaptan.svg", 256, 256, b + wave + h + _happy_face("ayi") + dome, defs)
+
+
 if __name__ == "__main__":
     animals()
     dome()
@@ -598,3 +636,4 @@ if __name__ == "__main__":
     mission_chest()
     seahorse()
     mission_coral()
+    card_captain()
