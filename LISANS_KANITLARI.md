@@ -1,6 +1,6 @@
 # Lisans kanıtları
 
-Bu dosya, uygulamada kullanılan her dış varlığın (ses, müzik, yazı tipi) nereden geldiğini ve hangi lisansla
+Bu dosya, uygulamada kullanılan her dış varlığın (ses, müzik, yazı tipi, kod eklentisi) nereden geldiğini ve hangi lisansla
 alındığını kanıtlamak için tutulur. İnceleme sonucu ve değerlendirme `LISANSLAR.md`'de, ortak seslerin dökümü
 `ortak/sesler/SESLER.md`'de durur; burada yalnızca kanıt vardır.
 
@@ -150,6 +150,23 @@ dosyalardan 2 Ekim 2026'da alındı (Spor Şenliği'nin alkışı ve müzikleri 
 
 Godot Engine 4.7.2 (MIT lisansı). Lisans metni ve motorun içindeki üçüncü taraf bileşenlerin bildirimleri
 uygulamadaki Lisanslar ekranında, çalışırken motordan okunarak gösterilir (`ana_menu/lisanslar.gd`).
+
+## Google Play faturalandırma eklentisi
+
+GodotGooglePlayBilling 3.3.0 (Godot Engine contributors, MIT lisansı). Resmi Godot eklentisi; 12 Aralık 2026'da
+sürüm sayfasından indirildi ve değiştirilmeden `addons/GodotGooglePlayBilling/` içine kondu.
+
+| Kanıt | Değer |
+|---|---|
+| Sürüm sayfası | https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/tag/3.3.0 |
+| Lisans sayfası ve arşiv kopyası | https://github.com/godot-sdk-integrations/godot-google-play-billing/blob/master/LICENSE ([2025-12-02](http://web.archive.org/web/20251202124249/https://github.com/godot-sdk-integrations/godot-google-play-billing/blob/master/LICENSE)) |
+| İndirilen arşiv `godot-google-play-billing.zip` | `20d75623d6f337f08d8283c83098b73678d5f575e39247af5a8eb80588b18568` |
+| `bin/release/GodotGooglePlayBilling-release.aar` | `b667b4ae3ecf91d7dea90bebd4ba5a7aef56cfc2cd7de4787aeb51a1927dcef7` |
+| `bin/debug/GodotGooglePlayBilling-debug.aar` | `f7f8f3f1c8099e58127332c8c27f353a7eea079e749682d2ebd83d1bd4bd6f3d` |
+| Paketin içindeki lisans | `LICENSE`: "MIT License, Copyright (c) 2020 Godot Engine contributors"; Lisanslar ekranında da gösterilir |
+
+Eklenti derlemede Google'ın Play Billing Library'sini (`com.android.billingclient:billing-ktx:9.1.0`) Google Maven'dan
+ekler. Bu kütüphane Google'ın kendi şartlarıyla dağıtılır, uygulamalarda kullanılmak içindir ve repoda bulunmaz.
 
 ## Dışarıdan alınmayanlar
 

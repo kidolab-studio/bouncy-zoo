@@ -45,6 +45,9 @@ AG_VE_IZIN = ("HTTPRequest", "HTTPClient", "WebSocketPeer", "StreamPeerTCP", "Pa
               "vibrate_handheld", "AudioStreamMicrophone", "AudioEffectRecord", "AudioEffectCapture", "CameraFeed",
               "CameraServer", "get_unique_id", "request_permission", "get_system_dir", "admob", "firebase",
               "analytics", "crashlytics")
+# Elle incelenmiş eklentiler: klasör → plugin.cfg'deki sürüm. Lisansı ve Android izni (BILLING) LISANSLAR.md'de.
+# Sürüm değişirse ya da başka bir eklenti eklenirse denetim hata verir; yeniden incelenip buraya yazılmalı.
+INCELENMIS_EKLENTILER = {"addons/GodotGooglePlayBilling": "3.3.0"}
 # Çalışırken değil, geliştirirken kullanılan ve proje klasörüne yazan araçlar
 GELISTIRICI_ARACLARI = ("oyunlar/boyama_kitabi/sayfalar/derle.gd",)
 # Bu dosyalar marka adlarını ve yasak sözcükleri bilerek anar (inceleme raporu, kanıtlar, bu betik)
@@ -192,8 +195,21 @@ def denetle():
             sorun("%s: user:// dışında bir yola erişiyor olabilir" % d)
         if yazma.search(icerik) and "user://" not in icerik:
             sorun("%s: dosya yazıyor ama user:// yolu görünmüyor" % d)
-    if "addons" in {d.split("/")[0] for d in hepsi}:
-        sorun("addons/ klasörü var: eklentilerin lisansı ve izinleri elle incelenmeli")
+    for d in hepsi:
+        if d.startswith("addons/") and not any(d.startswith(e + "/") for e in INCELENMIS_EKLENTILER):
+            sorun("%s: incelenmemiş eklenti; lisansı ve izinleri elle incelenmeli (INCELENMIS_EKLENTILER)" % d)
+    for klasor, surum in INCELENMIS_EKLENTILER.items():
+        cfg = klasor + "/plugin.cfg"
+        if cfg in hepsi and ('version="%s"' % surum) not in oku(cfg):
+            sorun("%s: eklenti sürümü değişti (incelenen: %s); yeniden incelenmeli" % (cfg, surum))
+    # Faturalama eklentisi açıksa derlemeye INTERNET, ACCESS_NETWORK_STATE (Play Billing Library'nin datatransport
+    # bağımlılığı) ve BILLING izinleri girer; gizlilik metinleri bunu anlatmadan üretime sürüm çıkmamalı (ROADMAP 4)
+    if "GodotGooglePlayBilling/plugin.cfg" in oku("project.godot"):
+        gizlilik = oku("ana_menu/lisans_metinleri.gd")
+        if "satın alma yoktur" in gizlilik or "İnternete bağlanılmaz" in gizlilik:
+            sorun("YAYIN ENGELİ: faturalama eklentisi açık (INTERNET, ACCESS_NETWORK_STATE, BILLING izinleri gelir) ama "
+                  "lisans_metinleri.gd hâlâ 'satın alma yoktur / İnternete bağlanılmaz' diyor. ROADMAP.md bölüm 4 "
+                  "bitmeden üretime sürüm çıkarma (dahili test sürümü yüklenebilir)")
     if "export_presets.cfg" in hepsi:
         ayar = oku("export_presets.cfg")
         for izin in re.findall(r"permissions/(\w+)=true", ayar):

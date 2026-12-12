@@ -1,13 +1,36 @@
 extends RefCounted
 # Lisanslar ekranının (lisanslar.gd) sabit metinleri. Godot'un kendi lisansı ve içindeki bileşenler çalışırken
 # Engine.get_license_text() / get_copyright_info() / get_license_info() ile okunur; burada yalnızca motorun
-# bilmediği şeyler var: yazı tipi lisansı ve indirilen seslerin kaynakları.
+# bilmediği şeyler var: yazı tipi lisansı, faturalandırma eklentisinin lisansı ve indirilen seslerin kaynakları.
 # OFL metni ortak/fontlar/OFL.txt ile aynıdır (dışa aktarımda .txt dosyaları pakete girmeyebildiği için buraya
 # gömüldü); ses listesi ortak/sesler/SESLER.md ve CREDITS.md ile aynı tutulmalı.
 
 const GIRIS := "Bouncy Zoo'daki bütün çizimler ve seslerin çoğu bu uygulama için özgün olarak hazırlandı. Uygulamada kullanılan açık lisanslı bileşenler aşağıdadır."
 
 const NUNITO_TELIF := "Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)"
+
+# addons/GodotGooglePlayBilling/LICENSE ile aynı (Google Play faturalandırma eklentisi)
+const FATURALANDIRMA_LISANS := """MIT License
+
+Copyright (c) 2020 Godot Engine contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE."""
 
 const SES_ACIKLAMA := "Müzikler ve bazı ses efektleri aşağıdaki CC0 (kamu malı) kaynaklardan alındı ve bu uygulama için düzenlendi. CC0 isim vermeyi gerektirmez; emeği geçenlere teşekkür ederiz. Diğer sesler bu uygulama için üretildi."
 
