@@ -36,13 +36,17 @@ const SES_ACIKLAMA := "Müzikler ve bazı ses efektleri aşağıdaki CC0 (kamu m
 
 const GIZLILIK := """Gizlilik / Privacy
 
-Bu uygulama çevrimdışı çalışır. Kişisel veri, cihaz kimliği, konum, kamera veya mikrofon verisi toplamaz. Reklam, kullanım istatistiği, çökme raporlama, hesap, sosyal özellik ve uygulama içi satın alma yoktur. İnternete bağlanılmaz.
+Oyunlar internet olmadan oynanır. Uygulama kişisel veri, cihaz kimliği, konum, kamera veya mikrofon verisi toplamaz. Reklam, kullanım istatistiği, çökme raporlama, hesap ve sosyal özellik yoktur.
 
-Oyun ilerlemesi, ses tercihi ve Boyama Kitabı eserleri yalnızca bu cihazda saklanır; yayıncıya gönderilmez. Uygulama silinirse yerel kayıtlar kaybolabilir.
+Bouncy Zoo Plus isteğe bağlı, tek seferlik bir satın almadır. Yalnızca ebeveyn onayından sonra, Google Play üzerinden yapılır. Ödeme bilgilerini Google işler; uygulama ve yayıncı bu bilgileri görmez. Satın almayı doğrulamak için uygulamadaki Google Play satın alma kütüphanesi Google ile iletişim kurar ve Google'a teşhis bilgisi gönderebilir (Google'ın gizlilik politikasına tabidir). Uygulama yayıncıya veri göndermez.
 
-This app works offline. It does not collect personal data, device identifiers, location, camera or microphone data. It has no ads, usage measurement, crash reporting, accounts, social features or in-app purchases. It does not connect to the internet.
+Oyun ilerlemesi, ses tercihi, Boyama Kitabı eserleri ve satın alma durumu yalnızca bu cihazda saklanır. Uygulama silinirse yerel kayıtlar kaybolabilir; satın alma Google hesabına bağlıdır ve "Satın alımları geri yükle" ile geri gelir.
 
-Game progress, sound preferences and Coloring Book artwork are stored only on this device and are not sent to the publisher. Local records may be lost when the app is deleted.
+Games are played without an internet connection. The app does not collect personal data, device identifiers, location, camera or microphone data. It has no ads, usage measurement, crash reporting, accounts or social features.
+
+Bouncy Zoo Plus is an optional one-time purchase. It is made only through Google Play, after a parental check. Payment details are handled by Google; the app and the publisher never see them. To verify purchases, the Google Play billing library in the app communicates with Google and may send diagnostic information to Google (subject to Google's privacy policy). The app does not send any data to the publisher.
+
+Game progress, sound preferences, Coloring Book artwork and the purchase status are stored only on this device. Local records may be lost when the app is deleted; the purchase is tied to the Google account and returns with "Restore purchases".
 
 Güncel gizlilik politikası / Current privacy policy:
 https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy
