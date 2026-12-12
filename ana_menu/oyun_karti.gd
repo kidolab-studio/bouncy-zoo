@@ -19,7 +19,10 @@ var _gorsel_olcek := 1.0
 var _faz := 0.0
 var _zaman := 0.0
 var _yeni: Control
+var _sag_rozet: Control             # ilerleme ya da kupa rozeti
+var _kilit: Control                 # premium kartın kilit rozeti
 var _genis := false
+var kilitli := false                # premium oyun ve Bouncy Zoo Plus alınmamış (ROADMAP.md)
 
 
 func kur(p_oyun: Dictionary, boyut: Vector2, faz: float) -> void:
@@ -74,12 +77,29 @@ func kur(p_oyun: Dictionary, boyut: Vector2, faz: float) -> void:
 
 	var bolum := OyunListesi.ilerleme(oyun)
 	if OyunBitti.tamamlandi_mi(oyun["klasor"]):
-		_kose_rozeti(_kupa_rozeti(), true)       # bütün bölümler bitti: küçük kupa
+		_sag_rozet = _kupa_rozeti()              # bütün bölümler bitti: küçük kupa
 	elif bolum > 0:
-		_kose_rozeti(_ilerleme_rozeti(bolum), true)
+		_sag_rozet = _ilerleme_rozeti(bolum)
+	if _sag_rozet:
+		_kose_rozeti(_sag_rozet, true)
 	if OyunListesi.yeni_mi(oyun):
 		_yeni = _yeni_rozeti()
 		_kose_rozeti(_yeni, false)
+	if oyun.get("premium", false):
+		_kilit = _kilit_rozeti()
+		_kose_rozeti(_kilit, true)
+	kilit_guncelle()
+
+
+# Kilitli premium kart sakin görünür: yalnızca küçük kilit rozeti; "Yeni" ve ilerleme rozetleri gizlenir
+func kilit_guncelle() -> void:
+	kilitli = oyun.get("premium", false) and not Premium.acik_mi()
+	if _kilit:
+		_kilit.visible = kilitli
+	if _sag_rozet:
+		_sag_rozet.visible = not kilitli
+	if _yeni:
+		_yeni.visible = not kilitli
 
 
 func _yazi_yuksekligi() -> float:
@@ -166,6 +186,31 @@ func _yeni_rozeti() -> Control:
 	var rozet := _hap(YENI_RENGI)
 	rozet.add_child(_rozet_yazisi("Yeni", Color.WHITE))
 	return rozet
+
+
+# Sağ üstte küçük kilit: kart Bouncy Zoo Plus ile açılır
+func _kilit_rozeti() -> Control:
+	var rozet := _hap(Color(1, 1, 1, 0.94))
+	rozet.name = "KilitRozeti"
+	var kilit := Control.new()
+	kilit.custom_minimum_size = Vector2(26, 32)
+	kilit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kilit.draw.connect(_kilit_ciz.bind(kilit))
+	rozet.add_child(kilit)
+	return rozet
+
+
+func _kilit_ciz(kilit: Control) -> void:
+	var o := kilit.size / 2.0
+	kilit.draw_arc(o + Vector2(0, -3), 7.5, PI, TAU, 16, YAZI_RENGI, 3.5, true)
+	kilit.draw_line(o + Vector2(-7.5, -3), o + Vector2(-7.5, 2), YAZI_RENGI, 3.5, true)
+	kilit.draw_line(o + Vector2(7.5, -3), o + Vector2(7.5, 2), YAZI_RENGI, 3.5, true)
+	var govde := StyleBoxFlat.new()
+	govde.bg_color = YAZI_RENGI
+	govde.set_corner_radius_all(4)
+	govde.anti_aliasing = true
+	kilit.draw_style_box(govde, Rect2(o + Vector2(-11, 1), Vector2(22, 15)))
+	kilit.draw_circle(o + Vector2(0, 8), 2.6, Color.WHITE)
 
 
 # Rozet ağaca eklenince içeriğine göre boyutlanır; köşeye çapalanır (sağdakiler sola doğru büyür)
