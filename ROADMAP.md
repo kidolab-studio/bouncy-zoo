@@ -56,15 +56,14 @@ Uygulama Google Play Aileler politikasına tabidir. Satın almalar ebeveyne yön
 
 ### 4. Metin, gizlilik ve mağaza güncellemeleri
 
-Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un çıktığı **aynı sürümde** güncellenmeli:
+Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Uygulama dışındaki metinler premium'un çıktığı **aynı gün** değişir. **Karar (12 Aralık 2026): izinler kabul edildi (seçenek a).** Faturalama eklentisi derlemeye `BILLING`, `INTERNET` ve `ACCESS_NETWORK_STATE` izinlerini ekliyor (Play Billing Library 9.1.0'ın bağımlılığı `com.google.android.datatransport:transport-backend-cct`, Google'a teşhis kaydı gönderir); metinler buna göre yazıldı. "Reklamsız" ve "internetsiz oynanır" vurgusu korunur, "internete bağlanılmaz" ve "satın alma yok" kalkar.
 
-- [ ] `ana_menu/lisans_metinleri.gd`: uygulama içindeki gizlilik özeti ("uygulama içi satın alma yoktur") ve `ortak/ceviri/ceviriler.csv`'deki çevirisi.
-- [ ] `.playstore/listing.md`: kısa ve uzun açıklamalar (TR "satın alımsız", EN "no in-app purchases"), "Ücretli / ücretsiz" satırı, form cevapları ("Dijital ürün satın alma: Hayır") ve Veri güvenliği gerekçesi.
-- [ ] Gizlilik politikası (`kidolab-studio/legal`): satın almanın Google Play üzerinden yapıldığı ve uygulamanın ödeme bilgisi görmediği yazılır.
-- [ ] Play Console Veri güvenliği formu: Google Play Faturalandırma'nın işlediği veriler için Google'ın güncel rehberine göre yeniden doldurulur.
-- [ ] Mağaza sayfasında "Uygulama içi satın alma içerir" etiketi çıkacak; açıklama buna göre yazılır.
-- ~~"Reklamsız" ve "internetsiz" vurgusu korunabilir~~ **Doğrulandı (12 Aralık 2026): "internetsiz" artık doğru değil.** Derlenmiş manifest'te BILLING'in yanında `INTERNET` ve `ACCESS_NETWORK_STATE` izinleri var; bunları Play Billing Library 9.1.0'ın bağımlılığı `com.google.android.datatransport:transport-backend-cct` ekliyor (kütüphanenin Google'a teşhis kaydı göndermesi için). Karar gerekiyor: (a) izinleri kabul edip gizlilik metinlerini, mağaza açıklamasını ve Veri güvenliği formunu Google'ın Play Billing Library veri açıklamasına göre güncellemek, ya da (b) izinleri manifest'ten kaldırmayı denemek (riskli: kütüphanenin davranışı denenmeli). "Reklamsız" vurgusu korunur.
-- **Yayın engeli:** eklenti `project.godot`'ta açık olduğu için `python lisans_denetle.py` bu bölüm bitene kadar "YAYIN ENGELİ" hatası verir. Dahili test sürümü yüklenebilir; üretime sürüm çıkmaz.
+- [x] `ana_menu/lisans_metinleri.gd`: uygulama içindeki gizlilik özeti güncellendi (yeni derlemelerde satın alma zaten var).
+- [ ] **Yayın günü** — hazır metinler `.playstore/premium_surumu.md`'de (adım adım):
+  - [ ] Gizlilik politikası: `kidolab-studio/legal` sayfası ve bu repodaki `PRIVACY_POLICY.md`.
+  - [ ] `.playstore/listing.md` ve Play Console mağaza sayfası: kısa / tam açıklama, özellikler, premium oyunların listesi.
+  - [ ] Play Console formları: IARC ("Dijital ürün satın alma: Evet"), Veri güvenliği (Play Billing Library'nin SDK Dizini'ndeki veri açıklamasına göre), Aileler.
+- **Yayın engeli:** eklenti `project.godot`'ta açık olduğu için `python lisans_denetle.py`, `PRIVACY_POLICY.md` ve `listing.md` yeni metinlerle değişene kadar "YAYIN ENGELİ" hatası verir. Dahili test sürümü yüklenebilir; üretime sürüm çıkmaz.
 
 ### 5. Play Console hazırlığı (kod dışı; Play Console sahibi **emirsalihgmrk** yapar)
 
@@ -101,11 +100,12 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 
 ### 7. Açık sorular
 
-- Paketin adı ve fiyatı ne olacak?
+- Paketin fiyatı ne olacak? (Ad kararı verildi: **Bouncy Zoo Plus**.)
 - İlk premium oyunlar hangileri, sahipleri kim? (Üçü karar verildi: Hayvan Doktoru, bkz. 8. bölüm; Hayvan Pastanesi, bkz. 9. bölüm; Tamirhane, bkz. 10. bölüm. Dördüncüsü planlandı: Hayvan İnşaatçıları, bkz. 11. bölüm; paketle mi yoksa sonraki güncellemede mi çıkacağı açık. Beşincisi Hayvan Kuaförü, bkz. 12. bölüm. Altıncısı planlandı: Hayvan Postacısı, bkz. 13. bölüm; ilk Öğren kategorisi premium oyunu. Yedincisi planlandı: Hayvan Spor Şenliği, bkz. 14. bölüm; ilk Hareket kategorisi premium oyunu. Onuncusu hazır: Hayvan Dedektifi, bkz. 17. bölüm; İnşaatçılar'dan sonra ikinci Bulmaca premium oyunu.)
-- Premium oyunlar menüde ayrı bir sekmede mi olsun, yoksa kendi kategorilerinde kilitli kart olarak mı?
 
 **Karar verilenler**
+- Paketin adı **Bouncy Zoo Plus**.
+- Premium oyunlar ayrı sekmede değil, **kendi kategorilerinde kilitli kart** olarak görünür. "Hepsi" sekmesinde listenin **en altında** kilitli olarak durur (12 Aralık 2026).
 - Ücretsiz deneme **yok**: premium kart tamamen kilitli. Ebeveyn oyunu mağaza görsellerinden ve kapının arkasındaki bilgiden tanır.
 
 ### 8. İlk premium oyun: Hayvan Doktoru (`oyunlar/hayvan_doktoru/`)

@@ -204,12 +204,20 @@ def denetle():
             sorun("%s: eklenti sürümü değişti (incelenen: %s); yeniden incelenmeli" % (cfg, surum))
     # Faturalama eklentisi açıksa derlemeye INTERNET, ACCESS_NETWORK_STATE (Play Billing Library'nin datatransport
     # bağımlılığı) ve BILLING izinleri girer; gizlilik metinleri bunu anlatmadan üretime sürüm çıkmamalı (ROADMAP 4)
+    # Kontrol edilen yerler: uygulamadaki özet, yayındaki politikanın kopyası, mağaza metni ve form cevapları.
+    # Yeni metinler .playstore/premium_surumu.md'de hazır; yayın günü yerlerine konur.
     if "GodotGooglePlayBilling/plugin.cfg" in oku("project.godot"):
-        gizlilik = oku("ana_menu/lisans_metinleri.gd")
-        if "satın alma yoktur" in gizlilik or "İnternete bağlanılmaz" in gizlilik:
-            sorun("YAYIN ENGELİ: faturalama eklentisi açık (INTERNET, ACCESS_NETWORK_STATE, BILLING izinleri gelir) ama "
-                  "lisans_metinleri.gd hâlâ 'satın alma yoktur / İnternete bağlanılmaz' diyor. ROADMAP.md bölüm 4 "
-                  "bitmeden üretime sürüm çıkarma (dahili test sürümü yüklenebilir)")
+        eski_ifadeler = {
+            "ana_menu/lisans_metinleri.gd": ("satın alma yoktur", "İnternete bağlanılmaz"),
+            "PRIVACY_POLICY.md": ("hiçbir ağ bağlantısı kurmaz", "uygulama içi satın alma veya"),
+            ".playstore/listing.md": ("Dijital ürün satın alma: Hayır", "satın alımsız", "no in-app purchases"),
+        }
+        for dosya, ifadeler in eski_ifadeler.items():
+            bulunan = [i for i in ifadeler if i in oku(dosya)]
+            if bulunan:
+                sorun("YAYIN ENGELİ: faturalama eklentisi açık (INTERNET, ACCESS_NETWORK_STATE, BILLING izinleri gelir) "
+                      "ama %s hâlâ '%s' diyor. Yeni metin .playstore/premium_surumu.md'de; ROADMAP.md bölüm 4 bitmeden "
+                      "üretime sürüm çıkarma (dahili test sürümü yüklenebilir)" % (dosya, bulunan[0]))
     if "export_presets.cfg" in hepsi:
         ayar = oku("export_presets.cfg")
         for izin in re.findall(r"permissions/(\w+)=true", ayar):
