@@ -11,6 +11,7 @@ const OyunKarti := preload("res://ana_menu/oyun_karti.gd")
 const Sekme := preload("res://ana_menu/sekme.gd")
 const SesDugmesi := preload("res://ana_menu/ses_dugmesi.gd")
 const Lisanslar := preload("res://ana_menu/lisanslar.gd")
+const PlusEkrani := preload("res://ana_menu/plus_ekrani.gd")
 const BasiliDugme := preload("res://ortak/basili_geri_dugmesi.gd")
 const BILGI_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/bilgi.svg")
 const EBEVEYN_BEKLEME := 3.0    # bilgi düğmesi bu kadar saniye basılı tutulunca Lisanslar açılır (ebeveyn kapısı)
@@ -46,6 +47,7 @@ var _bilgi_dugmesi: Control           # ebeveyn kapısı: basılı tutunca Lisan
 var _bilgi_ipucu: Label
 var _ipucu_tween: Tween
 var _lisanslar: Control = null
+var _ust_ekran: Control = null         # kilitli karttan açılan ebeveyn kapısı ya da Plus ekranı
 var _alan: Control                     # kartların kaydığı, kırpılan bölge
 var _icerik: Control
 var _ust_golge: TextureRect
@@ -85,6 +87,7 @@ func _ready() -> void:
 	_bilgi_dugmesi_olustur()
 	_sekmeleri_olustur()
 	_alani_olustur()
+	Premium.degisti.connect(_premium_degisti)
 	for i in OYUNLAR.size():
 		var kart: Control = OyunKarti.new()
 		_icerik.add_child(kart)
@@ -310,7 +313,10 @@ func _yerlestir() -> void:
 	var ust_bosluk := 14.0
 	var j := 0                           # sıradaki yuva (satır * SUTUN + sütun)
 	_gorunen.clear()
-	for kart in _kartlar:
+	# Premium oyunlar her sekmede en altta (ücretsizlerden sonra)
+	var sirali: Array = _kartlar.filter(func(k: Control) -> bool: return not k.oyun.get("premium", false))
+	sirali.append_array(_kartlar.filter(func(k: Control) -> bool: return k.oyun.get("premium", false)))
+	for kart in sirali:
 		kart.visible = OyunListesi.kategoride_mi(kart.oyun, _sekme)
 		if not kart.visible:
 			continue
@@ -379,7 +385,7 @@ func _sekme_sec(id: String) -> void:
 # --- Dokunma ---
 
 func _input(event: InputEvent) -> void:
-	if _secildi or SahneGecis.gecis_suruyor or _lisanslar != null:
+	if _secildi or SahneGecis.gecis_suruyor or _lisanslar != null or _ust_ekran != null:
 		return
 	var tekerlek := event as InputEventMouseButton
 	if tekerlek and tekerlek.pressed and tekerlek.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -487,6 +493,9 @@ func _dokunma_bitti(dokunma: InputEventScreenTouch) -> void:
 
 
 func _oyunu_ac(kart: Control) -> void:
+	if kart.kilitli:
+		_kilitli_karta_dokunuldu(kart)
+		return
 	_secildi = true
 	_hiz = 0.0
 	_son_sekme = _sekme
@@ -495,6 +504,31 @@ func _oyunu_ac(kart: Control) -> void:
 	if OyunListesi.yeni_mi(kart.oyun):
 		OyunListesi.acildi_isaretle(kart.oyun)
 	kart.birak(SahneGecis.sahne_degistir.bind(kart.oyun["sahne"]))
+
+
+# Kilitli premium kart: oyun açılmaz; önce ebeveyn kapısı, geçilirse Bouncy Zoo Plus ekranı (ROADMAP.md bölüm 2)
+func _kilitli_karta_dokunuldu(kart: Control) -> void:
+	kart.iptal()
+	_hiz = 0.0
+	SesYoneticisi.efekt("dugme_tik")
+	var kapi := EbeveynKapisi.ac(self)
+	_ust_ekran = kapi
+	kapi.gecildi.connect(_plus_ekranini_ac)
+	kapi.kapandi.connect(func() -> void:
+		if _ust_ekran == kapi:
+			_ust_ekran = null)
+
+
+func _plus_ekranini_ac() -> void:
+	var ekran := PlusEkrani.ac(self)
+	_ust_ekran = ekran
+	ekran.kapandi.connect(func() -> void: _ust_ekran = null)
+
+
+# Satın alma, geri yükleme ya da iade: kartların kilidi yenilenir
+func _premium_degisti(_acik: bool) -> void:
+	for kart in _kartlar:
+		kart.kilit_guncelle()
 
 
 # Düzen açılıştaki ekran boyutuna göre kurulur. Pencere sonradan büyür ya da küçülürse
@@ -506,7 +540,7 @@ func _boyut_degisti() -> void:
 	# Pencere yerine otursun diye kısa bekle (art arda gelen boyut değişiklikleri tek sefer sayılır)
 	await get_tree().create_timer(0.2).timeout
 	_yeniden_kurulacak = false
-	if get_tree().current_scene != self or _secildi or _lisanslar:
+	if get_tree().current_scene != self or _secildi or _lisanslar or _ust_ekran:
 		return
 	if get_viewport_rect().size.is_equal_approx(_ekran):
 		return

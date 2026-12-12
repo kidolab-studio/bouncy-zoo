@@ -16,8 +16,9 @@ extends RefCounted
 #   "yeni"      (isteğe bağlı) true ise, oyun menüden ilk kez açılana kadar kartta "Yeni" rozeti görünür
 #   "genis"     (isteğe bağlı) true ise kart kendi satırına geçer ve satırın tamamını kaplar (kart görseli 1200x180:
 #               ana_menu/svg_uret.py GENIS_KARTLAR)
-#   "premium"   (isteğe bağlı) true ise premium oyun (ROADMAP.md). Satın alma altyapısı gelene kadar kart yalnızca
-#               debug derlemede (editör, testler) görünür; sürüm derlemesinde menüde yoktur.
+#   "premium"   (isteğe bağlı) true ise premium oyun (ROADMAP.md): Bouncy Zoo Plus alınmadıysa kart kilitli görünür
+#               (kendi sekmesinde ve "Hepsi"de en altta); dokununca ebeveyn kapısı, sonra Plus ekranı açılır.
+#               Debug derlemede açıktır (Premium.deneme_acik).
 
 const MENU_KAYDI := "user://ana_menu.cfg"
 const KART_KLASORU := "res://ana_menu/kartlar/"
@@ -164,9 +165,9 @@ static func kategoride_mi(oyun: Dictionary, kategori_id: String) -> bool:
 	return gorunur_mu(oyun) and (kategori_id == "hepsi" or oyun["kategori"] == kategori_id)
 
 
-# Premium oyunlar satın alma altyapısı gelene kadar yalnızca debug derlemede görünür (ROADMAP.md)
-static func gorunur_mu(oyun: Dictionary) -> bool:
-	return not oyun.get("premium", false) or OS.is_debug_build()
+# Bütün oyunlar menüde görünür; premium oyunlar Plus alınmadıysa kilitli kart olur (oyun_karti.gd)
+static func gorunur_mu(_oyun: Dictionary) -> bool:
+	return true
 
 
 # Kartın köşesindeki ilerleme sayısı; kayıt ya da ilerleme tanımı yoksa 0 (rozet gösterilmez)

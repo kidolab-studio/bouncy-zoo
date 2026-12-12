@@ -9,6 +9,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 ## Yayınlanmamış
 
 ### Türkçe
+- Yeni: Bouncy Zoo Plus! İsteğe bağlı, tek seferlik bir satın almayla 10 yeni ve daha uzun oyun açılır: Hayvan Doktoru, Hayvan Pastanesi, Tamirhane, Hayvan Kuaförü, Hayvan İnşaatçıları, Hayvan Postacısı, Hayvan Spor Şenliği, Hayvan İtfaiyesi, Hayvan Denizaltısı ve Hayvan Dedektifi. Ücretsiz oyunların hepsi ücretsiz kalır; satın alma ebeveyn onayının arkasındadır.
 - Yeni oyun: Hayvan Banyosu! Çamurlu hayvanları süngerle köpürt, duşla durula, havluyla kurula. 10 hayvan bitince sonsuz modda yıkanacak hayvanlar hiç bitmiyor.
 - Yeni oyun: Sıradaki Ne? Boncuk kolyede, parti bayraklarında, çiçek bahçesinde, tırtılda ve hayvan geçidinde örüntüyü bul, eksik parçayı yerine sürükle. 15 bölüm bitince sonsuz modda her seferinde yeni örüntüler.
 - Yeni oyun: Yapboz! Çiftlikten uzaya, dinozorlardan kutba 12 renkli resim; 4 parçadan 12 parçaya kadar yapbozları tamamla.
@@ -23,6 +24,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Müzik Kutusu: Dans eden penguen dönerken artık incecik kalmıyor.
 
 ### English
+- New: Bouncy Zoo Plus! An optional one-time purchase unlocks 10 new, longer games: Animal Doctor, Animal Bakery, Animal Garage, Animal Salon, Animal Builders, Animal Mail, Animal Sports Day, Animal Fire Station, Animal Submarine and Animal Detective. All free games stay free; the purchase sits behind a parental check.
 - New game: Animal Bath! Scrub the muddy animals with a sponge, rinse them with the shower and dry them with a towel. After 10 animals, an endless mode keeps the bath time going.
 - New game: What Comes Next? Spot the pattern in a bead necklace, party flags, a flower bed, a caterpillar and an animal parade, then drag the missing piece into place. After 15 levels, an endless mode brings new patterns every time.
 - New game: Jigsaw Puzzle! 12 colorful pictures, from a farm to outer space and from dinosaurs to the North Pole, with puzzles of 4 to 12 pieces.

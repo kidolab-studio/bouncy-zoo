@@ -12,12 +12,13 @@ extends Node
 # Google parayı iade eder). Sonuç user://premium.cfg'ye yazılır; çevrimdışıyken buradan okunur. Play "satın alma
 # yok" derse (iade) paket kapanır. Lisanslar ekranındaki "İlerlemeyi sıfırla" bu kaydı silmez.
 # Bilgisayarda ve testlerde eklenti yoktur: debug derlemede satin_al() sahte satın alma yapar (sahte_sifirla() ile
-# geri alınır); sürüm derlemesinde "hata" verir.
+# geri alınır); sürüm derlemesinde "hata" verir. Debug derlemede deneme_acik varsayılan olarak açıktır (aşağıda).
 
 signal degisti(acik: bool)
 signal sonuc(tur: String)
 
 const URUN := "premium_unlock"
+const AD := "Bouncy Zoo Plus"
 const KAYIT := "user://premium.cfg"
 const EKLENTI := "GodotGooglePlayBilling"
 # Eklentinin BillingClient.gd'sindeki değerler (eklenti olmayan ortamda da derlensin diye burada)
@@ -28,8 +29,9 @@ const DURUM_ALINDI := 1
 const DURUM_BEKLIYOR := 2
 const SAHTE_SURE := 0.4
 
-# Debug derlemede premium oyunları satın almadan açmak için (geliştirme sırasında)
-var deneme_acik := false
+# Debug derlemede premium oyunlar satın almadan açıktır (geliştirme ve testler). Kilitli hali görmek için:
+# godot --path . -- premium_kilitli  (ya da çalışırken Premium.deneme_acik = false)
+var deneme_acik := OS.is_debug_build() and not "premium_kilitli" in OS.get_cmdline_user_args()
 
 var _acik := false
 var _istemci = null                # BillingClient (yalnızca eklenti varsa)

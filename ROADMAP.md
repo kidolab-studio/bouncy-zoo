@@ -2,7 +2,7 @@
 
 ## Premium oyunlar (tek seferlik ödeme)
 
-**Durum:** Premium oyunlar hazır; satın alma altyapısı yazılıyor (12 Aralık 2026: faturalama eklentisi, `ortak/premium.gd` ve ebeveyn kapısı eklendi; satın alma ekranı ve kilitli kart sırada). Bouncy Zoo şu an Google Play'de ücretsiz; reklam, internet ve uygulama içi satın alma yok.
+**Durum:** Premium oyunlar hazır; satın alma altyapısı kodda hazır (12 Aralık 2026: faturalama eklentisi, `ortak/premium.gd`, ebeveyn kapısı, kilitli kart ve Plus ekranı). Sırada: dahili test sürümü, Play Console'da ürün ve lisans testi (bölüm 5), sonra yayın günü metinleri (bölüm 4). Bouncy Zoo şu an Google Play'de ücretsiz; reklam, internet ve uygulama içi satın alma yok.
 
 **Amaç:** Gelir için mevcut oyunlardan daha detaylı premium oyunlar eklemek. Ebeveyn bir kez ödeme yapınca bütün premium oyunlar açılır.
 
@@ -40,7 +40,7 @@ Uygulama Google Play Aileler politikasına tabidir. Satın almalar ebeveyne yön
 - Sonuç `user://premium.cfg`'ye yazılır; çevrimdışıyken bu önbellekten okunur. Play "satın alma yok / iade edildi" derse premium kapanır.
 - Bilgisayarda ve testlerde eklenti yoktur. Debug derlemede `satin_al()` sahte satın alma yapar (`sahte_sifirla()` geri alır); `Premium.deneme_acik = true` premium oyunları satın almadan açar.
 
-**Menü ve oyunlar**
+**Menü ve oyunlar** (**eklendi**, 12 Aralık 2026: kilit rozeti `ana_menu/oyun_karti.gd`, akış `ana_menu/ana_menu.gd` `_kilitli_karta_dokunuldu`, Plus ekranı `ana_menu/plus_ekrani.gd`; test `ortak/testler/premium_testi.gd`)
 - `ana_menu/oyun_listesi.gd` `OYUNLAR` kaydına isteğe bağlı `"premium": true` alanı eklenir.
 - Kilitli karta dokununca oyun açılmaz, ebeveyn kapısı açılır.
 - Premium oyun sahnesi başka bir yoldan açılırsa da sürüm derlemesinde `Premium.acik_mi()` ile kontrol edilir.
