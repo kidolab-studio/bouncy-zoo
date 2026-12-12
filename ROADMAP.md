@@ -2,7 +2,7 @@
 
 ## Premium oyunlar (tek seferlik ödeme)
 
-**Durum:** Premium oyunlar hazır; satın alma altyapısı yazılıyor (12 Aralık 2026: faturalama eklentisi ve `ortak/premium.gd` eklendi; ebeveyn kapısı, satın alma ekranı ve kilitli kart sırada). Bouncy Zoo şu an Google Play'de ücretsiz; reklam, internet ve uygulama içi satın alma yok.
+**Durum:** Premium oyunlar hazır; satın alma altyapısı yazılıyor (12 Aralık 2026: faturalama eklentisi, `ortak/premium.gd` ve ebeveyn kapısı eklendi; satın alma ekranı ve kilitli kart sırada). Bouncy Zoo şu an Google Play'de ücretsiz; reklam, internet ve uygulama içi satın alma yok.
 
 **Amaç:** Gelir için mevcut oyunlardan daha detaylı premium oyunlar eklemek. Ebeveyn bir kez ödeme yapınca bütün premium oyunlar açılır.
 
@@ -21,7 +21,7 @@
 
 Uygulama Google Play Aileler politikasına tabidir. Satın almalar ebeveyne yönelik olmalı, çocuk yönlendirilmemeli.
 
-- **Sağlam bir ebeveyn kapısı.** Satın alma ekranı bunun arkasında olur. Bugünkü 3 sn basılı tutma kapısı (`ana_menu/ana_menu.gd`, `EBEVEYN_BEKLEME`) satın alma için yetmez, çünkü çocuklar bunu kolayca yapar. Önerilen kapı yazıyla verilen bir işlem ("yetmiş iki eksi on beş kaç?") ya da rastgele sırayla basılan düğmeler. Soru her açılışta değişir.
+- **Sağlam bir ebeveyn kapısı** (**eklendi:** `ortak/ebeveyn_kapisi/ebeveyn_kapisi.gd`, `EbeveynKapisi.ac(self)`; yazıyla verilen iki basamaklı toplama / çıkarma, sayı tuşları; test `ortak/testler/ebeveyn_kapisi_testi.gd`). Satın alma ekranı bunun arkasında olur. Bugünkü 3 sn basılı tutma kapısı (`ana_menu/ana_menu.gd`, `EBEVEYN_BEKLEME`) satın alma için yetmez, çünkü çocuklar bunu kolayca yapar. Önerilen kapı yazıyla verilen bir işlem ("yetmiş iki eksi on beş kaç?") ya da rastgele sırayla basılan düğmeler. Soru her açılışta değişir.
 - **Çocuğa satın almaya yönlendirme yok:**
   - açılır pencere, "Şimdi al!" düğmesi, geri sayım ya da indirim baskısı yok;
   - karakterler satın almayı istemez ya da teşvik etmez;
