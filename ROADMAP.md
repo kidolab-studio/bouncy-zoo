@@ -2,7 +2,7 @@
 
 ## Premium oyunlar (tek seferlik ödeme)
 
-**Durum:** Fikir aşamasında, kod yazılmadı. Bouncy Zoo şu an Google Play'de ücretsiz; reklam, internet ve uygulama içi satın alma yok.
+**Durum:** Premium oyunlar hazır; satın alma altyapısı yazılıyor (12 Aralık 2026: faturalama eklentisi ve `ortak/premium.gd` eklendi; ebeveyn kapısı, satın alma ekranı ve kilitli kart sırada). Bouncy Zoo şu an Google Play'de ücretsiz; reklam, internet ve uygulama içi satın alma yok.
 
 **Amaç:** Gelir için mevcut oyunlardan daha detaylı premium oyunlar eklemek. Ebeveyn bir kez ödeme yapınca bütün premium oyunlar açılır.
 
@@ -31,14 +31,14 @@ Uygulama Google Play Aileler politikasına tabidir. Satın almalar ebeveyne yön
 ### 3. Teknik altyapı (Godot 4.7, Android)
 
 **Faturalama eklentisi**
-- Resmi Godot Google Play Billing eklentisi kullanılır (Godot 4 Android eklentisi v2 biçimi). `export_presets.cfg`'de `gradle_build/use_gradle_build=true` zaten açık.
+- Resmi Godot Google Play Billing eklentisi kullanılır (Godot 4 Android eklentisi v2 biçimi). `export_presets.cfg`'de `gradle_build/use_gradle_build=true` zaten açık. **Eklendi:** `addons/GodotGooglePlayBilling/` (3.3.0, Play Billing Library 9.1.0), `project.godot`'ta etkin.
 
-**Yeni ortak dosya: `ortak/premium.gd`** (autoload `Premium`)
-- API: `acik_mi() -> bool`, `satin_al()`, `geri_yukle()`, `degisti` sinyali.
+**Yeni ortak dosya: `ortak/premium.gd`** (autoload `Premium`) **— eklendi**, test: `ortak/testler/premium_testi.gd`
+- API: `acik_mi() -> bool`, `satin_al()`, `geri_yukle()`, `fiyat() -> String` (Play'in yerel fiyatı), `degisti(acik)` ve `sonuc(tur)` sinyalleri (`satin_alindi`, `bekliyor`, `iptal`, `hata`, `baglanti_yok`, `geri_yuklendi`, `bulunamadi`).
 - Her açılışta Play'den mevcut satın almaları sorgular. Böylece cihaz değişikliği, yeniden kurulum ve Aile Kitaplığı çalışır.
 - Satın alma **3 gün içinde onaylanmalı (acknowledge)**, yoksa Google parayı otomatik iade eder.
 - Sonuç `user://premium.cfg`'ye yazılır; çevrimdışıyken bu önbellekten okunur. Play "satın alma yok / iade edildi" derse premium kapanır.
-- Bilgisayarda ve testlerde eklenti yoktur. Debug derlemede sahte mod olur (ör. `Premium.deneme_acik = true`), premium oyunlar geliştirme sırasında açılabilsin.
+- Bilgisayarda ve testlerde eklenti yoktur. Debug derlemede `satin_al()` sahte satın alma yapar (`sahte_sifirla()` geri alır); `Premium.deneme_acik = true` premium oyunları satın almadan açar.
 
 **Menü ve oyunlar**
 - `ana_menu/oyun_listesi.gd` `OYUNLAR` kaydına isteğe bağlı `"premium": true` alanı eklenir.
@@ -63,13 +63,30 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Hepsi premium'un 
 - [ ] Gizlilik politikası (`kidolab-studio/legal`): satın almanın Google Play üzerinden yapıldığı ve uygulamanın ödeme bilgisi görmediği yazılır.
 - [ ] Play Console Veri güvenliği formu: Google Play Faturalandırma'nın işlediği veriler için Google'ın güncel rehberine göre yeniden doldurulur.
 - [ ] Mağaza sayfasında "Uygulama içi satın alma içerir" etiketi çıkacak; açıklama buna göre yazılır.
-- "Reklamsız" ve "internetsiz" vurgusu korunabilir, çünkü satın alma Play Store uygulaması üzerinden yapılır. Yine de ifade derlenmiş uygulamadaki izinlere bakılarak doğrulanır.
+- ~~"Reklamsız" ve "internetsiz" vurgusu korunabilir~~ **Doğrulandı (12 Aralık 2026): "internetsiz" artık doğru değil.** Derlenmiş manifest'te BILLING'in yanında `INTERNET` ve `ACCESS_NETWORK_STATE` izinleri var; bunları Play Billing Library 9.1.0'ın bağımlılığı `com.google.android.datatransport:transport-backend-cct` ekliyor (kütüphanenin Google'a teşhis kaydı göndermesi için). Karar gerekiyor: (a) izinleri kabul edip gizlilik metinlerini, mağaza açıklamasını ve Veri güvenliği formunu Google'ın Play Billing Library veri açıklamasına göre güncellemek, ya da (b) izinleri manifest'ten kaldırmayı denemek (riskli: kütüphanenin davranışı denenmeli). "Reklamsız" vurgusu korunur.
+- **Yayın engeli:** eklenti `project.godot`'ta açık olduğu için `python lisans_denetle.py` bu bölüm bitene kadar "YAYIN ENGELİ" hatası verir. Dahili test sürümü yüklenebilir; üretime sürüm çıkmaz.
 
-### 5. Play Console hazırlığı (kod dışı, şimdiden başlatılabilir)
+### 5. Play Console hazırlığı (kod dışı; Play Console sahibi **emirsalihgmrk** yapar)
 
-- [ ] Ödeme profili (merchant hesabı) ve vergi bilgileri. Onay uzun sürebilir, bu yüzden erken başlanmalı.
-- [ ] Uygulama içi ürün: `premium_unlock`, fiyat, bölgesel fiyatlar, Aile Kitaplığı.
-- [ ] Lisans test kullanıcıları (gerçek para çekmeden satın alma testi).
+**Durum (12 Aralık 2026):** geliştirici hesabı "Kişisel hesap"; satıcı ödeme profili "EMİR SALİH GÜMRÜK" (8152-6005-2295, bireysel, ad ve adres doğrulandı), banka hesabı ekli. Aynı Google hesabındaki "Seyfullah GÜMRÜK" profili (7216-3249-8643) alıcı profilidir, Play'e bağlı değil.
+
+**Bitti**
+- [x] Ödeme profili (merchant hesabı) ve banka hesabı.
+- [x] ABD vergi bilgisi (W-8BEN, bireysel; yabancı vergi no: TC Kimlik No). Vergi anlaşması: Diğer Telif İmtiyaz Hakları → Madde 12 paragraf 2(b) %10; Hizmetler → Madde 7 %0; ABD'de faaliyet yok. "Türkiye vergi bilgileri" alanı Google'dan hizmet satın almak içindir, satış için gerekmez; boş kalabilir.
+
+**Şimdi yapılabilecekler**
+- [ ] Hesabı yönetme → **Lisans testi**: kendi Gmail adresini ve test edecek kişileri ekle (satın alma testinde gerçek para çekilmez).
+- [ ] Fiyat kararı (1. bölümdeki öneri: 2,99–4,99 $, Türkiye fiyatı ayrıca). Fiyat koda girmez, Play Console'da verilir ve sonradan değişebilir.
+- [ ] (İsteğe bağlı) Ödeme profiline telefon numarası.
+
+**Faturalama eklentili sürüm hazır olunca**
+- [ ] Yeni sürümü **dahili teste** yükle. Play Console, içinde FATURALANDIRMA (`com.android.vending.BILLING`) izni olan bir sürüm yüklenmeden tek seferlik ürün oluşturmaya izin vermiyor.
+- [ ] Para kazanın → Ürünler → **Tek seferlik ürünler**: ürün kimliği tam olarak `premium_unlock` (`ortak/premium.gd`, `URUN`), ad ("Bouncy Zoo Plus" gibi), açıklama, fiyat ve bölgesel fiyatlar; ürünü etkinleştir.
+- [ ] Aynı üründe **Aile Kitaplığı**'nı aç.
+
+**Lisans testinden sonra, üretime çıkmadan önce**
+- [ ] 4. bölümdeki metin, gizlilik ve mağaza güncellemeleri (Veri güvenliği formu ve "Uygulama içi satın alma içerir" beyanı dahil).
+- [ ] İlk ödemeden önce Türkiye vergisi için mali müşavirle görüş (şirketsiz geliştirici: GVK 20/B istisnası, özel banka hesabı ve stopaj; sınır ve oranlar her yıl değişir).
 
 ### 6. Aşamalar
 
