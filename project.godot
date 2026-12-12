@@ -24,6 +24,7 @@ boot_splash/minimum_display_time=2000
 EkranDurumu="*res://ortak/ekran_yardimcisi.gd"
 SahneGecis="*res://ortak/sahne_gecis.gd"
 SesYoneticisi="*res://ortak/ses_yoneticisi.gd"
+Premium="*res://ortak/premium.gd"
 
 [display]
 
@@ -33,6 +34,10 @@ window/size/window_width_override=800
 window/size/window_height_override=450
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")
 
 [gui]
 
