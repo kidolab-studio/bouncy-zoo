@@ -96,3 +96,8 @@
 "Bir oyunun bütün ilerlemesini (bölümler ve kupa) siler. Önce oyuna, sonra onaylamak için bir kez daha dokunun.","Bir oyunun bütün ilerlemesini (bölümler ve kupa) siler. Önce oyuna, sonra onaylamak için bir kez daha dokunun.","Erases all progress of a game (levels and trophy). Tap a game, then tap it once more to confirm."
 "%s: silmek için tekrar dokunun","%s: silmek için tekrar dokunun","%s: tap again to erase"
 "%s: ilerleme silindi","%s: ilerleme silindi","%s: progress erased"
+"Ebeveyn onayı","Ebeveyn onayı","For grown-ups"
+"Devam etmek için soruyu yanıtlayın.","Devam etmek için soruyu yanıtlayın.","Answer the question to continue."
+"%s eksi %s kaç?","%s eksi %s kaç?","What is %s minus %s?"
+"%s artı %s kaç?","%s artı %s kaç?","What is %s plus %s?"
+"Olmadı. Yeni bir soru deneyin.","Olmadı. Yeni bir soru deneyin.","Not quite. Try a new question."
