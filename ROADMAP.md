@@ -74,7 +74,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Uygulama dışın
 - [x] ABD vergi bilgisi (W-8BEN, bireysel; yabancı vergi no: TC Kimlik No). Vergi anlaşması: Diğer Telif İmtiyaz Hakları → Madde 12 paragraf 2(b) %10; Hizmetler → Madde 7 %0; ABD'de faaliyet yok. "Türkiye vergi bilgileri" alanı Google'dan hizmet satın almak içindir, satış için gerekmez; boş kalabilir.
 
 **Şimdi yapılabilecekler**
-- [ ] Hesabı yönetme → **Lisans testi**: kendi Gmail adresini ve test edecek kişileri ekle (satın alma testinde gerçek para çekilmez).
+- [x] Hesabı yönetme → **Lisans testi**: test kullanıcıları eklendi (13 Aralık 2026; satın alma testinde gerçek para çekilmez).
 - [ ] Fiyat kararı (1. bölümdeki öneri: 2,99–4,99 $, Türkiye fiyatı ayrıca). Fiyat koda girmez, Play Console'da verilir ve sonradan değişebilir.
 - [ ] (İsteğe bağlı) Ödeme profiline telefon numarası.
 
