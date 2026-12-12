@@ -116,6 +116,10 @@ func _icerigi_doldur() -> void:
 	_metin(Metinler.NUNITO_TELIF + "\n" + tr("SIL Open Font License 1.1 ile lisanslıdır:"), 24, YAZI)
 	_metin(_akit(Metinler.OFL), 20, SOLUK)
 
+	_bolum(tr("Google Play faturalandırma eklentisi"))
+	_metin(tr("GodotGooglePlayBilling (github.com/godot-sdk-integrations), MIT lisansıyla dağıtılır:"), 24, YAZI)
+	_metin(_akit(Metinler.FATURALANDIRMA_LISANS), 20, SOLUK)
+
 	_bolum(tr("Sesler ve müzikler"))
 	_metin(tr(Metinler.SES_ACIKLAMA), 24, YAZI)
 	var satirlar := PackedStringArray()
