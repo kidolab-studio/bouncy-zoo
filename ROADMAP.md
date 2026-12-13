@@ -26,7 +26,7 @@ Uygulama Google Play Aileler politikasına tabidir. Satın almalar ebeveyne yön
   - açılır pencere, "Şimdi al!" düğmesi, geri sayım ya da indirim baskısı yok;
   - karakterler satın almayı istemez ya da teşvik etmez;
   - oyun ortasında hatırlatma yok.
-- **Kilitli kart sakin görünür.** Menüde küçük bir kilit rozeti olur (`ana_menu/oyun_karti.gd`'deki rozet düzeniyle). Karta dokununca doğrudan ebeveyn kapısı açılır. Kapının arkasında ebeveyne yönelik kısa bilgi, "Satın al" ve "Satın alımları geri yükle" düğmeleri olur.
+- **Kilitli kart sakin görünür.** Menüde bir kilit rozeti olur (`ana_menu/oyun_karti.gd`'deki rozet düzeniyle), görseli hafifçe soluklaşır; kilitli kartların üstünde "Bouncy Zoo Plus ile açılır" yazan sakin bir ayırıcı durur (bilgi verir, satın almaya çağırmaz; 13 Aralık 2026). Karta dokununca doğrudan ebeveyn kapısı açılır. Kapının arkasında ebeveyne yönelik kısa bilgi, "Satın al" ve "Satın alımları geri yükle" düğmeleri olur.
 
 ### 3. Teknik altyapı (Godot 4.7, Android)
 
@@ -105,7 +105,7 @@ Bugün birçok yerde "uygulama içi satın alma yok" yazıyor. Uygulama dışın
 
 **Karar verilenler**
 - Paketin adı **Bouncy Zoo Plus**.
-- Premium oyunlar ayrı sekmede değil, **kendi kategorilerinde kilitli kart** olarak görünür. "Hepsi" sekmesinde listenin **en altında** kilitli olarak durur (12 Aralık 2026).
+- Premium oyunlar ayrı sekmede değil, **kendi kategorilerinde kilitli kart** olarak görünür. "Hepsi" sekmesinde listenin **en altında** kilitli olarak durur (12 Aralık 2026). Ayrı bir Plus sekmesi düşünüldü, yapılmadı: üst barda sürekli duran sekme çocuğa reklam gibi görünür (Aileler politikası) ve sekme satırı dar ekranda sıkışır. Satın alındıktan sonra görünen bir "Plus oyunlarım" sekmesi ileride yapılabilir (13 Aralık 2026).
 - Ücretsiz deneme **yok**: premium kart tamamen kilitli. Ebeveyn oyunu mağaza görsellerinden ve kapının arkasındaki bilgiden tanır.
 
 ### 8. İlk premium oyun: Hayvan Doktoru (`oyunlar/hayvan_doktoru/`)

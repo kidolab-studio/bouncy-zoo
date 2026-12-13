@@ -67,6 +67,20 @@ func _premium_en_altta(menu: Node) -> bool:
 	return premium_goruldu
 
 
+# Plus başlığı görünür, ilk premium kartın hemen üstünde ve son ücretsiz kartın altında mı
+func _plus_basligi_ustte(menu: Node) -> bool:
+	var baslik: Control = menu._plus_basligi
+	if not baslik.visible:
+		return false
+	var ust := 0.0
+	for kart: Control in menu._gorunen:
+		if not kart.oyun.get("premium", false):
+			ust = maxf(ust, kart.position.y + kart.size.y)
+		else:
+			return baslik.position.y >= ust and baslik.position.y + baslik.size.y <= kart.position.y
+	return false
+
+
 func _menu_akisi(premium: Node) -> void:
 	premium.deneme_acik = false
 	premium.sahte_sifirla()
@@ -81,9 +95,12 @@ func _menu_akisi(premium: Node) -> void:
 	_kontrol(kart != null and kart.kilitli and kart._kilit.visible, "premium kart kilitli, kilit rozeti görünür")
 	_kontrol(kart._yeni == null or not kart._yeni.visible, "kilitli kartta Yeni rozeti yok")
 	_kontrol(_premium_en_altta(menu), "Hepsi sekmesinde premium kartlar en altta")
+	_kontrol(_plus_basligi_ustte(menu), "Hepsi sekmesinde Plus başlığı kilitli kartların üstünde")
+	_kontrol(kart._gorsel.material != null, "kilitli kartın görseli soluk")
 	menu._sekme_sec(kart.oyun["kategori"])
 	await _kareler(30)
 	_kontrol(_premium_en_altta(menu), "%s sekmesinde premium kartlar en altta" % kart.oyun["kategori"])
+	_kontrol(_plus_basligi_ustte(menu), "%s sekmesinde Plus başlığı kilitli kartların üstünde" % kart.oyun["kategori"])
 	menu._sekme_sec("hepsi")
 	await _kareler(30)
 
@@ -113,6 +130,7 @@ func _menu_akisi(premium: Node) -> void:
 	_kontrol(await _bekle_sonuc() == "satin_alindi", "Plus ekranından sahte satın alma")
 	await _kareler(5)
 	_kontrol(premium.acik_mi() and not kart.kilitli and not kart._kilit.visible, "satın alınca kart açıldı")
+	_kontrol(not menu._plus_basligi.visible and kart._gorsel.material == null, "satın alınca Plus başlığı ve soluk görsel kalktı")
 	_kontrol(not plus._al.visible and not plus._durum.text.is_empty(), "Plus ekranı teşekkür ediyor, düğme gizli")
 	await _dokun(plus._geri.get_global_rect().get_center())
 	await _kareler(30)
