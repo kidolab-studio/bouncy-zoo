@@ -30,7 +30,8 @@ const DURUM_BEKLIYOR := 2
 const SAHTE_SURE := 0.4
 
 # Debug derlemede premium oyunlar satın almadan açıktır (geliştirme ve testler). Kilitli hali görmek için:
-# godot --path . -- premium_kilitli  (ya da çalışırken Premium.deneme_acik = false)
+# godot --path . -- premium_kilitli  (ya da çalışırken Premium.deneme_acik = false). Bu argümanla daha önceki
+# sahte satın alma kaydı da (user://premium.cfg) yok sayılır; dosya silinmez.
 var deneme_acik := OS.is_debug_build() and not "premium_kilitli" in OS.get_cmdline_user_args()
 
 var _acik := false
@@ -41,7 +42,7 @@ var _geri_yukleniyor := false      # geri_yukle() sonucu bekleniyor
 
 
 func _ready() -> void:
-	_acik = _kayittan_oku()
+	_acik = _kayittan_oku() and not (OS.is_debug_build() and "premium_kilitli" in OS.get_cmdline_user_args())
 	if Engine.has_singleton(EKLENTI):
 		_istemci = load("res://addons/GodotGooglePlayBilling/BillingClient.gd").new()
 		add_child(_istemci)
