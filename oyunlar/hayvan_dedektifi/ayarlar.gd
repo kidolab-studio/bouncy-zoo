@@ -175,6 +175,7 @@ const TRAIL_STEP := Vector2(62, -18)   # izin bir adımı (üç iz)
 # --- Büyüteç ---
 const LENS_RADIUS := 92.0
 const LENS_LIFT := 120.0               # cam parmağın bu kadar üstünde durur (parmak camı örtmesin)
+const LENS_EDGE_ZONE := 170.0          # parmak alt kenara bu kadar yaklaşınca kayma azalır (cam en alta inebilsin)
 const LENS_REST := Vector2(1130, 600)  # büyütecin ilk yeri
 const LENS_FOLLOW := 16.0              # cam parmağa böyle yumuşakça gelir
 const FIND_RADIUS := 52.0              # ipucunun ortası camın ortasına bu kadar yakınsa bulunmaya başlar
@@ -302,6 +303,21 @@ static func bench_positions(count: int) -> Array[Vector2]:
 
 
 ## Şeritteki kartın dikdörtgeni (count kart ortalanır)
+## Büyüteç parmağın LENS_LIFT üstünde durur; parmak alt kenara (bottom) LENS_EDGE_ZONE kadar yaklaşınca kayma
+## yumuşakça azalır (kenarda sıfır), yoksa cam en alttaki ipuçlarına inemez (parmak ekranın dışına çıkmak zorunda kalırdı)
+static func lens_for(finger: Vector2, bottom: float) -> Vector2:
+	return finger - Vector2(0, LENS_LIFT * clampf((bottom - finger.y) / LENS_EDGE_ZONE, 0.0, 1.0))
+
+
+## lens_for'un tersi: camı hedefe getiren parmak yeri (ipucu eli ve testler). Cam alt kenardan LENS_RADIUS'tan
+## aşağı inemez; daha aşağıdaki hedef için cam inebildiği en alt noktaya getirilir (ipucu yine camın içinde kalır)
+static func finger_for_lens(target: Vector2, bottom: float) -> Vector2:
+	target.y = minf(target.y, bottom - LENS_RADIUS)
+	if target.y + LENS_LIFT <= bottom - LENS_EDGE_ZONE:
+		return target + Vector2(0, LENS_LIFT)
+	return Vector2(target.x, (target.y + LENS_LIFT * bottom / LENS_EDGE_ZONE) / (1.0 + LENS_LIFT / LENS_EDGE_ZONE))
+
+
 static func card_rect(index: int, count: int) -> Rect2:
 	var width := count * CARD_SIZE + (count - 1) * CARD_GAP
 	var x := STRIP_CENTER.x - width / 2.0 + index * (CARD_SIZE + CARD_GAP)
