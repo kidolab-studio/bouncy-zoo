@@ -31,6 +31,7 @@ const KAYMA_ESIGI := 18.0       # parmak bundan fazla kayarsa dokunma sayılmaz
 const SURTUNME := 2.6           # momentum yavaşlaması (büyük = çabuk durur)
 const ESNEME := 0.4             # uçlardan dışarı sürüklerken liste parmağı bu oranda izler
 const EN_FAZLA_ESNEME := 150.0
+const PLUS_BASLIK := 74.0       # kilitli premium kartların üstündeki ayırıcı başlığın kapladığı yükseklik
 const LEKE_RENKLERI := [Color("ffb3cf"), Color("c9b6ff"), Color("a8efd0"), Color("ffd2a8"), Color("aedbff")]
 
 static var _son_sekme := "hepsi"
@@ -50,6 +51,7 @@ var _lisanslar: Control = null
 var _ust_ekran: Control = null         # kilitli karttan açılan ebeveyn kapısı ya da Plus ekranı
 var _alan: Control                     # kartların kaydığı, kırpılan bölge
 var _icerik: Control
+var _plus_basligi: Control             # "Bouncy Zoo Plus ile açılır": kilitli kartların üstünde, ebeveyne bilgi
 var _ust_golge: TextureRect
 var _lekeler: Array[Sprite2D] = []
 var _zaman := 0.0
@@ -264,6 +266,7 @@ func _alani_olustur() -> void:
 	_icerik.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icerik.size = _alan.size
 	_alan.add_child(_icerik)
+	_plus_basligi_olustur()
 	# Liste kayınca sekmelerin altında hafif bir gölge belirir
 	var gecis := Gradient.new()
 	gecis.colors = PackedColorArray([Color(0.35, 0.25, 0.55, 0.22), Color(0.35, 0.25, 0.55, 0.0)])
@@ -281,6 +284,48 @@ func _alani_olustur() -> void:
 	_ust_golge.size = Vector2(_ekran.x, 26)
 	_ust_golge.modulate.a = 0.0
 	_alan.add_child(_ust_golge)
+
+
+# Kilitli premium kartların üstünde sakin bir ayırıcı: iki yanda ince çizgi, ortada kilit ve kısa yazı.
+# Ebeveyne bilgi verir, satın almaya çağırmaz (ROADMAP.md bölüm 2).
+func _plus_basligi_olustur() -> void:
+	_plus_basligi = Control.new()
+	_plus_basligi.name = "PlusBasligi"
+	_plus_basligi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plus_basligi.size = Vector2(_genis_boyu().x, PLUS_BASLIK - 16.0)
+	_plus_basligi.visible = false
+	_icerik.add_child(_plus_basligi)
+	var hap := PanelContainer.new()
+	hap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stil := StyleBoxFlat.new()
+	stil.bg_color = Color(1, 1, 1, 0.85)
+	stil.set_corner_radius_all(26)
+	stil.content_margin_left = 18
+	stil.content_margin_right = 22
+	stil.content_margin_top = 4
+	stil.content_margin_bottom = 4
+	hap.add_theme_stylebox_override("panel", stil)
+	_plus_basligi.add_child(hap)
+	var satir := HBoxContainer.new()
+	satir.add_theme_constant_override("separation", 12)
+	satir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hap.add_child(satir)
+	satir.add_child(OyunKarti.kilit_simgesi(1.2))
+	var yazi := Label.new()
+	yazi.theme_type_variation = &"Rozet"
+	yazi.text = "Bouncy Zoo Plus ile açılır"
+	yazi.add_theme_font_size_override("font_size", 26)
+	yazi.add_theme_color_override("font_color", OyunKarti.YAZI_RENGI)
+	yazi.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	yazi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	satir.add_child(yazi)
+	hap.size = hap.get_combined_minimum_size()
+	hap.position = ((_plus_basligi.size - hap.size) / 2.0).round()
+	_plus_basligi.draw.connect(func() -> void:
+		var y := _plus_basligi.size.y / 2.0
+		var renk := Color(OyunKarti.YAZI_RENGI, 0.18)
+		_plus_basligi.draw_line(Vector2(8, y), Vector2(hap.position.x - 14.0, y), renk, 3.0, true)
+		_plus_basligi.draw_line(Vector2(hap.position.x + hap.size.x + 14.0, y), Vector2(_plus_basligi.size.x - 8, y), renk, 3.0, true))
 
 
 func _kart_boyu() -> Vector2:
@@ -306,13 +351,14 @@ func _yan_kenar() -> float:
 
 
 # Seçili sekmenin kartlarını SUTUN sütuna dizer (geniş kart yeni satıra geçip satırı doldurur), kaydırma sınırını
-# hesaplar
+# hesaplar. Kilitli premium kartlar yeni satırdan, Plus başlığının altından başlar.
 func _yerlestir() -> void:
 	var boyut := _kart_boyu()
 	var sol := _yan_kenar()
 	var ust_bosluk := 14.0
 	var j := 0                           # sıradaki yuva (satır * SUTUN + sütun)
 	_gorunen.clear()
+	_plus_basligi.visible = false
 	# Premium oyunlar her sekmede en altta (ücretsizlerden sonra)
 	var sirali: Array = _kartlar.filter(func(k: Control) -> bool: return not k.oyun.get("premium", false))
 	sirali.append_array(_kartlar.filter(func(k: Control) -> bool: return k.oyun.get("premium", false)))
@@ -321,8 +367,13 @@ func _yerlestir() -> void:
 		if not kart.visible:
 			continue
 		var genis: bool = kart.oyun.get("genis", false)
-		if genis and j % SUTUN != 0:
+		var ilk_kilitli: bool = kart.kilitli and not _plus_basligi.visible
+		if (genis or ilk_kilitli) and j % SUTUN != 0:
 			j += SUTUN - j % SUTUN
+		if ilk_kilitli:
+			_plus_basligi.visible = true
+			_plus_basligi.position = Vector2(sol, ust_bosluk + floori(float(j) / SUTUN) * (boyut.y + ARALIK))
+			ust_bosluk += PLUS_BASLIK
 		kart.position = Vector2(sol + (j % SUTUN) * (boyut.x + ARALIK), ust_bosluk + floori(float(j) / SUTUN) * (boyut.y + ARALIK))
 		j += SUTUN if genis else 1
 		_gorunen.append(kart)
@@ -348,6 +399,8 @@ func _acilis_animasyonu() -> void:
 
 
 func _kartlari_getir(ilk_gecikme: float) -> void:
+	_plus_basligi.modulate.a = 0.0
+	_plus_basligi.create_tween().tween_property(_plus_basligi, "modulate:a", 1.0, 0.3).set_delay(ilk_gecikme + 0.1)
 	var sira := 0
 	for kart in _gorunen:
 		if _ekranda_mi(kart):
@@ -525,10 +578,11 @@ func _plus_ekranini_ac() -> void:
 	ekran.kapandi.connect(func() -> void: _ust_ekran = null)
 
 
-# Satın alma, geri yükleme ya da iade: kartların kilidi yenilenir
+# Satın alma, geri yükleme ya da iade: kartların kilidi ve Plus başlığı yenilenir
 func _premium_degisti(_acik: bool) -> void:
 	for kart in _kartlar:
 		kart.kilit_guncelle()
+	_yerlestir()
 
 
 # Düzen açılıştaki ekran boyutuna göre kurulur. Pencere sonradan büyür ya da küçülürse
