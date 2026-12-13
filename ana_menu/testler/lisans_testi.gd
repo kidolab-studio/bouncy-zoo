@@ -2,57 +2,50 @@ extends SceneTree
 # Lisanslar ekranı testi. Proje kökünden:
 #   godot --headless --fixed-fps 60 --path . -s res://ana_menu/testler/lisans_testi.gd
 # Pencereli çalıştırılıp sonuna "-- <klasör>" eklenirse ekran görüntüleri de kaydeder (--resolution 720x1280).
-# Denetler: bilgi düğmesi kısa dokunuşla ve 2 sn basmayla açılmaz, 3 sn basılı tutunca açılır (ebeveyn kapısı);
-# ekranda Godot lisansı, bileşen listesi, OFL ve ses kaynakları vardır; açıkken menü dokunma almaz; kaydırma,
-# "tam lisans metinleri", geri düğmesi ve Escape çalışır; Escape ekran açıkken uygulamadan çıkmaz.
+# Lisanslar ana sayfadaki ebeveyn düğmesinin arkasındadır (ebeveyn kapısı: yazılı işlem sorusu).
+# Denetler: yanlış cevapta açılmaz, doğru cevapta açılır; ekranda Godot lisansı, bileşen listesi, OFL ve ses
+# kaynakları vardır; açıkken ana sayfa dokunma almaz; kaydırma, "tam lisans metinleri", geri düğmesi ve Escape
+# çalışır; Escape ekran açıkken uygulamadan çıkmaz.
 # Hata varsa çıkış kodu 1. user:// kayıtlarına dokunmaz.
 
-const MENU := "res://ana_menu/ana_menu.tscn"
+const ANA_SAYFA := "res://ana_menu/ana_sayfa/ana_sayfa.tscn"
 
 var failures := 0
-var menu: Control
+var menu: Control              # ana sayfa
 var out := ""
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else ""
-	change_scene_to_file(MENU)
+	change_scene_to_file(ANA_SAYFA)
 	for i in 600:
 		await process_frame
-		if current_scene and current_scene.scene_file_path == MENU and not root.get_node("SahneGecis").gecis_suruyor:
+		if current_scene and current_scene.scene_file_path == ANA_SAYFA and not root.get_node("SahneGecis").gecis_suruyor:
 			break
 	menu = current_scene
 	await _frames(60)
-	var dugme: Control = menu._bilgi_dugmesi
-	var merkez := dugme.get_global_rect().get_center()
-	await _shot("l0_menu")
+	var merkez: Vector2 = menu._ebeveyn_dugmesi.get_global_rect().get_center()
+	await _shot("l0_ana_sayfa")
 
-	# Kısa dokunuş: açılmaz, ipucu yazısı belirir
-	_touch(merkez, true)
-	await _frames(6)
-	_touch(merkez, false)
-	await _frames(20)
-	_expect(menu._lisanslar == null, "kısa dokunuş Lisanslar'ı açmadı")
-	_expect(menu._bilgi_ipucu.modulate.a > 0.9, "kısa dokunuşta ipucu yazısı göründü")
-	await _shot("l1_ipucu")
-
-	# 2 sn basılı tutmak yetmez
-	_touch(merkez, true)
-	await _frames(120)
-	await _shot("l2_basili")
-	_touch(merkez, false)
-	await _frames(40)
-	_expect(menu._lisanslar == null, "2 sn basılı tutmak Lisanslar'ı açmadı")
-
-	# 3 sn basılı tutunca açılır
-	_touch(merkez, true)
-	await _frames(170)
-	_expect(menu._lisanslar == null, "2.8 sn'de henüz açılmadı")
-	await _frames(20)
-	_expect(menu._lisanslar != null, "3 sn basılı tutunca Lisanslar açıldı")
-	_touch(merkez, false)
+	# Yanlış cevap: açılmaz, yeni soru gelir
+	_tap(merkez)
 	await _frames(30)
+	var kapi: Control = menu._ust_ekran
+	_expect(kapi != null and menu._lisanslar == null, "ebeveyn düğmesi önce kapıyı açtı")
+	if kapi == null:
+		_bitir()
+		return
+	var ilk: int = kapi.cevap
+	for rakam in str(ilk + 1):
+		kapi.tusa_bas(rakam)
+	kapi.tusa_bas("tamam")
+	await _frames(40)
+	_expect(menu._lisanslar == null, "yanlış cevap Lisanslar'ı açmadı")
+
+	# Doğru cevap: açılır
+	await _kapiyi_gec(kapi)
+	_expect(menu._lisanslar != null, "doğru cevapla Lisanslar açıldı")
 	var ekran: Control = menu._lisanslar
 	if ekran == null:
 		_bitir()
@@ -66,11 +59,10 @@ func _initialize() -> void:
 	_expect("SIL OPEN FONT LICENSE" in yazi and "Nunito Project Authors" in yazi, "yazı tipi lisansı (OFL) var")
 	_expect("Kenney" in yazi and "opengameart.org" in yazi, "ses kaynakları var")
 
-	# Ekran açıkken menü dokunma almaz (kartın olduğu yere dokunmak oyun açmaz)
-	_touch(Vector2(190, 760), true)
-	_touch(Vector2(190, 760), false)
+	# Ekran açıkken ana sayfa dokunma almaz (Oyna'nın olduğu yere dokunmak menüyü açmaz)
+	_tap(menu._oyna.get_global_rect().get_center())
 	await _frames(30)
-	_expect(current_scene == menu and not menu._secildi, "Lisanslar açıkken menü kartı dokunma almadı")
+	_expect(current_scene == menu and not menu._secildi, "Lisanslar açıkken Oyna dokunma almadı")
 
 	# Kaydırma
 	_touch(Vector2(360, 1000), true)
@@ -106,30 +98,37 @@ func _initialize() -> void:
 	esc.pressed = true
 	root.push_input(esc)
 	await _frames(40)
-	_expect(menu._lisanslar == null and current_scene == menu, "Escape Lisanslar'ı kapattı, menü duruyor")
+	_expect(menu._lisanslar == null and current_scene == menu, "Escape Lisanslar'ı kapattı, ana sayfa duruyor")
 	_expect(not root.get_node("SahneGecis").geri_yakalayici.is_valid(), "geri yakalayıcı boşaltıldı")
 
 	# Yeniden açılır, geri düğmesi kapatır
-	_touch(merkez, true)
-	await _frames(190)
-	_touch(merkez, false)
+	_tap(merkez)
 	await _frames(30)
+	if menu._ust_ekran:
+		await _kapiyi_gec(menu._ust_ekran)
 	_expect(menu._lisanslar != null, "ikinci kez açıldı")
 	if menu._lisanslar:
 		_tap(menu._lisanslar._geri.get_global_rect().get_center())
 		await _frames(40)
 		_expect(menu._lisanslar == null, "geri düğmesi kapattı")
 
-	# Kapandıktan sonra menü yine çalışır (ses düğmesi)
+	# Kapandıktan sonra ana sayfa yine çalışır (ses düğmesi)
 	var ses := root.get_node("SesYoneticisi")
 	var mod: int = ses.mod
 	_tap(menu._ses_dugmesi.get_global_rect().get_center())
 	await _frames(10)
-	_expect(ses.mod != mod, "kapandıktan sonra menü dokunma alıyor")
+	_expect(ses.mod != mod, "kapandıktan sonra ana sayfa dokunma alıyor")
 	ses.mod = mod
 	ses._uygula()
 	ses._kaydet()
 	_bitir()
+
+
+func _kapiyi_gec(kapi: Control) -> void:
+	for rakam in str(kapi.cevap):
+		kapi.tusa_bas(rakam)
+	kapi.tusa_bas("tamam")
+	await _frames(40)
 
 
 func _bitir() -> void:

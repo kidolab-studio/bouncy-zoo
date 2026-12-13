@@ -1,12 +1,12 @@
 extends SceneTree
-# Ekran uyumu testi (pencereli): ana menüyü ve bütün oyunları farklı telefon / tablet oranlarında açar,
+# Ekran uyumu testi (pencereli): ana sayfayı, ana menüyü ve bütün oyunları farklı telefon / tablet oranlarında açar,
 # her birinin ekran görüntüsünü kaydeder. Proje kökünden:
 #   godot --path . --fixed-fps 60 -s res://ortak/testler/ekran_uyumu_testi.gd -- <klasör> [seçenekler] [oyun ...]
 # Seçenekler:
 #   centik            çentikli telefonu taklit eder (EkranYardimcisi.deneme_bosluklari); güvensiz bölge görüntüde
 #                     kırmızı gösterilir ve bütün geri düğmeleri güvenli alanda mı denetlenir
 #   GENxYUK           yalnızca bu çözünürlük(ler) (ör. 2520x1080 2048x1536); verilmezse COZUNURLUKLER'in hepsi
-#   oyun klasörü      yalnızca bu oyunlar (ör. ucan_kus hafiza ana_menu); verilmezse hepsi
+#   oyun klasörü      yalnızca bu oyunlar (ör. ucan_kus hafiza ana_menu ana_sayfa); verilmezse hepsi
 # Örnek: ... -- C:/gecici/ekranlar centik 2520x1080 2048x1536
 #
 # Çıktı: <klasör>/<GENxYUK>/<oyun>_1_ilk.png (ilk ekran), <oyun>_2.png, <oyun>_3.png ... (ADIMLAR'daki her "cek").
@@ -17,6 +17,7 @@ extends SceneTree
 
 const OyunListesi := preload("res://ana_menu/oyun_listesi.gd")
 const MENU := "res://ana_menu/ana_menu.tscn"
+const ANA_SAYFA := "res://ana_menu/ana_sayfa/ana_sayfa.tscn"
 const GERI_DUGMESI := "res://ortak/basili_geri_dugmesi.gd"
 const DENEME_BOSLUKLARI := Vector4(96, 0, 64, 30)      # sol, üst, sağ, alt (tasarım pikseli)
 
@@ -131,6 +132,8 @@ func _initialize() -> void:
 		_isaret_ekle()
 
 	var sahneler: Array = []
+	if secilen.is_empty() or "ana_sayfa" in secilen:
+		sahneler.append({"klasor": "ana_sayfa", "sahne": ANA_SAYFA})
 	if secilen.is_empty() or "ana_menu" in secilen:
 		sahneler.append({"klasor": "ana_menu", "sahne": MENU})
 	for oyun: Dictionary in OyunListesi.OYUNLAR:

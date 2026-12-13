@@ -1,5 +1,6 @@
 extends Control
-# Bouncy Zoo ana menüsü (yatay): üstte tek satırda başlık ve kategori sekmeleri, altında 5 sütunlu,
+# Bouncy Zoo ana menüsü (oyun listesi, yatay; uygulama ana sayfadan, ana_sayfa/ana_sayfa.tscn, açılır): sol üstte
+# ana sayfaya dönen ev düğmesi (çift dokunuş), üstte tek satırda başlık ve kategori sekmeleri, altında 5 sütunlu,
 # dikey kaydırılan büyük oyun kartları ("genis" kayıtlı kart kendi satırına geçip satırın tamamını kaplar). Oyun listesi oyun_listesi.gd'de; kart oyun_karti.gd, sekme sekme.gd.
 #
 # Dokunma: parmak KAYMA_ESIGI'nden fazla kayarsa dokunma iptal olur ve liste kayar (momentumlu, uçlarda esner).
@@ -10,11 +11,9 @@ const OyunListesi := preload("res://ana_menu/oyun_listesi.gd")
 const OyunKarti := preload("res://ana_menu/oyun_karti.gd")
 const Sekme := preload("res://ana_menu/sekme.gd")
 const SesDugmesi := preload("res://ana_menu/ses_dugmesi.gd")
-const Lisanslar := preload("res://ana_menu/lisanslar.gd")
 const PlusEkrani := preload("res://ana_menu/plus_ekrani.gd")
 const BasiliDugme := preload("res://ortak/basili_geri_dugmesi.gd")
-const BILGI_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/bilgi.svg")
-const EBEVEYN_BEKLEME := 3.0    # bilgi düğmesi bu kadar saniye basılı tutulunca Lisanslar açılır (ebeveyn kapısı)
+const EV_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/ev.svg")
 const YUMUSAK_DAIRE: Texture2D = preload("res://ana_menu/gorseller/yumusak_daire.svg")
 
 # Oyun testleri menüden oyun açarken bunları kullanır: OYUNLAR[i]["sahne"] ve _kartlar[i] (aynı sıra)
@@ -24,7 +23,7 @@ const KENAR := 48.0             # ekranın yan boşluğu
 const ARALIK := 22.0            # kartlar arası boşluk
 const SUTUN := 5                # kart sütun sayısı
 const EN_GENIS_KART := 260.0    # tablette kartlar bundan büyümez, ızgara ortalanır
-const DUGME_BOYU := 84.0        # bilgi ve ses düğmeleri
+const DUGME_BOYU := 84.0        # ev ve ses düğmeleri
 const UST_BOSLUK := 10.0        # üst satırın (başlık, sekmeler, düğmeler) ekran üstünden uzaklığı
 const KART_ORANI := 1.06        # kart yüksekliği / genişliği
 const KAYMA_ESIGI := 18.0       # parmak bundan fazla kayarsa dokunma sayılmaz
@@ -44,10 +43,7 @@ var _sekme := "hepsi"
 var _ekran := Vector2(1280, 720)
 var _baslik: HBoxContainer
 var _ses_dugmesi: Control
-var _bilgi_dugmesi: Control           # ebeveyn kapısı: basılı tutunca Lisanslar ekranı
-var _bilgi_ipucu: Label
-var _ipucu_tween: Tween
-var _lisanslar: Control = null
+var _ev_dugmesi: Control              # ana sayfaya döner (çift dokunuş, oyunların geri düğmesi gibi)
 var _ust_ekran: Control = null         # kilitli karttan açılan ebeveyn kapısı ya da Plus ekranı
 var _alan: Control                     # kartların kaydığı, kırpılan bölge
 var _icerik: Control
@@ -86,7 +82,7 @@ func _ready() -> void:
 	_arka_plan_olustur()
 	_baslik_olustur()
 	_ses_dugmesi_olustur()
-	_bilgi_dugmesi_olustur()
+	_ev_dugmesi_olustur()
 	_sekmeleri_olustur()
 	_alani_olustur()
 	Premium.degisti.connect(_premium_degisti)
@@ -168,59 +164,23 @@ func _ses_dugmesi_olustur() -> void:
 	_ses_dugmesi.position = Vector2(_ekran.x - _yan_kenar() - boyut, _baslik.position.y + (_baslik.size.y - boyut) / 2.0)
 
 
-# Sol üstte küçük, soluk bilgi düğmesi: çocuk kazara açmasın diye 3 sn basılı tutmak gerekir
-func _bilgi_dugmesi_olustur() -> void:
-	var boyut := DUGME_BOYU
-	_bilgi_dugmesi = BasiliDugme.new()
-	_bilgi_dugmesi.double_tap = false
-	_bilgi_dugmesi.hold_time = EBEVEYN_BEKLEME
-	_bilgi_dugmesi.icon = BILGI_SIMGESI
-	_bilgi_dugmesi.size = Vector2(boyut, boyut)
-	_bilgi_dugmesi.position = Vector2(_yan_kenar(), _ses_dugmesi.position.y)
-	_bilgi_dugmesi.modulate.a = 0.7
-	_bilgi_dugmesi.completed.connect(_lisanslari_ac)
-	add_child(_bilgi_dugmesi)
-	_bilgi_ipucu = Label.new()
-	_bilgi_ipucu.theme_type_variation = &"Rozet"
-	_bilgi_ipucu.text = "Ebeveynler için: 3 saniye basılı tutun"
-	_bilgi_ipucu.add_theme_font_size_override("font_size", 24)
-	_bilgi_ipucu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bilgi_ipucu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bilgi_ipucu.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_bilgi_ipucu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# İki düğmenin arasında, başlığın yerinde görünür
-	_bilgi_ipucu.position = _baslik.position
-	_bilgi_ipucu.size = _baslik.size
-	_bilgi_ipucu.modulate.a = 0.0
-	add_child(_bilgi_ipucu)
+# Sol üstte ev düğmesi: ortak geri düğmesinin görünümü ve çift dokunuşu, içinde ev simgesi; ana sayfaya döner
+func _ev_dugmesi_olustur() -> void:
+	_ev_dugmesi = BasiliDugme.new()
+	_ev_dugmesi.name = "EvDugmesi"
+	_ev_dugmesi.icon = EV_SIMGESI
+	_ev_dugmesi.size = Vector2(DUGME_BOYU, DUGME_BOYU)
+	_ev_dugmesi.position = Vector2(_yan_kenar(), _ses_dugmesi.position.y)
+	_ev_dugmesi.completed.connect(_ana_sayfaya_don)
+	add_child(_ev_dugmesi)
 
 
-# Kısa dokunuşta ne yapılacağını söyleyen küçük yazı, kısa süre başlığın yerinde görünür
-func _bilgi_ipucu_goster() -> void:
-	if _ipucu_tween and _ipucu_tween.is_valid():
-		_ipucu_tween.kill()
-	_ipucu_tween = create_tween()
-	_ipucu_tween.tween_property(_baslik, "modulate:a", 0.0, 0.15)
-	_ipucu_tween.parallel().tween_property(_bilgi_ipucu, "modulate:a", 1.0, 0.15)
-	_ipucu_tween.tween_interval(2.2)
-	_ipucu_tween.tween_property(_bilgi_ipucu, "modulate:a", 0.0, 0.3)
-	_ipucu_tween.parallel().tween_property(_baslik, "modulate:a", 1.0, 0.3)
-
-
-func _lisanslari_ac() -> void:
-	SesYoneticisi.efekt("dugme_tik")
+func _ana_sayfaya_don() -> void:
+	_secildi = true
 	_hiz = 0.0
-	_lisanslar = Lisanslar.new()
-	add_child(_lisanslar)
-	_lisanslar.kapandi.connect(_lisanslar_kapandi)
-
-
-func _lisanslar_kapandi() -> void:
-	var silindi: bool = _lisanslar.ilerleme_silindi
-	_lisanslar = null
-	_bilgi_dugmesi.reset()
-	if silindi:
-		SahneGecis.sahneyi_yeniden_baslat()      # kart rozetleri (ilerleme, kupa) yenilensin
+	_son_sekme = _sekme
+	_son_kaydirma = clampf(_konum, 0.0, _en_fazla)
+	SahneGecis.ana_sayfaya_don()
 
 
 func _sekme_boyu() -> Vector2:
@@ -393,8 +353,8 @@ func _acilis_animasyonu() -> void:
 		_sekmeler[i].giris(0.1 + i * 0.05)
 	_ses_dugmesi.modulate.a = 0.0
 	_ses_dugmesi.create_tween().tween_property(_ses_dugmesi, "modulate:a", 1.0, 0.4).set_delay(0.3)
-	_bilgi_dugmesi.modulate.a = 0.0
-	_bilgi_dugmesi.create_tween().tween_property(_bilgi_dugmesi, "modulate:a", 0.7, 0.4).set_delay(0.3)
+	_ev_dugmesi.modulate.a = 0.0
+	_ev_dugmesi.create_tween().tween_property(_ev_dugmesi, "modulate:a", 1.0, 0.4).set_delay(0.3)
 	_kartlari_getir(0.25)
 
 
@@ -438,7 +398,7 @@ func _sekme_sec(id: String) -> void:
 # --- Dokunma ---
 
 func _input(event: InputEvent) -> void:
-	if _secildi or SahneGecis.gecis_suruyor or _lisanslar != null or _ust_ekran != null:
+	if _secildi or SahneGecis.gecis_suruyor or _ust_ekran != null:
 		return
 	var tekerlek := event as InputEventMouseButton
 	if tekerlek and tekerlek.pressed and tekerlek.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -446,9 +406,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var dokunma := event as InputEventScreenTouch
 	if dokunma:
-		if _parmak == -1 and _bilgi_dugmesi.handle_touch(dokunma):
-			if not dokunma.pressed and _lisanslar == null:
-				_bilgi_ipucu_goster()
+		if _parmak == -1 and _ev_dugmesi.handle_touch(dokunma):
 			return
 		if dokunma.pressed and _parmak == -1:
 			_dokunma_basladi(dokunma)
@@ -594,7 +552,7 @@ func _boyut_degisti() -> void:
 	# Pencere yerine otursun diye kısa bekle (art arda gelen boyut değişiklikleri tek sefer sayılır)
 	await get_tree().create_timer(0.2).timeout
 	_yeniden_kurulacak = false
-	if get_tree().current_scene != self or _secildi or _lisanslar or _ust_ekran:
+	if get_tree().current_scene != self or _secildi or _ust_ekran:
 		return
 	if get_viewport_rect().size.is_equal_approx(_ekran):
 		return
