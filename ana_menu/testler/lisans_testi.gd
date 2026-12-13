@@ -1,14 +1,16 @@
 extends SceneTree
-# Lisanslar ekranı testi. Proje kökünden:
+# Ebeveyn paneli ve Lisanslar sayfaları testi. Proje kökünden:
 #   godot --headless --fixed-fps 60 --path . -s res://ana_menu/testler/lisans_testi.gd
-# Pencereli çalıştırılıp sonuna "-- <klasör>" eklenirse ekran görüntüleri de kaydeder (--resolution 720x1280).
-# Lisanslar ana sayfadaki ebeveyn düğmesinin arkasındadır (ebeveyn kapısı: yazılı işlem sorusu).
-# Denetler: yanlış cevapta açılmaz, doğru cevapta açılır; ekranda Godot lisansı, bileşen listesi, OFL ve ses
-# kaynakları vardır; açıkken ana sayfa dokunma almaz; kaydırma, "tam lisans metinleri", geri düğmesi ve Escape
-# çalışır; Escape ekran açıkken uygulamadan çıkmaz.
+# Pencereli çalıştırılıp sonuna "-- <klasör>" eklenirse ekran görüntüleri de kaydeder.
+# Panel ana sayfadaki ebeveyn düğmesinin arkasındadır (ebeveyn kapısı: yazılı işlem sorusu).
+# Denetler: yanlış cevapta panel açılmaz, doğru cevapta açılır; panel açıkken ana sayfa dokunma almaz; Lisanslar
+# kartı: Godot lisansı, bileşen listesi, OFL ve ses kaynakları, kaydırma, "tam lisans metinleri"; Escape alt sayfayı
+# kapatıp panele döner; Gizlilik, İlerleme ve Plus kartları kendi sayfalarını açar, geri düğmesi panele döner;
+# panelde Escape ana sayfaya döner, uygulamadan çıkmaz.
 # Hata varsa çıkış kodu 1. user:// kayıtlarına dokunmaz.
 
 const ANA_SAYFA := "res://ana_menu/ana_sayfa/ana_sayfa.tscn"
+const Metinler := preload("res://ana_menu/lisans_metinleri.gd")
 
 var failures := 0
 var menu: Control              # ana sayfa
@@ -32,7 +34,7 @@ func _initialize() -> void:
 	_tap(merkez)
 	await _frames(30)
 	var kapi: Control = menu._ust_ekran
-	_expect(kapi != null and menu._lisanslar == null, "ebeveyn düğmesi önce kapıyı açtı")
+	_expect(kapi != null and menu._panel == null, "ebeveyn düğmesi önce kapıyı açtı")
 	if kapi == null:
 		_bitir()
 		return
@@ -41,12 +43,25 @@ func _initialize() -> void:
 		kapi.tusa_bas(rakam)
 	kapi.tusa_bas("tamam")
 	await _frames(40)
-	_expect(menu._lisanslar == null, "yanlış cevap Lisanslar'ı açmadı")
+	_expect(menu._panel == null, "yanlış cevap paneli açmadı")
 
-	# Doğru cevap: açılır
+	# Doğru cevap: panel açılır
 	await _kapiyi_gec(kapi)
-	_expect(menu._lisanslar != null, "doğru cevapla Lisanslar açıldı")
-	var ekran: Control = menu._lisanslar
+	var panel: Control = menu._panel
+	_expect(panel != null, "doğru cevapla ebeveyn paneli açıldı")
+	if panel == null:
+		_bitir()
+		return
+	await _shot("l1_panel")
+
+	# Panel açıkken ana sayfa dokunma almaz (Oyna'nın olduğu yere dokunmak menüyü açmaz)
+	_tap(menu._oyna.get_global_rect().get_center())
+	await _frames(30)
+	_expect(current_scene == menu and not menu._secildi, "panel açıkken Oyna dokunma almadı")
+
+	# Lisanslar kartı
+	var ekran: Control = await _kart_ac(panel, "lisanslar")
+	_expect(ekran != null and ekran.sayfa == "lisanslar", "Lisanslar kartı Lisanslar sayfasını açtı")
 	if ekran == null:
 		_bitir()
 		return
@@ -92,25 +107,42 @@ func _initialize() -> void:
 	_expect("Apache License" in _butun_yazi(ekran), "Apache lisans metni var")
 	await _shot("l6_tam_metin")
 
-	# Escape ekranı kapatır, uygulamadan çıkmaz
-	var esc := InputEventKey.new()
-	esc.keycode = KEY_ESCAPE
-	esc.pressed = true
-	root.push_input(esc)
+	# Escape alt sayfayı kapatır, panele döner
+	_escape()
 	await _frames(40)
-	_expect(menu._lisanslar == null and current_scene == menu, "Escape Lisanslar'ı kapattı, ana sayfa duruyor")
-	_expect(not root.get_node("SahneGecis").geri_yakalayici.is_valid(), "geri yakalayıcı boşaltıldı")
+	_expect(panel.alt_ekran == null and menu._panel == panel and current_scene == menu, "Escape Lisanslar'ı kapattı, panel duruyor")
 
-	# Yeniden açılır, geri düğmesi kapatır
-	_tap(merkez)
-	await _frames(30)
-	if menu._ust_ekran:
-		await _kapiyi_gec(menu._ust_ekran)
-	_expect(menu._lisanslar != null, "ikinci kez açıldı")
-	if menu._lisanslar:
-		_tap(menu._lisanslar._geri.get_global_rect().get_center())
+	# Gizlilik kartı: özet ve politika adresi; geri düğmesi panele döner
+	ekran = await _kart_ac(panel, "gizlilik")
+	_expect(ekran != null and ekran.sayfa == "gizlilik", "Gizlilik kartı Gizlilik sayfasını açtı")
+	if ekran:
+		var gizlilik := _butun_yazi(ekran)
+		_expect(Metinler.GIZLILIK_ADRESI in gizlilik and "Google Play" in gizlilik, "gizlilik özeti ve adresi var")
+		await _shot("l7_gizlilik")
+		_tap(ekran._geri.get_global_rect().get_center())
 		await _frames(40)
-		_expect(menu._lisanslar == null, "geri düğmesi kapattı")
+		_expect(panel.alt_ekran == null and menu._panel == panel, "geri düğmesi Gizlilik'ten panele döndü")
+
+	# İlerleme kartı
+	ekran = await _kart_ac(panel, "ilerleme")
+	_expect(ekran != null and ekran.sayfa == "ilerleme", "İlerleme kartı sıfırlama sayfasını açtı")
+	await _shot("l8_ilerleme")
+	_escape()
+	await _frames(40)
+	_expect(panel.alt_ekran == null, "Escape İlerleme sayfasını kapattı")
+
+	# Plus kartı: kapı yeniden sorulmadan Plus ekranı
+	ekran = await _kart_ac(panel, "plus")
+	_expect(ekran != null and ekran.get_script().resource_path == "res://ana_menu/plus_ekrani.gd", "Plus kartı Plus ekranını açtı")
+	_escape()
+	await _frames(40)
+	_expect(panel.alt_ekran == null and menu._panel == panel, "Escape Plus ekranını kapattı, panel duruyor")
+
+	# Panelde Escape ana sayfaya döner, uygulamadan çıkmaz
+	_escape()
+	await _frames(40)
+	_expect(menu._panel == null and menu._ust_ekran == null and current_scene == menu, "Escape paneli kapattı, ana sayfa duruyor")
+	_expect(not root.get_node("SahneGecis").geri_yakalayici.is_valid(), "geri yakalayıcı boşaltıldı")
 
 	# Kapandıktan sonra ana sayfa yine çalışır (ses düğmesi)
 	var ses := root.get_node("SesYoneticisi")
@@ -122,6 +154,20 @@ func _initialize() -> void:
 	ses._uygula()
 	ses._kaydet()
 	_bitir()
+
+
+# Paneldeki karta dokunur, açılan alt sayfayı döndürür
+func _kart_ac(panel: Control, kimlik: String) -> Control:
+	_tap(panel._kartlar[kimlik].get_global_rect().get_center())
+	await _frames(30)
+	return panel.alt_ekran
+
+
+func _escape() -> void:
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
 
 
 func _kapiyi_gec(kapi: Control) -> void:

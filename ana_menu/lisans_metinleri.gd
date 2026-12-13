@@ -34,6 +34,8 @@ SOFTWARE."""
 
 const SES_ACIKLAMA := "Müzikler ve bazı ses efektleri aşağıdaki CC0 (kamu malı) kaynaklardan alındı ve bu uygulama için düzenlendi. CC0 isim vermeyi gerektirmez; emeği geçenlere teşekkür ederiz. Diğer sesler bu uygulama için üretildi."
 
+const GIZLILIK_ADRESI := "https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy"
+
 const GIZLILIK := """Gizlilik / Privacy
 
 Oyunlar internet olmadan oynanır. Uygulama kişisel veri, cihaz kimliği, konum, kamera veya mikrofon verisi toplamaz. Reklam, kullanım istatistiği, çökme raporlama, hesap ve sosyal özellik yoktur.
