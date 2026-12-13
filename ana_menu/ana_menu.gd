@@ -552,7 +552,7 @@ func _boyut_degisti() -> void:
 	# Pencere yerine otursun diye kısa bekle (art arda gelen boyut değişiklikleri tek sefer sayılır)
 	await get_tree().create_timer(0.2).timeout
 	_yeniden_kurulacak = false
-	if get_tree().current_scene != self or _secildi or _ust_ekran:
+	if not is_inside_tree() or get_tree().current_scene != self or _secildi or _ust_ekran:
 		return
 	if get_viewport_rect().size.is_equal_approx(_ekran):
 		return
