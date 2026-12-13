@@ -1,5 +1,5 @@
 extends Control
-# Lisanslar ekranı: ana menüde, ebeveyn kapısının (3 sn basılı tutulan bilgi düğmesi) arkasında açılır.
+# Lisanslar ekranı: ana sayfadaki ebeveyn düğmesinin arkasında, ebeveyn kapısı (yazılı işlem sorusu) geçilince açılır.
 # Godot'un lisansı ve içindeki üçüncü taraf bileşenler motordan okunur (Engine.get_license_text(),
 # get_copyright_info(), get_license_info()); yazı tipi lisansı ve ses kaynakları lisans_metinleri.gd'de.
 # Parmakla ya da fare tekerleğiyle kaydırılır; sol üstteki geri düğmesi, Escape ve Android geri tuşu kapatır.
@@ -33,7 +33,7 @@ var _kayiyor := false
 var _kapaniyor := false
 var _sifirlama: Array = []             # [etiket, oyun kaydı]
 var _onaydaki := -1                    # silmek için ikinci dokunuşu bekleyen satır
-var ilerleme_silindi := false          # kapanınca menü yenilensin (kart rozetleri)
+var ilerleme_silindi := false          # bu açılışta bir oyunun ilerlemesi silindi mi
 
 
 func _ready() -> void:

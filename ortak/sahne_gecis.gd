@@ -1,13 +1,14 @@
 extends CanvasLayer
 # Sahne geçişleri (autoload: SahneGecis).
 # - Sahneler arasında yumuşak kararma/açılma
-# - Ana menüye dönüş
+# - Ana menüye (oyun listesi) ve ana sayfaya (uygulamanın açılış ekranı) dönüş
 # - Ekran yönü: her oyun dikey ya da yatay olabilir; geçişte ekran karartılınca döndürülür
-# - Android geri tuşu ve bilgisayarda Escape: oyundayken ana menüye döner, ana menüdeyken uygulamadan çıkar
+# - Android geri tuşu ve bilgisayarda Escape: oyundan ana menüye, ana menüden ana sayfaya, ana sayfadan çıkış
 #
 # Kullanım:
 #   SahneGecis.sahne_degistir("res://oyunlar/hafiza/hafiza.tscn")
 #   SahneGecis.ana_menuye_don()
+#   SahneGecis.ana_sayfaya_don()
 #   SahneGecis.sahneyi_yeniden_baslat()
 #
 # Oyun yönünü bildirmek: oyunun ana sahnesinin kök düğüm script'ine şunu ekle
@@ -15,6 +16,7 @@ extends CanvasLayer
 # Bu değişkeni olmayan sahneler yatay sayılır. Ana menü her zaman yataydır. (Bütün oyunlar yataydır.)
 
 const ANA_MENU := "res://ana_menu/ana_menu.tscn"
+const ANA_SAYFA := "res://ana_menu/ana_sayfa/ana_sayfa.tscn"
 const DIKEY := "dikey"
 const YATAY := "yatay"
 const DIKEY_BOYUT := Vector2i(720, 1280)
@@ -98,6 +100,10 @@ func ana_menuye_don() -> void:
 	sahne_degistir(ANA_MENU)
 
 
+func ana_sayfaya_don() -> void:
+	sahne_degistir(ANA_SAYFA)
+
+
 func sahneyi_yeniden_baslat() -> void:
 	var sahne := get_tree().current_scene
 	if sahne:
@@ -109,9 +115,14 @@ func ana_menude_mi() -> bool:
 	return sahne != null and sahne.scene_file_path == ANA_MENU
 
 
-# Sahnenin istediği yön: kök düğümdeki ekran_yonu ("dikey"/"yatay"); yoksa yatay. Ana menü hep yatay.
+func ana_sayfada_mi() -> bool:
+	var sahne := get_tree().current_scene
+	return sahne != null and sahne.scene_file_path == ANA_SAYFA
+
+
+# Sahnenin istediği yön: kök düğümdeki ekran_yonu ("dikey"/"yatay"); yoksa yatay. Ana menü ve ana sayfa hep yatay.
 func sahne_yonu(sahne: Node) -> String:
-	if sahne.scene_file_path == ANA_MENU:
+	if sahne.scene_file_path in [ANA_MENU, ANA_SAYFA]:
 		return YATAY
 	return DIKEY if sahne.get("ekran_yonu") == DIKEY else YATAY
 
@@ -156,8 +167,10 @@ func geri() -> void:
 	if geri_yakalayici.is_valid():
 		geri_yakalayici.call()
 		return
-	if ana_menude_mi():
+	if ana_sayfada_mi():
 		get_tree().quit()
+	elif ana_menude_mi():
+		ana_sayfaya_don()
 	else:
 		ana_menuye_don()
 

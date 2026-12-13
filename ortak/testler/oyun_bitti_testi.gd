@@ -232,12 +232,13 @@ func _sifirlama_testi() -> void:
 	var f := FileAccess.open("user://hafiza.cfg", FileAccess.WRITE)
 	f.store_string("[ilerleme]\n")
 	f.close()
-	gecis.sahne_degistir(MENU)
+	# Lisanslar ana sayfadaki ebeveyn kapısının arkasında; testte kapı atlanır
+	gecis.ana_sayfaya_don()
 	await _gecis_bekle()
-	var menu := current_scene
-	menu._lisanslari_ac()
+	var sayfa := current_scene
+	sayfa._lisanslari_ac()
 	await _sn(0.5)
-	var lisans: Control = menu._lisanslar
+	var lisans: Control = sayfa._lisanslar
 	var satir := -1
 	for k in lisans._sifirlama.size():
 		if lisans._sifirlama[k][1]["klasor"] == "hafiza":
@@ -257,10 +258,11 @@ func _sifirlama_testi() -> void:
 	_kontrol(not OyunBitti.tamamlandi_mi("hafiza") and not FileAccess.file_exists("user://hafiza.cfg"), "sıfırlama: onaydan sonra kupa ve kayıt silindi")
 	lisans.kapat()
 	await _sn(1.0)
+	gecis.ana_menuye_don()
 	await _gecis_bekle()
 	await _sn(1.0)
 	var kart: Control = current_scene._kartlar[_sira("hafiza")]
-	_kontrol(kart.find_child("KupaRozeti", true, false) == null, "sıfırlama: menü yenilendi, kupa rozeti yok")
+	_kontrol(kart.find_child("KupaRozeti", true, false) == null, "sıfırlama: menüde kupa rozeti yok")
 
 
 # --- Yardımcılar ---

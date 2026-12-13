@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<defs><linearGradient id="disli" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B8CFF"/><stop offset="1" stop-color="#6A5AE8"/></linearGradient></defs>
+<g transform="translate(60 60)">
+<g fill="#3B2F6B">
+<rect x="-13" y="-52" width="26" height="30" rx="7"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(45)"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(90)"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(135)"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(180)"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(225)"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(270)"/>
+<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(315)"/>
+</g>
+<g fill="url(#disli)">
+<rect x="-7" y="-46" width="14" height="24" rx="4"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(45)"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(90)"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(135)"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(180)"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(225)"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(270)"/>
+<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(315)"/>
+</g>
+<circle r="35" fill="url(#disli)" stroke="#3B2F6B" stroke-width="6"/>
+<circle r="13" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="6"/>
+</g>
+</svg>
