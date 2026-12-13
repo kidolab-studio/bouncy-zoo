@@ -1,12 +1,12 @@
 extends Control
 # Ana sayfa: uygulama açılınca ilk görünen ekran (yatay). Ortada büyük Oyna düğmesi oyun menüsünü (ana_menu.tscn)
 # açar; sağ üstte ses düğmesi (menüdekinin aynısı); sol üstte soluk ebeveyn düğmesi: dokununca ebeveyn kapısı
-# (yazılı işlem sorusu), geçilirse Lisanslar ekranı. Başlık harfleri sırayla zıplar. Arka plan (gökyüzü, güneş,
+# (yazılı işlem sorusu), geçilirse ebeveyn paneli (ebeveyn_paneli.gd: Plus, ilerleme sıfırlama, lisanslar, gizlilik). Başlık harfleri sırayla zıplar. Arka plan (gökyüzü, güneş,
 # bulutlar, tepeler) ekranı kaplar. Dokunmayı bu script yönetir. Geri tuşu / Escape burada uygulamadan çıkar
 # (SahneGecis); oyun menüsünden geri gelince bu ekran açılır.
 
 const SesDugmesi := preload("res://ana_menu/ses_dugmesi.gd")
-const Lisanslar := preload("res://ana_menu/lisanslar.gd")
+const EbeveynPaneli := preload("res://ana_menu/ebeveyn_paneli.gd")
 const EBEVEYN_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/ebeveyn.svg")
 const YUMUSAK_DAIRE: Texture2D = preload("res://ana_menu/gorseller/yumusak_daire.svg")
 const YAZI_RENGI := Color("3b2f6b")
@@ -29,8 +29,8 @@ var _ses_dugmesi: Control
 var _ebeveyn_dugmesi: Control
 var _basili: Control = null           # parmağın bastığı düğme
 var _parmak := -1
-var _ust_ekran: Control = null        # ebeveyn kapısı ya da Lisanslar açıkken dokunma alınmaz
-var _lisanslar: Control = null
+var _ust_ekran: Control = null        # ebeveyn kapısı ya da paneli açıkken dokunma alınmaz
+var _panel: Control = null
 var _secildi := false
 var _yeniden_kurulacak := false
 
@@ -273,23 +273,23 @@ func oyna() -> void:
 	tween.tween_callback(SahneGecis.ana_menuye_don)
 
 
-# Ebeveyn düğmesi: önce yazılı işlem sorusu (EbeveynKapisi), geçilirse Lisanslar ekranı
+# Ebeveyn düğmesi: önce yazılı işlem sorusu (EbeveynKapisi), geçilirse ebeveyn paneli
 func _ebeveyn_kapisini_ac() -> void:
 	SesYoneticisi.efekt("dugme_tik")
 	var kapi := EbeveynKapisi.ac(self)
 	_ust_ekran = kapi
-	kapi.gecildi.connect(_lisanslari_ac)
+	kapi.gecildi.connect(_paneli_ac)
 	kapi.kapandi.connect(func() -> void:
 		if _ust_ekran == kapi:
 			_ust_ekran = null)
 
 
-func _lisanslari_ac() -> void:
-	_lisanslar = Lisanslar.new()
-	_ust_ekran = _lisanslar
-	add_child(_lisanslar)
-	_lisanslar.kapandi.connect(func() -> void:
-		_lisanslar = null
+func _paneli_ac() -> void:
+	_panel = EbeveynPaneli.new()
+	_ust_ekran = _panel
+	add_child(_panel)
+	_panel.kapandi.connect(func() -> void:
+		_panel = null
 		_ust_ekran = null)
 
 

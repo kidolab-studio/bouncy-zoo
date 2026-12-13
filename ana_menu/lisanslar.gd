@@ -1,12 +1,19 @@
 extends Control
-# Lisanslar ekranı: ana sayfadaki ebeveyn düğmesinin arkasında, ebeveyn kapısı (yazılı işlem sorusu) geçilince açılır.
-# Godot'un lisansı ve içindeki üçüncü taraf bileşenler motordan okunur (Engine.get_license_text(),
+# Ebeveyn panelinin (ebeveyn_paneli.gd) yazı sayfaları: "sayfa" eklenmeden önce verilir.
+#   LISANSLAR  Godot'un lisansı ve içindeki üçüncü taraf bileşenler motordan okunur (Engine.get_license_text(),
 # get_copyright_info(), get_license_info()); yazı tipi lisansı ve ses kaynakları lisans_metinleri.gd'de.
-# Parmakla ya da fare tekerleğiyle kaydırılır; sol üstteki geri düğmesi, Escape ve Android geri tuşu kapatır.
-# En üstte "İlerlemeyi sıfırla": kaydı olan her oyun için bir satır; ilk dokunuş onay ister, ikinci dokunuş oyunun
-# kaydını (user://<klasör>.cfg) ve kupasını (OyunBitti) siler. Çocuğun erişebildiği başka hiçbir yerde ilerleme silinmez.
+#   ILERLEME   kaydı olan her oyun için bir satır; ilk dokunuş onay ister, ikinci dokunuş oyunun kaydını
+#              (user://<klasör>.cfg) ve kupasını (OyunBitti) siler. Çocuğun erişebildiği başka hiçbir yerde ilerleme silinmez.
+#   GIZLILIK   uygulama içindeki gizlilik özeti (TR + EN) ve politikanın adresi
+# Parmakla ya da fare tekerleğiyle kaydırılır; sol üstteki geri düğmesi, Escape ve Android geri tuşu kapatır
+# (kapanınca geri tuşu yine önceki ekrana, panele gider).
 
 signal kapandi
+
+const LISANSLAR := "lisanslar"
+const ILERLEME := "ilerleme"
+const GIZLILIK := "gizlilik"
+const BASLIKLAR := {LISANSLAR: "Lisanslar", ILERLEME: "İlerlemeyi sıfırla", GIZLILIK: "Gizlilik"}
 
 const Metinler := preload("res://ana_menu/lisans_metinleri.gd")
 const OyunListesi := preload("res://ana_menu/oyun_listesi.gd")
@@ -34,6 +41,8 @@ var _kapaniyor := false
 var _sifirlama: Array = []             # [etiket, oyun kaydı]
 var _onaydaki := -1                    # silmek için ikinci dokunuşu bekleyen satır
 var ilerleme_silindi := false          # bu açılışta bir oyunun ilerlemesi silindi mi
+var sayfa := LISANSLAR
+var _onceki_geri := Callable()
 
 
 func _ready() -> void:
@@ -61,7 +70,11 @@ func _ready() -> void:
 	_icerik.size = Vector2(_ekran.x - sol - sag, 0)
 	_alan.add_child(_icerik)
 	_basligi_olustur()
-	_icerigi_doldur()
+	match sayfa:
+		ILERLEME: _ilerleme_bolumu()
+		GIZLILIK: _gizlilik_bolumu()
+		_: _icerigi_doldur()
+	_onceki_geri = SahneGecis.geri_yakalayici
 	SahneGecis.geri_yakalayici = kapat
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
@@ -70,7 +83,7 @@ func _ready() -> void:
 func _basligi_olustur() -> void:
 	var baslik := Label.new()
 	baslik.theme_type_variation = &"Baslik"
-	baslik.text = "Lisanslar"
+	baslik.text = BASLIKLAR[sayfa]
 	baslik.add_theme_font_size_override("font_size", 52)
 	baslik.add_theme_constant_override("shadow_offset_y", 3)
 	baslik.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -105,7 +118,6 @@ func _geri_ciz() -> void:
 
 func _icerigi_doldur() -> void:
 	_bosluk(6)
-	_ilerleme_bolumu()
 	_metin(tr(Metinler.GIRIS), 26, YAZI)
 
 	_bolum(tr("Oyun motoru: Godot Engine"))
@@ -127,9 +139,6 @@ func _icerigi_doldur() -> void:
 		satirlar.append("• %s\n   %s, %s" % kaynak)
 	_metin("\n".join(satirlar), 22, SOLUK)
 
-	_bolum("Gizlilik / Privacy")
-	_metin(Metinler.GIZLILIK, 22, YAZI)
-
 	_bolum(tr("Godot içindeki bileşenler"))
 	_metin(tr("Godot Engine aşağıdaki açık kaynaklı bileşenleri içerir (bileşen, telif sahipleri, lisans):"), 24, YAZI)
 	_metin(_bilesen_listesi(), 20, SOLUK)
@@ -146,13 +155,22 @@ func _ilerleme_bolumu() -> void:
 		var klasor: String = oyun["klasor"]
 		if FileAccess.file_exists("user://%s.cfg" % klasor) or OyunBitti.tamamlandi_mi(klasor):
 			oyunlar.append(oyun)
+	_bosluk(6)
 	if oyunlar.is_empty():
+		_metin(tr("Henüz kayıtlı ilerleme yok."), 26, YAZI)
 		return
-	_bolum(tr("İlerlemeyi sıfırla"))
 	_metin(tr("Bir oyunun bütün ilerlemesini (bölümler ve kupa) siler. Önce oyuna, sonra onaylamak için bir kez daha dokunun."), 24, YAZI)
 	for oyun: Dictionary in oyunlar:
 		_sifirlama.append([_dugme(tr(oyun["ad"])), oyun])
-	_bosluk(20)
+	_bosluk(80)
+
+
+func _gizlilik_bolumu() -> void:
+	_bosluk(6)
+	_metin(Metinler.GIZLILIK.trim_prefix("Gizlilik / Privacy"), 24, YAZI)     # başlık zaten sayfanın üstünde
+	_bolum(tr("Gizlilik politikasının tamamı"))
+	_metin(Metinler.GIZLILIK_ADRESI, 26, YAZI)
+	_bosluk(80)
 
 
 func _sifirlama_dokunuldu(sira: int) -> void:
@@ -291,7 +309,7 @@ func kapat() -> void:
 	if _kapaniyor:
 		return
 	_kapaniyor = true
-	SahneGecis.geri_yakalayici = Callable()
+	SahneGecis.geri_yakalayici = _onceki_geri
 	SesYoneticisi.efekt("geri")
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.18)

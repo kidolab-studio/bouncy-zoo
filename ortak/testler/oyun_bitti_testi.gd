@@ -232,18 +232,20 @@ func _sifirlama_testi() -> void:
 	var f := FileAccess.open("user://hafiza.cfg", FileAccess.WRITE)
 	f.store_string("[ilerleme]\n")
 	f.close()
-	# Lisanslar ana sayfadaki ebeveyn kapısının arkasında; testte kapı atlanır
+	# İlerleme sıfırlama ana sayfadaki ebeveyn panelinde (kapının arkasında); testte kapı atlanır
 	gecis.ana_sayfaya_don()
 	await _gecis_bekle()
 	var sayfa := current_scene
-	sayfa._lisanslari_ac()
+	sayfa._paneli_ac()
 	await _sn(0.5)
-	var lisans: Control = sayfa._lisanslar
+	sayfa._panel.ac("ilerleme")
+	await _sn(0.5)
+	var lisans: Control = sayfa._panel.alt_ekran
 	var satir := -1
 	for k in lisans._sifirlama.size():
 		if lisans._sifirlama[k][1]["klasor"] == "hafiza":
 			satir = k
-	_kontrol(satir >= 0, "sıfırlama: Lisanslar ekranında Hafıza satırı var")
+	_kontrol(satir >= 0, "sıfırlama: İlerleme sayfasında Hafıza satırı var")
 	if satir < 0:
 		return
 	var etiket: Control = lisans._sifirlama[satir][0]

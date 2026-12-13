@@ -3,7 +3,7 @@ extends SceneTree
 #   godot --headless --fixed-fps 60 --path . -s res://ana_menu/testler/ana_sayfa_testi.gd
 # Pencereli çalıştırılıp sonuna "-- <klasör>" eklenirse ekran görüntüleri de kaydeder.
 # Denetler: başlangıç sahnesi ana sayfa; ebeveyn düğmesi işlem sorusunu açar, kapı açıkken Oyna çalışmaz, kapı
-# geçilince Lisanslar açılır, Escape onu kapatır; ses düğmesi çalışır; Oyna oyun menüsünü açar; menüdeki ev
+# geçilince ebeveyn paneli açılır, Escape onu kapatır; ses düğmesi çalışır; Oyna oyun menüsünü açar; menüdeki ev
 # düğmesi tek dokunuşta çıkmaz, çift dokunuşta ana sayfaya döner; menüde Escape ana sayfaya döner.
 # Hata varsa çıkış kodu 1. Ses ayarını eski haline getirir.
 
@@ -40,7 +40,7 @@ func _initialize() -> void:
 		await _frames(30)
 	_expect(sayfa._ust_ekran == null, "kapı geçilmeden kapandı")
 
-	# Kapıyı geç: Lisanslar açılır, Escape kapatır, uygulamadan çıkılmaz
+	# Kapıyı geç: ebeveyn paneli açılır, Escape kapatır, uygulamadan çıkılmaz (panelin ayrıntısı lisans_testi'nde)
 	_tap(sayfa._ebeveyn_dugmesi.get_global_rect().get_center())
 	await _frames(30)
 	kapi = sayfa._ust_ekran
@@ -49,11 +49,11 @@ func _initialize() -> void:
 			kapi.tusa_bas(rakam)
 		kapi.tusa_bas("tamam")
 		await _frames(40)
-	_expect(sayfa._lisanslar != null and sayfa._ust_ekran == sayfa._lisanslar, "kapı geçilince Lisanslar açıldı")
-	await _shot("s2_lisanslar")
+	_expect(sayfa._panel != null and sayfa._ust_ekran == sayfa._panel, "kapı geçilince ebeveyn paneli açıldı")
+	await _shot("s2_panel")
 	_escape()
 	await _frames(40)
-	_expect(sayfa._lisanslar == null and sayfa._ust_ekran == null and current_scene == sayfa, "Escape Lisanslar'ı kapattı")
+	_expect(sayfa._panel == null and sayfa._ust_ekran == null and current_scene == sayfa, "Escape paneli kapattı")
 
 	# Ses düğmesi
 	var ses := root.get_node("SesYoneticisi")
