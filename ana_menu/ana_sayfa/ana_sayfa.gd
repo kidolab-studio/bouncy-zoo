@@ -32,6 +32,7 @@ var _parmak := -1
 var _ust_ekran: Control = null        # ebeveyn kapısı ya da Lisanslar açıkken dokunma alınmaz
 var _lisanslar: Control = null
 var _secildi := false
+var _yeniden_kurulacak := false
 
 
 func _ready() -> void:
@@ -292,10 +293,15 @@ func _lisanslari_ac() -> void:
 		_ust_ekran = null)
 
 
-# Pencere boyutu değişince (ör. ilk açılışta pencere yerine oturunca) sahne yeniden kurulur
+# Pencere boyutu değişince (ör. ilk açılışta pencere yerine oturunca) sahne yeniden kurulur. Aynı değişiklik
+# iki sinyalle gelir (size_changed ve EkranYardimcisi); art arda gelenler tek sefer sayılır.
 func _boyut_degisti() -> void:
+	if _yeniden_kurulacak:
+		return
+	_yeniden_kurulacak = true
 	await get_tree().create_timer(0.2).timeout
-	if get_tree().current_scene != self or _secildi or _ust_ekran:
+	_yeniden_kurulacak = false
+	if not is_inside_tree() or get_tree().current_scene != self or _secildi or _ust_ekran:
 		return
 	if get_viewport_rect().size.is_equal_approx(_ekran):
 		return
