@@ -380,7 +380,7 @@ func _scene(prefix: String) -> void:
 			_tap(scene.cover_point(clue["cover"]))
 			await _frames(10)
 		else:
-			var start: Vector2 = scene.to_global(Settings.LENS_REST + Vector2(0, Settings.LENS_LIFT))
+			var start: Vector2 = scene.to_global(Settings.finger_for_lens(Settings.LENS_REST, scene._view.end.y))
 			start.y = minf(start.y, 700.0)
 			var target: Vector2 = scene.finger_for(i)
 			_touch(start, true, 0)

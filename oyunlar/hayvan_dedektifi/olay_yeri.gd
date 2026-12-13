@@ -2,7 +2,7 @@ extends Node2D
 # Olay yeri (CrimeScene): sabit, kaydırmasız sahne (yerler.gd çizer: park, mutfak, bahçe, plaj, oyuncak odası, kamp
 # gecesi). İpuçlarının bulunma yolları (vaka.gd find):
 #   scan: açıkta saklı, yalnızca büyüteç camının içinde görünür (mercek.gdshader); cam ipucunun üstünde FIND_TIME
-#         kalınca bulunur. Büyüteç parmağın LENS_LIFT üstünde onu yumuşakça izler.
+#         kalınca bulunur. Büyüteç parmağın LENS_LIFT üstünde onu yumuşakça izler (alt kenarda kayma azalır).
 #   lift: bir örtünün altında (çalı, yaprak, kum, kutu, havlu...); dokununca örtü kalkar, ipucu bulunur. İpucu olmayan
 #         örtünün altından sürpriz çıkar.
 #   dust: yüzeyde (buzdolabı kapağı, pencere, kaya); parmakla sürtünce fırça toz sürer, ayak izi yavaş yavaş belirir.
@@ -225,7 +225,7 @@ func touch_down(point: Vector2) -> bool:
 		_brush_pos = p
 		return true
 	_dragging = true
-	_lens_target = p - Vector2(0, Settings.LENS_LIFT)
+	_lens_target = Settings.lens_for(p, _view.end.y)
 	_clamp_lens()
 	return true
 
@@ -240,7 +240,7 @@ func touch_move(point: Vector2) -> void:
 		_rub_at(p)
 		return
 	if _dragging:
-		_lens_target = p - Vector2(0, Settings.LENS_LIFT)
+		_lens_target = Settings.lens_for(p, _view.end.y)
 		_clamp_lens()
 
 
@@ -419,14 +419,13 @@ func hint() -> Dictionary:
 					if piece["clue"] == k and not piece["placed"]:
 						return IpucuEli.surukle(to_global(piece["node"].position), to_global(piece["slot"]))
 				return {}
-		var finger := Vector2(0, Settings.LENS_LIFT)
-		return IpucuEli.surukle(to_global(lens + finger), to_global(clue["at"] + finger))
+		return IpucuEli.surukle(to_global(Settings.finger_for_lens(lens, _view.end.y)), to_global(Settings.finger_for_lens(clue["at"], _view.end.y)))
 	return {}
 
 
 ## Testler için: açıktaki ipucunun parmağın ineceği yer (cam ipucunun üstüne gelsin)
 func finger_for(index: int) -> Vector2:
-	return to_global(case["clues"][index]["at"] + Vector2(0, Settings.LENS_LIFT))
+	return to_global(Settings.finger_for_lens(case["clues"][index]["at"], _view.end.y))
 
 
 func cover_point(cover: int) -> Vector2:

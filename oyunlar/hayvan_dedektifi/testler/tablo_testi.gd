@@ -124,6 +124,14 @@ func _check_places() -> void:
 			points.append(cover["at"])
 		for at: Vector2 in points:
 			_check(at.x >= 120.0 and at.x <= 1160.0 and at.y > strip_bottom + 60.0 and at.y <= 670.0, "%s: yer tasarım alanının kenarında: %s" % [name, at])
+		# Büyüteç her açıktaki ipucuna inebilmeli: camı oraya getiren parmak ekranda (alt kenardan 40 px yukarıda,
+		# hareket çubuğu) ve cam ipucuna FIND_RADIUS kadar yaklaşabiliyor (telefonun en kısa görünen alanı: 720)
+		for at: Vector2 in info["spots"]:
+			var finger := Settings.finger_for_lens(at, 720.0)
+			var lens := Settings.lens_for(finger, 720.0)
+			lens.y = minf(lens.y, 720.0 - Settings.LENS_RADIUS)
+			_check(finger.y <= 720.0 - 40.0 and lens.distance_to(at) < Settings.FIND_RADIUS * 0.7,
+					"%s: büyüteç %s yerine inemiyor (parmak %s)" % [name, at, finger])
 		for i in points.size():
 			for j in range(i + 1, points.size()):
 				_check(points[i].distance_to(points[j]) >= 140.0, "%s: iki yer çok yakın: %s %s" % [name, points[i], points[j]])
