@@ -26,7 +26,7 @@ Bu sıralamanın sonuçları:
 - [x] Fiyat kararı (Türkiye: 179,99 TL). Fiyat koda girmez, Play Console'da verilir.
 - [x] Faturalama eklentili sürümü **dahili teste** yükle. FATURALANDIRMA (`com.android.vending.BILLING`) izinli bir sürüm yüklenmeden tek seferlik ürün oluşturulamıyor.
 - [x] Para kazanın → Ürünler → **Tek seferlik ürünler**: ürün kimliği tam olarak `premium_unlock` (`ortak/premium.gd`, `URUN`), ad, açıklama, fiyat ve bölgesel fiyatlar; ürünü etkinleştir. (13 Aralık 2026: telefonda dahili test sürümüyle satın alma başarılı, premium oyunlar açıldı. Ödemeden sonra Google Play'in "Something went wrong … Play Points" mesajı Play Points'le ilgilidir, satın almayla değil; test satın almalarında görülebilir.)
-- [ ] Aynı üründe **Aile Kitaplığı**'nı aç.
+- Aile Kitaplığı yok: Google Play tek seferlik ürünleri (uygulama içi satın almaları) Aile Kitaplığı'yla paylaşmıyor (14 Aralık 2026, Play Console). Plus ekranından ve mağaza metinlerinden bu söz kaldırıldı.
 - [ ] Kapalı test: lisans test kullanıcılarıyla satın alma, iade, geri yükleme, çevrimdışı açılış ve cihaz değiştirme.
 - [ ] (İsteğe bağlı) Ödeme profiline telefon numarası.
 - [ ] İlk ödemeden önce Türkiye vergisi için mali müşavirle görüş (şirketsiz geliştirici: GVK 20/B istisnası, özel banka hesabı ve stopaj; sınır ve oranlar her yıl değişir).

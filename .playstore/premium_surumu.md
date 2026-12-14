@@ -38,7 +38,7 @@ açıklamasına "Plus sahipleri reklam görmez" maddesi eklenir. Gizlilik politi
 
     - Abonelik yok
     - İnternetsiz oynanış
-    - İsteğe bağlı Bouncy Zoo Plus: tek seferlik ödeme, ebeveyn onaylı, Aile Kitaplığı ile paylaşılır
+    - İsteğe bağlı Bouncy Zoo Plus: tek seferlik ödeme, ebeveyn onaylı
 
 ### English (en-US)
 
@@ -54,7 +54,7 @@ açıklamasına "Plus sahipleri reklam görmez" maddesi eklenir. Gizlilik politi
 
     - No subscriptions
     - Offline play
-    - Optional Bouncy Zoo Plus: one-time payment, parent-approved, shared with Family Library
+    - Optional Bouncy Zoo Plus: one-time payment, parent-approved
 
 Tam açıklamadaki oyun listesine premium oyunlar da eklenmeli ("Bouncy Zoo Plus ile:" başlığı altında); liste
 premium paket kesinleşince yazılır.

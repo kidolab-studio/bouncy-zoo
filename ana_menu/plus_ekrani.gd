@@ -100,7 +100,6 @@ func _tanitimi_olustur(sol: float, ust: float, genislik: float) -> void:
 		tr("%d yeni, uzun ve zengin oyun") % premium.size(),
 		tr("Tek seferlik ödeme: abonelik yok, reklam yok"),
 		tr("Ücretsiz oyunların hepsi ücretsiz kalır"),
-		tr("Aile Kitaplığı ile ailedeki diğer hesaplarda da açılır"),
 		tr("Ödeme Google Play üzerinden yapılır"),
 		tr("Ödeme bilgilerinizi biz görmeyiz"),
 	]
