@@ -1,12 +1,16 @@
 extends Control
 # Ana sayfa: uygulama açılınca ilk görünen ekran (yatay). Ortada büyük Oyna düğmesi oyun menüsünü (ana_menu.tscn)
 # açar; sağ üstte ses düğmesi (menüdekinin aynısı); sol üstte soluk ebeveyn düğmesi: dokununca ebeveyn kapısı
-# (yazılı işlem sorusu), geçilirse ebeveyn paneli (ebeveyn_paneli.gd: Plus, ilerleme sıfırlama, lisanslar, gizlilik). Başlık harfleri sırayla zıplar. Arka plan (gökyüzü, güneş,
-# bulutlar, tepeler) ekranı kaplar. Dokunmayı bu script yönetir. Geri tuşu / Escape burada uygulamadan çıkar
-# (SahneGecis); oyun menüsünden geri gelince bu ekran açılır.
+# (yazılı işlem sorusu), geçilirse ebeveyn paneli (ebeveyn_paneli.gd: Plus, ilerleme sıfırlama, lisanslar,
+# gizlilik). Başlık harfleri sırayla zıplar. Arka plan (gökyüzü, güneş, bulutlar, tepeler) ekranı kaplar.
+# Oyna düğmesinin iki yanında birer trambolin (trambolin.gd): hayvanlar sırayla zıplar; dokununca takla atıp
+# yükselir ve sesini çıkarır (sesler/, varlik_uret.py). Dokunmayı bu script yönetir. Geri tuşu / Escape burada
+# uygulamadan çıkar (SahneGecis); oyun menüsünden geri gelince bu ekran açılır.
 
 const SesDugmesi := preload("res://ana_menu/ses_dugmesi.gd")
 const EbeveynPaneli := preload("res://ana_menu/ebeveyn_paneli.gd")
+const Trambolin := preload("res://ana_menu/ana_sayfa/trambolin.gd")
+const SesHavuzu := preload("res://ortak/ses_havuzu.gd")
 const EBEVEYN_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/ebeveyn.svg")
 const YUMUSAK_DAIRE: Texture2D = preload("res://ana_menu/gorseller/yumusak_daire.svg")
 const YAZI_RENGI := Color("3b2f6b")
@@ -17,11 +21,16 @@ const DUGME_BOYU := 84.0        # ses ve ebeveyn düğmeleri
 const DOKUNMA_PAYI := 18.0      # küçük düğmelerin görünenden geniş dokunma alanı (84 + 2x18 = 120 px)
 const OYNA_CAPI := 200.0
 const BULUT_SAYISI := 5
+const TRAMBOLIN_X := 250.0      # trambolinlerin tasarım alanının kenarına uzaklığı
+const TRAMBOLIN_Y := 560.0      # minderin tasarım alanındaki yüksekliği
+const HAYVAN_SESLERI := ["aslan", "panda", "tavsan", "fil"]
 
 var _ekran := Vector2(1280, 720)
 var _zaman := 0.0
 var _arka_plan: Control
 var _bulutlar: Array[Node2D] = []
+var _trambolinler: Array[Node2D] = []
+var _sesler: Node
 var _harfler: Array[Label] = []
 var _nefes := 1.0                     # Oyna düğmesinin çizimdeki büyüklüğü (yavaşça nefes alır)
 var _oyna: Control
@@ -42,6 +51,7 @@ func _ready() -> void:
 	EkranYardimcisi.degisince(_boyut_degisti)
 	SesYoneticisi.muzik("menu", self)
 	_arka_plani_olustur()
+	_trambolinleri_olustur()
 	_basligi_olustur()
 	_oyna_dugmesini_olustur()
 	_ust_dugmeleri_olustur()
@@ -97,6 +107,35 @@ func _tepeler(taban: float, yukseklik: float, siklik: float, faz: float, renk: C
 	noktalar.append(Vector2(_ekran.x + adim, _ekran.y))
 	noktalar.append(Vector2(0, _ekran.y))
 	_arka_plan.draw_colored_polygon(noktalar, renk)
+
+
+# Solda aslan (yanında tavşan bekler), sağda panda (yanında fil); bekleyenler Oyna düğmesine yakın tarafta
+func _trambolinleri_olustur() -> void:
+	_sesler = SesHavuzu.new()
+	_sesler.player_count = 4
+	for ad in HAYVAN_SESLERI:
+		_sesler.streams[ad] = load("res://ana_menu/ana_sayfa/sesler/%s.wav" % ad)
+		_sesler.volumes[ad] = -6.0
+	add_child(_sesler)
+	var alan := EkranYardimcisi.tasarim_alani()
+	for i in 2:
+		var trambolin: Node2D = Trambolin.new()
+		trambolin.name = "Trambolin%d" % (i + 1)
+		trambolin.yon = 1.0 if i == 0 else -1.0
+		var x := alan.position.x + TRAMBOLIN_X if i == 0 else alan.end.x - TRAMBOLIN_X
+		trambolin.position = Vector2(x, alan.position.y + TRAMBOLIN_Y).round()
+		add_child(trambolin)
+		trambolin.kur(["aslan", "tavsan"] if i == 0 else ["panda", "fil"], 0.5 + i * 0.45)
+		trambolin.ses.connect(_hayvan_sesi)
+		_trambolinler.append(trambolin)
+
+
+func _hayvan_sesi(hayvan: String, super_ziplama: bool) -> void:
+	if SesYoneticisi.mod == SesYoneticisi.Mod.SESSIZ:
+		return
+	_sesler.play(hayvan, randf_range(0.95, 1.05))
+	if super_ziplama:
+		SesYoneticisi.efekt("boing", -4.0)
 
 
 # "Bouncy Zoo": menüdeki renklerle, harf harf (harfler sırayla zıplar; kap kullanılmaz, harfler elle dizilir)
@@ -219,6 +258,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if dokunma.pressed and _parmak == -1:
 		_basili = _dugme_bul(dokunma.position)
+		if _basili == null:
+			for trambolin in _trambolinler:
+				if trambolin.dokun(dokunma.position):
+					break
 		if _basili:
 			_parmak = dokunma.index
 			_bas(_basili)

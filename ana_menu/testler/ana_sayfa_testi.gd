@@ -4,7 +4,8 @@ extends SceneTree
 # Pencereli çalıştırılıp sonuna "-- <klasör>" eklenirse ekran görüntüleri de kaydeder.
 # Denetler: başlangıç sahnesi ana sayfa; ebeveyn düğmesi işlem sorusunu açar, kapı açıkken Oyna çalışmaz, kapı
 # geçilince ebeveyn paneli açılır, Escape onu kapatır; ses düğmesi çalışır; Oyna oyun menüsünü açar; menüdeki ev
-# düğmesi tek dokunuşta çıkmaz, çift dokunuşta ana sayfaya döner; menüde Escape ana sayfaya döner.
+# düğmesi tek dokunuşta çıkmaz, çift dokunuşta ana sayfaya döner; menüde Escape ana sayfaya döner. Trambolin:
+# zıplayan hayvana dokununca yükseğe zıplar ve sesini çıkarır, bekleyen hoplar, bir süre sonra yer değiştirirler.
 # Hata varsa çıkış kodu 1. Ses ayarını eski haline getirir.
 
 const ANA_SAYFA := "res://ana_menu/ana_sayfa/ana_sayfa.tscn"
@@ -13,6 +14,7 @@ const MENU := "res://ana_menu/ana_menu.tscn"
 var failures := 0
 var out := ""
 var gecis: Node
+var sesler: Array[String] = []
 
 
 func _initialize() -> void:
@@ -25,6 +27,7 @@ func _initialize() -> void:
 	await _frames(60)
 	var sayfa: Control = current_scene
 	await _shot("s0_ana_sayfa")
+	await _trambolin(sayfa)
 
 	# Ebeveyn düğmesi: işlem sorusu açılır; açıkken Oyna'ya dokunmak menüyü açmaz
 	_tap(sayfa._ebeveyn_dugmesi.get_global_rect().get_center())
@@ -88,6 +91,45 @@ func _initialize() -> void:
 	_expect(await _sahne_bekle(ANA_SAYFA), "menüde Escape ana sayfaya döndü")
 	_expect(gecis.ana_sayfada_mi(), "SahneGecis ana sayfada olduğunu biliyor")
 	_bitir()
+
+
+# Soldaki trambolin: aslan zıplar, tavşan bekler
+func _trambolin(sayfa: Control) -> void:
+	_expect(sayfa._trambolinler.size() == 2, "iki trambolin var")
+	var t: Node2D = sayfa._trambolinler[0]
+	t.ses.connect(func(hayvan: String, _super: bool) -> void: sesler.append(hayvan))
+	await _frames(60)
+	_expect(t._basladi and t.zipla_hayvani() == "aslan" and t.bekleyen_hayvan() == "tavsan", "aslan zıplıyor, tavşan bekliyor")
+	_tap(t.to_global(t._zipla.position + Vector2(0, -70)))
+	await _frames(2)
+	_expect(t.super_mi() and sesler.has("aslan"), "aslana dokununca yüksek zıplama ve ses")
+	var en_yuksek := 0.0
+	for i in 150:
+		await process_frame
+		en_yuksek = maxf(en_yuksek, t._y)
+		if i == 30:
+			await _shot("s0b_takla")
+	_expect(en_yuksek > 200.0, "aslan yükseğe zıpladı (%d px)" % en_yuksek)
+	_expect(not t.super_mi(), "takla bitti, normal zıplamaya döndü")
+	sesler.clear()
+	_tap(t.to_global(t._bekle.position + Vector2(0, -70)))
+	await _frames(2)
+	_expect(sesler == ["tavsan"], "bekleyen tavşana dokununca sesi çıktı")
+	sesler.clear()
+	_tap(Vector2(sayfa._ekran.x / 2.0, 250))
+	await _frames(2)
+	_expect(sesler.is_empty(), "boş yere dokunmak hayvan oynatmadı")
+	var degisti := false
+	for i in 900:
+		await process_frame
+		if t._degisiyor and i % 10 == 0:
+			await _shot("s0c_yer_degistirme")
+		if t.zipla_hayvani() == "tavsan" and not t._degisiyor:
+			degisti = true
+			break
+	_expect(degisti and t.bekleyen_hayvan() == "aslan", "aslan ile tavşan yer değiştirdi")
+	await _frames(60)
+	_expect(t._y > -60.0 and t._y < 200.0, "tavşan trambolinde zıplıyor")
 
 
 func _bitir() -> void:

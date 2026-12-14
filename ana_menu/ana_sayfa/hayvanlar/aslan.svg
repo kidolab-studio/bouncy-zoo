@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="yele" gradientUnits="userSpaceOnUse" cx="112" cy="92" r="130">
+      <stop offset="0" stop-color="#FFC06A"/>
+      <stop offset="0.55" stop-color="#F28A2E"/>
+      <stop offset="1" stop-color="#D2601A"/>
+    </radialGradient>
+    <radialGradient id="ten" cx="0.4" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFF2CC"/>
+      <stop offset="0.55" stop-color="#FFD37A"/>
+      <stop offset="1" stop-color="#EFA845"/>
+    </radialGradient>
+    <radialGradient id="agiz" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FBE2BA"/>
+    </radialGradient>
+    <radialGradient id="burun" cx="0.4" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#B8704A"/>
+      <stop offset="1" stop-color="#6A3013"/>
+    </radialGradient>
+    <radialGradient id="goz" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#6A5A96"/>
+      <stop offset="0.55" stop-color="#2A1F45"/>
+      <stop offset="1" stop-color="#150F26"/>
+    </radialGradient>
+    <radialGradient id="yanak" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF7FA3" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FF7FA3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="golge" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3A2A4A" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#3A2A4A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Kuyruk -->
+  <path d="M170 222 C206 224 216 204 208 184" fill="none" stroke="#7A3B0E" stroke-width="15" stroke-linecap="round"/>
+  <path d="M170 222 C206 224 216 204 208 184" fill="none" stroke="#F6C267" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="207" cy="178" r="13" fill="url(#yele)" stroke="#7A3B0E" stroke-width="6"/>
+  <!-- Gövde ve patiler -->
+  <ellipse cx="128" cy="210" rx="50" ry="32" fill="url(#ten)" stroke="#7A3B0E" stroke-width="7"/>
+  <ellipse cx="104" cy="236" rx="19" ry="12" fill="url(#ten)" stroke="#7A3B0E" stroke-width="6"/>
+  <ellipse cx="152" cy="236" rx="19" ry="12" fill="url(#ten)" stroke="#7A3B0E" stroke-width="6"/>
+  <path d="M100 233 V240 M108 233 V240 M148 233 V240 M156 233 V240" stroke="#7A3B0E" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <!-- Yele: önce kalın çizgili, sonra çizgisiz çizilir; sadece dış hat kalır -->
+  <g fill="url(#yele)" stroke="#7A3B0E" stroke-width="14">
+    <circle cx="128" cy="114" r="78"/>
+    <circle cx="200" cy="114" r="30"/><circle cx="190.4" cy="150" r="30"/><circle cx="164" cy="176.4" r="30"/>
+    <circle cx="128" cy="186" r="30"/><circle cx="92" cy="176.4" r="30"/><circle cx="65.6" cy="150" r="30"/>
+    <circle cx="56" cy="114" r="30"/><circle cx="65.6" cy="78" r="30"/><circle cx="92" cy="51.6" r="30"/>
+    <circle cx="128" cy="42" r="30"/><circle cx="164" cy="51.6" r="30"/><circle cx="190.4" cy="78" r="30"/>
+  </g>
+  <g fill="url(#yele)">
+    <circle cx="128" cy="114" r="78"/>
+    <circle cx="200" cy="114" r="30"/><circle cx="190.4" cy="150" r="30"/><circle cx="164" cy="176.4" r="30"/>
+    <circle cx="128" cy="186" r="30"/><circle cx="92" cy="176.4" r="30"/><circle cx="65.6" cy="150" r="30"/>
+    <circle cx="56" cy="114" r="30"/><circle cx="65.6" cy="78" r="30"/><circle cx="92" cy="51.6" r="30"/>
+    <circle cx="128" cy="42" r="30"/><circle cx="164" cy="51.6" r="30"/><circle cx="190.4" cy="78" r="30"/>
+  </g>
+  <!-- Yele tutamları -->
+  <g fill="none" stroke="#C4581A" stroke-width="4" stroke-linecap="round" opacity="0.55">
+    <path d="M46 104 Q52 96 60 100"/><path d="M60 162 Q64 170 72 168"/><path d="M118 206 Q128 212 138 206"/>
+    <path d="M196 100 Q204 96 210 104"/><path d="M184 168 Q192 170 196 162"/><path d="M118 22 Q128 16 138 22"/>
+  </g>
+  <path d="M70 58 Q92 32 124 30" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.35"/>
+  <!-- Kulaklar -->
+  <circle cx="82" cy="64" r="18" fill="url(#ten)" stroke="#7A3B0E" stroke-width="6"/>
+  <circle cx="174" cy="64" r="18" fill="url(#ten)" stroke="#7A3B0E" stroke-width="6"/>
+  <circle cx="82" cy="66" r="9" fill="#F4A1A6"/>
+  <circle cx="174" cy="66" r="9" fill="#F4A1A6"/>
+  <!-- Kafa -->
+  <ellipse cx="128" cy="120" rx="64" ry="58" fill="url(#ten)" stroke="#7A3B0E" stroke-width="7"/>
+  <ellipse cx="104" cy="84" rx="20" ry="9" transform="rotate(-20 104 84)" fill="#FFFFFF" opacity="0.45"/>
+  <!-- Ağız bölgesi -->
+  <ellipse cx="113" cy="150" rx="21" ry="16" fill="url(#agiz)"/>
+  <ellipse cx="143" cy="150" rx="21" ry="16" fill="url(#agiz)"/>
+  <g fill="#D9A05A">
+    <circle cx="103" cy="147" r="2.3"/><circle cx="110" cy="155" r="2.3"/><circle cx="97" cy="154" r="2.3"/>
+    <circle cx="153" cy="147" r="2.3"/><circle cx="146" cy="155" r="2.3"/><circle cx="159" cy="154" r="2.3"/>
+  </g>
+  <!-- Gözler -->
+  <ellipse cx="101" cy="112" rx="15" ry="18" fill="url(#goz)"/>
+  <ellipse cx="155" cy="112" rx="15" ry="18" fill="url(#goz)"/>
+  <ellipse cx="96" cy="104" rx="6" ry="7" fill="#FFFFFF"/>
+  <ellipse cx="150" cy="104" rx="6" ry="7" fill="#FFFFFF"/>
+  <circle cx="106" cy="119" r="3" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="160" cy="119" r="3" fill="#FFFFFF" opacity="0.85"/>
+  <!-- Yanaklar -->
+  <ellipse cx="80" cy="138" rx="17" ry="11" fill="url(#yanak)"/>
+  <ellipse cx="176" cy="138" rx="17" ry="11" fill="url(#yanak)"/>
+  <!-- Burun ve ağız -->
+  <path d="M115 134 Q128 127 141 134 Q139 146 128 149 Q117 146 115 134 Z" fill="url(#burun)" stroke="#5A2A0C" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="123" cy="134" rx="5" ry="2.5" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M128 149 V155 M128 155 Q121 163 113 158 M128 155 Q135 163 143 158" fill="none" stroke="#5A2A0C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
