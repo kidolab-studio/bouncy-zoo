@@ -15,6 +15,11 @@ izinlerini ekliyor; kütüphane satın almayı doğrulamak için Google ile ilet
 gönderebiliyor (bağımlılığı `com.google.android.datatransport`). Bu yüzden "internete bağlanılmaz" ve "satın alma
 yok" ifadeleri artık doğru değil. Oyunların kendisi yine internetsiz oynanır; reklam ve analiz yok.
 
+"Reklamsız" vurgusu bilerek kaldırıldı: reklamlar bir sonraki sürümde gelecek (ROADMAP.md "Sıralama"). Bugün
+"reklamsız" diye indiren ebeveyn birkaç ay sonra reklam görünce aldatılmış hisseder. Reklamlar gelince Plus
+açıklamasına "Plus sahipleri reklam görmez" maddesi eklenir. Gizlilik politikası ise bugünkü durumu anlatır
+(reklam yok); reklamlı sürümde yeniden yazılır.
+
 ---
 
 ## Mağaza sayfası değişiklikleri
@@ -23,15 +28,15 @@ yok" ifadeleri artık doğru değil. Oyunların kendisi yine internetsiz oynanı
 
 **Kısa açıklama** (eski: "4–8 yaş için reklamsız, internetsiz ve neşeli eğitici mini oyunlar.")
 
-    4–8 yaş için reklamsız, internetsiz oynanan neşeli eğitici mini oyunlar.
+    4–8 yaş için internetsiz oynanan neşeli eğitici mini oyunlar.
 
 **Tam açıklama, ilk paragraf** (eskisinin yerine)
 
-    Bouncy Zoo, küçük çocukların güvenle keşfedebileceği renkli ve sade mini oyunlardan oluşur. Oyunlar internet olmadan oynanır; reklam, hesap açma ve kişisel veri toplama yoktur. Ücretsiz oyunların hepsi her zaman ücretsiz kalır. İsteğe bağlı Bouncy Zoo Plus paketi, daha uzun ve zengin oyunları tek seferlik bir ödemeyle açar; satın alma ebeveyn onayının arkasındadır ve Google Play üzerinden yapılır.
+    Bouncy Zoo, küçük çocukların güvenle keşfedebileceği renkli ve sade mini oyunlardan oluşur. Oyunlar internet olmadan oynanır; hesap açma ve kişisel veri toplama yoktur. Ücretsiz oyunların hepsi her zaman ücretsiz kalır. İsteğe bağlı Bouncy Zoo Plus paketi, daha uzun ve zengin oyunları tek seferlik bir ödemeyle açar; satın alma ebeveyn onayının arkasındadır ve Google Play üzerinden yapılır.
 
 **Özellikler** (eski "Reklamsız ve satın alımsız" ve "İnternetsiz oynanış" satırlarının yerine)
 
-    - Reklamsız, abonelik yok
+    - Abonelik yok
     - İnternetsiz oynanış
     - İsteğe bağlı Bouncy Zoo Plus: tek seferlik ödeme, ebeveyn onaylı, Aile Kitaplığı ile paylaşılır
 
@@ -39,15 +44,15 @@ yok" ifadeleri artık doğru değil. Oyunların kendisi yine internetsiz oynanı
 
 **Short description** (old: "Ad-free, offline educational mini-games for children ages 4–8.")
 
-    Ad-free educational mini-games for children ages 4–8. Plays offline.
+    Cheerful educational mini-games for children ages 4–8. Plays offline.
 
 **Full description, first paragraph** (replace)
 
-    Bouncy Zoo is a collection of colorful, simple mini-games designed for young children. The games play without an internet connection and there are no ads, accounts, or collection of personal data. All free games stay free. The optional Bouncy Zoo Plus pack unlocks longer, richer games with a single one-time payment; the purchase sits behind a parental check and is made through Google Play.
+    Bouncy Zoo is a collection of colorful, simple mini-games designed for young children. The games play without an internet connection and there are no accounts or collection of personal data. All free games stay free. The optional Bouncy Zoo Plus pack unlocks longer, richer games with a single one-time payment; the purchase sits behind a parental check and is made through Google Play.
 
 **Features** (replace "No ads and no in-app purchases" and "Offline play")
 
-    - No ads, no subscriptions
+    - No subscriptions
     - Offline play
     - Optional Bouncy Zoo Plus: one-time payment, parent-approved, shared with Family Library
 

@@ -2,6 +2,22 @@
 
 Bitmiş planlar (premium oyunların tasarımları, satın alma altyapısı) silindi; ayrıntıları git geçmişinde, 14 Aralık 2026 öncesi `ROADMAP.md`'de.
 
+## Sıralama
+
+**Karar (14 Aralık 2026): önce uygulama içi satın alma (Bouncy Zoo Plus), reklamlar bir sonraki sürümde.**
+1. **Premium yayını** (aşağıda). Plus satışları birkaç hafta izlenir.
+2. **Reklamlar** (en altta), ayrı bir sürümle.
+
+Neden:
+- Satın alma neredeyse hazır (kalan iş Play Console'da); reklamda hesap, eklenti, app-ads.txt, metinler ve formların hepsi yapılacak.
+- Aynı sürümde tek büyük değişiklik: izinler, gizlilik politikası, Veri güvenliği ve Aileler beyanları iki kez ama ayrı ayrı değişir; inceleme reddederse sebep belli olur, biri diğerini bekletmez.
+- Plus'ın satış oranı reklamsız ölçülür; reklamın etkisi sonra karşılaştırılır.
+- Çocuklara yalnızca kişiselleştirilmemiş reklam gösterilebildiği için reklam geliri düşüktür; birkaç hafta gecikmek az şey kaybettirir.
+
+Bu sıralamanın sonuçları:
+- **Plus sahipleri hiç reklam görmez** (karar). Bugün Plus alan biri, reklamlar gelince de reklam görmez.
+- **Premium sürümünün mağaza metinlerinde "reklamsız" vurgusu yok** (`.playstore/premium_surumu.md`). Birkaç ay sonra reklam gelecekken "reklamsız" diye indiren ebeveyn aldatılmış hisseder. Reklamlar gelince Plus açıklamasına "Plus sahipleri reklam görmez" maddesi eklenir. Gizlilik politikası bugünkü durumu anlatır (reklam yok), reklamlı sürümde yeniden yazılır.
+
 ## Premium yayını (kalan işler)
 
 **Durum:** 10 premium oyun ve satın alma altyapısı kodda hazır: Bouncy Zoo Plus, tek seferlik kalıcı ürün `premium_unlock` (`ortak/premium.gd`, `EbeveynKapisi`, kilitli kart, `ana_menu/plus_ekrani.gd`). Kural: şu an ücretsiz olan hiçbir oyun sonradan kilitlenmez.
@@ -60,7 +76,7 @@ Bitmiş planlar (premium oyunların tasarımları, satın alma altyapısı) sili
 
 ## Reklamlar
 
-**Durum:** plan (14 Aralık 2026), kod yok. Reklam ekleme kararı verildi; ağ, yerleşim ve sıklık kararları aşağıdaki açık sorularda. Sahibi: **emirsalihgmrk** (Play Console ve AdMob hesabı). Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
+**Durum:** plan (14 Aralık 2026), kod yok. Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, ekip arkadaşının AdMob hesabıyla (reklam geliri onun hesabına, Play satış geliri emirsalihgmrk'in hesabına). Yerleşim ve sıklık kararları aşağıdaki açık sorularda. Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
 
 **Amaç:** Ücretsiz oyunlardan da gelir almak. Bugün Bouncy Zoo reklamsız; mağaza metinleri, gizlilik politikası ve Play Console beyanları buna göre yazıldı. Hepsi bu planla değişir.
 
@@ -77,7 +93,7 @@ Bitmiş planlar (premium oyunların tasarımları, satın alma altyapısı) sili
 - Tam ekran reklam (interstitial) yalnızca **doğal aralarda**: bir oyundan ana menüye dönerken, `SahneGecis` perdesi kapalıyken. Uygulama açılışında, ana sayfada, ebeveyn panelinde, satın alma akışında ve `OyunBitti` kutlamasının ortasında yok.
 - **Sıklık sınırı**: ör. en fazla 4 dakikada bir, ilk oturumun ilk birkaç dakikasında hiç. Ayarlar tek bir yerde (`ortak/reklam.gd` sabitleri).
 - Banner varsayılan olarak yok: menüde sürekli duran banner, çocuğun kazara dokunacağı en olası yer ve geçersiz tıklama (AdMob hesap uyarısı) riski taşır.
-- **Bouncy Zoo Plus alınmışsa hiç reklam gösterilmez** (`Premium.acik_mi()`). Plus ekranına "reklamsız" maddesi eklenir; paketin değerini artırır.
+- **Bouncy Zoo Plus alınmışsa hiç reklam gösterilmez** (`Premium.acik_mi()`; karar verildi, "Sıralama"). Plus ekranına ve mağazadaki Plus açıklamasına "reklamsız" maddesi eklenir; paketin değerini artırır.
 
 **Teknik**
 - Yeni ortak dosya `ortak/reklam.gd` (autoload `Reklam`): `hazirla()`, `ara_reklam_goster(bitince: Callable)`, sıklık sayacı, Plus kontrolü, `deneme_kapali` (testlerde ve bilgisayarda reklam yok; debug derlemede yalnızca AdMob test reklam kimlikleri).
@@ -90,7 +106,7 @@ Bitmiş planlar (premium oyunların tasarımları, satın alma altyapısı) sili
 **Metin, gizlilik ve mağaza** (reklamlı sürümün yayınlandığı **aynı gün**)
 - Gizlilik politikası (`kidolab-studio/legal` ve `PRIVACY_POLICY.md`): reklam SDK'sı, topladığı veriler (SDK Dizini'ndeki açıklamaya göre), kişiselleştirilmemiş reklam, çocuklara yönelik işlem.
 - `ana_menu/lisans_metinleri.gd` uygulama içi gizlilik özeti ("Reklam … yoktur" cümlesi).
-- `.playstore/listing.md` ve Play Console: kısa / tam açıklamadaki "reklamsız" ifadeleri, özellikler listesi, "Reklamlar: Evet", Veri güvenliği formu, Aileler formu, IARC soruları. **`.playstore/premium_surumu.md`'de hazırlanan premium metinleri "reklamsız" diyor**; reklamlar premium'la birlikte ya da ondan önce çıkarsa bu metinler de yeniden yazılır ("Premium yayını" bölümü).
+- `.playstore/listing.md` ve Play Console: "Reklamlar: Evet", tam açıklamaya ve Plus maddesine "Plus sahipleri reklam görmez", Veri güvenliği formu, Aileler formu, IARC soruları. (Premium sürümünün metinlerinde "reklamsız" vurgusu zaten yok.)
 - `CHANGELOG.md`'ye TR + EN madde.
 
 **Uygulama sırası** (küçük PR'lar, dallar `emir/reklam-*`)
@@ -100,7 +116,4 @@ Bitmiş planlar (premium oyunların tasarımları, satın alma altyapısı) sili
 4. `lisans_denetle.py` kuralları, metinler ve Play Console formları; dahili test, sonra kademeli yayın.
 
 **Açık sorular**
-- Reklam ağı AdMob mu olacak?
 - Yerleşim: yalnızca menüye dönüşte ara reklam mı, yoksa başka yerler de mi? Sıklık ne olacak?
-- Reklamsızlık Bouncy Zoo Plus'a mı dahil olacak, yoksa ayrı bir "reklamları kaldır" ürünü mü olacak?
-- Reklamlar premium sürümle birlikte mi, ondan önce mi, sonra mı çıkacak?
