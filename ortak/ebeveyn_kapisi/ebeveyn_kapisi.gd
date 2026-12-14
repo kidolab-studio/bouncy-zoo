@@ -1,7 +1,7 @@
 class_name EbeveynKapisi
 extends Control
-# Ebeveyn kapısı: satın alma gibi yetişkine ait ekranların önünde durur (Google Play Aileler politikası; ROADMAP.md
-# bölüm 2). Ekranın ortasındaki kartta yazıyla verilen iki basamaklı bir işlem sorulur ("Yetmiş iki eksi on beş
+# Ebeveyn kapısı: satın alma gibi yetişkine ait ekranların önünde durur (Google Play Aileler
+# politikası). Ekranın ortasındaki kartta yazıyla verilen iki basamaklı bir işlem sorulur ("Yetmiş iki eksi on beş
 # kaç?"); cevap sayı tuşlarıyla yazılıp onay tuşuna basılır. Okuma bilmeyen çocuk soruyu çözemez, tahmin etmesi de
 # pratik değildir. Yanlış cevapta kutu sallanır ve yeni bir soru gelir (ceza yok). Soru her açılışta değişir.
 #   var kapi := EbeveynKapisi.ac(self)        sahibin altına kendi CanvasLayer'ıyla eklenir

@@ -16,7 +16,7 @@ extends RefCounted
 #   "yeni"      (isteğe bağlı) true ise, oyun menüden ilk kez açılana kadar kartta "Yeni" rozeti görünür
 #   "genis"     (isteğe bağlı) true ise kart kendi satırına geçer ve satırın tamamını kaplar (kart görseli 1200x180:
 #               ana_menu/svg_uret.py GENIS_KARTLAR)
-#   "premium"   (isteğe bağlı) true ise premium oyun (ROADMAP.md): Bouncy Zoo Plus alınmadıysa kart kilitli görünür
+#   "premium"   (isteğe bağlı) true ise premium oyun: Bouncy Zoo Plus alınmadıysa kart kilitli görünür
 #               (kendi sekmesinde ve "Hepsi"de en altta); dokununca ebeveyn kapısı, sonra Plus ekranı açılır.
 #               Debug derlemede açıktır (Premium.deneme_acik).
 

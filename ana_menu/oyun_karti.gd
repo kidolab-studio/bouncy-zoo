@@ -32,7 +32,7 @@ var _yeni: Control
 var _sag_rozet: Control             # ilerleme ya da kupa rozeti
 var _kilit: Control                 # premium kartın kilit rozeti
 var _genis := false
-var kilitli := false                # premium oyun ve Bouncy Zoo Plus alınmamış (ROADMAP.md)
+var kilitli := false                # premium oyun ve Bouncy Zoo Plus alınmamış
 
 
 func kur(p_oyun: Dictionary, boyut: Vector2, faz: float) -> void:

@@ -1,5 +1,5 @@
 extends Node
-# Autoload "Premium": premium paketin (tek seferlik, kalıcı ürün) durumu ve satın alma. Plan: ROADMAP.md bölüm 3.
+# Autoload "Premium": premium paketin (tek seferlik, kalıcı ürün) durumu ve satın alma. Kalan yayın işleri: ROADMAP.md.
 #   Premium.acik_mi()          paket açık mı (satın alınmış ya da debug derlemede deneme_acik)
 #   Premium.satin_al()         Google Play satın alma penceresini açar; sonuç "sonuc" sinyaliyle gelir
 #   Premium.geri_yukle()       Play'deki satın almaları yeniden sorar (cihaz değişince, yeniden kurulunca)

@@ -1,5 +1,5 @@
 extends Control
-# Bouncy Zoo Plus ekranı (ebeveyne yönelik; ROADMAP.md bölüm 2-3). Menüde kilitli premium karta dokunulunca ebeveyn
+# Bouncy Zoo Plus ekranı (ebeveyne yönelik). Menüde kilitli premium karta dokunulunca ebeveyn
 # kapısından (EbeveynKapisi) sonra açılır. Solda paketin kısa tanıtımı ve Plus oyunlarının adları, sağda "Satın al"
 # (Play'in verdiği yerel fiyatla) ve "Satın alımları geri yükle". Sonuç (Premium.sonuc) düğmelerin altında sade bir
 # cümleyle yazılır. Açılır pencere, geri sayım ya da indirim baskısı yoktur.
