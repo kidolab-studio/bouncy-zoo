@@ -8,7 +8,6 @@ extends Node2D
 
 const Settings := preload("res://oyunlar/hayvan_denizaltisi/ayarlar.gd")
 const OUT := Color("3b2f6b")
-const SAND := Color("e0bf82")
 ## Saksının boyu (mercan boyunun katı)
 const POT := 0.3
 
@@ -98,6 +97,7 @@ var filled: Array[bool] = []             # yuva dolu mu
 var planted: Array[int] = []             # yavrunun oturduğu yuva (-1: oturmadı)
 var pieces: Array[Piece] = []
 var size: float = 90.0
+var sand: Color = Color("e0bf82")       # yuvaların kumu (dalışın temasından)
 
 var _held: int = -1
 var _time: float = 0.0
@@ -257,7 +257,7 @@ func _draw() -> void:
 		var base := beds[j]
 		var color: Color = Settings.CORAL_COLORS[bed_ids[j]]
 		Piece._ellipse(self, base + Vector2(0.0, 4.0), Vector2(size * 0.62, size * 0.2) + Vector2.ONE * 3.0, OUT)
-		Piece._ellipse(self, base + Vector2(0.0, 4.0), Vector2(size * 0.62, size * 0.2), SAND)
+		Piece._ellipse(self, base + Vector2(0.0, 4.0), Vector2(size * 0.62, size * 0.2), sand)
 		if filled[j]:
 			continue
 		var pulse := 0.75 + 0.25 * sin(_time * 3.0 + j)

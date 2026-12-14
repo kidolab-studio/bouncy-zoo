@@ -8,7 +8,8 @@ extends RefCounted
 #   ya da solda (-1), rope: yolu gösteren ipin rengi, decoy: ikinci ipin rengi ("" yok), second: aynı yerdeki ikinci görev
 #   ("" yok; ör. ağ + çöp), tools: gereken bütün aletler (tool ilki), corals: mercan görevinde yavru mercanların
 #   renkleri (count kadar, hepsi ayrı), beds: yuvaların renkleri (aynı renkler, başka sırada), current: akıntının yönü
-#   (1 sağa, -1 sola, 0 yok).
+#   (1 sağa, -1 sola, 0 yok), realm: deniz dibinin teması (ayarlar.gd REALMS; bir günün dalışlarında tekrarlanmaz), seed:
+#   dipteki süslerin yerleşimi (ekran boyutu değişince aynı kalsın), surprise: ikinci ipin götürdüğü sürpriz.
 # make_day(gün) günün dalışlarını verir (DAY_DIVES tane; kaptan bütün gün aynı, yeni görev ilk dalış).
 # steps(job) adımları verir: liman adımları (bin, alet seç, dal, sür) ve görevin adımları.
 
@@ -90,6 +91,9 @@ static func make(mission: String, level: Dictionary = Settings.LEVEL, captain: S
 		"tool": tool,
 		"options": options,
 		"current": (1.0 if randf() < 0.5 else -1.0) if level.get("current", false) else 0.0,
+		"realm": Settings.REALMS.keys().pick_random(),
+		"seed": randi(),
+		"surprise": Settings.SURPRISES.pick_random(),
 	}
 
 
@@ -103,6 +107,10 @@ static func make_day(index: int, endless: bool = false) -> Array:
 	var captain: String = Settings.ANIMALS[randi() % Settings.ANIMALS.size()]
 	var out: Array = []
 	var last := ""
+	var realms := Settings.REALMS.keys()
+	realms.shuffle()
+	var surprises := Settings.SURPRISES.duplicate()
+	surprises.shuffle()
 	for k in Settings.DAY_DIVES:
 		var job: Dictionary
 		if k == 0 and info["new"] != "":
@@ -114,6 +122,8 @@ static func make_day(index: int, endless: bool = false) -> Array:
 		else:
 			var pool: Array = info["missions"].filter(func(id: String) -> bool: return id != last)
 			job = make(pool[randi() % pool.size()], level, captain)
+		job["realm"] = realms[k % realms.size()]
+		job["surprise"] = surprises[k % surprises.size()]
 		last = job["mission"]
 		out.append(job)
 	return out
@@ -174,6 +184,8 @@ static func problems(job: Dictionary) -> Array[String]:
 		out.append("ikinci görev tanımsız")
 	if not job["rope"] in Settings.BUOY_COLORS or job["rope"] == job["decoy"]:
 		out.append("ip rengi yanlış")
+	if not Settings.REALMS.has(job["realm"]) or not job["surprise"] in Settings.SURPRISES:
+		out.append("tema / sürpriz tanımsız")
 	if job["options"].size() > 3:
 		out.append("rafa sığmıyor")
 	if job["mission"] == "yavru":

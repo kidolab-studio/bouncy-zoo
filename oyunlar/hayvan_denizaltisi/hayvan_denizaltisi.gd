@@ -340,6 +340,10 @@ func _new_mission() -> void:
 	steps = Mission.steps(job)
 	step = 0
 	sea.garden = _has("mercan")             # bahçede görev yerinin kayası yok (engeller _layout'ta)
+	sea.realm = job["realm"]
+	sea.seed_value = job["seed"]
+	sea.surprise = job["surprise"]
+	sea.clear = _clear_ranges()
 	_layout()                               # görev yerinin yanı (side) bu görevle değişir
 	idle_time = 0.0
 	camera = 0.0
@@ -426,6 +430,10 @@ func _new_mission() -> void:
 	inflating = false
 	chest.setup(job["count"] if job["mission"] == "sandik" else 0, plan["animal"] * 0.62)
 	chest.position = _chest_spot()
+	chest.sand = Settings.REALMS[job["realm"]]["sand"][0]
+	chest.sand_dark = Settings.REALMS[job["realm"]]["sand"][1]
+	weeds.sand = chest.sand
+	corals.sand = chest.sand_dark
 	chest.visible = false
 	bubble.pop_out()
 	_place_bubble()
@@ -449,6 +457,25 @@ func _new_mission() -> void:
 		return
 	captain.watch(sub.hatch_global())
 	state = State.PLAYING
+
+
+# Görevin oynandığı yerler (görev yerine göre x aralıkları): dipteki süsler buraya konmaz
+func _clear_ranges() -> Array:
+	var side: float = job["side"]
+	var out: Array = [[-190.0, 190.0]]
+	if _has("cop"):
+		out.append([side * (Settings.LITTER_SPAN.x - 40.0), side * Settings.LITTER_SPAN.y])
+	if _has("yavru"):
+		out.append([side * -240.0, side * 290.0])
+	if _has("sandik"):
+		out.append([side * -230.0, 0.0])
+	if _has("mercan"):
+		var n := float(job["corals"].size())
+		var bed := n * 0.5 * Settings.BED_GAP + 20.0
+		var tray := n * 0.5 * Settings.TRAY_GAP + 20.0
+		out.append([side * 20.0 - bed, side * 20.0 + bed])
+		out.append([-side * 610.0 - tray, -side * 610.0 + tray])
+	return out
 
 
 # Çöpler görev yerinin solunda, denizaltının önündeki kumda (eşit aralıklı, biraz kaydırılmış)
@@ -935,7 +962,7 @@ func _chest_up() -> void:
 	_advance()
 
 
-# İkinci ipin götürdüğü yer: büyük bir deniz kabuğu parlar (görev sürer)
+# İkinci ipin götürdüğü yer: kumdan bir sürpriz çıkıp parlar (görev sürer)
 func _decoy_surprise() -> void:
 	_decoy_seen = true
 	var tween := sea.create_tween()
@@ -1504,6 +1531,7 @@ func _process(delta: float) -> void:
 	else:
 		camera = lerpf(camera, 0.0, 1.0 - exp(-5.0 * delta))
 	world.position = Vector2(0.0, -camera)
+	sea.follow(sub.position, float(plan["camera_max"]) - camera)
 	if carried >= 0:
 		litter.hold_at(carried, sub.claw_global())
 	# Fener: görev yerinden önce gidilen yöne bakar; örtü ışığı ve denizaltının halesini izler

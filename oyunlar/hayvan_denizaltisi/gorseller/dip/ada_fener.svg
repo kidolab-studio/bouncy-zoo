@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="172" viewBox="0 0 280 172">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8E0A0"/><stop offset="1" stop-color="#6FBF8A"/></linearGradient>
+  </defs>
+  <rect x="112" y="46" width="30" height="104" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="114" y="62" width="26" height="15" fill="#FF7A6B"/>
+  <rect x="114" y="94" width="26" height="15" fill="#FF7A6B"/>
+  <rect x="114" y="126" width="26" height="15" fill="#FF7A6B"/>
+  <rect x="105" y="38" width="44" height="10" rx="3" fill="#6D6496" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="115" y="18" width="24" height="20" fill="#FFF3A0" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M108 20 L127 2 L146 20 Z" fill="#FF7A6B" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M4 168 Q40 118 100 124 Q150 104 196 130 Q250 128 276 168 Z" fill="url(#a)" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="55" y="124" width="6" height="26" fill="#9A6A3A"/>
+  <circle cx="58.0" cy="124.0" r="19.0" fill="#5CBF7A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="52.3" cy="117.3" r="6.6" fill="#A8E8A8" opacity="0.8"/>
+  <rect x="79" y="112" width="6" height="26" fill="#9A6A3A"/>
+  <circle cx="82.0" cy="112.0" r="22.0" fill="#5CBF7A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="75.4" cy="104.3" r="7.7" fill="#A8E8A8" opacity="0.8"/>
+  <rect x="193" y="122" width="6" height="26" fill="#9A6A3A"/>
+  <circle cx="196.0" cy="122.0" r="18.0" fill="#5CBF7A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="190.6" cy="115.7" r="6.3" fill="#A8E8A8" opacity="0.8"/>
+  <rect x="215" y="128" width="6" height="26" fill="#9A6A3A"/>
+  <circle cx="218.0" cy="128.0" r="21.0" fill="#5CBF7A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="211.7" cy="120.7" r="7.3" fill="#A8E8A8" opacity="0.8"/>
+  <path d="M0 168 Q140 150 280 168 L280 172 L0 172 Z" fill="#F6E2AE" />
+</svg>

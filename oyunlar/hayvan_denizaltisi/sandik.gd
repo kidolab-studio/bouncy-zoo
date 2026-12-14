@@ -1,6 +1,6 @@
 extends Node2D
-# Batık sandık (Chest): kumun içinde, üstü kum yığınlarıyla örtülü sandık (kodla çizilir). Her yığına dokununca kıskaç
-# kazar (dig: en üstteki yığın savrulur). Sandık açığa çıkınca kaldırma balonu bağlanır (attached); balona basılı
+# Batık sandık (Chest): kumun içinde, üstü kum tepesiyle örtülü sandık (kodla çizilir). Tepeye her dokunuşta kıskaç
+# kazar (dig: tepe bir kat alçalır, kum savrulur; sandık yavaş yavaş görünür). Sandık açığa çıkınca kaldırma balonu bağlanır (attached); balona basılı
 # tutulunca şişer (fill 0..1). Dolunca sandık yükselir (rise) ve kapağı açılır (opened): içinden renkli kabuklar ve
 # oyuncak top görünür. Düğümün yeri sandığın dibinin ortası (kumda).
 
@@ -8,8 +8,6 @@ const OUT := Color("3b2f6b")
 const WOOD := Color("b87a45")
 const WOOD_DARK := Color("8f5a2e")
 const BAND := Color("ff9f40")
-const SAND := Color("f2d59a")
-const SAND_DARK := Color("dcb877")
 const BALLOON := Color("ffd23f")
 
 var size: float = 110.0                 # sandığın genişliği
@@ -19,15 +17,18 @@ var fill: float = 0.0
 var rise: float = 0.0
 var opened: float = 0.0                 # kapak 0 kapalı .. 1 açık
 
+var sand: Color = Color("f2d59a")       # kumun açık ve koyu tonu (dalışın temasından)
+var sand_dark: Color = Color("dcb877")
+
 var _time: float = 0.0
-var _total: int = 0
+var _heap: float = 0.0                  # tepenin çizilen kat sayısı (piles'a yumuşakça iner)
 var _puff: float = 0.0                  # son kazının savrulması (1 .. 0)
 
 
 func setup(count: int, chest_size: float) -> void:
 	size = chest_size
 	piles = count
-	_total = count
+	_heap = count
 	attached = false
 	fill = 0.0
 	rise = 0.0
@@ -78,6 +79,7 @@ func contains(point: Vector2) -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	_puff = maxf(0.0, _puff - delta * 2.5)
+	_heap = lerpf(_heap, piles, 1.0 - exp(-9.0 * delta))
 	queue_redraw()
 
 
@@ -97,8 +99,13 @@ func _draw() -> void:
 	var body := Rect2(up + Vector2(-s * 0.5, -s * 0.5), Vector2(s, s * 0.5))
 	draw_rect(body.grow(4.0), OUT)
 	draw_rect(body, WOOD)
+	for y in [-0.38, -0.25, -0.12]:
+		draw_line(up + Vector2(-s * 0.48, s * y), up + Vector2(s * 0.48, s * y), WOOD_DARK, 3.0)
+	draw_line(up + Vector2(-s * 0.47, -s * 0.46), up + Vector2(s * 0.47, -s * 0.46), WOOD.lightened(0.25), 3.0)
 	for x in [-0.3, 0.3]:
 		draw_rect(Rect2(up + Vector2(s * x - s * 0.05, -s * 0.5), Vector2(s * 0.1, s * 0.5)), BAND)
+		for y in [-0.42, -0.08]:
+			draw_circle(up + Vector2(s * x, s * y), s * 0.025, Color("ffe3b8"))
 	# İçindekiler (açılınca)
 	if opened > 0.0:
 		var colors := [Color("ff8fa3"), Color("ffe066"), Color("8fe3ff"), Color("b8f28a")]
@@ -112,31 +119,52 @@ func _draw() -> void:
 	for k in 13:
 		var a := PI + PI * k / 12.0
 		lid.append((Vector2(cos(a) * s * 0.5, sin(a) * s * 0.22) + Vector2(-s * 0.5, 0.0)).rotated(opened * 1.6) + hinge)
-	draw_colored_polygon(lid, WOOD_DARK)
+	draw_colored_polygon(lid, WOOD.darkened(0.12))
 	lid.append(lid[0])
 	draw_polyline(lid, OUT, 4.0, true)
 	if opened < 0.5:
 		draw_rect(Rect2(up + Vector2(-s * 0.08, -s * 0.42), Vector2(s * 0.16, s * 0.16)), Color("ffd23f"))
 		draw_rect(Rect2(up + Vector2(-s * 0.08, -s * 0.42), Vector2(s * 0.16, s * 0.16)), OUT, false, 3.0)
-	# Kum yığınları (üstten alta doğru kazılır)
-	for k in piles:
-		var c := _pile_center(k)
-		_mound(c, Vector2(s * 0.72, s * 0.32))
+	if _heap > 0.02:
+		_draw_heap(s)
 	if _puff > 0.0:
 		var c := _pile_center(piles)
 		for k in 6:
 			var a := -PI * (0.15 + 0.7 * k / 5.0)
-			draw_circle(c + Vector2.from_angle(a) * s * (0.5 + (1.0 - _puff) * 0.6), s * 0.07 * _puff + 2.0, Color(SAND, _puff))
+			draw_circle(c + Vector2.from_angle(a) * s * (0.5 + (1.0 - _puff) * 0.6), s * 0.07 * _puff + 2.0, Color(sand, _puff))
 
 
-func _mound(center: Vector2, radius: Vector2) -> void:
-	var pts := PackedVector2Array()
-	for k in 25:
-		var a := PI + PI * k / 24.0
-		pts.append(center + Vector2(cos(a) * radius.x, sin(a) * radius.y + radius.y * 0.5))
-	pts.append(center + Vector2(radius.x, radius.y * 0.5))
-	draw_colored_polygon(pts, SAND)
-	var top := pts.slice(0, 25)
-	draw_polyline(top, SAND_DARK, 5.0, true)
-	draw_circle(center + Vector2(-radius.x * 0.3, radius.y * 0.1), 4.0, SAND_DARK)
-	draw_circle(center + Vector2(radius.x * 0.25, radius.y * 0.25), 3.0, SAND_DARK)
+# Kum tepesi: yumuşak çan eğrisi, üstünde ışık, kum çizgileri ve yarı gömülü kabuklar
+func _draw_heap(s: float) -> void:
+	var tall := s * (0.2 + 0.29 * _heap)
+	var half := s * 1.15
+	var top := PackedVector2Array()
+	for k in 33:
+		var u := k / 16.0 - 1.0
+		top.append(Vector2(u * half - s * 0.05 * (1.0 - u * u), s * 0.12 - tall * pow(cos(u * PI * 0.5), 1.6) - sin(u * 9.0) * s * 0.012))
+	var pts := top.duplicate()
+	var colors := PackedColorArray()
+	for p in top:
+		colors.append(sand.lerp(sand_dark, clampf(0.5 + 0.6 * p.y / maxf(1.0, tall), 0.0, 0.5)))
+	pts.append(Vector2(half, s * 0.16))
+	pts.append(Vector2(-half, s * 0.16))
+	colors.append(sand.lerp(sand_dark, 0.5))
+	colors.append(sand.lerp(sand_dark, 0.5))
+	draw_polygon(pts, colors)
+	draw_polyline(top, sand_dark.darkened(0.15), 4.0, true)
+	draw_polyline(top.slice(8, 16), Color(1, 1, 1, 0.5), 4.0, true)
+	# Kumdaki dalga izleri
+	for j in 3:
+		var wave := PackedVector2Array()
+		var y := s * 0.06 - tall * (0.16 + 0.22 * j)
+		var wide := half * (0.62 - 0.15 * j)
+		for k in 9:
+			var u := k / 4.0 - 1.0
+			wave.append(Vector2(u * wide * 0.55 + (j % 2 - 0.5) * s * 0.18, y + sin(k * 1.3 + j) * 3.0))
+		draw_polyline(wave, Color(sand_dark.darkened(0.1), 0.7), 3.0, true)
+	# Kazılacak yer: tepede hafif çukur ve sandığın parıltısı
+	if piles > 0:
+		var c := _pile_center(piles - 1)
+		var glint := 0.5 + 0.5 * sin(_time * 3.0)
+		for a in 4:
+			draw_line(c, c + Vector2.from_angle(a * PI * 0.5 + 0.2) * s * (0.1 + 0.06 * glint), Color(1.0, 0.98, 0.75, 0.55 + 0.4 * glint), 4.0, true)

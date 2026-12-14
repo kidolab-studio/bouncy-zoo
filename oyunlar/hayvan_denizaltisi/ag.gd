@@ -106,21 +106,31 @@ func _draw() -> void:
 	for k in [-1.0, 1.0]:
 		var from := Vector2(radius.x * 0.55 * k, radius.y * 0.8)
 		_rope(PackedVector2Array([from, from.lerp(anchor, 0.5) + Vector2(0, 20), anchor + Vector2(k * 14.0, 0)]), w)
-	# Ağın gözleri: elips içinde dikey ve yatay ipler
-	var lines := 5
-	for k in lines:
-		var t := (k + 0.5) / lines * 2.0 - 1.0
-		var x := t * radius.x
-		var h := radius.y * sqrt(maxf(0.0, 1.0 - t * t))
-		_rope(PackedVector2Array([Vector2(x + sway, -h), Vector2(x + 6.0 + sway, 0.0), Vector2(x, h)]), w)
-		var y := t * radius.y
-		var half := radius.x * sqrt(maxf(0.0, 1.0 - t * t))
-		_rope(PackedVector2Array([Vector2(-half, y), Vector2(0.0, y + 8.0 + sway), Vector2(half, y)]), w)
+	# Ağın gözleri: iki yönde çapraz, ortaya doğru sarkan ince ipler (baklava biçimli)
+	var lines := 6
+	for dir in [-1.0, 1.0]:
+		for k in lines:
+			var t := (k + 0.5) / lines * 2.0 - 1.0
+			var half := sqrt(maxf(0.0, 1.0 - t * t))
+			var normal := Vector2(1.0, dir).normalized()
+			var along := normal.orthogonal()
+			var pts := PackedVector2Array()
+			for j in 9:
+				var u := j / 4.0 - 1.0
+				var bulge := (1.0 - u * u) * 0.09
+				pts.append((normal * (t * (1.0 + bulge)) + along * half * u) * radius + Vector2(sway * (1.0 - u * u), 0.0))
+			_rope(pts, w * 0.7, 3.0)
+	# Kenar ipi hafif dalgalı; üstünde küçük mantar yüzdürücüler
 	var outline := PackedVector2Array()
-	for k in 33:
-		var a := TAU * k / 32.0
-		outline.append(Vector2(cos(a) * radius.x, sin(a) * radius.y))
-	_rope(outline, w * 1.3)
+	for k in 49:
+		var a := TAU * k / 48.0
+		outline.append(Vector2(cos(a) * radius.x, sin(a) * radius.y) * (1.0 + 0.025 * sin(a * 12.0 + _time)))
+	_rope(outline, w * 1.4)
+	for k in 12:
+		var at := outline[k * 4 + 2]
+		draw_circle(at, w * 2.1 + 2.0, OUT)
+		draw_circle(at, w * 2.1, Color("ffb84d") if k % 2 == 0 else Color("fff1d6"))
+		draw_circle(at + Vector2(-w * 0.6, -w * 0.7), w * 0.6, Color(1, 1, 1, 0.8))
 	# Düğümler
 	for i in knots.size():
 		var at := knots[i]
@@ -158,6 +168,6 @@ func _draw_falling(w: float) -> void:
 	_rope(rim, w * 1.2)
 
 
-func _rope(points: PackedVector2Array, width: float) -> void:
-	draw_polyline(points, OUT, width + 4.0, true)
+func _rope(points: PackedVector2Array, width: float, rim: float = 4.0) -> void:
+	draw_polyline(points, OUT, width + rim, true)
 	draw_polyline(points, ROPE, width, true)
