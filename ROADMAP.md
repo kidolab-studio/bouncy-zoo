@@ -730,9 +730,57 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; `
 - Gizlilik politikası ve `ana_menu/lisans_metinleri.gd` özetine bu bağlantı eklenir.
 - `CHANGELOG.md`'ye TR + EN madde.
 
-**Bağımlılık:** Uygulamaya reklam eklenmesi ayrı bir plandır (henüz yazılmadı: yalnızca Families sertifikalı reklam SDK'ları, kişiselleştirilmemiş reklam, INTERNET izni, gizlilik politikası, Veri güvenliği formu, `lisans_denetle.py` reklam kuralı). Kart bu plandan önce yayınlanırsa yukarıdaki metin güncellemeleri tek başına yapılır.
+**Bağımlılık:** Reklam planı (bir sonraki bölüm). Kart reklamlardan önce yayınlanırsa yukarıdaki metin güncellemeleri tek başına yapılır.
 
 **Açık sorular**
 - Kidolab geliştirici sayfasının adresi (`play.google.com/store/apps/dev?id=...`).
 - Kart görselinde Pizzatopia ve Taktuk Köy'ün simgeleri olacak mı (dosyaları gerekir)?
 - Kart reklam planından önce mi, onunla birlikte mi yayınlanacak?
+
+## Reklamlar
+
+**Durum:** plan (14 Aralık 2026), kod yok. Reklam ekleme kararı verildi; ağ, yerleşim ve sıklık kararları aşağıdaki açık sorularda. Sahibi: **emirsalihgmrk** (Play Console ve AdMob hesabı). Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
+
+**Amaç:** Ücretsiz oyunlardan da gelir almak. Bugün Bouncy Zoo reklamsız; mağaza metinleri, gizlilik politikası ve Play Console beyanları buna göre yazıldı. Hepsi bu planla değişir.
+
+**Aileler politikası (en kritik bölüm)** — hedef kitlede çocuklar olduğu için:
+- Yalnızca **Families Self-Certified Ads SDK** listesindeki bir reklam SDK'sı kullanılır (öneri: **AdMob**, listede). Bu liste ve kurallar değişebilir; uygulamaya başlamadan önce Google'ın güncel Aileler politikası ve sertifikalı SDK listesi yeniden okunur.
+- **Kişiselleştirilmiş reklam ve yeniden pazarlama yok**: AdMob'da çocuklara yönelik işlem (`tagForChildDirectedTreatment`) açık, en yüksek reklam içerik derecesi **G**.
+- **Reklam kimliği (AAID) gönderilmez**: SDK'nın manifest'e eklediği `com.google.android.gms.permission.AD_ID` izni derlenmiş manifest'ten kontrol edilir, varsa kaldırılır.
+- AB / Birleşik Krallık için **onay ekranı** (Google'ın UMP SDK'sı) gerekip gerekmediği çocuklara yönelik işlemle birlikte kontrol edilir.
+- Reklam oyun içeriğinden açıkça ayrılır: oyunun içinde, oyun kartı ya da karakter gibi görünen reklam yok; karakterler reklamı övmez.
+- Ödüllü reklam ("reklam izle, ödül al") **yok**: çocuğu reklam izlemeye yönlendirir.
+
+**Yerleşim önerisi** (karar bekliyor)
+- **Oyun sırasında reklam yok.** Çocuk bir bölümün ortasında kesilmez.
+- Tam ekran reklam (interstitial) yalnızca **doğal aralarda**: bir oyundan ana menüye dönerken, `SahneGecis` perdesi kapalıyken. Uygulama açılışında, ana sayfada, ebeveyn panelinde, satın alma akışında ve `OyunBitti` kutlamasının ortasında yok.
+- **Sıklık sınırı**: ör. en fazla 4 dakikada bir, ilk oturumun ilk birkaç dakikasında hiç. Ayarlar tek bir yerde (`ortak/reklam.gd` sabitleri).
+- Banner varsayılan olarak yok: menüde sürekli duran banner, çocuğun kazara dokunacağı en olası yer ve geçersiz tıklama (AdMob hesap uyarısı) riski taşır.
+- **Bouncy Zoo Plus alınmışsa hiç reklam gösterilmez** (`Premium.acik_mi()`). Plus ekranına "reklamsız" maddesi eklenir; paketin değerini artırır.
+
+**Teknik**
+- Yeni ortak dosya `ortak/reklam.gd` (autoload `Reklam`): `hazirla()`, `ara_reklam_goster(bitince: Callable)`, sıklık sayacı, Plus kontrolü, `deneme_kapali` (testlerde ve bilgisayarda reklam yok; debug derlemede yalnızca AdMob test reklam kimlikleri).
+- Reklam gösterilirken `SesYoneticisi` müziği durur, dokunmalar alttaki sahneye gitmez; reklam yüklenemezse ya da internet yoksa geçiş beklemeden devam eder (oyunlar internetsiz oynanmaya devam eder).
+- Godot 4 için AdMob eklentisi (Android eklentisi v2 biçiminde, ör. MIT lisanslı topluluk eklentisi `addons/` altına). Lisansı ve sürümü faturalama eklentisi gibi incelenir; `lisans_denetle.py` yalnızca bu klasöre ve sürüme izin verir, `CREDITS.md` / `LISANSLAR.md` / `lisans_metinleri.gd` güncellenir.
+- `lisans_denetle.py` (madde 9, `AG_VE_IZIN`): reklam için yalnızca `ortak/reklam.gd`'ye dar istisna; başka yerde reklam ya da ağ kullanımı yine hata verir. Mevcut "YAYIN ENGELİ" kuralı reklam SDK'sı için de genişletilir (metinler güncellenmeden üretime sürüm çıkmaz).
+- INTERNET ve ACCESS_NETWORK_STATE izinleri faturalama eklentisiyle zaten geliyor; reklam SDK'sının eklediği diğer izinler derlenmiş manifest'ten kontrol edilir.
+- Testler: yeni `ortak/testler/reklam_testi.gd` (sıklık sınırı, Plus'ta reklam yok, açılışta ve oyun ortasında reklam yok, reklam yüklenemeyince geçiş takılmaz), `ana_menu/testler/menu_testi.gd` (her oyundan dönüşte menü yine açılır).
+
+**Metin, gizlilik ve mağaza** (reklamlı sürümün yayınlandığı **aynı gün**)
+- Gizlilik politikası (`kidolab-studio/legal` ve `PRIVACY_POLICY.md`): reklam SDK'sı, topladığı veriler (SDK Dizini'ndeki açıklamaya göre), kişiselleştirilmemiş reklam, çocuklara yönelik işlem.
+- `ana_menu/lisans_metinleri.gd` uygulama içi gizlilik özeti ("Reklam … yoktur" cümlesi).
+- `.playstore/listing.md` ve Play Console: kısa / tam açıklamadaki "reklamsız" ifadeleri, özellikler listesi, "Reklamlar: Evet", Veri güvenliği formu, Aileler formu, IARC soruları. **`.playstore/premium_surumu.md`'de hazırlanan premium metinleri "reklamsız" diyor**; reklamlar premium'la birlikte ya da ondan önce çıkarsa bu metinler de yeniden yazılır (4. bölüm).
+- 1. bölümdeki "Abonelik yok, reklam yok" ve 4. bölümdeki "'Reklamsız' vurgusu korunur" maddeleri güncellenir.
+- `CHANGELOG.md`'ye TR + EN madde.
+
+**Uygulama sırası** (küçük PR'lar, dallar `emir/reklam-*`)
+1. AdMob hesabı, uygulama kaydı ve reklam birimleri (kod dışı); eklentinin seçimi ve lisans incelemesi.
+2. `ortak/reklam.gd` + sahte mod + `reklam_testi.gd`; menüye dönüşte ara reklam.
+3. Eklenti, Android derlemesi, manifest kontrolü (AD_ID), çocuklara yönelik ayarlar; telefonda test reklamlarıyla deneme.
+4. `lisans_denetle.py` kuralları, metinler ve Play Console formları; dahili test, sonra kademeli yayın.
+
+**Açık sorular**
+- Reklam ağı AdMob mu olacak?
+- Yerleşim: yalnızca menüye dönüşte ara reklam mı, yoksa başka yerler de mi? Sıklık ne olacak?
+- Reklamsızlık Bouncy Zoo Plus'a mı dahil olacak, yoksa ayrı bir "reklamları kaldır" ürünü mü olacak?
+- Reklamlar premium sürümle birlikte mi, ondan önce mi, sonra mı çıkacak?
