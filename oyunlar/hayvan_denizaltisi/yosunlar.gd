@@ -5,13 +5,15 @@ extends Node2D
 # Düğümün yeri görev yeri; öbeklerin dibi points (yerel).
 
 const OUT := Color("3b2f6b")
-const GREENS := [Color("5cc95c"), Color("3fae6a"), Color("7fd66b"), Color("4fbf7a")]
+const GREENS := [Color("4fbf6a"), Color("a9cf45"), Color("2fb8a0")]   # her öbek ayrı tonda
+const SAND := Color("f6dfae")
 const SHELL := Color("ffc6d9")
 
 var points: Array[Vector2] = []
 var opened: Array[float] = []           # 0 sık .. 1 aralanmış
 var surprise: Array[bool] = []          # aralanınca kabuk görünsün
 var height: float = 300.0
+var sand: Color = SAND                  # kumun rengi (dalışın temasından)
 
 var _time: float = 0.0
 
@@ -83,10 +85,46 @@ func _draw() -> void:
 				pts.append(base + Vector2(x + bend * f * f * (1.0 + absf(side)) + sway + side * t * 20.0 * f, -tall * f * (1.0 - t * 0.25 * absf(side))))
 			if t > 0.5 and side == 0.0:
 				continue                        # ortadaki sap aralanınca yatar (görünmez)
-			var color: Color = GREENS[(k + i) % GREENS.size()]
-			draw_polyline(pts, OUT, 22.0, true)
-			draw_polyline(pts, color, 15.0, true)
-			draw_circle(pts[pts.size() - 1], 9.0, color.lightened(0.15))
+			_stalk(pts, (GREENS[i % GREENS.size()] as Color).darkened(0.12 if k % 2 == 0 else 0.0), k % 2 == 0)
+
+		# Dibinde küçük kum tümseği
+		var heap := PackedVector2Array()
+		for k in 17:
+			var u := k / 8.0 - 1.0
+			heap.append(base + Vector2(u * 82.0, 16.0 - 24.0 * (1.0 - u * u)))
+		draw_colored_polygon(heap, sand)
+		draw_polyline(heap, sand.darkened(0.16), 4.0, true)
+
+
+# Yapraklı sap: dipten uca açılan renk, iki yanında sivri yapraklar, ucunda filiz, aralarda hava kesecikleri
+func _stalk(pts: PackedVector2Array, color: Color, first_left: bool) -> void:
+	draw_polyline(pts, OUT, 15.0, true)
+	draw_polyline(pts, color.darkened(0.2), 8.0, true)
+	for j in range(1, pts.size()):
+		var f := j / float(pts.size() - 1)
+		var up := (pts[j] - pts[j - 1]).normalized()
+		var long := lerpf(58.0, 34.0, f)
+		for dir in ([1.0, -1.0] if j == pts.size() - 1 else [1.0 if (j % 2 == 0) == first_left else -1.0]):
+			var along := up.rotated(dir * (0.95 - 0.35 * f))
+			_leaf(pts[j], along, long, color.lerp(color.lightened(0.3), f))
+		if j % 3 == 0 and j < pts.size() - 1:
+			draw_circle(pts[j], 8.0, OUT)
+			draw_circle(pts[j], 5.0, Color("ffe07a"))
+
+
+func _leaf(base: Vector2, along: Vector2, long: float, color: Color) -> void:
+	var wide := along.orthogonal() * long * 0.24
+	var pts := PackedVector2Array()
+	for k in 7:
+		var u := k / 6.0
+		pts.append(base + along * long * u + wide * sin(PI * pow(u, 0.75)))
+	for k in range(5, 0, -1):
+		var u := k / 6.0
+		pts.append(base + along * long * u - wide * sin(PI * pow(u, 0.75)))
+	draw_colored_polygon(pts, color)
+	pts.append(pts[0])
+	draw_polyline(pts, OUT, 3.5, true)
+	draw_line(base + along * long * 0.15, base + along * long * 0.75, color.lightened(0.35), 2.5, true)
 
 
 func _shell(at: Vector2, k: float) -> void:

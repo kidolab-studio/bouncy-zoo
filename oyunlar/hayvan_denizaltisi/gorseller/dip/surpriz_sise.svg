@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="206" height="160" viewBox="0 0 206 160">
+  <g transform="rotate(-24 104 84)">
+  <rect x="158" y="70" width="26" height="26" rx="6" fill="#C98F62" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M30 50 Q18 52 18 66 L18 100 Q18 114 30 116 L108 116 Q128 112 140 98 L164 98 L164 68 L140 68 Q128 54 108 50 Z" fill="#BFF0E6" opacity="0.75"/>
+  <rect x="36" y="66" width="74" height="34" rx="6" fill="#FFF3D0" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M44 77 L92 77 M44 89 L80 89" fill="none" stroke="#C9A87A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <rect x="84" y="62" width="11" height="42" rx="3" fill="#FF6B6B" stroke="#3B2F6B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M30 50 Q18 52 18 66 L18 100 Q18 114 30 116 L108 116 Q128 112 140 98 L164 98 L164 68 L140 68 Q128 54 108 50 Z" fill="none" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 60 L100 60" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+  </g>
+</svg>

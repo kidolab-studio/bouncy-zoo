@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="222" viewBox="0 0 184 222">
+  <path d="M92 54 L92 196" fill="none" stroke="#3B2F6B" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <path d="M50 84 L134 84" fill="none" stroke="#3B2F6B" stroke-width="25.1" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <path d="M26 142 Q34 202 92 204 Q150 202 158 142" fill="none" stroke="#3B2F6B" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <path d="M92 54 L92 196" fill="none" stroke="#8FA0B8" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <path d="M50 84 L134 84" fill="none" stroke="#8FA0B8" stroke-width="17.1" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <path d="M26 142 Q34 202 92 204 Q150 202 158 142" fill="none" stroke="#8FA0B8" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+  <g transform="translate(-3.8 -1.1)">
+  <path d="M92 54 L92 196" fill="none" stroke="#CDD4DF" stroke-width="4.18" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+  </g>
+  <g transform="translate(-3.4 -1.0)">
+  <path d="M50 84 L134 84" fill="none" stroke="#CDD4DF" stroke-width="3.762" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+  </g>
+  <g transform="translate(-3.8 -1.1)">
+  <path d="M26 142 Q34 202 92 204 Q150 202 158 142" fill="none" stroke="#CDD4DF" stroke-width="4.18" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+  </g>
+  <path d="M26 122 L44 152 L8 152 Z" fill="#8FA0B8" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M158 122 L176 152 L140 152 Z" fill="#8FA0B8" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="92" cy="34" r="19" fill="none" stroke="#3B2F6B" stroke-width="18"/>
+  <circle cx="92" cy="34" r="19" fill="none" stroke="#B4C2D6" stroke-width="9"/>
+  <path d="M74.0 104.0 C77.7 99.7 90.0 97.0 96.0 98.0 C102.0 99.0 108.7 104.3 110.0 110.0 C111.3 115.7 107.0 129.3 104.0 132.0 C101.0 134.7 95.3 124.3 92.0 126.0 C88.7 127.7 87.0 142.3 84.0 142.0 C81.0 141.7 75.7 130.3 74.0 124.0 C72.3 117.7 70.3 108.3 74.0 104.0 Z" fill="#6FBF73" stroke="#5A8570" stroke-width="4"/>
+</svg>

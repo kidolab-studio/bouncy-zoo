@@ -2,10 +2,11 @@ extends SceneTree
 # Hayvan Denizaltısı tablo testi (headless). Proje kökünden:
 #   godot --headless --path . -s res://oyunlar/hayvan_denizaltisi/testler/tablo_testi.gd
 # Denetler:
-#   - ayarlar.gd problems() boş; görevlerin canlıları, aletleri, görselleri, hatıraları; albüm canlılarının görselleri;
+#   - ayarlar.gd problems() boş; görevlerin canlıları, aletleri, görselleri, hatıraları; albüm canlılarının ve deniz dibi
+#     temalarının görselleri;
 #   - 12 gün ve sonsuz dalış için yüzlerce gün: her dalışın gorev.gd problems() boş, görevler günün tablosundan, yeni
 #     görev günün ilk ve tek başına gelen dalışı, günün kaptanı aynı, aynı görev arka arkaya gelmiyor, sayı / ip / akıntı
-#     / raf günün zorluğunda, iki görevli dalış yalnızca izin verilen günlerde ve DOUBLE_PAIRS'ten;
+#     / raf günün zorluğunda, üç dalışın deniz dibi teması ayrı, iki görevli dalış yalnızca izin verilen günlerde ve DOUBLE_PAIRS'ten;
 #   - 7 ekran oranında (çentikli ve çentiksiz), görev yeri sağda ve solda: gün yıldızları, albüm düğmesi, kabuk ipi,
 #     görev balonu, dalış simidi, alet rafı, kaptan, denizaltı, liman canlısı tasarım alanında (üst sıra güvenli alanda),
 #     birbirine binmiyor; denizde görev yeri, park yeri, sürpriz yeri, mercan yuvaları ve saksılar, anneler ve sürüş
@@ -58,6 +59,16 @@ func _check_missions() -> void:
 		_check(Settings.texture("canli_" + id) != null, "canlı görseli yok: %s" % id)
 	for id in Settings.ALBUM:
 		_check(Settings.CREATURES.has(id), "albüm canlısı tanımsız: %s" % id)
+	for id in Settings.REALMS:
+		var realm: Dictionary = Settings.REALMS[id]
+		_check(realm["water"].size() == 2 and realm["sand"].size() == 2 and realm["hill"] is Color, "%s: tema renkleri eksik" % id)
+		for key in ["tall", "low", "corals", "rocks", "marks"]:
+			_check(not realm[key].is_empty(), "%s: %s boş" % [id, key])
+		for key in ["tall", "low", "corals", "rocks", "marks", "props"]:
+			for art in realm[key]:
+				_check(Settings.decor(art) != null, "%s: süs görseli yok: %s" % [id, art])
+	for art in Settings.FLOOR_THINGS + Settings.SMALL_FISH + Settings.SURPRISES.map(func(s: String) -> String: return "surpriz_" + s):
+		_check(Settings.decor(art) != null, "süs görseli yok: %s" % art)
 	for pair in Settings.DOUBLE_PAIRS:
 		_check(pair.size() == 2 and pair[0] != pair[1] and pair[0] in Settings.MISSIONS and pair[1] in Settings.MISSIONS,
 			"DOUBLE_PAIRS geçersiz: %s" % [pair])
@@ -75,6 +86,8 @@ func _check_days() -> int:
 		var doubles := 0
 		for n in DAYS_PER_LEVEL:
 			var jobs := Mission.make_day(d, endless)
+			var realms := jobs.map(func(j: Dictionary) -> String: return j["realm"])
+			_check(realms.all(func(r: String) -> bool: return realms.count(r) == 1), "%s: aynı deniz dibi bir günde iki kez geldi" % name)
 			_check(jobs.size() == Settings.DAY_DIVES, "%s: dalış sayısı %d" % [name, jobs.size()])
 			for k in jobs.size():
 				var job: Dictionary = jobs[k]

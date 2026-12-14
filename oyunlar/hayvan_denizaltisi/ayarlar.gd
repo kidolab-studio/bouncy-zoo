@@ -170,6 +170,43 @@ const BED_GAP := 118.0
 const TRAY_GAP := 104.0
 const BED_REACH := 95.0
 
+## Deniz dibinin temaları (her dalışta biri; bir günün üç dalışı ayrı temada). water: orta derinliğin ve dibin suyu,
+## sand: kumun açık ve koyu tonu, hill: uzaktaki tepeler; gorseller/dip adları: tall: uzun bitkiler, low: kısa bitkiler,
+## corals: mercanlar, rocks: küçük kayalar, marks: arkadaki büyük simge (biri seçilir), props: yanındaki küçük eşyalar
+const REALMS := {
+	"resif": {"water": [Color("3fa9dc"), Color("2a74bd")], "sand": [Color("f8e0ac"), Color("dfb877")], "hill": Color("3c88c6"),
+		"tall": ["serit_yesil", "egrelti_pembe", "tuy_kirmizi", "yaprakli_yesil"],
+		"low": ["anemon_pembe", "cimen_yesil", "sunger_sari", "uzum_yesil", "anemon_mor"],
+		"corals": ["dalli_pembe", "yelpaze_mor", "beyin_turuncu", "boru_mavi", "masa_turkuaz", "yelpaze_sari", "dalli_turuncu", "boru_pembe"],
+		"rocks": ["kaya_1", "kaya_2"], "marks": ["kaya_kemer"], "props": []},
+	"orman": {"water": [Color("38b3ad"), Color("1d7686")], "sand": [Color("eddca6"), Color("c9a96c")], "hill": Color("2b8f95"),
+		"tall": ["yaprakli_yesil", "serit_yesil", "yaprakli_kizil", "egrelti_turkuaz", "kivrik_turkuaz"],
+		"low": ["cimen_yesil", "uzum_yesil", "sunger_sari", "kivrik_turkuaz", "anemon_pembe"],
+		"corals": ["beyin_yesil", "dalli_turuncu", "yelpaze_sari", "masa_pembe"],
+		"rocks": ["kaya_3", "kaya_2"], "marks": ["agac"], "props": []},
+	"kalinti": {"water": [Color("4ba3e0"), Color("3468b4")], "sand": [Color("fbeac2"), Color("e0c08c")], "hill": Color("4583c6"),
+		"tall": ["serit_yesil", "kivrik_turkuaz", "egrelti_turkuaz", "tuy_mavi"],
+		"low": ["cimen_mavi", "uzum_mavi", "anemon_mor", "sunger_mor"],
+		"corals": ["yelpaze_kirmizi", "boru_mavi", "dalli_mor", "beyin_turuncu", "masa_pembe"],
+		"rocks": ["kaya_2", "kaya_3"], "marks": ["kapi"], "props": ["sutun", "amfora", "sutun_yatik"]},
+	"batik": {"water": [Color("3b93c9"), Color("24558f")], "sand": [Color("ecd3a2"), Color("c9a06a")], "hill": Color("2f6fa6"),
+		"tall": ["yaprakli_kizil", "serit_yesil", "tuy_kirmizi", "egrelti_pembe"],
+		"low": ["cimen_yesil", "anemon_pembe", "sunger_mor", "uzum_yesil"],
+		"corals": ["dalli_turuncu", "yelpaze_kirmizi", "boru_pembe", "beyin_yesil", "masa_turkuaz"],
+		"rocks": ["kaya_3", "kaya_1"], "marks": ["gemi"], "props": ["capa", "varil", "amfora"]},
+	"isilti": {"water": [Color("5a82dc"), Color("453f9e")], "sand": [Color("e6d8f4"), Color("b7a2d8")], "hill": Color("5a5cba"),
+		"tall": ["serit_mor", "kivrik_mor", "tuy_mavi", "egrelti_turkuaz"],
+		"low": ["mantar_turkuaz", "uzum_mavi", "anemon_mor", "cimen_mavi", "mantar_pembe"],
+		"corals": ["boru_mavi", "dalli_mor", "yelpaze_mor", "masa_turkuaz", "dalli_pembe"],
+		"rocks": ["kaya_1", "kaya_2"], "marks": ["kristal_mor", "kristal_mavi", "mantar_turkuaz"], "props": ["mantar_pembe", "kristal_mavi", "kristal_mor"]},
+}
+## Büyük simge olunca bu kadar büyütülen küçük görseller (katı)
+const MARK_SIZE := {"kristal_mor": 1.7, "kristal_mavi": 1.7, "mantar_turkuaz": 2.0}
+## Kumdaki küçük şeyler, uzakta gezen balık sürüleri ve ikinci ipin sürprizleri (gorseller/dip)
+const FLOOR_THINGS := ["kabuk_tarak", "kabuk_salyangoz", "kabuk_kule", "yildiz_turuncu", "yildiz_pembe", "cakil", "kestane"]
+const SMALL_FISH := ["balik_sari", "balik_mavi", "balik_pembe", "balik_yesil"]
+const SURPRISES := ["inci", "amfora", "sise", "yildiz"]
+
 ## Boşta bu kadar kalınca sıradaki adımın yeri parlar (sn)
 const HINT_DELAY := 6.0
 ## Ekranlar arası kararma (sn, yarısı kararır yarısı açılır)
@@ -201,6 +238,11 @@ static func day_pairs(info: Dictionary) -> Array:
 
 static func texture(id: String) -> Texture2D:
 	return load("res://oyunlar/hayvan_denizaltisi/gorseller/%s.svg" % id) as Texture2D
+
+
+## Deniz dibinin süsü (gorseller/dip)
+static func decor(id: String) -> Texture2D:
+	return texture("dip/" + id)
 
 
 ## Yerleşim (oyun ve testler aynı hesabı kullanır). screen: görünen alan, area: tasarım alanı (ortadaki 1280x720),

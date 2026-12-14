@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="180" viewBox="0 0 208 180">
+  <defs>
+    <radialGradient id="f" cx="0.5" cy="0.75" r="0.9"><stop offset="0" stop-color="#FFDF95"/><stop offset="0.7" stop-color="#FFC53F"/><stop offset="1" stop-color="#E2AE46"/></radialGradient>
+  </defs>
+  <path d="M104.0 168.0 C75.8 167.9 34.0 122.7 16.7 110.1 C-0.7 97.5 -1.7 96.2 -0.1 92.5 C1.5 88.7 23.2 91.5 26.5 87.8 C29.8 84.0 19.3 74.5 19.7 69.9 C20.0 65.3 26.4 64.0 28.6 60.0 C30.8 55.9 28.5 46.8 32.8 45.5 C37.0 44.2 51.2 55.9 54.2 52.2 C57.2 48.5 48.5 26.8 51.0 23.3 C53.4 19.7 64.1 30.8 68.9 30.9 C73.7 30.9 75.6 24.5 79.6 23.8 C83.5 23.1 88.3 29.6 92.3 26.7 C96.4 23.7 100.2 5.1 104.0 6.2 C107.8 7.3 110.6 30.9 114.9 33.2 C119.1 35.5 125.2 20.7 129.5 19.7 C133.7 18.7 136.4 25.7 140.5 27.3 C144.5 28.9 151.6 25.0 153.9 29.1 C156.2 33.2 149.8 49.8 154.1 51.8 C158.4 53.8 175.8 39.1 179.5 41.0 C183.1 42.8 174.9 57.7 175.9 62.8 C177.0 67.9 183.7 67.8 185.6 71.6 C187.5 75.3 183.8 81.6 187.4 85.2 C191.0 88.7 207.4 88.4 207.2 92.7 C206.9 97.0 202.8 98.3 185.6 110.9 C168.4 123.4 132.2 168.1 104.0 168.0 Z" fill="url(#f)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <clipPath id="c"><path d="M104.0 168.0 C75.8 167.9 34.0 122.7 16.7 110.1 C-0.7 97.5 -1.7 96.2 -0.1 92.5 C1.5 88.7 23.2 91.5 26.5 87.8 C29.8 84.0 19.3 74.5 19.7 69.9 C20.0 65.3 26.4 64.0 28.6 60.0 C30.8 55.9 28.5 46.8 32.8 45.5 C37.0 44.2 51.2 55.9 54.2 52.2 C57.2 48.5 48.5 26.8 51.0 23.3 C53.4 19.7 64.1 30.8 68.9 30.9 C73.7 30.9 75.6 24.5 79.6 23.8 C83.5 23.1 88.3 29.6 92.3 26.7 C96.4 23.7 100.2 5.1 104.0 6.2 C107.8 7.3 110.6 30.9 114.9 33.2 C119.1 35.5 125.2 20.7 129.5 19.7 C133.7 18.7 136.4 25.7 140.5 27.3 C144.5 28.9 151.6 25.0 153.9 29.1 C156.2 33.2 149.8 49.8 154.1 51.8 C158.4 53.8 175.8 39.1 179.5 41.0 C183.1 42.8 174.9 57.7 175.9 62.8 C177.0 67.9 183.7 67.8 185.6 71.6 C187.5 75.3 183.8 81.6 187.4 85.2 C191.0 88.7 207.4 88.4 207.2 92.7 C206.9 97.0 202.8 98.3 185.6 110.9 C168.4 123.4 132.2 168.1 104.0 168.0 Z"/></clipPath>
+  <g clip-path="url(#c)">
+  <path d="M104 166 Q75.5 117.5 20.3 93.0" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q79.7 108.0 32.8 66.7" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q86.4 100.5 52.3 46.0" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q94.7 95.7 76.8 32.6" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q104.0 94.0 104.0 28.0" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q113.3 95.7 131.2 32.6" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q121.6 100.5 155.7 46.0" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q128.3 108.0 175.2 66.7" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M104 166 Q132.5 117.5 187.7 93.0" fill="none" stroke="#C0954D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <path d="M70 118 A34 36 0 0 1 138 118" fill="none" stroke="#C0954D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+  <path d="M50 118 A54 57 0 0 1 158 118" fill="none" stroke="#C0954D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+  <path d="M31 118 A73 77 0 0 1 177 118" fill="none" stroke="#C0954D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+  </g>
+  <path d="M34 92 Q46 48 86 32" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+  <path d="M92 178 Q96 160 104 150 Q112 160 116 178 Z" fill="#CEA04A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

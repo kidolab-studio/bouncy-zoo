@@ -84,6 +84,7 @@ func setup(length: float) -> void:
 	if _porthole == null:
 		return
 	_porthole.position = Vector2(0.17, -0.02) * unit
+	_porthole.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW     # kaptan camın dışına taşmaz
 	_glass.position = _porthole.position
 	if is_instance_valid(_captain):
 		set_captain(_captain.data.id)
@@ -354,7 +355,12 @@ func _draw_body() -> void:
 func _draw_porthole() -> void:
 	var r := unit * 0.13
 	_porthole.draw_circle(Vector2.ZERO, r, Color("ffe8c8"))
-	_porthole.draw_rect(Rect2(-r, r * 0.35, r * 2.0, r), Color("ffd29a"))
+	# Altta döşeme: dairenin alt dilimi
+	var from := asin(0.35)
+	var seat := PackedVector2Array()
+	for k in 17:
+		seat.append(Vector2.from_angle(lerpf(from, PI - from, k / 16.0)) * r)
+	_porthole.draw_colored_polygon(seat, Color("ffd29a"))
 
 
 # Lombozun camı ve çerçevesi (kaptanın önünde)
