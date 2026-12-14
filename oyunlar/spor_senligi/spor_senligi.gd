@@ -275,6 +275,7 @@ func _start_day(index: int, endless_mode: bool, keep_done: bool = false) -> void
 		if not done_today.has(id):
 			day_ranks.erase(id)
 	field.ranks = day_ranks
+	field.relay_open = endless
 	field.setup(day_info["events"], done_today, Settings.open_venues(day, endless))
 	if endless:
 		field.stars.set_current(Settings.DAYS.size())
@@ -302,7 +303,8 @@ func _start_day(index: int, endless_mode: bool, keep_done: bool = false) -> void
 		_finish_day()
 
 
-# Şenlik alanında günün mekânına dokunuldu: soyunma odası (düdükte o dalın simgesi)
+# Şenlik alanında açık bir mekâna dokunuldu: soyunma odası (düdükte o dalın simgesi). Günün dalı değilse ya da bugün
+# bittiyse serbest oyun: günün düzeyinde oynanır, albüm ve rekor sayılır, günü ilerletmez (_on_podium_finished)
 func _on_venue(id: String) -> void:
 	if state != State.FIELD:
 		return
