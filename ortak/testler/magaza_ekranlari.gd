@@ -6,13 +6,15 @@ extends SceneTree
 # anına getirip 01_hayvan_besle.png ... 08_toplama.png kaydeder (alfa kanalsız PNG). Monitör en az 1920x1080
 # olmalı (pencere kenarlıksız açılır). user:// kayıtları (.bak dahil) yedeklenir, sonunda eski haline getirilir.
 # Görüntülerde dile bağlı yazı yok; aynı set Türkçe ve İngilizce mağaza sayfasında kullanılabilir.
+# Her oyun "bitmemiş" ve ipucu eli "gösterilmiş" sayılarak açılır (final ekranı ya da el görüntüye girmesin).
 
 const MENU := "res://ana_menu/ana_menu.tscn"
 const Baglanti := preload("res://oyunlar/tren_rayi/baglanti.gd")
 
-# Sıra mağazadaki sıradır
-const OYUNLAR := ["hayvan_besle", "boyama_kitabi", "dondurmaci", "balik_tutma", "sihirli_bahce", "tren_rayi",
-	"robot_fabrikasi", "toplama"]
+# Sıra mağazadaki sıradır: beş ücretsiz, üç Bouncy Zoo Plus oyunu (Play en fazla 8 görüntü alır). Listede olmayan
+# oyunların fonksiyonları (_balik_tutma, _tren_rayi, _robot_fabrikasi) yedek olarak duruyor; listeye geri konabilir.
+const OYUNLAR := ["hayvan_besle", "hayvan_doktoru", "boyama_kitabi", "hayvan_itfaiyesi", "dondurmaci", "tamirhane",
+	"sihirli_bahce", "toplama"]
 
 var gecis: Node
 var game: Node
@@ -59,6 +61,8 @@ func _initialize() -> void:
 
 
 func _ac(ad: String, kayit := {}) -> void:
+	_ayarla("user://oyun_bitti.cfg", "tamamlandi", ad, null)
+	_ayarla("user://ipucu_eli.cfg", "gosterildi", ad, true)
 	if not kayit.is_empty():
 		var ayar := ConfigFile.new()
 		for bolum: String in kayit:
@@ -68,6 +72,19 @@ func _ac(ad: String, kayit := {}) -> void:
 	gecis.sahne_degistir("res://oyunlar/%s/%s.tscn" % [ad, ad])
 	await _gecis_bekle()
 	game = current_scene
+
+
+# Kayıt dosyasında tek bir anahtarı yazar (deger null ise siler)
+func _ayarla(yol: String, bolum: String, anahtar: String, deger: Variant) -> void:
+	var ayar := ConfigFile.new()
+	ayar.load(yol)
+	if deger == null:
+		if not ayar.has_section_key(bolum, anahtar):
+			return
+		ayar.erase_section_key(bolum, anahtar)
+	else:
+		ayar.set_value(bolum, anahtar, deger)
+	ayar.save(yol)
 
 
 # --- Oyunlar ---
@@ -237,7 +254,28 @@ func _toplama() -> void:
 	await frames(150)
 
 
+# Plus: bekleme odasında üç hasta, birine dokunulmuş; muayene masasında, rafta aletler
+func _hayvan_doktoru() -> void:
+	await _ac("hayvan_doktoru", {"ilerleme": {"gun": 4}})
+	await frames(120)
+	tap(root.get_visible_rect().size * Vector2(0.5, 0.57))  # ortadaki hasta
+	await frames(150)
+
+
+# Plus: istasyonda alarm, çağrı balonu, itfaiye aracı
+func _hayvan_itfaiyesi() -> void:
+	await _ac("hayvan_itfaiyesi", {"ilerleme": {"gun": 4}})
+	await frames(300)
+
+
+# Plus: çamurlu araba platformda, sürücünün balonunda arıza
+func _tamirhane() -> void:
+	await _ac("tamirhane", {"ilerleme": {"gun": 4}})
+	await frames(300)
+
+
 # --- Yardımcılar ---
+
 
 func _gecis_bekle() -> void:
 	for i in 900:

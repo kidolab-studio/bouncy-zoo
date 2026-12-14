@@ -18,6 +18,8 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
 
 - Simgeyi ve öne çıkan görseli `python ortak/simge/simge_uret.py` üretir.
 - Görüntülerde dile bağlı yazı yok; aynı set Türkçe ve İngilizce sayfada kullanılır.
+- Sekiz görüntünün beşi ücretsiz, üçü Bouncy Zoo Plus oyunu (02 Hayvan Doktoru, 04 Hayvan İtfaiyesi, 06 Tamirhane);
+  tam açıklama Plus'ın isteğe bağlı satın alma olduğunu söyler.
 - Ekran görüntülerini yeniden üretmek için (proje kökünden, pencereli; monitör o boyutu almalı):
 
       godot --path . --fixed-fps 60 -s res://ortak/testler/magaza_ekranlari.gd                                                 # telefon
