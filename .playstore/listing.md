@@ -31,17 +31,17 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
 
     Bouncy Zoo: Çocuk Oyunları 4-8
 
-**Kısa açıklama** (67 / 80 karakter)
+**Kısa açıklama** (61 / 80 karakter)
 
-    4–8 yaş için reklamsız, internetsiz ve neşeli eğitici mini oyunlar.
+    4–8 yaş için internetsiz oynanan neşeli eğitici mini oyunlar.
 
-**Tam açıklama** (1576 / 4000 karakter)
+**Tam açıklama** (2743 / 4000 karakter)
 
-    Bouncy Zoo, küçük çocukların güvenle keşfedebileceği renkli ve sade mini oyunlardan oluşur. Uygulama çevrimdışı çalışır; reklam, uygulama içi satın alma, hesap açma ve kişisel veri toplama içermez.
+    Bouncy Zoo, küçük çocukların güvenle keşfedebileceği renkli ve sade mini oyunlardan oluşur. Oyunlar internet olmadan oynanır; hesap açma ve kişisel veri toplama yoktur. Ücretsiz oyunların hepsi her zaman ücretsiz kalır. İsteğe bağlı Bouncy Zoo Plus paketi, daha uzun ve zengin oyunları tek seferlik bir ödemeyle açar; satın alma ebeveyn onayının arkasındadır ve Google Play üzerinden yapılır.
 
     Çocuklar büyük dokunma alanları, yumuşak sesler ve sevimli şekillerle kendi hızlarında oynar. Yanlış cevaplarda ceza yoktur; denemek, keşfetmek ve tekrar oynamak teşvik edilir. İlerleme ve Boyama Kitabı eserleri yalnızca cihazda saklanır.
 
-    Mini oyunlar ve geliştirilen beceriler
+    Ücretsiz oyunlar ve geliştirilen beceriler
 
     Hayvanları Besle — Eşleştirme, ince motor becerileri
     Boyama Kitabı — Yaratıcılık, renk ve el-göz koordinasyonu
@@ -63,15 +63,34 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
     Araba Yarışı — Yön, zamanlama ve koordinasyon
     Zıpla Zıpla — Ritim ve tepki
     Çıkarma — Erken matematik ve miktar karşılaştırma
+    Hayvan Banyosu — Sıralı adımlar ve ince motor becerileri
+    Sıradaki Ne? — Örüntü bulma ve mantık
+    Yapboz — Parça-bütün ilişkisi ve mekânsal düşünme
+    Noktaları Birleştir — Sayı sırası ve el-göz koordinasyonu
+    Labirent — Yol bulma ve planlama
+
+    Bouncy Zoo Plus ile (isteğe bağlı, tek seferlik satın alma)
+
+    Hayvan Doktoru — Hasta hayvanlara bakım, sıralı adımlar
+    Hayvan Pastanesi — Tarifi adım adım izleme ve siparişe göre seçim
+    Tamirhane — Araç onarma ve problem çözme
+    Hayvan Kuaförü — Yaratıcılık ve siparişe uygun görünüm
+    Hayvan İnşaatçıları — Ev ve kasaba kurma, planlama
+    Hayvan Postacısı — Renge, şekle ve sayıya göre ayırma, yol bulma
+    Hayvan Spor Şenliği — Farklı spor dallarında koordinasyon ve zamanlama
+    Hayvan İtfaiyesi — Doğru aleti seçme ve yardım etme
+    Hayvan Denizaltısı — Deniz keşfi ve deniz canlılarına yardım
+    Hayvan Dedektifi — İpucu arama, dikkat ve mantık yürütme
 
     Özellikler
 
-    - Reklamsız ve satın alımsız
+    - Abonelik yok
     - İnternetsiz oynanış
+    - İsteğe bağlı Bouncy Zoo Plus: tek seferlik ödeme, ebeveyn onaylı
     - Büyük dokunma hedefleri
     - Türkçe ve İngilizce arayüz
     - Yerel ilerleme ve Boyama Kitabı galerisi
-    - Ebeveynler için lisans bilgileri ekranı
+    - Ebeveynler için korumalı bölüm: Plus, ilerlemeyi sıfırlama, lisanslar ve gizlilik
 
 ---
 
@@ -81,28 +100,33 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
 
     Bouncy Zoo: Kids Games 4-8
 
-**Short description** (62 / 80 characters)
+**Short description** (69 / 80 characters)
 
-    Ad-free, offline educational mini-games for children ages 4–8.
+    Cheerful educational mini-games for children ages 4–8. Plays offline.
 
-**Full description** (1558 / 4000 characters)
+**Full description** (2754 / 4000 characters)
 
-    Bouncy Zoo is a collection of colorful, simple mini-games designed for young children. The app works offline and includes no ads, in-app purchases, accounts, or collection of personal data.
+    Bouncy Zoo is a collection of colorful, simple mini-games designed for young children. The games play without an internet connection and there are no accounts or collection of personal data. All free games stay free. The optional Bouncy Zoo Plus pack unlocks longer, richer games with a single one-time payment; the purchase sits behind a parental check and is made through Google Play.
 
     Children can explore at their own pace using large touch targets, gentle sounds, and friendly shapes. There are no harsh penalties for mistakes: the app encourages trying, discovering, and playing again. Progress and Coloring Book artwork stay on the device.
 
-    Games and skills
+    Free games and skills
 
-    Feed the Animals — matching and fine motor skills; Coloring Book — creativity, colors, and hand-eye coordination; Ice Cream Maker — ordering, patterns, and following instructions; Fishing — attention, timing, and coordination; Magic Garden — creative exploration and cause and effect; Music Box — listening, rhythm, and animal sounds; Fruit Picking — attention and reaction; Find the Pairs — visual recall and matching; Shadow Match — shape recognition; Build a Road — planning and spatial thinking; Train Tracks — problem solving and sequencing; Big to Small — size comparison; Robot Factory — assembling and patterns; Mole — reaction and attention; Flying Bird — timing and hand-eye coordination; Tower Building — balance and fine motor skills; Addition — counting and early math; Car Race — direction and timing; Jump Jump — rhythm and reaction; Subtraction — early math and comparing quantities.
+    Feed the Animals — matching and fine motor skills; Coloring Book — creativity, colors, and hand-eye coordination; Ice Cream Maker — ordering, patterns, and following instructions; Fishing — attention, timing, and coordination; Magic Garden — creative exploration and cause and effect; Music Box — listening, rhythm, and animal sounds; Fruit Picking — attention and reaction; Find the Pairs — visual recall and matching; Shadow Match — shape recognition; Build a Road — planning and spatial thinking; Train Tracks — problem solving and sequencing; Big to Small — size comparison; Robot Factory — assembling and patterns; Mole — reaction and attention; Flying Bird — timing and hand-eye coordination; Tower Building — balance and fine motor skills; Addition — counting and early math; Car Race — direction and timing; Jump Jump — rhythm and reaction; Subtraction — early math and comparing quantities; Animal Bath — step-by-step routines and fine motor skills; What Comes Next? — spotting patterns and logic; Jigsaw Puzzle — part-whole thinking and spatial skills; Connect the Dots — number order and hand-eye coordination; Maze — path finding and planning.
+
+    With Bouncy Zoo Plus (optional one-time purchase)
+
+    Animal Doctor — caring for sick animals in steps; Animal Bakery — following a recipe and matching orders; Animal Garage — fixing vehicles and problem solving; Animal Salon — creativity and matching a requested look; Animal Builders — building homes and a town, planning; Animal Mail — sorting by color, shape and number, finding the way; Animal Sports Day — coordination and timing across different sports; Animal Fire Station — choosing the right tool and helping others; Animal Submarine — exploring the sea and helping sea creatures; Animal Detective — searching for clues, attention and reasoning.
 
     Features
 
-    - No ads and no in-app purchases
+    - No subscriptions
     - Offline play
+    - Optional Bouncy Zoo Plus: one-time payment, parent-approved
     - Large touch targets
     - Turkish and English interface
     - Local progress and Coloring Book gallery
-    - License information for parents
+    - Protected parents' area: Plus, progress reset, licenses and privacy
 
 ---
 
@@ -112,7 +136,7 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
 | --- | --- |
 | Uygulama mı oyun mu | Oyun |
 | Kategori | Educational (Eğitici) |
-| Ücretli / ücretsiz | Ücretsiz |
+| Ücretli / ücretsiz | Ücretsiz (uygulama içi tek seferlik ürün: Bouncy Zoo Plus, `premium_unlock`; Play, ürün etkin olunca "Uygulama içi satın alma içerir" etiketini kendisi gösterir) |
 | İletişim e-postası | (Play Console geliştirici hesabındaki e-posta) |
 | Web sitesi | (isteğe bağlı) https://kidolab-studio.github.io/legal/ |
 | Gizlilik politikası | https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy |
@@ -139,21 +163,31 @@ basit / casual. Play Console'daki listede birebir karşılıkları seçilir.
 - Kumar ya da kumar benzeri (simüle kumar): Hayır. (Oyundaki yıldızlar oyun içinde kazanılır, gerçek parayla ilgisi yok.)
 - Kullanıcılar arası iletişim / içerik paylaşımı: Hayır.
 - Konum paylaşımı: Hayır.
-- Dijital ürün satın alma: Hayır.
-- Sınırsız internet erişimi: Hayır.
-- Beklenen sonuç: PEGI 3, ESRB Everyone, USK 0 ve eşdeğerleri.
+- Dijital ürün satın alma: **Evet** (Bouncy Zoo Plus, tek seferlik).
+- Sınırsız internet erişimi: Hayır. (Uygulamada tarayıcı ya da serbest internet erişimi yok; internet izni yalnızca Google Play satın alma kütüphanesi için.)
+- Beklenen sonuç: PEGI 3, ESRB Everyone, USK 0 ve eşdeğerleri; derecelendirme değişmez, "Uygulama içi satın alma" etkileşim öğesi eklenir.
 
 **Hedef kitle ve içerik:**
 - Hedef yaş grupları: **5 yaş ve altı** ile **6-8 yaş**. (Tasarım 4-8 yaş; Play'in grupları bu ikisini kapsıyor.)
 - Çocukların ilgisini çekebilir mi: Evet (zaten çocuklara yönelik).
 - Mağaza sayfası doğrudan çocuklar ve aileler için.
-- Aileler politikası gereklilikleri: reklam yok, veri toplanmıyor, oyunda tıklanabilir dış bağlantı yok.
-  Lisanslar ekranı ebeveyn kapısının arkasında (menüdeki "i" düğmesi 3 sn basılı tutulur).
+- Aileler politikası gereklilikleri: reklam yok, yayıncı veri toplamaz, oyunda tıklanabilir dış bağlantı yok.
+  Kullanılan tek dış SDK Google'ın Play Billing Library'si. Satın alma (Bouncy Zoo Plus) ve Lisanslar / gizlilik
+  ekranları ebeveyn kapısının arkasında (ana sayfadaki dişli düğme → iki basamaklı işlem sorusu; kilitli premium
+  karta dokununca da aynı kapı açılır). Karakterler ve oyunlar satın almayı istemez; açılır pencere ya da hatırlatma yok.
 
 **Veri güvenliği (Data safety):**
-- Uygulamanız gerekli kullanıcı veri türlerinden herhangi birini topluyor ya da paylaşıyor mu? **Hayır.**
-- (Bu cevapla diğer sorular atlanır.) Dayanak: internet izni yok (`export_presets.cfg`: `permissions/internet=false`),
-  hiçbir Android izni istenmiyor, reklam / analiz SDK'sı yok, kayıtlar yalnızca cihazda (`user://`) ve buluta
-  yedeklenmiyor (`user_data_backup/allow=false`).
+- "Veri toplanmıyor" cevabı verilemez: uygulamadaki Play Billing Library veriyi Google'a gönderiyor. Formu
+  doldurmadan önce Google Play SDK Dizini'nde (https://play.google.com/sdks) Play Billing Library sayfasındaki veri
+  açıklamasına bak ve onu esas al. Beklenen (doğrulanmalı):
+  - Finansal bilgiler → **Satın alma geçmişi**: toplanır, paylaşılmaz; amaç: Uygulama işlevselliği; zorunlu.
+  - Uygulama bilgileri ve performansı → **Teşhis**: kütüphane gönderiyorsa toplanır; amaç: Analiz / Uygulama işlevselliği.
+  - Aktarım sırasında şifreleme: Evet.
+  - Kullanıcı verilerin silinmesini isteyebilir mi: yayıncı hiçbir veri tutmaz; Google'ın kendi süreçlerine
+    yönlendirilir (gizlilik politikasında yazılı).
+- Dayanak: faturalama eklentisi (Play Billing Library 9.1.0) derlemeye `BILLING`, `INTERNET` ve
+  `ACCESS_NETWORK_STATE` izinlerini ekler; kütüphane satın almayı doğrulamak için Google ile iletişim kurar ve
+  teşhis bilgisi gönderebilir (`com.google.android.datatransport`). Oyunlar ağı kullanmaz, reklam / analiz SDK'sı
+  yok, kayıtlar yalnızca cihazda (`user://`) ve buluta yedeklenmiyor (`user_data_backup/allow=false`).
 
 **Haber uygulaması / COVID-19 / Devlet uygulaması / Finans özellikleri / Sağlık:** Hayır / geçerli değil.
