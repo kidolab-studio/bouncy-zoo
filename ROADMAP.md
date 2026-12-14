@@ -700,3 +700,39 @@ Görseller `gorseller/svg_uret.py` ile üretilir (Besle'ninkini içe aktarır; `
 5. İz defteri ve vaka panosu.
 6. Cila ve testler: `IpucuEli`, sesler, `tablo_testi.gd` (headless: `problems()`, 12 gün + sonsuz × 500 vaka, hepsinin çözümü tek; gizli noktalar tasarım alanında, dokunma alanları ≥120 px; 7 ekran oranı × çentik için büro / olay yeri / sıra / buluş yerleşimi), `oynanis_testi.gd` (pencereli: her etkileşim, yanlış seçim, gün sonu, final, sonsuz mod, ortada geri, defter ve pano, kayıtların yedeklenmesi).
 7. **Menü kartı** (ortak dosya, ayrı küçük PR, mem1nce'ye haber verilir): `oyun_listesi.gd` kaydı (`"kategori": "bulmaca"`, `"genis": true`, `"premium": true`, `"yeni": true`, ilerleme gün / 12), kapak `svg_uret.py` `GENIS_KARTLAR` (ortada dedektif baykuş, iki yanında eşyasına kavuşan mutlu hayvanlar), ortak testlere kayıt (`oyun_bitti_testi.gd`, `ekran_uyumu_testi.gd` `ADIMLAR`, `ipucu_eli_testi.gd`), tanınan dedektif karakterlerinin adları `MARKALAR`'a, `python lisans_denetle.py`. CHANGELOG maddesi premium'un yayınlandığı sürümde yazılır.
+
+## Diğer oyunlarımız kartı (çapraz tanıtım)
+
+**Durum:** plan (14 Aralık 2026), kod yok. Sahibi: **emirsalihgmrk**. Menü ortak dosya olduğu için mem1nce'ye haber verilir.
+
+**Amaç:** Kidolab'ın diğer oyunlarını (Pizzatopia, Taktuk Köy ve sonra gelecekler) Bouncy Zoo oynayan ailelere tanıtıp indirmeleri artırmak.
+
+**Karar verilenler**
+- Her oyun için ayrı kart yapılmaz. Tek bir **"Diğer oyunlarımız"** kartı Kidolab'ın Play Store **geliştirici sayfasını** açar. Yeni bir oyun yayınlanınca koda dokunmak gerekmez.
+- Kart çocuğun gördüğü menüde, yalnızca **"Hepsi" sekmesinin en sonunda** (kilitli premium kartlardan sonra) durur. Ebeveyn menüye baktığında görür.
+- **Kartta belirgin bir mağaza / dış bağlantı simgesi** olur, oyun kartı olmadığı anlaşılsın. Simge kendi çizimimizdir, Google Play logosu kullanılmaz (marka kuralları, `LISANSLAR.md`).
+- **Dokununca önce `EbeveynKapisi` açılır**, geçilince mağaza açılır (kilitli premium kartlardaki akışın aynısı). Kapısız sürüm düşünüldü, yapılmadı:
+  - indirme kararını zaten ebeveyn verir; mağazaya düşen 4–8 yaşındaki çocuk çoğu zaman bir şey indirmez;
+  - çocuğun kazara uygulamadan çıkması ebeveyn şikayetine ve düşük puanlı yorumlara yol açar;
+  - Aileler politikası, çocuk ekranındaki tanıtım ve dış bağlantıların oyun içeriğinden ayrılmasını ve çocuğun kazara yönlenmemesini ister; Play'in "Öğretmen Onaylı" değerlendirmesi de dış bağlantıların ebeveyn kapısının arkasında olmasına bakar.
+
+**Teknik**
+- Kart `OYUNLAR`'a eklenmez (menü ve ortak testler `OYUNLAR[i]` ile `_kartlar[i]`'nin aynı sırada olduğunu varsayar ve her kaydı oyun olarak açar). Kart `ana_menu/ana_menu.gd`'de listenin sonuna ayrıca eklenir. Adres `oyun_listesi.gd`'de tek bir sabittir (ör. `DIGER_OYUNLAR_ADRESI`).
+- Açma: kapı geçilince `OS.shell_open("https://play.google.com/store/apps/dev?id=<geliştirici kimliği>")`. Android'de Play Store uygulamasında açılır. Testlerde gerçekten açılmaz (sahte mod ya da sinyal).
+- Kart görseli: `ana_menu/svg_uret.py`'ye kart fonksiyonu (iki oyunun simgeleri varsa onlar, yoksa yalnızca mağaza simgesi), mağaza simgesi rozet olarak `oyun_karti.gd`'de.
+- Çeviri: "Diğer oyunlarımız" / "More of our games" (`ortak/ceviri/ceviriler.csv`).
+- `lisans_denetle.py`: `shell_open` için dar istisna, yalnızca bu kartı açan dosya için (faturalama eklentisindeki `ortak/premium.gd` istisnası gibi). Başka yerde yine hata verir.
+- Testler: `ana_menu/testler/menu_testi.gd` (kart yalnızca "Hepsi"de, en sonda; dokununca oyun açılmaz, kapı açılır; kapı kapanınca menüye dönülür), `ortak/testler/ekran_uyumu_testi.gd` (7 oran).
+
+**Metin ve mağaza** (kartın yayınlandığı sürümde)
+- `.playstore/listing.md`: "oyunda tıklanabilir dış bağlantı yok" maddesi "yalnızca ebeveyn kapısının arkasında, kendi uygulamalarımızın mağaza sayfasına bağlantı" olur.
+- Play Console Aileler formu ve "Reklam içeriyor" beyanı: Google kendi uygulamalarının tanıtımını da reklam sayar. Beyan, reklam planıyla birlikte zaten "Evet" olacak.
+- Gizlilik politikası ve `ana_menu/lisans_metinleri.gd` özetine bu bağlantı eklenir.
+- `CHANGELOG.md`'ye TR + EN madde.
+
+**Bağımlılık:** Uygulamaya reklam eklenmesi ayrı bir plandır (henüz yazılmadı: yalnızca Families sertifikalı reklam SDK'ları, kişiselleştirilmemiş reklam, INTERNET izni, gizlilik politikası, Veri güvenliği formu, `lisans_denetle.py` reklam kuralı). Kart bu plandan önce yayınlanırsa yukarıdaki metin güncellemeleri tek başına yapılır.
+
+**Açık sorular**
+- Kidolab geliştirici sayfasının adresi (`play.google.com/store/apps/dev?id=...`).
+- Kart görselinde Pizzatopia ve Taktuk Köy'ün simgeleri olacak mı (dosyaları gerekir)?
+- Kart reklam planından önce mi, onunla birlikte mi yayınlanacak?
