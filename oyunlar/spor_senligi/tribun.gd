@@ -1,8 +1,8 @@
 extends Node2D
 # Tribün (Stands): pistin arkasında ekran boyunca uzanan üç basamaklı renkli sıralar ve üstünde tezahürat eden arkadaş
-# hayvanlar (yarışmazlar, sporcuyu izleyip sevinirler). Arkadaşların arasında seyrek bir kalabalık: oyunun hayvanlarının
-# gülen yüzleri (gorseller/yuz_<ad>.svg) formalı küçük gövdelerin üstünde; kimi kollarını kaldırmış, kimi bayrak
-# sallıyor. Arka sıralarda sporcunun yüzlü, forma renginde pankartlar. Kalabalık hafifçe sallanır; cheer(true) ile
+# hayvanlar (yarışmazlar, sporcuyu izleyip sevinirler). Arkadaşların arasında seyrek bir kalabalık: oyunun hayvanları
+# tam boy (gövde ve gülen yüzlü kafa, gorseller/yuz_<ad>.svg), üstlerinde düz renkli atlet; kimi kollarını kaldırmış,
+# kimi bayrak sallıyor. Arka sıralarda sporcunun yüzlü, forma renginde pankartlar. Kalabalık hafifçe sallanır; cheer(true) ile
 # stadyum dalgası geçer ve herkes zıplar. Arkadaşlar da arada bir kendiliğinden zıplar.
 # Hız için her şey bir kez çizilir (sıralar, seyirciler, pankartlar); karede yalnızca seyircilerin ve pankartların yeri
 # değişir. Düğüm tasarım alanının sol üstündedir; sıralar ve kalabalık ekranın iki kenarına kadar uzanır, arkadaşlar
@@ -10,13 +10,13 @@ extends Node2D
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
 const Animal := preload("res://oyunlar/spor_senligi/hayvan.gd")
+const Kit := preload("res://oyunlar/spor_senligi/forma.gd")
 const ROW_COLORS: Array[Color] = [Color("ff8fb0"), Color("ffcc4d"), Color("6cc6ff")]
 const ROW_SIDE: Array[Color] = [Color("d9608a"), Color("d9a21e"), Color("3f9ad9")]
 const OUT := Color("3b2f6b")
-const SHIRTS: Array[Color] = [Color("ff6f91"), Color("ffc93c"), Color("4fb3ff"), Color("6fd36f"), Color("b18cff"), Color("ff9a3d")]
 const CROWD_GAP := 210.0               # bir sırada iki seyircinin arası (sıralar kaydırılmış: ROW_SHIFT)
 const ROW_SHIFT: Array[float] = [0.0, 140.0, 70.0]
-const CROWD_FACE := 64.0               # seyircinin yüzünün boyu
+const CROWD_SIZE := 84.0               # seyircinin boyu (256'lık tuvalin ekrandaki boyu; arkadaşlardan biraz küçük)
 const FAN_CLEAR := 60.0                # arkadaşın çevresinde (kendi sırası, arkası ve önü) seyirci oturmaz
 const BANNER_GAP := 460.0              # iki pankartın en az arası
 const BANNER_SIZE := Vector2(124, 54)
@@ -31,7 +31,8 @@ var _crowd_layer: Node2D                  # seyirciler ve pankartlar (arkadaşla
 var _crowd: Array[Node2D] = []            # meta: "base" (oturduğu yer), "phase"
 var _banners: Array[Node2D] = []
 var _athlete := ""
-var _support := Color("ff6f91")           # sporcunun forma rengi (pankart, taraftar formaları)
+var _support := Color("ff6f91")           # sporcunun forma rengi (pankart)
+var _support_key: String = Settings.DEFAULT_KIT["color"]  # taraftarların atleti (KIT_COLORS anahtarı)
 var _time: float = 0.0
 var _wave_start: float = -100.0           # son stadyum dalgasının başladığı an
 var _cheer_until: float = -100.0
@@ -73,6 +74,7 @@ func support(animal_id: String, kit: Dictionary) -> void:
 	_athlete = animal_id
 	var colors: Array = Settings.KIT_COLORS.get(kit.get("color", ""), [])
 	_support = colors[1] if colors.size() > 1 else Color("ff6f91")
+	_support_key = kit.get("color", "") if colors.size() > 1 else Settings.DEFAULT_KIT["color"]
 	_build_crowd()
 
 
@@ -202,7 +204,8 @@ func _build_crowd() -> void:
 			var x := ROW_SHIFT[row] + i * CROWD_GAP + float(h % 41) - 20.0
 			if _near_avoid(x, Settings.STAND_GAP) or _near_fan(x, row, FAN_CLEAR):
 				continue
-			var shirt: Color = _support if (h >> 12) % 3 == 0 else SHIRTS[(h >> 14) % SHIRTS.size()]
+			var keys: Array = Settings.KIT_COLORS.keys()
+			var shirt: String = _support_key if (h >> 12) % 3 == 0 else keys[(h >> 14) % keys.size()]
 			var arms: String = ["up", "flag", "", ""][(h >> 4) % 4]
 			var person := CrowdFan.new(species[(h >> 8) % species.size()], shirt, arms)
 			person.set_meta("base", Vector2(x, Settings.STAND_TOP + row * Settings.STAND_ROW_HEIGHT + seat))
@@ -265,41 +268,52 @@ class Paint:
 		item.draw_polyline(pts + PackedVector2Array([pts[0]]), OUT, 2.0)
 
 
-## Kalabalıktan bir seyirci: formalı küçük gövde, üstünde hayvanın gülen yüzü; kollar havada ya da elde bayrak.
+## Kalabalıktan bir seyirci: tam boy hayvan (arkadaşlarla aynı gövde çizimi, gülen yüzlü kafa), gövdesinde düz renkli
+## atlet; kollar havada ya da elde bayrak (kollar gövdenin arkasından çıkar). Hepsi hayvanın 256'lık tuvalinde çizilir.
 ## Ayak noktası (0, 0) basamağın ön kenarında; bir kez çizilir, tribün yerini ve eğimini değiştirir.
 class CrowdFan extends Node2D:
+	var body: Texture2D
 	var face: Texture2D
-	var shirt: Color
+	var torso: float = 52.0
+	var kit: Dictionary
 	var arms: String
 
-	func _init(animal_id: String, shirt_color: Color, arm_pose: String) -> void:
+	func _init(animal_id: String, color_key: String, arm_pose: String) -> void:
+		var data := Settings.animal(animal_id)
+		if data:
+			body = data.body_texture
+			torso = data.torso_width
 		face = Paint.face(animal_id)
-		shirt = shirt_color
+		kit = {"color": color_key, "pattern": "duz", "emblem": "yok", "accessory": "yok"}
 		arms = arm_pose
 
 	func _draw() -> void:
-		var body := Vector2(0.0, -16.0)
+		var s := CROWD_SIZE / Animal.CANVAS
+		draw_set_transform(-Animal.FEET * s, 0.0, Vector2.ONE * s)
+		var sleeve: Color = Kit.colors(kit)[1]
 		if arms != "":
 			for side in [-1.0, 1.0]:
 				if arms == "flag" and side < 0.0:
 					continue
-				var shoulder: Vector2 = body + Vector2(side * 12.0, -6.0)
-				var hand: Vector2 = shoulder + Vector2(side * 14.0, -32.0)
-				draw_line(shoulder, hand, OUT, 9.0)
-				draw_line(shoulder, hand, shirt, 5.5)
-				draw_circle(hand, 5.5, OUT)
-				draw_circle(hand, 4.0, Color.WHITE)
+				# Kafa geniş: el kafanın yanından görünsün diye kol dışa açılır
+				var shoulder: Vector2 = Vector2(128.0 + side * 40.0, 198.0)
+				var hand: Vector2 = shoulder + Vector2(side * 82.0, -96.0)
+				draw_line(shoulder, hand, OUT, 26.0)
+				draw_line(shoulder, hand, sleeve, 16.0)
+				draw_circle(hand, 15.0, OUT)
+				draw_circle(hand, 11.0, Color.WHITE)
 				if arms == "flag":
-					var top := hand + Vector2(3.0, -30.0)
-					draw_line(hand, top, OUT, 3.0)
-					var tri := PackedVector2Array([top, top + Vector2(0.0, 16.0), top + Vector2(26.0, 8.0)])
-					draw_colored_polygon(tri, shirt.lightened(0.2))
-					draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), OUT, 2.0)
-		draw_circle(body, 19.5, OUT)
-		draw_circle(body, 17.0, shirt)
+					var top := hand + Vector2(8.0, -84.0)
+					draw_line(hand, top, OUT, 8.0)
+					var tri := PackedVector2Array([top, top + Vector2(0.0, 44.0), top + Vector2(72.0, 22.0)])
+					draw_colored_polygon(tri, sleeve.lightened(0.2))
+					draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), OUT, 5.0)
+		if body:
+			draw_texture_rect(body, Rect2(Vector2.ZERO, Vector2.ONE * Animal.CANVAS), false)
+			Kit.draw_shirt(self, torso, kit)
 		if face:
-			var s := CROWD_FACE
-			draw_texture_rect(face, Rect2(body + Vector2(-s / 2.0, -22.0 - s / 2.0), Vector2(s, s)), false)
+			draw_texture_rect(face, Rect2(Vector2.ZERO, Vector2.ONE * Animal.CANVAS), false)
+		draw_set_transform(Vector2.ZERO)
 
 
 ## Pankart: iki sopanın arasında kumaş; ortada sporcunun yüzü, yanlarda kalp ya da yıldız. Sopaların dibi (0, 0).
