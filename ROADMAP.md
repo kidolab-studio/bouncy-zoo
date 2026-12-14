@@ -30,14 +30,44 @@ Bu sıralamanın sonuçları:
 - [x] Kapalı test: lisans test kullanıcılarıyla satın alma, iade, geri yükleme, çevrimdışı açılış ve cihaz değiştirme. (14 Aralık 2026: hepsi beklendiği gibi. Uygulama kaldırılıp kurulunca Plus "Geri yükle"ye basmadan açılır, çünkü açılışta satın almalar sorgulanır; düğme yalnızca yedek.)
 - [ ] Ürünün Türkçe adı ve açıklaması (Play Console → ürün → Çevirileri yönet → tr-TR); diğer ülkeler İngilizce (varsayılan) görür.
 - [ ] (İsteğe bağlı) Ödeme profiline telefon numarası.
-- [ ] İlk ödemeden önce Türkiye vergisi için mali müşavirle görüş (şirketsiz geliştirici: GVK 20/B istisnası, özel banka hesabı ve stopaj; sınır ve oranlar her yıl değişir).
+- [ ] İlk ödemeden önce Türkiye vergisi için mali müşavirle görüş (şirketsiz geliştirici: GVK 20/B istisnası, özel banka hesabı ve stopaj; sınır ve oranlar her yıl değişir). Google bakiyeyi her ay kendiliğinden öder; ilk ödeme bir hesaba geçmeden önce Play Console → Ayarlar → Ödeme profili'ndeki banka hesabına bak (normal hesap kayıtlıysa müşavirle konuşana kadar değiştir ya da kaldır).
 
-**Yayın günü** (repodaki metinler 14 Aralık 2026'da hazırlandı: `PRIVACY_POLICY.md`, `.playstore/listing.md`, uygulama içi özet `ana_menu/lisans_metinleri.gd`, `CHANGELOG.md`. Uygulama dışındaki yerler premium'un üretime çıktığı **aynı gün** değişir, üretime sürüm göndermeden önce:)
-- [ ] Gizlilik politikası sayfası: `kidolab-studio/legal` reposunda `bouncy-zoo/privacy-policy`'yi `PRIVACY_POLICY.md`'nin "## Türkçe" ve "## English" bölümleriyle güncelle (tarih yayın günü değilse iki dilde de düzelt).
-- [ ] Play Console mağaza sayfası: `.playstore/listing.md`'deki kısa / tam açıklamayı (TR + EN) yapıştır.
-- [ ] Play Console formları (`.playstore/listing.md` "Uygulama içeriği formları"): IARC ("Dijital ürün satın alma: Evet"), Veri güvenliği (Play Billing Library'nin SDK Dizini'ndeki veri açıklamasına göre), Hedef kitle / Aileler.
-- [ ] Yeni mağaza ekran görüntüleri (`ortak/testler/magaza_ekranlari.gd`; isteğe bağlı: premium oyunlardan biri), sonra kademeli yayın (ör. önce %20).
-- **Yayın engeli kalktı:** `python lisans_denetle.py` repodaki eski "satın alma yok / internete bağlanılmaz" ifadelerini arar; metinler değiştiği için artık "YAYIN ENGELİ" vermez. Bu yüzden yukarıdaki üç Play Console / gizlilik sayfası adımı bitmeden üretime sürüm gönderme (dahili test serbest).
+**Hazır olanlar** (14 Aralık 2026): repodaki metinler (`PRIVACY_POLICY.md`, `.playstore/listing.md`, uygulama içi özet `ana_menu/lisans_metinleri.gd`, `CHANGELOG.md`), gizlilik sayfası PR'ı (`kidolab-studio/legal` #2, açık bekliyor), mağaza ekran görüntüleri (`.playstore/screenshots/`, 5 ücretsiz + 3 Plus oyunu), dahili testteki 1.2 (kod 4) derlemesi.
+
+**Yayından önce (oyun değişiklikleri bitince)**
+- [ ] Oyun değişiklikleri bitince `export_presets.cfg`'de `version/code`'u bir artır (kod 4 dahili testte; yeni derleme 5 olur), AAB çıkar (`--export-release "Android" "../Bouncy Zoo.aab"`), Play Console → Test et ve yayınla → **Dahili test** → Yeni sürüm oluştur → AAB'yi yükle → Kaydet ve yayınla. Eski sürüm silinmez; yeni sürüm onun yerine geçer.
+- [ ] Telefonda dahili test sürümünü güncelle; ana sayfa, menü, bir ücretsiz oyun, Plus ekranı (Aile Kitaplığı maddesi yok) ve bir Plus oyununu dene.
+- [ ] Değişen bir oyun mağaza görüntülerinde varsa (`ortak/testler/magaza_ekranlari.gd` `OYUNLAR`) görüntüleri yeniden çek (telefon ve tablet).
+- [ ] Yeni değişiklikler oyuncunun fark edeceği türdense `CHANGELOG.md`'ye TR + EN madde ekle ve aşağıdaki "Bu sürümdeki yenilikler" metnini güncelle (dil başına en fazla 500 karakter).
+
+**Yayın günü** (uygulama dışındaki yerler premium'un üretime çıktığı **aynı gün**, bu sırayla değişir)
+1. [ ] **Gizlilik sayfası:** GitHub'da `kidolab-studio/legal` PR #2'yi birleştir (yayın tarihi 14 Aralık 2026 değilse önce sayfadaki iki tarihi düzelt; aynı tarihi `PRIVACY_POLICY.md`'ye de yaz). Birkaç dakika sonra https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy adresinde "Uygulama İçi Satın Alma" bölümünü gör. Play Console'daki gizlilik adresi aynı kalır.
+2. [ ] **Ürün çevirisi:** Para kazanın → Ürünler → Tek seferlik ürünler → `premium_unlock` → Çevirileri yönet → Türkçe (tr-TR): ad "Bouncy Zoo Plus", açıklama "Hayvan Doktoru, Hayvan Pastanesi ve Hayvan Dedektifi dahil 10 yeni ve daha uzun oyunu açar. Abonelik yok, tek seferlik ödeme. Ücretsiz oyunların hepsi ücretsiz kalır." (yukarıdaki maddeyle aynı iş; yapıldıysa atla).
+3. [ ] **Mağaza sayfası:** Büyüme → Mağaza varlığı → Ana mağaza girişi:
+   - Türkçe (varsayılan): kısa ve tam açıklama `.playstore/listing.md`'den.
+   - Çeviriler → English (en-US): aynısı İngilizce metinlerle.
+   - Telefon ekran görüntüleri: eski 8'i sil, `.playstore/screenshots/telefon/01…08` sırayla.
+   - 7" ve 10" tablet ekran görüntüleri: ikisine de `.playstore/screenshots/tablet/01…08`.
+   - Kaydet.
+4. [ ] **Formlar** (Politika → Uygulama içeriği; cevaplar `.playstore/listing.md` "Uygulama içeriği formları"):
+   - İçerik derecelendirmesi: anketi düzenle, "Dijital ürün satın alma" → **Evet**, öteki cevaplar aynı; gönder. Derecelendirme değişmemeli (PEGI 3 vb.).
+   - Veri güvenliği: önce Google Play SDK Dizini'nde (https://play.google.com/sdks) Play Billing Library sayfasındaki veri açıklamasına bak. "Veri topluyor mu" → **Evet**; aksi yazmıyorsa Finansal bilgiler → Satın alma geçmişi (toplanır, paylaşılmaz, Uygulama işlevselliği), kütüphane gönderiyorsa Uygulama bilgileri ve performansı → Teşhis; aktarımda şifreleme → Evet.
+   - Hedef kitle ve içerik: yaş grupları aynı; satın alma sorulursa: ebeveyn kapısının arkasında, karakterler satın almaya yönlendirmez.
+   - Reklamlar: **Hayır** kalır.
+5. [ ] **Üretim sürümü:** Test et ve yayınla → Dahili test → son sürüm → **Sürümü tanıt → Üretim** (AAB yeniden yüklenmez). "Bu sürümdeki yenilikler" alanına aşağıdaki metinler; **kademeli yayın %20**; incelemeye gönder.
+6. [ ] **Sonrası:** inceleme genelde birkaç gün sürer; "Uygulama içi satın alma içerir" etiketini Play kendisi gösterir. Birkaç gün sorun çıkmazsa kademeli yayını %100'e çıkar. `CHANGELOG.md`'de "Yayınlanmamış" başlığını `## 1.2 (kod N) — <tarih>` yap, üstüne boş "Yayınlanmamış" aç; bu bölümün maddelerini işaretle.
+
+"Bu sürümdeki yenilikler" (14 Aralık 2026 taslağı; yeni değişiklikler eklenirse güncelle, dil başına en fazla 500 karakter):
+
+tr-TR (429 karakter)
+
+    Yeni ana sayfa ve 5 yeni oyun: Hayvan Banyosu, Sıradaki Ne?, Yapboz, Noktaları Birleştir ve Labirent! Toplama, Çıkarma, Büyükten Küçüğe, Hayvanları Besle ve Gölge Eşleştirme'ye sonsuz mod geldi. Yeni: isteğe bağlı Bouncy Zoo Plus, tek seferlik ödemeyle 10 yeni ve daha uzun oyun açar (Hayvan Doktoru, Hayvan İtfaiyesi, Tamirhane ve daha fazlası). Ücretsiz oyunların hepsi ücretsiz kalır; satın alma ebeveyn onayının arkasındadır.
+
+en-US (422 karakter)
+
+    A new home screen and 5 new games: Animal Bath, What Comes Next?, Jigsaw Puzzle, Connect the Dots and Maze! Addition, Subtraction, Big to Small, Feed the Animals and Shadow Match now have an endless mode. New: the optional Bouncy Zoo Plus unlocks 10 new, longer games with a one-time payment (Animal Doctor, Animal Fire Station, Animal Garage and more). All free games stay free; the purchase sits behind a parental check.
+
+**Yayın engeli kalktı:** `python lisans_denetle.py` yalnızca repodaki eski "satın alma yok / internete bağlanılmaz" ifadelerini arar; metinler değiştiği için artık "YAYIN ENGELİ" vermez. Bu yüzden yukarıdaki 1-4. adımlar bitmeden üretime sürüm gönderme (dahili test serbest).
 
 ## Diğer oyunlarımız kartı (çapraz tanıtım)
 
