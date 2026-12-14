@@ -205,7 +205,7 @@ def denetle():
     # Faturalama eklentisi açıksa derlemeye INTERNET, ACCESS_NETWORK_STATE (Play Billing Library'nin datatransport
     # bağımlılığı) ve BILLING izinleri girer; gizlilik metinleri bunu anlatmadan üretime sürüm çıkmamalı (ROADMAP.md "Premium yayını")
     # Kontrol edilen yerler: uygulamadaki özet, yayındaki politikanın kopyası, mağaza metni ve form cevapları.
-    # Yeni metinler .playstore/premium_surumu.md'de hazır; yayın günü yerlerine konur.
+    # Metinler 14 Aralık 2026'da güncellendi; bu kontrol eski ifadelerin geri gelmesini engeller.
     if "GodotGooglePlayBilling/plugin.cfg" in oku("project.godot"):
         eski_ifadeler = {
             "ana_menu/lisans_metinleri.gd": ("satın alma yoktur", "İnternete bağlanılmaz"),
@@ -216,8 +216,8 @@ def denetle():
             bulunan = [i for i in ifadeler if i in oku(dosya)]
             if bulunan:
                 sorun("YAYIN ENGELİ: faturalama eklentisi açık (INTERNET, ACCESS_NETWORK_STATE, BILLING izinleri gelir) "
-                      "ama %s hâlâ '%s' diyor. Yeni metin .playstore/premium_surumu.md'de; ROADMAP.md 'Premium yayını' bitmeden "
-                      "üretime sürüm çıkarma (dahili test sürümü yüklenebilir)" % (dosya, bulunan[0]))
+                      "ama %s hâlâ '%s' diyor. Metni satın almayı ve Google Play satın alma kütüphanesini anlatacak şekilde "
+                      "güncellemeden üretime sürüm çıkarma (dahili test sürümü yüklenebilir)" % (dosya, bulunan[0]))
     if "export_presets.cfg" in hepsi:
         ayar = oku("export_presets.cfg")
         for izin in re.findall(r"permissions/(\w+)=true", ayar):

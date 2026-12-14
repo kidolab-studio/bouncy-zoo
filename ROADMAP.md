@@ -16,7 +16,7 @@ Neden:
 
 Bu sıralamanın sonuçları:
 - **Plus sahipleri hiç reklam görmez** (karar). Bugün Plus alan biri, reklamlar gelince de reklam görmez.
-- **Premium sürümünün mağaza metinlerinde "reklamsız" vurgusu yok** (`.playstore/premium_surumu.md`). Birkaç ay sonra reklam gelecekken "reklamsız" diye indiren ebeveyn aldatılmış hisseder. Reklamlar gelince Plus açıklamasına "Plus sahipleri reklam görmez" maddesi eklenir. Gizlilik politikası bugünkü durumu anlatır (reklam yok), reklamlı sürümde yeniden yazılır.
+- **Premium sürümünün mağaza metinlerinde "reklamsız" vurgusu yok** (`.playstore/listing.md`). Birkaç ay sonra reklam gelecekken "reklamsız" diye indiren ebeveyn aldatılmış hisseder. Reklamlar gelince Plus açıklamasına "Plus sahipleri reklam görmez" maddesi eklenir. Gizlilik politikası bugünkü durumu anlatır (reklam yok), reklamlı sürümde yeniden yazılır.
 
 ## Premium yayını (kalan işler)
 
@@ -32,12 +32,12 @@ Bu sıralamanın sonuçları:
 - [ ] (İsteğe bağlı) Ödeme profiline telefon numarası.
 - [ ] İlk ödemeden önce Türkiye vergisi için mali müşavirle görüş (şirketsiz geliştirici: GVK 20/B istisnası, özel banka hesabı ve stopaj; sınır ve oranlar her yıl değişir).
 
-**Yayın günü** (hazır metinler `.playstore/premium_surumu.md`'de; uygulama dışındaki metinler premium'un çıktığı **aynı gün** değişir)
-- [ ] Gizlilik politikası: `kidolab-studio/legal` sayfası ve bu repodaki `PRIVACY_POLICY.md`.
-- [ ] `.playstore/listing.md` ve Play Console mağaza sayfası: kısa / tam açıklama, özellikler, premium oyunların listesi.
-- [ ] Play Console formları: IARC ("Dijital ürün satın alma: Evet"), Veri güvenliği (Play Billing Library'nin SDK Dizini'ndeki veri açıklamasına göre), Aileler, "Uygulama içi satın alma içerir".
-- [ ] `CHANGELOG.md`'ye TR + EN madde, yeni mağaza ekran görüntüleri (`ortak/testler/magaza_ekranlari.gd`), kademeli yayın (ör. önce %20).
-- **Yayın engeli:** faturalama eklentisi `BILLING`, `INTERNET` ve `ACCESS_NETWORK_STATE` izinlerini ekliyor. `python lisans_denetle.py`, `PRIVACY_POLICY.md` ve `listing.md` yeni metinlerle değişene kadar "YAYIN ENGELİ" verir. Dahili test sürümü yüklenebilir; üretime sürüm çıkmaz.
+**Yayın günü** (repodaki metinler 14 Aralık 2026'da hazırlandı: `PRIVACY_POLICY.md`, `.playstore/listing.md`, uygulama içi özet `ana_menu/lisans_metinleri.gd`, `CHANGELOG.md`. Uygulama dışındaki yerler premium'un üretime çıktığı **aynı gün** değişir, üretime sürüm göndermeden önce:)
+- [ ] Gizlilik politikası sayfası: `kidolab-studio/legal` reposunda `bouncy-zoo/privacy-policy`'yi `PRIVACY_POLICY.md`'nin "## Türkçe" ve "## English" bölümleriyle güncelle (tarih yayın günü değilse iki dilde de düzelt).
+- [ ] Play Console mağaza sayfası: `.playstore/listing.md`'deki kısa / tam açıklamayı (TR + EN) yapıştır.
+- [ ] Play Console formları (`.playstore/listing.md` "Uygulama içeriği formları"): IARC ("Dijital ürün satın alma: Evet"), Veri güvenliği (Play Billing Library'nin SDK Dizini'ndeki veri açıklamasına göre), Hedef kitle / Aileler.
+- [ ] Yeni mağaza ekran görüntüleri (`ortak/testler/magaza_ekranlari.gd`; isteğe bağlı: premium oyunlardan biri), sonra kademeli yayın (ör. önce %20).
+- **Yayın engeli kalktı:** `python lisans_denetle.py` repodaki eski "satın alma yok / internete bağlanılmaz" ifadelerini arar; metinler değiştiği için artık "YAYIN ENGELİ" vermez. Bu yüzden yukarıdaki üç Play Console / gizlilik sayfası adımı bitmeden üretime sürüm gönderme (dahili test serbest).
 
 ## Diğer oyunlarımız kartı (çapraz tanıtım)
 
