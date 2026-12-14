@@ -23,9 +23,9 @@ Bu sıralamanın sonuçları:
 **Durum:** 10 premium oyun ve satın alma altyapısı kodda hazır: Bouncy Zoo Plus, tek seferlik kalıcı ürün `premium_unlock` (`ortak/premium.gd`, `EbeveynKapisi`, kilitli kart, `ana_menu/plus_ekrani.gd`). Kural: şu an ücretsiz olan hiçbir oyun sonradan kilitlenmez.
 
 **Play Console** (sahibi **emirsalihgmrk**; lisans test kullanıcıları eklendi)
-- [ ] Fiyat kararı (öneri 2,99–4,99 $, Türkiye fiyatı ayrıca). Fiyat koda girmez, Play Console'da verilir.
-- [ ] Faturalama eklentili sürümü **dahili teste** yükle. FATURALANDIRMA (`com.android.vending.BILLING`) izinli bir sürüm yüklenmeden tek seferlik ürün oluşturulamıyor.
-- [ ] Para kazanın → Ürünler → **Tek seferlik ürünler**: ürün kimliği tam olarak `premium_unlock` (`ortak/premium.gd`, `URUN`), ad, açıklama, fiyat ve bölgesel fiyatlar; ürünü etkinleştir.
+- [x] Fiyat kararı (Türkiye: 179,99 TL). Fiyat koda girmez, Play Console'da verilir.
+- [x] Faturalama eklentili sürümü **dahili teste** yükle. FATURALANDIRMA (`com.android.vending.BILLING`) izinli bir sürüm yüklenmeden tek seferlik ürün oluşturulamıyor.
+- [x] Para kazanın → Ürünler → **Tek seferlik ürünler**: ürün kimliği tam olarak `premium_unlock` (`ortak/premium.gd`, `URUN`), ad, açıklama, fiyat ve bölgesel fiyatlar; ürünü etkinleştir. (13 Aralık 2026: telefonda dahili test sürümüyle satın alma başarılı, premium oyunlar açıldı. Ödemeden sonra Google Play'in "Something went wrong … Play Points" mesajı Play Points'le ilgilidir, satın almayla değil; test satın almalarında görülebilir.)
 - [ ] Aynı üründe **Aile Kitaplığı**'nı aç.
 - [ ] Kapalı test: lisans test kullanıcılarıyla satın alma, iade, geri yükleme, çevrimdışı açılış ve cihaz değiştirme.
 - [ ] (İsteğe bağlı) Ödeme profiline telefon numarası.
