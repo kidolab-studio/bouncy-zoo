@@ -1,7 +1,7 @@
 extends Control
 # Bouncy Zoo Plus ekranı (ebeveyne yönelik). Menüde kilitli premium karta dokunulunca ebeveyn
-# kapısından (EbeveynKapisi) sonra açılır. Solda paketin kısa tanıtımı ve Plus oyunlarının adları, sağda "Satın al"
-# (Play'in verdiği yerel fiyatla) ve "Satın alımları geri yükle". Sonuç (Premium.sonuc) düğmelerin altında sade bir
+# kapısından (EbeveynKapisi) sonra açılır. Solda paketin kısa tanıtımı ve Plus oyunlarının adları, sağda altıgen
+# uygulama simgesi, altında "Satın al" (Play'in verdiği yerel fiyatla) ve "Satın alımları geri yükle". Sonuç (Premium.sonuc) düğmelerin altında sade bir
 # cümleyle yazılır. Açılır pencere, geri sayım ya da indirim baskısı yoktur.
 # Sol üstteki geri düğmesi, Escape ve Android geri tuşu kapatır. Açıkken dokunmalar menüye gitmez.
 #   var ekran := PlusEkrani.ac(self)      kendi CanvasLayer'ıyla eklenir; kapanınca "kapandi" yayılır
@@ -10,6 +10,9 @@ signal kapandi
 
 const OyunListesi := preload("res://ana_menu/oyun_listesi.gd")
 const GERI: Texture2D = preload("res://ortak/gorseller/geri.svg")
+# Uygulama simgesinin katmanları (ortak/simge/simge_uret.py); icon.svg'deki gibi büyütülmeden, hayvanlar tam görünsün
+const SIMGE_ARKA: Texture2D = preload("res://ortak/simge/arka_plan.svg")
+const SIMGE_ON: Texture2D = preload("res://ortak/simge/on_plan.svg")
 const KATMAN := 35
 const YAZI := Color("3b2f6b")
 const SOLUK := Color("6f6790")
@@ -19,6 +22,8 @@ const YESIL := Color("2f9e6a")
 const KIRMIZI := Color("d9576b")
 const ZAMAN_ASIMI := 30.0          # Play'den sonuç gelmezse düğmeler yeniden açılır
 const DUGME_GENISLIGI := 420.0
+const SIMGE_YUKSEKLIGI := 196.0     # altıgen simge (sivri ucu üstte); genişliği yüksekliğin √3/2'si
+const SIMGE_KESIT := 0.8            # altıgenin yüksekliği simge resminin bu kadarını gösterir
 
 const MESAJLAR := {
 	"satin_alindi": "Teşekkürler! Bouncy Zoo Plus açıldı.",
@@ -32,6 +37,7 @@ const MESAJLAR := {
 
 var _ekran := Vector2(1280, 720)
 var _geri: Control
+var _simge: Control
 var _al: Panel
 var _al_yazi: Label
 var _fiyat_yazi: Label
@@ -70,6 +76,7 @@ func _ready() -> void:
 	_basligi_olustur(sol, ust)
 	# Sol sütun düğmelerin soluna kadar (DUGME_GENISLIGI + 40 boşluk)
 	_tanitimi_olustur(sol, ust, sag - DUGME_GENISLIGI - 40.0 - sol)
+	_simgeyi_olustur(sag, ust)
 	_dugmeleri_olustur(sag, ust)
 	Premium.sonuc.connect(_sonuc_geldi)
 	Premium.degisti.connect(_degisti)
@@ -130,18 +137,28 @@ func _tanitimi_olustur(sol: float, ust: float, genislik: float) -> void:
 		ad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
+func _simgeyi_olustur(sag: float, ust: float) -> void:
+	_simge = Control.new()
+	_simge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_simge.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_simge.size = Vector2(SIMGE_YUKSEKLIGI * sqrt(3.0) / 2.0, SIMGE_YUKSEKLIGI)
+	_simge.position = Vector2(sag - DUGME_GENISLIGI / 2.0 - _simge.size.x / 2.0, ust + 22.0)
+	_simge.draw.connect(_simge_ciz)
+	add_child(_simge)
+
+
 func _dugmeleri_olustur(sag: float, ust: float) -> void:
 	var genislik := DUGME_GENISLIGI
 	var x := sag - genislik
-	_al = _dugme(Vector2(x, ust + 200.0), Vector2(genislik, 136), MOR, MOR)
+	_al = _dugme(Vector2(x, ust + 238.0), Vector2(genislik, 136), MOR, MOR)
 	_al_yazi = _etiket(tr("Satın al"), 44, Color.WHITE, Vector2(0, 18), Vector2(genislik, 60), _al)
 	_al_yazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fiyat_yazi = _etiket("", 30, Color(1, 1, 1, 0.92), Vector2(0, 74), Vector2(genislik, 44), _al)
 	_fiyat_yazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_geri_yukle = _dugme(Vector2(x, ust + 356.0), Vector2(genislik, 96), Color.WHITE, MOR)
+	_geri_yukle = _dugme(Vector2(x, ust + 394.0), Vector2(genislik, 96), Color.WHITE, MOR)
 	var yazi := _etiket(tr("Satın alımları geri yükle"), 28, YAZI, Vector2.ZERO, _geri_yukle.size, _geri_yukle)
 	yazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_durum = _etiket("", 24, SOLUK, Vector2(x, ust + 470.0), Vector2(genislik, 160))
+	_durum = _etiket("", 24, SOLUK, Vector2(x, ust + 506.0), Vector2(genislik, 160))
 	_durum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_durum.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_durum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -185,6 +202,32 @@ func _geri_ciz() -> void:
 	_geri.draw_circle(orta, 40.0, Color.WHITE)
 	_geri.draw_arc(orta, 40.0, 0.0, TAU, 48, YAZI, 5.0, true)
 	_geri.draw_texture_rect(GERI, Rect2(orta - Vector2(22, 22), Vector2(44, 44)), false)
+
+
+# Simge: gölge, beyaz çerçeve ve içinde simgenin arka ve ön planı (kare resmin kenarları kırpılır)
+func _simge_ciz() -> void:
+	var orta := _simge.size / 2.0
+	var yari := SIMGE_YUKSEKLIGI / 2.0
+	_simge.draw_colored_polygon(_altigen(orta + Vector2(0, 6), yari, 22.0), Color(MOR, 0.25))
+	_simge.draw_colored_polygon(_altigen(orta, yari, 22.0), Color.WHITE)
+	var ic := _altigen(orta, yari - 7.0, 17.0)
+	var uv := PackedVector2Array()
+	for nokta in ic:
+		uv.append(Vector2(0.5, 0.5) + (nokta - orta) / (SIMGE_YUKSEKLIGI / SIMGE_KESIT))
+	_simge.draw_colored_polygon(ic, Color.WHITE, uv, SIMGE_ARKA)
+	_simge.draw_colored_polygon(ic, Color.WHITE, uv, SIMGE_ON)
+
+
+# Köşeleri yuvarlatılmış altıgen (sivri ucu üstte). yari: merkezden sivri uca uzaklık, kose: köşe yarıçapı.
+func _altigen(orta: Vector2, yari: float, kose: float) -> PackedVector2Array:
+	var noktalar := PackedVector2Array()
+	var ic_yari := yari - kose / sin(PI / 3.0)
+	for i in 6:
+		var aci := -PI / 2.0 + i * PI / 3.0
+		var koseden := orta + Vector2.from_angle(aci) * ic_yari
+		for j in 7:
+			noktalar.append(koseden + Vector2.from_angle(aci + (j / 6.0 - 0.5) * PI / 3.0) * kose)
+	return noktalar
 
 
 # --- Durum ---
