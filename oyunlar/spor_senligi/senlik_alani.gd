@@ -4,8 +4,10 @@ extends Node2D
 # mekânlara giden kum yollar, ağaçlar, üstte flamalar ve gün yıldızları (yildizlar.gd; sağdaki iki nokta günün dalları).
 # Kapalı mekân soluk; önünde kırmızı kurdele ve balonlar (açıldığı gün open_venue ile kurdele kopar, balonlar uçar).
 # Günün iki dalı parlar ve hafifçe zıplar (sıra serbest); biten dalın platformunda madalya asılı. Rekoru olan mekânda
-# rekoru kıran hayvanın yüzüyle altın bayrak. Günün bitmemiş dalına dokununca venue_pressed; başka mekân sallanır.
-# Bayrak koşusunun (12. gün) mekânı ortadaki meydandır: o gün kürsü parlar ve zıplar, bitince meydanda madalya.
+# rekoru kıran hayvanın yüzüyle altın bayrak. Açık her mekâna dokununca venue_pressed (günün dalı değilse ya da bugün
+# bittiyse serbest oyun: günü ilerletmez, oyun karar verir); kapalı mekân sallanır.
+# Bayrak koşusunun (12. gün) mekânı ortadaki meydandır: o gün kürsü parlar ve zıplar, bitince meydanda madalya;
+# sonsuz şenlikte (relay_open) meydana dokununca bayrak koşusu serbest oynanır.
 # Düğüm tasarım alanının sol üstündedir; dokunmayı oyun iletir (touch_down).
 
 const Settings := preload("res://oyunlar/spor_senligi/ayarlar.gd")
@@ -30,6 +32,7 @@ var open: Array[String] = []           # açık mekânlar
 var records: Dictionary = {}           # dal → {"deger", "hayvan"} (oyunun kayıtları)
 var ranks: Dictionary = {}             # dal → bugünkü madalyasının sırası (1 altın, 2 gümüş, 3 bronz)
 var opening: Dictionary = {}           # açılan mekân → kurdelenin kopuşu (0..1)
+var relay_open: bool = false           # meydandaki bayrak koşusu günün dalı olmasa da oynanır (sonsuz şenlik)
 var stars: Stars
 var screen := Rect2(0, 0, 1280, 720)
 
@@ -87,19 +90,19 @@ func hint() -> Dictionary:
 
 func touch_down(point: Vector2) -> bool:
 	var p := to_local(point)
-	if today.has(Settings.RELAY) and not done.has(Settings.RELAY) and p.distance_to(Settings.PLAZA) <= Settings.VENUE_RADIUS * 1.2:
+	if (today.has(Settings.RELAY) or relay_open) and p.distance_to(Settings.PLAZA) <= Settings.VENUE_RADIUS * 1.2:
 		sounds.play("pop", 1.1)
 		venue_pressed.emit(Settings.RELAY)
 		return true
 	for id: String in Settings.VENUES:
 		if p.distance_to(venue_center(id)) > Settings.VENUE_RADIUS * 1.1:
 			continue
-		if today.has(id) and not done.has(id) and is_open(id):
+		if is_open(id):
 			sounds.play("pop", 1.1)
 			venue_pressed.emit(id)
 		else:
 			_wiggle[id] = 1.0
-			sounds.play("hayir" if not is_open(id) else "pop", 0.9)
+			sounds.play("hayir", 0.9)
 		return true
 	return false
 

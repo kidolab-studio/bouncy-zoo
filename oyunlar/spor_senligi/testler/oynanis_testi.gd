@@ -22,7 +22,10 @@ extends SceneTree
 #     - kayak: yeşil ışıkta kayış kendiliğinden başlar; kapının dışından geçen kapıyı kaçırır, kapının yüksekliğine
 #       sürüklenen kayakçı geçer;
 #   - tören: sporcu formasıyla; uzağa bırakılan madalya askıya döner, göğse bırakılan takılır; sonra şenlik alanı: dalın
-#     mekânında madalya, günün biten dalı kaydedilir, biten dalın mekânı yeniden açılmaz;
+#     mekânında madalya, günün biten dalı kaydedilir; kürsü son güne kadar açılmaz; biten dalın mekânı soyunma
+#     odasını yeniden açar (serbest oyun), geri şenlik alanına döner;
+#   - serbest oyun (4. gün, günün dalı olmayan çuval, ikinci): günün düzeyinde oynanır, gün ve kaydı değişmez, albümdeki
+#     altın gümüşle ezilmez;
 #   - madalya albümü: madalya takılınca panda x çuval madalyası kazanılır ve kaydedilir; şenlik alanındaki düğme albümü
 #     açar (madalya dolu), madalyaya dokunmak onu sallar, kaydırma ve oklar sayfayı çevirir, geri albümü kapatır;
 #   - iki dal bitince gün sonu: 2. gün başlar (kaydedilir), yüzme mekânı açılır; sonraki günlerde yüzme, basket,
@@ -33,7 +36,7 @@ extends SceneTree
 #     varınca durur; uzağa bırakılan sopa geri döner, arkadaşın eline bırakılan geçer; dört koşucu bitirince tören,
 #     sonra kapanış töreni (on hayvan sahnede) ve final ekranı (OyunBitti), oyun tamamlandı sayılır; "sonsuz" sonsuz
 #     şenliği başlatır
-#     (bütün mekânlar açık, zor düzey, kayıtlı gün değişmez), F9 ile yeni sonsuz gün.
+#     (bütün mekânlar açık, zor düzey, kayıtlı gün değişmez; kürsü bayrak koşusunu açar), F9 ile yeni sonsuz gün.
 # Kullanıcının kayıtları ve tamamlanma bilgisi yedeklenip geri yazılır. <klasör> içine ekran görüntüleri kaydeder.
 # Test penceresi odağı kaybederse oyun parmağı bırakılmış sayar; baskette iptal olan atış yazılır ve yeniden denenir.
 
@@ -76,7 +79,10 @@ func _initialize() -> void:
 		await _first_day()
 		await _day(1, "yuzme", _swim, true, [Settings.RANK_PARTICIPATION, 2])
 		await _day(2, "basket", _basket, true)
-		await _day(3, "bisiklet", _bike, true)
+		await _day(3, "bisiklet", _bike, false)
+		await _free_sack(3)
+		game._dev_finish_day()
+		await _wait_day(4)
 		await _day(4, "kayak", _ski, false)
 		await _back_from_event()
 		await _back_to_menu()
@@ -155,9 +161,18 @@ func _first_day() -> void:
 	await _frames(30)
 	await _shot("alan_madalya")
 	await _album()
-	await _tap_field("cuval")
+	# Kürsü (bayrak koşusu) son güne kadar açılmaz
+	_tap(game.field.to_global(Settings.PLAZA))
 	await _frames(20)
-	_check(game.state == game.State.FIELD, "biten dalın mekânı yeniden açıldı")
+	_check(game.state == game.State.FIELD, "kürsü son günden önce açıldı")
+	# Biten dal serbest oynanabilir: soyunma odası açılır, geri şenlik alanına döner, gün değişmez
+	await _tap_field("cuval")
+	await _wait_state(game.State.LOCKER, 200)
+	_check(game.locker.next_event == "cuval", "biten dalın mekânı soyunma odasını açmadı")
+	await _frames(20)
+	await _double_back()
+	await _wait_state(game.State.FIELD, 200)
+	_check(game.done_today == ["cuval"], "biten dala girip çıkmak günü değiştirdi")
 	await _tap_field("okculuk")
 	await _wait_state(game.State.LOCKER, 200)
 	_check(game.locker.next_event == "okculuk", "düdükte okçuluk rozeti yok")
@@ -241,6 +256,27 @@ func _day(index: int, id: String, play: Callable, finish: bool, ranks: Array = [
 	if finish:
 		game._dev_finish_day()
 		await _wait_day(index + 1)
+
+
+# Serbest oyun: günün dalı olmayan açık mekânda (çuval) ikinci olunur; günün düzeyinde oynanır, gün ilerlemez,
+# albümdeki altın gümüşle ezilmez
+func _free_sack(index: int) -> void:
+	_check(not game.day_info["events"].has("cuval") and game.field.is_open("cuval"), "çuval serbest oyun için uygun değil")
+	var done_before: Array = game.done_today.duplicate()
+	var saved_before: Array = _saved().get_value("ilerleme", "tamam", [])
+	await _tap_field("cuval")
+	await _wait_state(game.State.LOCKER, 200)
+	_check(game.locker.next_event == "cuval", "serbest oyunda düdükte çuval rozeti yok")
+	await _frames(20)
+	await _tap_locker(game.locker.plan["ready"])
+	await _wait_state(game.State.EVENT, 200)
+	_check(game.event_id == "cuval" and game.event.level == int(Settings.DAYS[index]["level"]), "serbest çuval açılmadı / düzeyi yanlış")
+	await _sack(2)
+	await _podium(false, 2)
+	await _wait_state(game.State.FIELD, 300)
+	_check(game.day == index and game.done_today == done_before and not game.day_ranks.has("cuval"), "serbest oyun günü ilerletti")
+	_check(_saved().get_value("ilerleme", "tamam", []) == saved_before, "serbest oyun günün kaydını değiştirdi")
+	_check(game.album.sticker_rank("panda", "cuval") == 1, "serbest oyundaki gümüş albümdeki altını ezdi")
 
 
 func _locker() -> void:
@@ -730,6 +766,13 @@ func _finale_and_endless() -> void:
 	_check(game.field.open.size() == Settings.EVENT_ORDER.size() and int(game.day_info["level"]) == Settings.ENDLESS_LEVEL,
 		"sonsuz şenlikte mekânlar / düzey yanlış")
 	await _shot("25_sonsuz")
+	# Sonsuzda istenen dal seçilir: kürsü bayrak koşusunu açar
+	_tap(game.field.to_global(Settings.PLAZA))
+	await _wait_state(game.State.LOCKER, 200)
+	_check(game.locker.next_event == Settings.RELAY, "sonsuz şenlikte kürsü bayrak koşusunu açmadı")
+	await _frames(20)
+	await _double_back()
+	await _wait_state(game.State.FIELD, 200)
 	game._dev_finish_day()
 	await _wait_state(game.State.CELEBRATING, 200)
 	await _wait_state(game.State.FIELD, 400)
