@@ -1,7 +1,7 @@
 # Premium sürümüyle değişecek mağaza ve gizlilik metinleri (hazır, henüz yerlerine konmadı)
 
 Bouncy Zoo Plus (tek seferlik satın alma, `premium_unlock`) çıkınca mağaza sayfası, form cevapları ve gizlilik
-politikası **aynı gün** değişir (ROADMAP.md bölüm 4). Metinler burada hazır; yayın günü:
+politikası **aynı gün** değişir (ROADMAP.md "Premium yayını"). Metinler burada hazır; yayın günü:
 
 1. Gizlilik politikası: aşağıdaki "Yeni gizlilik politikası" metnini `kidolab-studio/legal` reposundaki
    `bouncy-zoo/privacy-policy` sayfasına koy ve yayınla; aynı metni bu repodaki `PRIVACY_POLICY.md`'ye de yaz.

@@ -247,7 +247,7 @@ func _alani_olustur() -> void:
 
 
 # Kilitli premium kartların üstünde sakin bir ayırıcı: iki yanda ince çizgi, ortada kilit ve kısa yazı.
-# Ebeveyne bilgi verir, satın almaya çağırmaz (ROADMAP.md bölüm 2).
+# Ebeveyne bilgi verir, satın almaya çağırmaz (Google Play Aileler politikası).
 func _plus_basligi_olustur() -> void:
 	_plus_basligi = Control.new()
 	_plus_basligi.name = "PlusBasligi"
@@ -517,7 +517,7 @@ func _oyunu_ac(kart: Control) -> void:
 	kart.birak(SahneGecis.sahne_degistir.bind(kart.oyun["sahne"]))
 
 
-# Kilitli premium kart: oyun açılmaz; önce ebeveyn kapısı, geçilirse Bouncy Zoo Plus ekranı (ROADMAP.md bölüm 2)
+# Kilitli premium kart: oyun açılmaz; önce ebeveyn kapısı, geçilirse Bouncy Zoo Plus ekranı
 func _kilitli_karta_dokunuldu(kart: Control) -> void:
 	kart.iptal()
 	_hiz = 0.0

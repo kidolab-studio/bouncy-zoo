@@ -203,7 +203,7 @@ def denetle():
         if cfg in hepsi and ('version="%s"' % surum) not in oku(cfg):
             sorun("%s: eklenti sürümü değişti (incelenen: %s); yeniden incelenmeli" % (cfg, surum))
     # Faturalama eklentisi açıksa derlemeye INTERNET, ACCESS_NETWORK_STATE (Play Billing Library'nin datatransport
-    # bağımlılığı) ve BILLING izinleri girer; gizlilik metinleri bunu anlatmadan üretime sürüm çıkmamalı (ROADMAP 4)
+    # bağımlılığı) ve BILLING izinleri girer; gizlilik metinleri bunu anlatmadan üretime sürüm çıkmamalı (ROADMAP.md "Premium yayını")
     # Kontrol edilen yerler: uygulamadaki özet, yayındaki politikanın kopyası, mağaza metni ve form cevapları.
     # Yeni metinler .playstore/premium_surumu.md'de hazır; yayın günü yerlerine konur.
     if "GodotGooglePlayBilling/plugin.cfg" in oku("project.godot"):
@@ -216,7 +216,7 @@ def denetle():
             bulunan = [i for i in ifadeler if i in oku(dosya)]
             if bulunan:
                 sorun("YAYIN ENGELİ: faturalama eklentisi açık (INTERNET, ACCESS_NETWORK_STATE, BILLING izinleri gelir) "
-                      "ama %s hâlâ '%s' diyor. Yeni metin .playstore/premium_surumu.md'de; ROADMAP.md bölüm 4 bitmeden "
+                      "ama %s hâlâ '%s' diyor. Yeni metin .playstore/premium_surumu.md'de; ROADMAP.md 'Premium yayını' bitmeden "
                       "üretime sürüm çıkarma (dahili test sürümü yüklenebilir)" % (dosya, bulunan[0]))
     if "export_presets.cfg" in hepsi:
         ayar = oku("export_presets.cfg")
