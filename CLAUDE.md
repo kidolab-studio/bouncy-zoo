@@ -103,7 +103,8 @@ Otomatik testte dokunma olaylarını `root.push_input(event, true)` ile gönder 
 - **Her oyun kendi klasöründe** olsun: `res://oyunlar/oyun_adi/`
   (sahneler, scriptler ve varsa varlıklar o klasörde). Ortak kod gerekirse `res://ortak/` altına konur.
 - **Sade kod**: kısa fonksiyonlar, gereksiz soyutlama yok. Değişken/fonksiyon isimleri **İngilizce** (snake_case), yorumlar **Türkçe** olabilir. Mümkünse tip belirt (`var score: int = 0`).
-- **Görsel dosya yoksa şekilleri kodla çiz** (`_draw()`, `draw_circle`, `draw_rect`, `draw_polygon`, `Polygon2D`, `ColorRect`, `StyleBoxFlat` vb.).
+- **Görsel dosya yoksa şekilleri kodla çiz** (`_draw()`, `Cizim.daire`, `draw_rect`, `draw_polygon`, `Polygon2D`, `ColorRect`, `StyleBoxFlat` vb.).
+- **Dolu daire için `draw_circle` kullanma, `Cizim.daire(self, merkez, yarıçap, renk)` kullan** (`ortak/cizim.gd`; başka düğüme çizerken `Cizim.daire(dugum, ...)`). Proje 2D MSAA 4x ile çizer (`project.godot`, kenarlar yumuşak); Godot'nun `draw_circle`'ı MSAA'da dairenin içinde merkezden sağ kenara ince bir çizgi bırakabilir. Tek istisna Boyama Kitabı'nın fırça izi (MSAA'sız SubViewport).
 - **İçe aktarma ayarları (paket boyutu)**: oyunların görselleri SVG 2x + mipmap, kayıplı WebP (`compress/mode=1`, `compress/lossy_quality=0.8`; saydamlık kayıpsız kalır, fark gözle seçilmez). Kodun rengini okuduğu görseller kayıpsız (`compress/mode=0`): Boyama Kitabı `*_bolge.png`, Araba Yarışı `arka_*`. WAV'lar QOA (`compress/mode=2`); sıkıştırmasız (`compress/mode=0`) kalanlar: döngüsü kodla ayarlanan sesler (`sesler.gd` `LOOPS` vb.; `loop_end = data.size() / 2` 16 bit PCM varsayar) ve Müzik Kutusu. Yeni varlık eklerken bu ayarları kullan.
 - **Çocuk dostu arayüz**:
   - Büyük, renkli, kolay tıklanır/dokunulur öğeler (dokunma alanı en az ~120 px).
