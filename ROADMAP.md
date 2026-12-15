@@ -36,14 +36,15 @@ Bu sıralamanın sonuçları:
 - [x] (İsteğe bağlı) Ödeme profiline telefon numarası.
 - [ ] İlk ödemeden önce Türkiye vergisi için mali müşavirle görüş (şirketsiz geliştirici: GVK 20/B istisnası, özel banka hesabı ve stopaj; sınır ve oranlar her yıl değişir). Google bakiyeyi her ay kendiliğinden öder; ilk ödeme bir hesaba geçmeden önce Play Console → Ayarlar → Ödeme profili'ndeki banka hesabına bak (normal hesap kayıtlıysa müşavirle konuşana kadar değiştir ya da kaldır).
 
-**Hazır olanlar** (14 Aralık 2026): repodaki metinler (`PRIVACY_POLICY.md`, `.playstore/listing.md`, uygulama içi özet `ana_menu/lisans_metinleri.gd`, `CHANGELOG.md`), gizlilik sayfası PR'ı (`kidolab-studio/legal` #2, açık bekliyor), mağaza ekran görüntüleri (`.playstore/screenshots/`, 5 ücretsiz + 3 Plus oyunu), dahili testteki 1.2 (kod 4) derlemesi.
+**Hazır olanlar** (15 Aralık 2026): repodaki metinler (`PRIVACY_POLICY.md`, `.playstore/listing.md`, uygulama içi özet `ana_menu/lisans_metinleri.gd`, `CHANGELOG.md`), gizlilik sayfası PR'ı (`kidolab-studio/legal` #2, açık bekliyor), mağaza ekran görüntüleri (`.playstore/screenshots/`, 5 ücretsiz + 3 Plus oyunu; 15 Aralık'ta kenar yumuşatma ve diş düzeltmesinden sonra yeniden çekildi), satın alma kod 5 derlemesiyle test edildi (faturalama kodu o günden beri değişmedi).
 
-**Yayından önce (oyun değişiklikleri bitince)**
+**Yayından önce**
 
-- [ ] Oyun değişiklikleri bitince `export_presets.cfg`'de `version/code`'u bir artır (kod 4 dahili testte; yeni derleme 5 olur), AAB çıkar (`--export-release "Android" "../Bouncy Zoo.aab"`), Play Console → Test et ve yayınla → **Dahili test** → Yeni sürüm oluştur → AAB'yi yükle → Kaydet ve yayınla. Eski sürüm silinmez; yeni sürüm onun yerine geçer.
-- [ ] Telefonda dahili test sürümünü güncelle; ana sayfa, menü, bir ücretsiz oyun, Plus ekranı (Aile Kitaplığı maddesi yok) ve bir Plus oyununu dene.
-- [ ] Değişen bir oyun mağaza görüntülerinde varsa (`ortak/testler/magaza_ekranlari.gd` `OYUNLAR`) görüntüleri yeniden çek (telefon ve tablet).
-- [ ] Yeni değişiklikler oyuncunun fark edeceği türdense `CHANGELOG.md`'ye TR + EN madde ekle ve aşağıdaki "Bu sürümdeki yenilikler" metnini güncelle (dil başına en fazla 500 karakter).
+- [x] Sürüm kodu 6 (`export_presets.cfg`). Kod 5'ten sonra bütün görseller kayıplı WebP'ye, kısa sesler QOA'ya geçti ve 2D MSAA 4x açıldı; bunlar telefonda hiç denenmedi.
+- [ ] AAB'yi (kod 6, `Desktop/Bouncy Zoo.aab`) Play Console → Test et ve yayınla → **Dahili test** → Yeni sürüm oluştur → yükle → Kaydet ve yayınla. Eski sürüm silinmez; yeni sürüm onun yerine geçer.
+- [ ] Telefonda dahili test sürümünü güncelle (Play Store → Bouncy Zoo → Güncelle; birkaç dakika sürebilir). Satın almayı yeniden deneme. Bak: sesler çalıyor mu (müzik, efektler, döngüler: Hayvan Banyosu duşu, Araba Yarışı motoru), görseller net mi, oyunlar akıcı mı (MSAA en çok eski telefonu yavaşlatır: Araba Yarışı, Uçan Kuş, Sihirli Bahçe), bir Plus oyunu açılıyor mu.
+- [x] Mağaza görüntüleri yeniden çekildi (telefon ve tablet).
+- [x] "Bu sürümdeki yenilikler" metni güncellendi (aşağıda).
 
 **Yayın günü** (uygulama dışındaki yerler premium'un üretime çıktığı **aynı gün**, bu sırayla değişir)
 
@@ -63,15 +64,15 @@ Bu sıralamanın sonuçları:
 5. [ ] **Üretim sürümü:** Test et ve yayınla → Dahili test → son sürüm → **Sürümü tanıt → Üretim** (AAB yeniden yüklenmez). "Bu sürümdeki yenilikler" alanına aşağıdaki metinler; **kademeli yayın %20**; incelemeye gönder.
 6. [ ] **Sonrası:** inceleme genelde birkaç gün sürer; "Uygulama içi satın alma içerir" etiketini Play kendisi gösterir. Birkaç gün sorun çıkmazsa kademeli yayını %100'e çıkar. `CHANGELOG.md`'de "Yayınlanmamış" başlığını `## 1.2 (kod N) — <tarih>` yap, üstüne boş "Yayınlanmamış" aç; bu bölümün maddelerini işaretle.
 
-"Bu sürümdeki yenilikler" (14 Aralık 2026 taslağı; yeni değişiklikler eklenirse güncelle, dil başına en fazla 500 karakter):
+"Bu sürümdeki yenilikler" (15 Aralık 2026; yeni değişiklikler eklenirse güncelle, dil başına en fazla 500 karakter):
 
-tr-TR (429 karakter)
+tr-TR (465 karakter)
 
-	Yeni ana sayfa ve 5 yeni oyun: Hayvan Banyosu, Sıradaki Ne?, Yapboz, Noktaları Birleştir ve Labirent! Toplama, Çıkarma, Büyükten Küçüğe, Hayvanları Besle ve Gölge Eşleştirme'ye sonsuz mod geldi. Yeni: isteğe bağlı Bouncy Zoo Plus, tek seferlik ödemeyle 10 yeni ve daha uzun oyun açar (Hayvan Doktoru, Hayvan İtfaiyesi, Tamirhane ve daha fazlası). Ücretsiz oyunların hepsi ücretsiz kalır; satın alma ebeveyn onayının arkasındadır.
+	Yeni ana sayfa ve 5 yeni oyun: Hayvan Banyosu, Sıradaki Ne?, Yapboz, Noktaları Birleştir ve Labirent! Toplama, Çıkarma, Büyükten Küçüğe, Hayvanları Besle ve Gölge Eşleştirme'ye sonsuz mod geldi. Yeni: isteğe bağlı Bouncy Zoo Plus, tek seferlik ödemeyle 10 yeni ve daha uzun oyun açar (Hayvan Doktoru, Hayvan İtfaiyesi, Tamirhane ve daha fazlası). Ücretsiz oyunların hepsi ücretsiz kalır; satın alma ebeveyn onayının arkasındadır. İndirme boyutu da üçte bir küçüldü.
 
-en-US (422 karakter)
+en-US (460 karakter)
 
-	A new home screen and 5 new games: Animal Bath, What Comes Next?, Jigsaw Puzzle, Connect the Dots and Maze! Addition, Subtraction, Big to Small, Feed the Animals and Shadow Match now have an endless mode. New: the optional Bouncy Zoo Plus unlocks 10 new, longer games with a one-time payment (Animal Doctor, Animal Fire Station, Animal Garage and more). All free games stay free; the purchase sits behind a parental check.
+	A new home screen and 5 new games: Animal Bath, What Comes Next?, Jigsaw Puzzle, Connect the Dots and Maze! Addition, Subtraction, Big to Small, Feed the Animals and Shadow Match now have an endless mode. New: the optional Bouncy Zoo Plus unlocks 10 new, longer games with a one-time payment (Animal Doctor, Animal Fire Station, Animal Garage and more). All free games stay free; the purchase sits behind a parental check. The download is also a third smaller.
 
 **Yayın engeli kalktı:** `python lisans_denetle.py` yalnızca repodaki eski "satın alma yok / internete bağlanılmaz" ifadelerini arar; metinler değiştiği için artık "YAYIN ENGELİ" vermez. Bu yüzden yukarıdaki 1-4. adımlar bitmeden üretime sürüm gönderme (dahili test serbest).
 

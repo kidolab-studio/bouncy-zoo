@@ -41,7 +41,7 @@ func _initialize() -> void:
 	root.borderless = true
 	root.mode = Window.MODE_WINDOWED
 	root.size = boyut
-	root.position = Vector2i.ZERO
+	root.position = DisplayServer.screen_get_position(root.current_screen)
 	await frames(20)
 	if root.get_texture().get_image().get_size() != boyut:
 		push_error("Pencere %s olamadı (monitör küçük mü?)" % boyut)
