@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/kabak_4.svg-45a218aa52cf3fd13bb90153f0f27fc3.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

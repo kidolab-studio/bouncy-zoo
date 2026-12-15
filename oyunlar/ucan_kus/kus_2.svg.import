@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/kus_2.svg-b603b91c6cb99581a83d632a74c151cd.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

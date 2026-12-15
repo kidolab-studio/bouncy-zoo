@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/araba_kirmizi.svg-d497a14b7ed6a360022161f6c6d
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

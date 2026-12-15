@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/simge_kare.svg-059aacb67413079a11bcf92f104d4b
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

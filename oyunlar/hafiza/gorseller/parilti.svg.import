@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/parilti.svg-735b14b69e4358bf00d91c54dc1cb917.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

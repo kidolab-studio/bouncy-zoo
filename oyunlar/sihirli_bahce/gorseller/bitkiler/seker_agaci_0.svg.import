@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/seker_agaci_0.svg-c3b244e57fe99bda0b74a82412f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

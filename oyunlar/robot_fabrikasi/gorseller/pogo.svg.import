@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/pogo.svg-09fad3e22cc7d1bbe3d14eca5a61f02c.cte
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

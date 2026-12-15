@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/ari_govde.svg-0cff19b8591186f365b8c68ca6fdd15
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

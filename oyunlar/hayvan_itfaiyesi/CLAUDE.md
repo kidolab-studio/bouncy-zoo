@@ -62,7 +62,7 @@ Kaydırınca ya da oklara dokununca sayfa döner; geri düğmesi önce albümü 
 - Görseller: `gorseller/svg_uret.py` (hayvanlar Hayvanları Besle'nin üreticisinden; kask, ceket, takım, aletler
   `alet_*`, olay simgeleri `olay_*`, bodrum eşyaları `esya_*`; menü kartının parçaları `kart_arac`, `kart_<hayvan>`,
   `kart_itfaiyeci`: `ana_menu/svg_uret.py` `hayvan_itfaiyesi()` birleştirir). Sesler: `sesler/ses_uret.py` (ortak `sentez.py`; hayvan sesleri Besle'den
-  kopya). Yeni SVG'yi 2x + mipmap, yeni WAV'ı `compress/mode=0` ile içe aktar.
+  kopya). Yeni SVG'yi 2x + mipmap, yeni WAV'ı QOA (`compress/mode=2`; `su` gibi kodla döngüye alınan ses `compress/mode=0`) ile içe aktar.
 
 ## Test
 
