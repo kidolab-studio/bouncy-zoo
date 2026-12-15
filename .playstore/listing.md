@@ -1,6 +1,6 @@
 # Google Play mağaza sayfası ve formlar — Bouncy Zoo
 
-Play Console'a yapıştırılacak metinler ve formlara verilen cevaplar. Paket: `com.kidolab.bouncyzoo`.
+Play Console'a yapıştırılacak metinler ve formlara verilen cevaplar. Mağaza metinleri kod bloklarında, satır başında boşluk yok; bloğun içini olduğu gibi kopyala. Paket: `com.kidolab.bouncyzoo`.
 Varsayılan dil: Türkçe (tr-TR); ek dil: English (en-US).
 
 Bu klasör (`.playstore/`) mağazaya yüklenen her şeyi tutar; `.gdignore` sayesinde oyuna girmez.
@@ -31,68 +31,74 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
 
 **Uygulama adı** (30 / 30 karakter)
 
-    Bouncy Zoo: Çocuk Oyunları 4-8
+```text
+Bouncy Zoo: Çocuk Oyunları 4-8
+```
 
 **Kısa açıklama** (61 / 80 karakter)
 
-    4–8 yaş için internetsiz oynanan neşeli eğitici mini oyunlar.
+```text
+4–8 yaş için internetsiz oynanan neşeli eğitici mini oyunlar.
+```
 
 **Tam açıklama** (2743 / 4000 karakter)
 
-    Bouncy Zoo, küçük çocukların güvenle keşfedebileceği renkli ve sade mini oyunlardan oluşur. Oyunlar internet olmadan oynanır; hesap açma ve kişisel veri toplama yoktur. Ücretsiz oyunların hepsi her zaman ücretsiz kalır. İsteğe bağlı Bouncy Zoo Plus paketi, daha uzun ve zengin oyunları tek seferlik bir ödemeyle açar; satın alma ebeveyn onayının arkasındadır ve Google Play üzerinden yapılır.
+```text
+Bouncy Zoo, küçük çocukların güvenle keşfedebileceği renkli ve sade mini oyunlardan oluşur. Oyunlar internet olmadan oynanır; hesap açma ve kişisel veri toplama yoktur. Ücretsiz oyunların hepsi her zaman ücretsiz kalır. İsteğe bağlı Bouncy Zoo Plus paketi, daha uzun ve zengin oyunları tek seferlik bir ödemeyle açar; satın alma ebeveyn onayının arkasındadır ve Google Play üzerinden yapılır.
 
-    Çocuklar büyük dokunma alanları, yumuşak sesler ve sevimli şekillerle kendi hızlarında oynar. Yanlış cevaplarda ceza yoktur; denemek, keşfetmek ve tekrar oynamak teşvik edilir. İlerleme ve Boyama Kitabı eserleri yalnızca cihazda saklanır.
+Çocuklar büyük dokunma alanları, yumuşak sesler ve sevimli şekillerle kendi hızlarında oynar. Yanlış cevaplarda ceza yoktur; denemek, keşfetmek ve tekrar oynamak teşvik edilir. İlerleme ve Boyama Kitabı eserleri yalnızca cihazda saklanır.
 
-    Ücretsiz oyunlar ve geliştirilen beceriler
+Ücretsiz oyunlar ve geliştirilen beceriler
 
-    Hayvanları Besle — Eşleştirme, ince motor becerileri
-    Boyama Kitabı — Yaratıcılık, renk ve el-göz koordinasyonu
-    Dondurmacı — Sıralama, örüntü ve yönerge takibi
-    Balık Tutma — Dikkat, zamanlama ve koordinasyon
-    Sihirli Bahçe — Yaratıcı keşif ve neden-sonuç
-    Müzik Kutusu — Dinleme, ritim ve hayvan seslerini keşfetme
-    Meyve Topla — Dikkat, tepki ve koordinasyon
-    Hafıza — Görsel hafıza ve eşleştirme
-    Gölge Eşleştirme — Şekil tanıma ve eşleştirme
-    Yol Yap — Planlama ve mekânsal düşünme
-    Tren Rayı — Problem çözme ve sıralama
-    Büyükten Küçüğe — Boyut karşılaştırma ve sıralama
-    Robot Fabrikası — Parça birleştirme ve örüntü
-    Köstebek — Tepki ve dikkat
-    Uçan Kuş — Zamanlama ve el-göz koordinasyonu
-    Kule Yapma — Denge, sıra ve ince motor becerileri
-    Toplama — Sayma ve erken matematik
-    Araba Yarışı — Yön, zamanlama ve koordinasyon
-    Zıpla Zıpla — Ritim ve tepki
-    Çıkarma — Erken matematik ve miktar karşılaştırma
-    Hayvan Banyosu — Sıralı adımlar ve ince motor becerileri
-    Sıradaki Ne? — Örüntü bulma ve mantık
-    Yapboz — Parça-bütün ilişkisi ve mekânsal düşünme
-    Noktaları Birleştir — Sayı sırası ve el-göz koordinasyonu
-    Labirent — Yol bulma ve planlama
+Hayvanları Besle — Eşleştirme, ince motor becerileri
+Boyama Kitabı — Yaratıcılık, renk ve el-göz koordinasyonu
+Dondurmacı — Sıralama, örüntü ve yönerge takibi
+Balık Tutma — Dikkat, zamanlama ve koordinasyon
+Sihirli Bahçe — Yaratıcı keşif ve neden-sonuç
+Müzik Kutusu — Dinleme, ritim ve hayvan seslerini keşfetme
+Meyve Topla — Dikkat, tepki ve koordinasyon
+Hafıza — Görsel hafıza ve eşleştirme
+Gölge Eşleştirme — Şekil tanıma ve eşleştirme
+Yol Yap — Planlama ve mekânsal düşünme
+Tren Rayı — Problem çözme ve sıralama
+Büyükten Küçüğe — Boyut karşılaştırma ve sıralama
+Robot Fabrikası — Parça birleştirme ve örüntü
+Köstebek — Tepki ve dikkat
+Uçan Kuş — Zamanlama ve el-göz koordinasyonu
+Kule Yapma — Denge, sıra ve ince motor becerileri
+Toplama — Sayma ve erken matematik
+Araba Yarışı — Yön, zamanlama ve koordinasyon
+Zıpla Zıpla — Ritim ve tepki
+Çıkarma — Erken matematik ve miktar karşılaştırma
+Hayvan Banyosu — Sıralı adımlar ve ince motor becerileri
+Sıradaki Ne? — Örüntü bulma ve mantık
+Yapboz — Parça-bütün ilişkisi ve mekânsal düşünme
+Noktaları Birleştir — Sayı sırası ve el-göz koordinasyonu
+Labirent — Yol bulma ve planlama
 
-    Bouncy Zoo Plus ile (isteğe bağlı, tek seferlik satın alma)
+Bouncy Zoo Plus ile (isteğe bağlı, tek seferlik satın alma)
 
-    Hayvan Doktoru — Hasta hayvanlara bakım, sıralı adımlar
-    Hayvan Pastanesi — Tarifi adım adım izleme ve siparişe göre seçim
-    Tamirhane — Araç onarma ve problem çözme
-    Hayvan Kuaförü — Yaratıcılık ve siparişe uygun görünüm
-    Hayvan İnşaatçıları — Ev ve kasaba kurma, planlama
-    Hayvan Postacısı — Renge, şekle ve sayıya göre ayırma, yol bulma
-    Hayvan Spor Şenliği — Farklı spor dallarında koordinasyon ve zamanlama
-    Hayvan İtfaiyesi — Doğru aleti seçme ve yardım etme
-    Hayvan Denizaltısı — Deniz keşfi ve deniz canlılarına yardım
-    Hayvan Dedektifi — İpucu arama, dikkat ve mantık yürütme
+Hayvan Doktoru — Hasta hayvanlara bakım, sıralı adımlar
+Hayvan Pastanesi — Tarifi adım adım izleme ve siparişe göre seçim
+Tamirhane — Araç onarma ve problem çözme
+Hayvan Kuaförü — Yaratıcılık ve siparişe uygun görünüm
+Hayvan İnşaatçıları — Ev ve kasaba kurma, planlama
+Hayvan Postacısı — Renge, şekle ve sayıya göre ayırma, yol bulma
+Hayvan Spor Şenliği — Farklı spor dallarında koordinasyon ve zamanlama
+Hayvan İtfaiyesi — Doğru aleti seçme ve yardım etme
+Hayvan Denizaltısı — Deniz keşfi ve deniz canlılarına yardım
+Hayvan Dedektifi — İpucu arama, dikkat ve mantık yürütme
 
-    Özellikler
+Özellikler
 
-    - Abonelik yok
-    - İnternetsiz oynanış
-    - İsteğe bağlı Bouncy Zoo Plus: tek seferlik ödeme, ebeveyn onaylı
-    - Büyük dokunma hedefleri
-    - Türkçe ve İngilizce arayüz
-    - Yerel ilerleme ve Boyama Kitabı galerisi
-    - Ebeveynler için korumalı bölüm: Plus, ilerlemeyi sıfırlama, lisanslar ve gizlilik
+- Abonelik yok
+- İnternetsiz oynanış
+- İsteğe bağlı Bouncy Zoo Plus: tek seferlik ödeme, ebeveyn onaylı
+- Büyük dokunma hedefleri
+- Türkçe ve İngilizce arayüz
+- Yerel ilerleme ve Boyama Kitabı galerisi
+- Ebeveynler için korumalı bölüm: Plus, ilerlemeyi sıfırlama, lisanslar ve gizlilik
+```
 
 ---
 
@@ -100,35 +106,41 @@ Mağaza metni Play Console'da değişince burası da güncellenir.
 
 **App name** (26 / 30 characters)
 
-    Bouncy Zoo: Kids Games 4-8
+```text
+Bouncy Zoo: Kids Games 4-8
+```
 
 **Short description** (69 / 80 characters)
 
-    Cheerful educational mini-games for children ages 4–8. Plays offline.
+```text
+Cheerful educational mini-games for children ages 4–8. Plays offline.
+```
 
 **Full description** (2754 / 4000 characters)
 
-    Bouncy Zoo is a collection of colorful, simple mini-games designed for young children. The games play without an internet connection and there are no accounts or collection of personal data. All free games stay free. The optional Bouncy Zoo Plus pack unlocks longer, richer games with a single one-time payment; the purchase sits behind a parental check and is made through Google Play.
+```text
+Bouncy Zoo is a collection of colorful, simple mini-games designed for young children. The games play without an internet connection and there are no accounts or collection of personal data. All free games stay free. The optional Bouncy Zoo Plus pack unlocks longer, richer games with a single one-time payment; the purchase sits behind a parental check and is made through Google Play.
 
-    Children can explore at their own pace using large touch targets, gentle sounds, and friendly shapes. There are no harsh penalties for mistakes: the app encourages trying, discovering, and playing again. Progress and Coloring Book artwork stay on the device.
+Children can explore at their own pace using large touch targets, gentle sounds, and friendly shapes. There are no harsh penalties for mistakes: the app encourages trying, discovering, and playing again. Progress and Coloring Book artwork stay on the device.
 
-    Free games and skills
+Free games and skills
 
-    Feed the Animals — matching and fine motor skills; Coloring Book — creativity, colors, and hand-eye coordination; Ice Cream Maker — ordering, patterns, and following instructions; Fishing — attention, timing, and coordination; Magic Garden — creative exploration and cause and effect; Music Box — listening, rhythm, and animal sounds; Fruit Picking — attention and reaction; Find the Pairs — visual recall and matching; Shadow Match — shape recognition; Build a Road — planning and spatial thinking; Train Tracks — problem solving and sequencing; Big to Small — size comparison; Robot Factory — assembling and patterns; Mole — reaction and attention; Flying Bird — timing and hand-eye coordination; Tower Building — balance and fine motor skills; Addition — counting and early math; Car Race — direction and timing; Jump Jump — rhythm and reaction; Subtraction — early math and comparing quantities; Animal Bath — step-by-step routines and fine motor skills; What Comes Next? — spotting patterns and logic; Jigsaw Puzzle — part-whole thinking and spatial skills; Connect the Dots — number order and hand-eye coordination; Maze — path finding and planning.
+Feed the Animals — matching and fine motor skills; Coloring Book — creativity, colors, and hand-eye coordination; Ice Cream Maker — ordering, patterns, and following instructions; Fishing — attention, timing, and coordination; Magic Garden — creative exploration and cause and effect; Music Box — listening, rhythm, and animal sounds; Fruit Picking — attention and reaction; Find the Pairs — visual recall and matching; Shadow Match — shape recognition; Build a Road — planning and spatial thinking; Train Tracks — problem solving and sequencing; Big to Small — size comparison; Robot Factory — assembling and patterns; Mole — reaction and attention; Flying Bird — timing and hand-eye coordination; Tower Building — balance and fine motor skills; Addition — counting and early math; Car Race — direction and timing; Jump Jump — rhythm and reaction; Subtraction — early math and comparing quantities; Animal Bath — step-by-step routines and fine motor skills; What Comes Next? — spotting patterns and logic; Jigsaw Puzzle — part-whole thinking and spatial skills; Connect the Dots — number order and hand-eye coordination; Maze — path finding and planning.
 
-    With Bouncy Zoo Plus (optional one-time purchase)
+With Bouncy Zoo Plus (optional one-time purchase)
 
-    Animal Doctor — caring for sick animals in steps; Animal Bakery — following a recipe and matching orders; Animal Garage — fixing vehicles and problem solving; Animal Salon — creativity and matching a requested look; Animal Builders — building homes and a town, planning; Animal Mail — sorting by color, shape and number, finding the way; Animal Sports Day — coordination and timing across different sports; Animal Fire Station — choosing the right tool and helping others; Animal Submarine — exploring the sea and helping sea creatures; Animal Detective — searching for clues, attention and reasoning.
+Animal Doctor — caring for sick animals in steps; Animal Bakery — following a recipe and matching orders; Animal Garage — fixing vehicles and problem solving; Animal Salon — creativity and matching a requested look; Animal Builders — building homes and a town, planning; Animal Mail — sorting by color, shape and number, finding the way; Animal Sports Day — coordination and timing across different sports; Animal Fire Station — choosing the right tool and helping others; Animal Submarine — exploring the sea and helping sea creatures; Animal Detective — searching for clues, attention and reasoning.
 
-    Features
+Features
 
-    - No subscriptions
-    - Offline play
-    - Optional Bouncy Zoo Plus: one-time payment, parent-approved
-    - Large touch targets
-    - Turkish and English interface
-    - Local progress and Coloring Book gallery
-    - Protected parents' area: Plus, progress reset, licenses and privacy
+- No subscriptions
+- Offline play
+- Optional Bouncy Zoo Plus: one-time payment, parent-approved
+- Large touch targets
+- Turkish and English interface
+- Local progress and Coloring Book gallery
+- Protected parents' area: Plus, progress reset, licenses and privacy
+```
 
 ---
 
