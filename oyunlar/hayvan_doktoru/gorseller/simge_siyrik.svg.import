@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/simge_siyrik.svg-52ddf34cd6e6fb3b84d2619f10e0
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

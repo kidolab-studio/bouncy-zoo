@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/fare_kafa.svg-0e4f2c0d6c06f9e3af626f61f8ebe63
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

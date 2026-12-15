@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/balik.svg-b0f6f1a71f1cd7905a54e124d68a4ca3.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

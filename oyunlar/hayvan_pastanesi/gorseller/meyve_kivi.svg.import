@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/meyve_kivi.svg-654f2a82f98b41e62ab71df0d84edb
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
