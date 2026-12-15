@@ -87,7 +87,7 @@ class RoadChunk extends Node2D:
 			var depth := rng.randf_range(50.0, 330.0)
 			var r := rng.randf_range(4.0, 9.0)
 			draw_set_transform(Vector2(xs[i], ys[i] + CURB + depth), 0.0, Vector2(1.6, 1.0))
-			draw_circle(Vector2.ZERO, r, Color(dot, 0.55))
+			Cizim.daire(self, Vector2.ZERO, r, Color(dot, 0.55))
 		draw_set_transform(Vector2.ZERO)
 		# Kenar çizgileri ve kesikli şerit çizgileri
 		var edge: Color = theme["road_line"]

@@ -244,8 +244,8 @@ func _draw_arm(ci: Node2D, at: Vector2, s: float, side: int, t: float, skin: Col
 	var hand := shoulder + Vector2.from_angle(angle) * size * 0.34
 	ci.draw_line(shoulder, hand, OUT, size * 0.12)
 	ci.draw_line(shoulder, hand, skin, maxf(size * 0.12 - 7.0 * s, 2.0))
-	ci.draw_circle(hand, size * 0.07, OUT)
-	ci.draw_circle(hand, size * 0.07 - 3.5 * s, skin)
+	Cizim.daire(ci, hand, size * 0.07, OUT)
+	Cizim.daire(ci, hand, size * 0.07 - 3.5 * s, skin)
 
 
 # Yüzücünün çevresinde halka halka dalga
@@ -267,7 +267,7 @@ func _rope(ci: Node2D, y: float, r: float) -> void:
 	var x := k * step - cam_x
 	while x < right:
 		ci.draw_set_transform(Vector2(x, y), 0.0, Vector2(1.0, 0.75))
-		ci.draw_circle(Vector2.ZERO, r, ROPE[posmod(k, 3)])
+		Cizim.daire(ci, Vector2.ZERO, r, ROPE[posmod(k, 3)])
 		ci.draw_arc(Vector2.ZERO, r, 0.0, TAU, 16, OUT, 2.0)
 		x += step
 		k += 1
@@ -283,9 +283,9 @@ func _draw_event_hud() -> void:
 		var r := Settings.STROKE_BUTTON_RADIUS * (1.0 + (0.06 * sin(_time * 6.0) if next and phase == Phase.SWIM else 0.0))
 		var lit := 1.0 - _arm[side]
 		if next and phase == Phase.SWIM:
-			_hud.draw_circle(c, r + 12.0, Color(GOLD, 0.45))
-		_hud.draw_circle(c + Vector2(0, 6), r, Color(OUT, 0.25))
-		_hud.draw_circle(c, r, Color(Color.WHITE.lerp(Color("bfeaff"), 1.0 - lit), alpha + 0.2))
+			Cizim.daire(_hud, c, r + 12.0, Color(GOLD, 0.45))
+		Cizim.daire(_hud, c + Vector2(0, 6), r, Color(OUT, 0.25))
+		Cizim.daire(_hud, c, r, Color(Color.WHITE.lerp(Color("bfeaff"), 1.0 - lit), alpha + 0.2))
 		_hud.draw_arc(c, r, 0.0, TAU, 40, GOLD if next else OUT, 6.0 if next else 3.0)
 		# Simge: dönen kol oku (kendi tarafına kıvrılan yay ve ok ucu)
 		var dir := -1.0 if side == 0 else 1.0
@@ -295,5 +295,5 @@ func _draw_event_hud() -> void:
 		var tip := c + Vector2(0, 6) + Vector2.from_angle(a1) * r * 0.48
 		var tangent := Vector2.from_angle(a1 + (PI / 2.0 if side == 0 else -PI / 2.0))
 		_hud.draw_colored_polygon(PackedVector2Array([tip + tangent * 18.0, tip + tangent.orthogonal() * 13.0, tip - tangent.orthogonal() * 13.0]), WATER_DARK)
-		_hud.draw_circle(c + Vector2(dir * r * 0.05, -r * 0.42), r * 0.14, athlete.data.skin_color if athlete else Color.WHITE)
+		Cizim.daire(_hud, c + Vector2(dir * r * 0.05, -r * 0.42), r * 0.14, athlete.data.skin_color if athlete else Color.WHITE)
 		_hud.draw_arc(c + Vector2(dir * r * 0.05, -r * 0.42), r * 0.14, 0.0, TAU, 16, OUT, 3.0)

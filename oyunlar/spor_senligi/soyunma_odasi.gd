@@ -221,7 +221,7 @@ func _draw_room() -> void:
 		draw_rect(door, OUT, false, 3.0)
 		for v in 4:
 			draw_line(door.position + Vector2(18.0, 24.0 + v * 12.0), door.position + Vector2(door.size.x - 18.0, 24.0 + v * 12.0), Color(OUT, 0.45), 3.0)
-		draw_circle(door.position + Vector2(door.size.x - 16.0, door.size.y * 0.5), 6.0, Color(1, 1, 1, 0.85))
+		Cizim.daire(self, door.position + Vector2(door.size.x - 16.0, door.size.y * 0.5), 6.0, Color(1, 1, 1, 0.85))
 		draw_arc(door.position + Vector2(door.size.x - 16.0, door.size.y * 0.5), 6.0, 0.0, TAU, 12, OUT, 2.0)
 		x += w
 	draw_rect(Rect2(left, 40.0, right - left, 20.0), WALL_DARK)
@@ -234,8 +234,8 @@ func _draw_room() -> void:
 		y += 46.0
 	# Sporcunun durduğu yuvarlak halı
 	draw_set_transform(plan["preview"] + Vector2(0, 4), 0.0, Vector2(1.0, 0.28))
-	draw_circle(Vector2.ZERO, plan["preview_size"] * 0.52, Color("ff8fb0"))
-	draw_circle(Vector2.ZERO, plan["preview_size"] * 0.4, Color("ffd6e8"))
+	Cizim.daire(self, Vector2.ZERO, plan["preview_size"] * 0.52, Color("ff8fb0"))
+	Cizim.daire(self, Vector2.ZERO, plan["preview_size"] * 0.4, Color("ffd6e8"))
 	draw_arc(Vector2.ZERO, plan["preview_size"] * 0.52, 0.0, TAU, 40, OUT, 9.0)
 	draw_set_transform(Vector2.ZERO)
 
@@ -290,8 +290,8 @@ func _draw_tab(i: int) -> void:
 	var c: Vector2 = plan["tabs"][i]
 	var on := name == tab
 	var r: float = plan["tab_size"] * 0.5 * _pop_scale("tab", i) * (1.08 if on else 1.0)
-	draw_circle(c + Vector2(0, 5), r, Color(OUT, 0.2))
-	draw_circle(c, r, Color("ffcc4d") if on else Color.WHITE)
+	Cizim.daire(self, c + Vector2(0, 5), r, Color(OUT, 0.2))
+	Cizim.daire(self, c, r, Color("ffcc4d") if on else Color.WHITE)
 	draw_arc(c, r, 0.0, TAU, 36, OUT, 5.0 if on else 3.0)
 	match name:
 		"animal":
@@ -300,7 +300,7 @@ func _draw_tab(i: int) -> void:
 			var keys: Array = Settings.KIT_COLORS.keys()
 			for k in 3:
 				var at := c + Vector2.from_angle(-PI / 2.0 + TAU * k / 3.0) * r * 0.36
-				draw_circle(at, r * 0.3, Settings.KIT_COLORS[keys[[0, 3, 5][k]]][1])
+				Cizim.daire(self, at, r * 0.3, Settings.KIT_COLORS[keys[[0, 3, 5][k]]][1])
 				draw_arc(at, r * 0.3, 0.0, TAU, 20, OUT, 2.5)
 		"pattern":
 			var k := kit.duplicate()
@@ -308,8 +308,8 @@ func _draw_tab(i: int) -> void:
 			k["emblem"] = "yok"
 			Kit.draw_shirt_icon(self, c, r * 1.15, k)
 		"emblem":
-			draw_circle(c, r * 0.55, OUT)
-			draw_circle(c, r * 0.48, Color.WHITE)
+			Cizim.daire(self, c, r * 0.55, OUT)
+			Cizim.daire(self, c, r * 0.48, Color.WHITE)
 			Kit.draw_emblem(self, "yildiz", c, r * 0.36, Kit.colors(kit)[2])
 		"accessory":
 			var k := kit.duplicate()
@@ -320,9 +320,9 @@ func _draw_tab(i: int) -> void:
 func _draw_ready() -> void:
 	var c: Vector2 = plan["ready"]
 	var r: float = plan["ready_radius"] * _pop_scale("ready", 0) * (1.0 + 0.04 * sin(_time * 4.0))
-	draw_circle(c + Vector2(0, 7), r, Color(OUT, 0.25))
-	draw_circle(c, r, Color("5cc95c"))
-	draw_circle(c, r * 0.86, Color("7ad86a"))
+	Cizim.daire(self, c + Vector2(0, 7), r, Color(OUT, 0.25))
+	Cizim.daire(self, c, r, Color("5cc95c"))
+	Cizim.daire(self, c, r * 0.86, Color("7ad86a"))
 	draw_arc(c, r, 0.0, TAU, 48, OUT, 6.0)
 	# Düdük: yuvarlak gövde, ağızlık, iple halka
 	var body := c + Vector2(r * 0.08, r * 0.1)
@@ -333,15 +333,15 @@ func _draw_ready() -> void:
 	draw_colored_polygon(mouth, Color("ffd23f"))
 	mouth.append(mouth[0])
 	draw_polyline(mouth, OUT, 4.0)
-	draw_circle(body, r * 0.36, OUT)
-	draw_circle(body, r * 0.3, Color("ffd23f"))
-	draw_circle(body + Vector2(-r * 0.1, -r * 0.1), r * 0.08, Color(1, 1, 1, 0.8))
+	Cizim.daire(self, body, r * 0.36, OUT)
+	Cizim.daire(self, body, r * 0.3, Color("ffd23f"))
+	Cizim.daire(self, body + Vector2(-r * 0.1, -r * 0.1), r * 0.08, Color(1, 1, 1, 0.8))
 	draw_rect(Rect2(body + Vector2(r * 0.12, -r * 0.3), Vector2(r * 0.14, r * 0.12)), OUT)
 	# Rozet: sıradaki dalın simgesi
 	if next_event != "":
 		var badge := c + Vector2(r * 0.78, -r * 0.72)
-		draw_circle(badge + Vector2(0, 4), r * 0.46, Color(OUT, 0.25))
-		draw_circle(badge, r * 0.46, Color.WHITE)
+		Cizim.daire(self, badge + Vector2(0, 4), r * 0.46, Color(OUT, 0.25))
+		Cizim.daire(self, badge, r * 0.46, Color.WHITE)
 		draw_arc(badge, r * 0.46, 0.0, TAU, 32, OUT, 4.0)
 		EventIcon.draw(self, next_event, badge, r * 0.8)
 

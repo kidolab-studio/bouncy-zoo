@@ -180,14 +180,14 @@ func _draw_face() -> void:
 			_face.draw_arc(p + Vector2(0, 4) * s, 9.0 * s, PI * 1.1, PI * 1.9, 12, eye, 5.0 * s, true)
 		elif _mood == "saskin":
 			_face.draw_arc(p, 9.0 * s, 0.0, TAU, 16, eye, 4.0 * s, true)
-			_face.draw_circle(p, 3.0 * s, eye)
+			Cizim.daire(_face, p, 3.0 * s, eye)
 		elif closed:
 			_face.draw_line(p + Vector2(-8, 0) * s, p + Vector2(8, 0) * s, eye, 4.0 * s, true)
 		else:
-			_face.draw_circle(p, 9.0 * s, Color(eye, 0.25))
-			_face.draw_circle(p, 6.5 * s, eye)
-			_face.draw_circle(p + Vector2(-2, -2) * s, 2.2 * s, Color.WHITE)
+			Cizim.daire(_face, p, 9.0 * s, Color(eye, 0.25))
+			Cizim.daire(_face, p, 6.5 * s, eye)
+			Cizim.daire(_face, p + Vector2(-2, -2) * s, 2.2 * s, Color.WHITE)
 	if _mood == "saskin":
-		_face.draw_circle(Vector2(0, 16) * s, 4.0 * s, eye)
+		Cizim.daire(_face, Vector2(0, 16) * s, 4.0 * s, eye)
 	else:
 		_face.draw_arc(Vector2(0, 10) * s, 9.0 * s, PI * 0.15, PI * 0.85, 12, eye, 4.0 * s, true)

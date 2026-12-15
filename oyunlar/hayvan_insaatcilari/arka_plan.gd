@@ -64,7 +64,7 @@ func _draw() -> void:
 		var px := x0 + i * step + (i * 37 % 23)
 		var py := ground_y + 34.0 + (i * 53 % 4) * 22.0
 		if py < screen.y - 6.0:
-			draw_circle(Vector2(px, py), 5.0 + (i % 3) * 2.0, MEADOW_DARK if grass else GROUND_DARK)
+			Cizim.daire(self, Vector2(px, py), 5.0 + (i % 3) * 2.0, MEADOW_DARK if grass else GROUND_DARK)
 		i += 1
 	_draw_cone(Vector2(area.position.x + 30.0, ground_y + 8.0))
 
@@ -73,17 +73,17 @@ func _draw_sun(c: Vector2) -> void:
 	for k in 10:
 		var a := TAU * k / 10.0 + _time * 0.2
 		draw_line(c + Vector2(cos(a), sin(a)) * 46.0, c + Vector2(cos(a), sin(a)) * 62.0, Color(SUN, 0.8), 7.0, true)
-	draw_circle(c, 38.0, OUT)
-	draw_circle(c, 33.0, SUN)
-	draw_circle(c + Vector2(-11, -11), 9.0, Color(1, 1, 1, 0.6))
+	Cizim.daire(self, c, 38.0, OUT)
+	Cizim.daire(self, c, 33.0, SUN)
+	Cizim.daire(self, c + Vector2(-11, -11), 9.0, Color(1, 1, 1, 0.6))
 
 
 func _draw_cloud(c: Vector2, s: float) -> void:
 	var parts := [[Vector2(-40, 8), 26.0], [Vector2(0, -6), 36.0], [Vector2(40, 8), 26.0], [Vector2(0, 14), 28.0]]
 	for p in parts:
-		draw_circle(c + p[0] * s, (p[1] + 4.0) * s, Color(OUT, 0.12))
+		Cizim.daire(self, c + p[0] * s, (p[1] + 4.0) * s, Color(OUT, 0.12))
 	for p in parts:
-		draw_circle(c + p[0] * s, p[1] * s, CLOUD)
+		Cizim.daire(self, c + p[0] * s, p[1] * s, CLOUD)
 
 
 # Tepeler: zemine oturan yumuşak dalgalar (ekranın ortasından hizalı)

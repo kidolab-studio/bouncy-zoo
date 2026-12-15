@@ -54,7 +54,7 @@ func _draw_van() -> void:
 	var bottom := w * 0.14
 	# Gölge
 	_art.draw_set_transform(Vector2(0.0, bottom + w * 0.04), 0.0, Vector2(1.0, 0.22))
-	_art.draw_circle(Vector2.ZERO, w * 0.48, Color(0, 0, 0, 0.18))
+	Cizim.daire(_art, Vector2.ZERO, w * 0.48, Color(0, 0, 0, 0.18))
 	_art.draw_set_transform(Vector2.ZERO)
 	# Gövde: arkası yüksek kasa, önü (sağ) eğik kabin
 	var body := PackedVector2Array([
@@ -82,11 +82,11 @@ func _draw_van() -> void:
 		heart.append(badge.get_center() + Vector2(16.0 * pow(sin(t), 3), -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)) + 2.0) * w * 0.0045)
 	_art.draw_colored_polygon(heart, Color("ff6f9a"))
 	# Far ve tampon
-	_art.draw_circle(Vector2(w * 0.44, bottom - w * 0.17), w * 0.035, Color("fff3a0"))
+	Cizim.daire(_art, Vector2(w * 0.44, bottom - w * 0.17), w * 0.035, Color("fff3a0"))
 	_art.draw_rect(Rect2(w * 0.42, bottom - w * 0.07, w * 0.09, w * 0.05), Color("d8d4e8"))
 	# Tekerler
 	for x in [-w * 0.27, w * 0.28]:
 		var c := Vector2(x, bottom)
-		_art.draw_circle(c, w * 0.12, OUT)
-		_art.draw_circle(c, w * 0.1, WHEEL)
-		_art.draw_circle(c, w * 0.045, Color("d8d4e8"))
+		Cizim.daire(_art, c, w * 0.12, OUT)
+		Cizim.daire(_art, c, w * 0.1, WHEEL)
+		Cizim.daire(_art, c, w * 0.045, Color("d8d4e8"))

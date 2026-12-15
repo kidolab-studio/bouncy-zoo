@@ -204,7 +204,7 @@ func _build_options(kind: String) -> void:
 				if current == "gokkusagi":
 					dot_color = Color.from_hsv(0.08 + 0.3 * i, 0.7, 1.0)
 				var r := b.size.x * dot * 0.5
-				b.draw_circle(b.size * 0.5, r, dot_color)
+				Cizim.daire(b, b.size * 0.5, r, dot_color)
 				b.draw_arc(b.size * 0.5, r, 0.0, TAU, 32, ColoringIconButton.OUT, 3.0, true)
 			_options.append(button)
 	elif kind == "stamp":

@@ -37,11 +37,11 @@ static func _sky(ci: CanvasItem, view: Rect2, bottom: float, top_color: Color, b
 
 
 static func _sun_and_clouds(ci: CanvasItem) -> void:
-	ci.draw_circle(Vector2(1010, 120), 52.0, Color(1.0, 0.93, 0.55, 0.5))
-	ci.draw_circle(Vector2(1010, 120), 40.0, Color("ffe066"))
+	Cizim.daire(ci, Vector2(1010, 120), 52.0, Color(1.0, 0.93, 0.55, 0.5))
+	Cizim.daire(ci, Vector2(1010, 120), 40.0, Color("ffe066"))
 	for cloud: Vector2 in [Vector2(250, 200), Vector2(760, 230), Vector2(1250, 180), Vector2(-150, 220)]:
 		for puff: Array in [[Vector2(-38, 6), 26.0], [Vector2(0, -6), 34.0], [Vector2(40, 6), 26.0]]:
-			ci.draw_circle(cloud + puff[0], puff[1], Color(1, 1, 1, 0.9))
+			Cizim.daire(ci, cloud + puff[0], puff[1], Color(1, 1, 1, 0.9))
 
 
 # Çimen tutamları ve çiçekler (yeri sabit, ekran genişliğince)
@@ -58,8 +58,8 @@ static func _grass_details(ci: CanvasItem, view: Rect2, top: float, tuft: Color,
 			if h < 0.18 and flowers:
 				var petal: Color = [Color("ffffff"), Color("ffd6e8"), Color("fff1b0")][int(h * 100.0) % 3]
 				for j in 5:
-					ci.draw_circle(p + Vector2.from_angle(j * TAU / 5.0) * 6.0, 5.0, petal)
-				ci.draw_circle(p, 4.0, Color("ffcc4d"))
+					Cizim.daire(ci, p + Vector2.from_angle(j * TAU / 5.0) * 6.0, 5.0, petal)
+				Cizim.daire(ci, p, 4.0, Color("ffcc4d"))
 			elif h < 0.6:
 				ci.draw_line(p, p + Vector2(-5, -12), tuft, 3.0, true)
 				ci.draw_line(p, p + Vector2(4, -14), tuft, 3.0, true)
@@ -112,7 +112,7 @@ static func _kitchen(ci: CanvasItem, view: Rect2) -> void:
 		var door := Rect2(x + 12, 330, 136, floor_y - 340)
 		ci.draw_rect(door, Color("f7d2a2"))
 		ci.draw_rect(door, Color("d9a066"), false, 4.0)
-		ci.draw_circle(door.position + Vector2(door.size.x - 18, door.size.y * 0.4), 6.0, OUT)
+		Cizim.daire(ci, door.position + Vector2(door.size.x - 18, door.size.y * 0.4), 6.0, OUT)
 		x += 160.0
 	# Tezgahta kavanozlar
 	for jar: Array in [[Vector2(260, 296), Color("ff8fc0")], [Vector2(330, 296), Color("ffcc4d")], [Vector2(880, 296), Color("5cc24a")]]:
@@ -129,8 +129,8 @@ static func _kitchen(ci: CanvasItem, view: Rect2) -> void:
 	ci.draw_line(Vector2(fridge.position.x, 190), Vector2(fridge.end.x, 190), OUT, 4.0)
 	ci.draw_rect(Rect2(fridge.position.x + 18, 130, 12, 44), OUT)
 	ci.draw_rect(Rect2(fridge.position.x + 18, 210, 12, 70), OUT)
-	ci.draw_circle(Vector2(fridge.end.x - 30, 150), 10.0, Color("ff8fc0"))
-	ci.draw_circle(Vector2(fridge.end.x - 50, 160), 8.0, Color("ffcc4d"))
+	Cizim.daire(ci, Vector2(fridge.end.x - 30, 150), 10.0, Color("ff8fc0"))
+	Cizim.daire(ci, Vector2(fridge.end.x - 50, 160), 8.0, Color("ffcc4d"))
 	# Zemin: dama fayans
 	var size := 80.0
 	var row := 0
@@ -181,8 +181,8 @@ static func _garden(ci: CanvasItem, view: Rect2) -> void:
 		var p := Vector2(x + 30.0, horizon + 18.0)
 		ci.draw_line(p, p + Vector2(0, -20), Color("4f9a3c"), 4.0)
 		for j in 5:
-			ci.draw_circle(p + Vector2(0, -24) + Vector2.from_angle(j * TAU / 5.0) * 7.0, 6.0, petal)
-		ci.draw_circle(p + Vector2(0, -24), 4.5, Color("ffcc4d"))
+			Cizim.daire(ci, p + Vector2(0, -24) + Vector2.from_angle(j * TAU / 5.0) * 7.0, 6.0, petal)
+		Cizim.daire(ci, p + Vector2(0, -24), 4.5, Color("ffcc4d"))
 		x += 60.0
 	_grass_details(ci, view, horizon + 30.0, Color("68b84c"), false)
 
@@ -263,13 +263,13 @@ static func _playroom(ci: CanvasItem, view: Rect2) -> void:
 		var r := Rect2(block[0], Vector2(40, 40))
 		ci.draw_rect(r.grow(3.0), OUT)
 		ci.draw_rect(r, block[1])
-	ci.draw_circle(Vector2(360, 206), 26.0, OUT)
-	ci.draw_circle(Vector2(360, 206), 22.0, Color("5cc24a"))
+	Cizim.daire(ci, Vector2(360, 206), 26.0, OUT)
+	Cizim.daire(ci, Vector2(360, 206), 22.0, Color("5cc24a"))
 	ci.draw_line(Vector2(340, 196), Vector2(380, 196), Color.WHITE, 4.0)
 	_ellipse(ci, Vector2(440, 206), Vector2(30, 24), OUT)
 	_ellipse(ci, Vector2(440, 206), Vector2(26, 20), Color("a274f0"))
-	ci.draw_circle(Vector2(430, 200), 4.0, OUT)
-	ci.draw_circle(Vector2(450, 200), 4.0, OUT)
+	Cizim.daire(ci, Vector2(430, 200), 4.0, OUT)
+	Cizim.daire(ci, Vector2(450, 200), 4.0, OUT)
 	# Zemin: tahta, ortada yuvarlak halı
 	ci.draw_rect(Rect2(view.position.x, floor_y, view.size.x, view.end.y - floor_y), Color("e8b98a"))
 	y = floor_y + 40.0
@@ -292,9 +292,9 @@ static func _camp(ci: CanvasItem, view: Rect2) -> void:
 		var p := Vector2(x + h * 40.0, view.position.y + 30.0 + h * (horizon - view.position.y - 120.0))
 		_star(ci, p, 3.0 + h * 4.0, Color(1, 1, 0.85, 0.7 + h * 0.3))
 		x += 70.0
-	ci.draw_circle(Vector2(1000, 110), 42.0, Color(1, 0.97, 0.8, 0.25))
-	ci.draw_circle(Vector2(1000, 110), 32.0, Color("fff3c0"))
-	ci.draw_circle(Vector2(1016, 100), 28.0, Color("2a3370"))
+	Cizim.daire(ci, Vector2(1000, 110), 42.0, Color(1, 0.97, 0.8, 0.25))
+	Cizim.daire(ci, Vector2(1000, 110), 32.0, Color("fff3c0"))
+	Cizim.daire(ci, Vector2(1016, 100), 28.0, Color("2a3370"))
 	# Tepeler ve çam siluetleri
 	x = floorf(view.position.x / 420.0) * 420.0
 	while x < view.end.x:
@@ -318,7 +318,7 @@ static func _camp(ci: CanvasItem, view: Rect2) -> void:
 	_poly(ci, door, Color("c86a22"), 4.0)
 	var lamp: Vector2 = Settings.PLACES["kamp"]["lamp"]
 	ci.draw_line(tent + Vector2(-110, -40), lamp + Vector2(0, -20), OUT, 4.0)
-	ci.draw_circle(lamp, 46.0, Color(1, 0.9, 0.5, 0.25))
+	Cizim.daire(ci, lamp, 46.0, Color(1, 0.9, 0.5, 0.25))
 	ci.draw_rect(Rect2(lamp - Vector2(14, 16), Vector2(28, 32)).grow(3.0), OUT)
 	ci.draw_rect(Rect2(lamp - Vector2(14, 16), Vector2(28, 32)), Color("ffe08a"))
 
@@ -341,10 +341,10 @@ static func _path(ci: CanvasItem, view: Rect2, horizon: float, color: Color) -> 
 
 static func _tree(ci: CanvasItem, at: Vector2) -> void:
 	ci.draw_rect(Rect2(at.x - 11.0, at.y - 70.0, 22.0, 70.0), Color("9a6a43"))
-	ci.draw_circle(at + Vector2(0, -98), 52.0, Color("4fa84a"))
-	ci.draw_circle(at + Vector2(-28, -76), 36.0, Color("5cb85c"))
-	ci.draw_circle(at + Vector2(30, -80), 38.0, Color("5cb85c"))
-	ci.draw_circle(at + Vector2(-14, -118), 20.0, Color(1, 1, 1, 0.12))
+	Cizim.daire(ci, at + Vector2(0, -98), 52.0, Color("4fa84a"))
+	Cizim.daire(ci, at + Vector2(-28, -76), 36.0, Color("5cb85c"))
+	Cizim.daire(ci, at + Vector2(30, -80), 38.0, Color("5cb85c"))
+	Cizim.daire(ci, at + Vector2(-14, -118), 20.0, Color(1, 1, 1, 0.12))
 
 
 static func _window(ci: CanvasItem, r: Rect2, glass: Color, cross: bool) -> void:
@@ -413,14 +413,14 @@ static func _cover_object(ci: CanvasItem, kind: String) -> void:
 				_ellipse(ci, Vector2(side * 76, -4), Vector2(16, 9), OUT)
 			_ellipse(ci, Vector2(0, -26), Vector2(64, 16), OUT)
 			_ellipse(ci, Vector2(0, -26), Vector2(59, 12), Color("8fbfe8"))
-			ci.draw_circle(Vector2(0, -40), 10.0, OUT)
-			ci.draw_circle(Vector2(0, -40), 7.0, Color("ffcc4d"))
+			Cizim.daire(ci, Vector2(0, -40), 10.0, OUT)
+			Cizim.daire(ci, Vector2(0, -40), 7.0, Color("ffcc4d"))
 		"yastik":
 			var pillow := Rect2(-78, -44, 156, 88)
 			_round_rect(ci, pillow.grow(4.0), OUT, 34.0)
 			_round_rect(ci, pillow, Color("ffb3d1"), 30.0)
 			for dot: Vector2 in [Vector2(-40, -14), Vector2(0, 10), Vector2(40, -14), Vector2(-20, 24), Vector2(30, 22)]:
-				ci.draw_circle(dot, 6.0, Color("fffaf0"))
+				Cizim.daire(ci, dot, 6.0, Color("fffaf0"))
 		"kova":
 			var bucket := PackedVector2Array([Vector2(-62, 46), Vector2(-46, -46), Vector2(46, -46), Vector2(62, 46)])
 			_poly(ci, bucket, Color("f05a5a"), 5.0)
@@ -433,8 +433,8 @@ static func _cover_object(ci: CanvasItem, kind: String) -> void:
 			ci.draw_rect(Rect2(-59, -31, 118, 12), Color("c8643a"))
 			ci.draw_line(Vector2(0, -34), Vector2(0, -80), Color("4f9a3c"), 6.0)
 			for j in 5:
-				ci.draw_circle(Vector2(0, -88) + Vector2.from_angle(j * TAU / 5.0) * 12.0, 10.0, Color("ff8fc0"))
-			ci.draw_circle(Vector2(0, -88), 7.0, Color("ffcc4d"))
+				Cizim.daire(ci, Vector2(0, -88) + Vector2.from_angle(j * TAU / 5.0) * 12.0, 10.0, Color("ff8fc0"))
+			Cizim.daire(ci, Vector2(0, -88), 7.0, Color("ffcc4d"))
 
 
 # Çalı: yuvarlak yaprak kümeleri; kalkınca iki yarısı yana aralanır ve küçülür (ortası açılır)
@@ -452,13 +452,13 @@ static func _bush(ci: CanvasItem, at: Vector2, t: float) -> void:
 				var c: Vector2 = half + offset * shrink
 				var r: float = part[1] * shrink
 				if pass_k == 0:
-					ci.draw_circle(c, r + 5.0, OUT)
+					Cizim.daire(ci, c, r + 5.0, OUT)
 				else:
-					ci.draw_circle(c, r, Color("5cb85c"))
-					ci.draw_circle(c + Vector2(-10, -12) * shrink, r * 0.45, Color("8ad66e"))
+					Cizim.daire(ci, c, r, Color("5cb85c"))
+					Cizim.daire(ci, c + Vector2(-10, -12) * shrink, r * 0.45, Color("8ad66e"))
 		for berry: Vector2 in [Vector2(-40, -6), Vector2(8, -40), Vector2(40, 10), Vector2(-14, 24)]:
 			if signf(berry.x) == side:
-				ci.draw_circle(half + berry * shrink, 6.0, Color("ff6b8a"))
+				Cizim.daire(ci, half + berry * shrink, 6.0, Color("ff6b8a"))
 
 
 # Yaprak yığını: renkli yapraklar; kalkınca dört yana savrulur
@@ -489,7 +489,7 @@ static func _sand(ci: CanvasItem, at: Vector2, t: float) -> void:
 		var a := PI + PI * k / 16.0
 		mound.append(at + Vector2(cos(a) * w, sin(a) * h + 26.0))
 	_poly(ci, mound, Color("efc77a"), 4.0)
-	ci.draw_circle(at + Vector2(-30, 26.0 - h * 0.6), 8.0, Color(1, 1, 1, 0.35 * (1.0 - t)))
+	Cizim.daire(ci, at + Vector2(-30, 26.0 - h * 0.6), 8.0, Color(1, 1, 1, 0.35 * (1.0 - t)))
 
 
 # --- Sürprizler (t: çıktığından beri geçen süre) ---
@@ -519,8 +519,8 @@ static func draw_surprise(ci: CanvasItem, kind: String, from: Vector2, t: float)
 			_ellipse(ci, p, Vector2(21, 17), Color(Color("f05a5a"), alpha))
 			ci.draw_line(p + Vector2(0, -17), p + Vector2(0, 17), Color(OUT, alpha), 3.0)
 			for dot: Vector2 in [Vector2(-10, -6), Vector2(8, -8), Vector2(-8, 8), Vector2(10, 7)]:
-				ci.draw_circle(p + dot, 4.0, Color(OUT, alpha))
-			ci.draw_circle(p + Vector2(22, -3), 2.5, Color(1, 1, 1, alpha))
+				Cizim.daire(ci, p + dot, 4.0, Color(OUT, alpha))
+			Cizim.daire(ci, p + Vector2(22, -3), 2.5, Color(1, 1, 1, alpha))
 		"yengec":
 			# Yengeç: yan yan yürür, kıskaçlarını sallar
 			var p := from + Vector2(sin(t * 2.5) * 90.0, 24.0)
@@ -528,8 +528,8 @@ static func draw_surprise(ci: CanvasItem, kind: String, from: Vector2, t: float)
 			for side in [-1.0, 1.0]:
 				var claw := p + Vector2(side * 38.0, -22.0 - wave * 20.0 * side)
 				ci.draw_line(p + Vector2(side * 22, -6), claw, Color(OUT, alpha), 8.0, true)
-				ci.draw_circle(claw, 12.0, Color(OUT, alpha))
-				ci.draw_circle(claw, 9.0, Color(Color("ff7a4d"), alpha))
+				Cizim.daire(ci, claw, 12.0, Color(OUT, alpha))
+				Cizim.daire(ci, claw, 9.0, Color(Color("ff7a4d"), alpha))
 				for k in 3:
 					ci.draw_line(p + Vector2(side * 20, 6 + k * 6), p + Vector2(side * 42, 14 + k * 8), Color(OUT, alpha), 4.0, true)
 			_critter_eyes_body(ci, p, Vector2(32, 22), Color("ff7a4d"), alpha, t)
@@ -544,8 +544,8 @@ static func draw_surprise(ci: CanvasItem, kind: String, from: Vector2, t: float)
 			for k in 6:
 				var p := from + Vector2(sin(t * 2.0 + k) * 50.0 + (k - 2.5) * 22.0, -t * (60.0 + k * 12.0))
 				var glow := 0.6 + 0.4 * sin(t * 8.0 + k * 1.7)
-				ci.draw_circle(p, 14.0, Color(1.0, 0.95, 0.4, 0.25 * alpha * glow))
-				ci.draw_circle(p, 6.0, Color(1.0, 0.95, 0.5, alpha * glow))
+				Cizim.daire(ci, p, 14.0, Color(1.0, 0.95, 0.4, 0.25 * alpha * glow))
+				Cizim.daire(ci, p, 6.0, Color(1.0, 0.95, 0.5, alpha * glow))
 
 
 # Küçük yaratık gövdesi ve kocaman gözleri (kurbağa, yengeç)
@@ -555,13 +555,13 @@ static func _critter_eyes_body(ci: CanvasItem, p: Vector2, r: Vector2, color: Co
 	_ellipse(ci, p + Vector2(0, 8), (r - Vector2(4, 4)) * Vector2(0.55, 0.45), Color(Color.WHITE.lerp(color, 0.5), alpha))
 	for side in [-1.0, 1.0]:
 		var eye := p + Vector2(side * r.x * 0.45, -r.y * 0.85)
-		ci.draw_circle(eye, 14.0, Color(OUT, alpha))
-		ci.draw_circle(eye, 11.0, Color(color, alpha))
+		Cizim.daire(ci, eye, 14.0, Color(OUT, alpha))
+		Cizim.daire(ci, eye, 11.0, Color(color, alpha))
 		if fmod(t, 1.4) > 1.25:
 			ci.draw_line(eye + Vector2(-6, 0), eye + Vector2(6, 0), Color(OUT, alpha), 3.0, true)
 		else:
-			ci.draw_circle(eye, 6.5, Color(1, 1, 1, alpha))
-			ci.draw_circle(eye + Vector2(1, 1), 3.5, Color(OUT, alpha))
+			Cizim.daire(ci, eye, 6.5, Color(1, 1, 1, alpha))
+			Cizim.daire(ci, eye + Vector2(1, 1), 3.5, Color(OUT, alpha))
 	ci.draw_arc(p + Vector2(0, -4), 14.0, 0.3, PI - 0.3, 10, Color(OUT, alpha), 3.0, true)
 
 

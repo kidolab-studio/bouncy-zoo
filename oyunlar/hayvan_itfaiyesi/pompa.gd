@@ -69,11 +69,11 @@ func _draw() -> void:
 	var knob := Vector2(-u * 0.1, lerpf(s.x, s.y, handle))
 	if active:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-		draw_circle(knob, u * (0.065 + 0.012 * pulse), Color(GLOW, 0.5 + 0.35 * pulse))
+		Cizim.daire(self, knob, u * (0.065 + 0.012 * pulse), Color(GLOW, 0.5 + 0.35 * pulse))
 	draw_line(knob, Vector2(-u * 0.1, s.x - u * 0.01), OUT, w * 1.6)
-	draw_circle(knob, u * 0.045, OUT)
-	draw_circle(knob, u * 0.045 - w, KNOB_DARK)
-	draw_circle(knob + Vector2(-u * 0.006, -u * 0.006), u * 0.03, KNOB)
+	Cizim.daire(self, knob, u * 0.045, OUT)
+	Cizim.daire(self, knob, u * 0.045 - w, KNOB_DARK)
+	Cizim.daire(self, knob + Vector2(-u * 0.006, -u * 0.006), u * 0.03, KNOB)
 	# Depo göstergesi: cam boru, mavi su, damla simgesi
 	var tube := Rect2(u * 0.03, -u * 0.095, u * 0.12, u * 0.18)
 	if _flash > 0.0:

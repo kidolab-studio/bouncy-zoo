@@ -450,12 +450,12 @@ func _ciz() -> void:
 		_cizim.draw_arc(h[0], r, 0.0, TAU, 48, Color(1, 1, 1, 1.0 - k), 6.0, true)
 	for n: Array in _noktalar:
 		var a: float = 1.0 - (_zaman - n[1]) / 0.9
-		_cizim.draw_circle(n[0], 8.5, Color(KOYU, 0.5 * a))
-		_cizim.draw_circle(n[0], 6.0, Color(1, 1, 1, a))
+		Cizim.daire(_cizim, n[0], 8.5, Color(KOYU, 0.5 * a))
+		Cizim.daire(_cizim, n[0], 6.0, Color(1, 1, 1, a))
 	for p: Array in _parlamalar:
 		var k: float = (_zaman - p[1]) / 0.8
 		for i in 4:
-			_cizim.draw_circle(p[0], (30.0 + 22.0 * i) * (0.6 + 0.6 * k), Color(1.0, 0.95, 0.6, 0.16 * (1.0 - k)))
+			Cizim.daire(_cizim, p[0], (30.0 + 22.0 * i) * (0.6 + 0.6 * k), Color(1.0, 0.95, 0.6, 0.16 * (1.0 - k)))
 	if not _tutma.is_empty():
 		var c: Vector2 = _tutma["konum"]
 		var oran: float = _tutma["oran"]

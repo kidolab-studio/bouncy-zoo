@@ -85,8 +85,8 @@ func _draw_ceiling() -> void:
 		draw_colored_polygon(shade, BEAM)
 		shade.append(shade[0])
 		draw_polyline(shade, OUT, 4.0, true)
-		draw_circle(lamp + Vector2(0, 8), 13.0, OUT)
-		draw_circle(lamp + Vector2(0, 8), 9.5, LAMP)
+		Cizim.daire(self, lamp + Vector2(0, 8), 13.0, OUT)
+		Cizim.daire(self, lamp + Vector2(0, 8), 9.5, LAMP)
 
 
 # Garaj kapısı: dışarıda gökyüzü, bulut, çimen ve yol; üstte sarılı turuncu kepenk; kalın çerçeve
@@ -103,7 +103,7 @@ func _draw_door(door: Rect2) -> void:
 		dash += 44.0
 	var cloud := door.position + Vector2(door.size.x * 0.35, door.size.y * 0.42)
 	for c in [Vector2(-22, 4), Vector2(0, -8), Vector2(24, 4)]:
-		draw_circle(cloud + c, 20.0, Color.WHITE)
+		Cizim.daire(self, cloud + c, 20.0, Color.WHITE)
 	# Sarılı kepenk
 	var roll := Rect2(door.position.x - 4.0, door.position.y - 4.0, door.size.x + 8.0, door.size.y * 0.16)
 	_rounded(roll, SHUTTER, 10, OUT, 4)
@@ -121,7 +121,7 @@ func _draw_board() -> void:
 	while y < _board.end.y - step * 0.4:
 		var x := _board.position.x + step * 0.7
 		while x < _board.end.x - step * 0.4:
-			draw_circle(Vector2(x, y), 3.0, Color(SILHOUETTE, 0.55))
+			Cizim.daire(self, Vector2(x, y), 3.0, Color(SILHOUETTE, 0.55))
 			x += step
 		y += step
 	var c := _board.get_center()
@@ -129,8 +129,8 @@ func _draw_board() -> void:
 	# Anahtar
 	var wrench := c + Vector2(-_board.size.x * 0.28, 0.0)
 	draw_line(wrench + Vector2(-s * 0.6, s * 0.6), wrench + Vector2(s * 0.45, -s * 0.45), SILHOUETTE, s * 0.22, true)
-	draw_circle(wrench + Vector2(s * 0.55, -s * 0.55), s * 0.28, SILHOUETTE)
-	draw_circle(wrench + Vector2(s * 0.68, -s * 0.68), s * 0.14, BOARD)
+	Cizim.daire(self, wrench + Vector2(s * 0.55, -s * 0.55), s * 0.28, SILHOUETTE)
+	Cizim.daire(self, wrench + Vector2(s * 0.68, -s * 0.68), s * 0.14, BOARD)
 	# Çekiç
 	var hammer := c
 	draw_line(hammer + Vector2(0, s * 0.75), hammer + Vector2(0, -s * 0.4), SILHOUETTE, s * 0.18, true)

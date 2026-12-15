@@ -301,12 +301,12 @@ func _draw() -> void:
 	var r := radius
 	if look in ["dinle", "agiz"] and active and not done():
 		var ring := r * (1.15 + 0.08 * sin(_time * 5.0) + 0.25 * sin(_pulse * PI))
-		draw_circle(Vector2.ZERO, ring, Color(RING, 0.18 + 0.15 * _pulse))
+		Cizim.daire(self, Vector2.ZERO, ring, Color(RING, 0.18 + 0.15 * _pulse))
 		draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40, Color(RING, 0.9), 4.0, true)
 	match look:
 		"diken":
 			for k in mini(_pulled, _thorns.size()):
-				draw_circle(_thorns[k].get_meta("home"), r * 0.1, Color(HOLE, 1.0 - progress("merhem")))
+				Cizim.daire(self, _thorns[k].get_meta("home"), r * 0.1, Color(HOLE, 1.0 - progress("merhem")))
 		"sislik":
 			# Şiş yanak: ten renginde dışa taşan tümsek, buzla iner
 			var swell := 1.0 - 0.85 * progress("buz")

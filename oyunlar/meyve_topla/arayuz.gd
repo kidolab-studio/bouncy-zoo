@@ -73,8 +73,8 @@ class PowerRing extends Control:
 	func _draw() -> void:
 		var center := size / 2.0
 		var radius := minf(size.x, size.y) / 2.0
-		draw_circle(center + Vector2(0, 5), radius, Color(0.15, 0.1, 0.3, 0.22))
-		draw_circle(center, radius, Color.WHITE)
+		Cizim.daire(self, center + Vector2(0, 5), radius, Color(0.15, 0.1, 0.3, 0.22))
+		Cizim.daire(self, center, radius, Color.WHITE)
 		draw_arc(center, radius - 2.0, 0.0, TAU, 64, Color("3b2f6b"), 5.0, true)
 		draw_arc(center, radius - 11.0, 0.0, TAU, 64, Color("ece6f7"), 9.0, true)
 		if ratio > 0.0:

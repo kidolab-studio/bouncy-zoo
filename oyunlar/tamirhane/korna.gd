@@ -63,10 +63,10 @@ func _draw() -> void:
 	var r := radius
 	var beat := 1.0 + (0.06 * sin(_time * 5.0) if active else 0.0)
 	if active:
-		draw_circle(Vector2.ZERO, r * 1.25 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.35))
-	draw_circle(Vector2(0, 5), r + 4.0, Color(OUT, 0.18))
-	draw_circle(Vector2.ZERO, r + 5.0, GOLD_DARK if active else OUT)
-	draw_circle(Vector2.ZERO, r, Color.WHITE if active else Color(1, 1, 1, 0.75))
+		Cizim.daire(self, Vector2.ZERO, r * 1.25 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.35))
+	Cizim.daire(self, Vector2(0, 5), r + 4.0, Color(OUT, 0.18))
+	Cizim.daire(self, Vector2.ZERO, r + 5.0, GOLD_DARK if active else OUT)
+	Cizim.daire(self, Vector2.ZERO, r, Color.WHITE if active else Color(1, 1, 1, 0.75))
 	var s := r * 0.6 * beat * (1.0 - 0.12 * sin(_honk * PI))
 	var alpha := 1.0 if active else 0.5
 	# Borazan korna: solda kırmızı lastik top, ortada boru, sağda açılan altın ağız
@@ -77,9 +77,9 @@ func _draw() -> void:
 	outline.append(bell[0])
 	draw_polyline(outline, Color(OUT, alpha), 4.0, true)
 	draw_line(Vector2(-s * 0.15, -s * 0.05), Vector2(s * 0.45, -s * 0.35), Color(1, 1, 1, 0.7 * alpha), 4.0, true)
-	draw_circle(Vector2(-s * 0.62, 0.0), s * 0.36 + 4.0, Color(OUT, alpha))
-	draw_circle(Vector2(-s * 0.62, 0.0), s * 0.36, Color(BULB, alpha))
-	draw_circle(Vector2(-s * 0.72, -s * 0.12), s * 0.1, Color(1, 1, 1, 0.8 * alpha))
+	Cizim.daire(self, Vector2(-s * 0.62, 0.0), s * 0.36 + 4.0, Color(OUT, alpha))
+	Cizim.daire(self, Vector2(-s * 0.62, 0.0), s * 0.36, Color(BULB, alpha))
+	Cizim.daire(self, Vector2(-s * 0.72, -s * 0.12), s * 0.1, Color(1, 1, 1, 0.8 * alpha))
 	# Ses dalgaları (çalınca büyür)
 	var waves := 0.35 + 0.65 * _honk
 	for k in 2:

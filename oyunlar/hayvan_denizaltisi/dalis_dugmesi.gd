@@ -37,14 +37,14 @@ func _draw() -> void:
 	var r := radius
 	var w := maxf(3.0, r * 0.06)
 	if active:
-		draw_circle(Vector2.ZERO, r * 1.18, Color(1.0, 0.97, 0.7, 0.45))
-	draw_circle(Vector2.ZERO, r + w, Color(OUT, alpha))
+		Cizim.daire(self, Vector2.ZERO, r * 1.18, Color(1.0, 0.97, 0.7, 0.45))
+	Cizim.daire(self, Vector2.ZERO, r + w, Color(OUT, alpha))
 	for k in 8:
 		var a := TAU * k / 8.0
 		var col := RED if k % 2 == 0 else Color.WHITE
 		draw_arc(Vector2.ZERO, r * 0.77, a, a + TAU / 8.0, 8, Color(col, alpha), r * 0.46)
-	draw_circle(Vector2.ZERO, r * 0.54, Color(OUT, alpha))
-	draw_circle(Vector2.ZERO, r * 0.54 - w, Color(Color("2b6fb4"), alpha))
+	Cizim.daire(self, Vector2.ZERO, r * 0.54, Color(OUT, alpha))
+	Cizim.daire(self, Vector2.ZERO, r * 0.54 - w, Color(Color("2b6fb4"), alpha))
 	# Aşağı ok
 	var a := r * 0.28
 	var arrow := PackedVector2Array([Vector2(-a * 0.45, -a), Vector2(a * 0.45, -a), Vector2(a * 0.45, 0.0), Vector2(a, 0.0),

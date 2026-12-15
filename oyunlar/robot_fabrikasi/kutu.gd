@@ -194,7 +194,7 @@ func _draw_sign() -> void:
 	style.shadow_offset = Vector2(0, 4)
 	if _glow > 0.0:
 		var a := clampf(_glow, 0.0, 1.0) * (0.6 + 0.4 * sin(_time * 18.0))
-		_sign.draw_circle(Vector2.ZERO, half.x + 26.0, Color(1, 0.95, 0.5, 0.35 * a))
+		Cizim.daire(_sign, Vector2.ZERO, half.x + 26.0, Color(1, 0.95, 0.5, 0.35 * a))
 		style.border_color = Color("6e4418").lerp(Color("ffb020"), a)
 	_sign.draw_style_box(style, Rect2(-half, SIGN_SIZE))
 	var counting := rule.has("count")
@@ -215,8 +215,8 @@ func _draw_sign() -> void:
 		var gap := 21.0
 		for i in n:
 			var p := Vector2((i - (n - 1) * 0.5) * gap, 30.0)
-			_sign.draw_circle(p, 8.5, Color("3a3456"))
-			_sign.draw_circle(p, 6.0, color.lightened(0.15))
+			Cizim.daire(_sign, p, 8.5, Color("3a3456"))
+			Cizim.daire(_sign, p, 6.0, color.lightened(0.15))
 
 
 func _draw_lamps() -> void:
@@ -226,8 +226,8 @@ func _draw_lamps() -> void:
 		var p := Vector2((i - (n - 1) * 0.5) * gap, LAMP_Y + 40.0)
 		var on := i < stored.size()
 		if on:
-			_lamps.draw_circle(p, 13.0, Color(1, 0.9, 0.4, 0.35))
-		_lamps.draw_circle(p, 9.0, Color("4a2e18"))
-		_lamps.draw_circle(p, 6.5, Color("ffe066") if on else Color("8a6a4a"))
+			Cizim.daire(_lamps, p, 13.0, Color(1, 0.9, 0.4, 0.35))
+		Cizim.daire(_lamps, p, 9.0, Color("4a2e18"))
+		Cizim.daire(_lamps, p, 6.5, Color("ffe066") if on else Color("8a6a4a"))
 		if on:
-			_lamps.draw_circle(p + Vector2(-2, -2), 2.2, Color.WHITE)
+			Cizim.daire(_lamps, p + Vector2(-2, -2), 2.2, Color.WHITE)

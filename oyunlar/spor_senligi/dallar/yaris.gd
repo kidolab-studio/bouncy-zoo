@@ -102,7 +102,7 @@ class Board extends Node2D:
 		var size := 190.0 if e["player"] else 140.0
 		var bob := -absf(sin(_t * 5.0)) * 16.0 if e["player"] else 0.0
 		var center := Vector2(box.position.x + STEP_WIDTH / 2.0, box.position.y - size * 0.5 - (1.0 - drop) * 160.0 + bob + 6.0)
-		draw_circle(center, size * 0.5, Color(e["color"], 0.9))
+		Cizim.daire(self, center, size * 0.5, Color(e["color"], 0.9))
 		draw_arc(center, size * 0.5, 0.0, TAU, 40, OUT, 5.0)
 		if e["player"]:
 			draw_arc(center, size * 0.5 + 8.0, 0.0, TAU, 40, Color("ffcc33"), 7.0)
@@ -473,8 +473,8 @@ func _draw_race_bar() -> void:
 		var c := Vector2(lerpf(x0, x1, m["p"]), y)
 		var color: Color = Settings.KIT_COLORS.get(m["kit"].get("color", ""), Settings.KIT_COLORS["kirmizi"])[0]
 		var r := 24.0 if m["player"] else 19.0
-		_hud.draw_circle(c, r + 3.0, OUT)
-		_hud.draw_circle(c, r, color)
+		Cizim.daire(_hud, c, r + 3.0, OUT)
+		Cizim.daire(_hud, c, r, color)
 		if m["player"]:
 			_hud.draw_arc(c, r + 3.0, 0.0, TAU, 32, GOLD, 5.0)
 		_hud.draw_texture_rect(_face(m["id"]), Rect2(c - Vector2.ONE * r * 0.95, Vector2.ONE * r * 1.9), false)
@@ -493,11 +493,11 @@ func _draw_lights() -> void:
 		var on := green or _lights_t >= 0.3 + k * 0.6
 		var color := Color("5cdc5c") if green else Color("ff4a4a")
 		var lamp := c + Vector2((k - 1) * 66.0, 0.0)
-		_hud.draw_circle(lamp, 26.0, Color(0.12, 0.1, 0.25))
+		Cizim.daire(_hud, lamp, 26.0, Color(0.12, 0.1, 0.25))
 		if on:
-			_hud.draw_circle(lamp, 32.0, Color(color, 0.3))
-			_hud.draw_circle(lamp, 24.0, color)
-			_hud.draw_circle(lamp + Vector2(-7, -8), 6.0, Color(1, 1, 1, 0.6))
+			Cizim.daire(_hud, lamp, 32.0, Color(color, 0.3))
+			Cizim.daire(_hud, lamp, 24.0, color)
+			Cizim.daire(_hud, lamp + Vector2(-7, -8), 6.0, Color(1, 1, 1, 0.6))
 
 
 # --- Ortak zemin çizimleri ---

@@ -65,9 +65,9 @@ func _draw() -> void:
 	# Kafaya doğru iki küçük daire
 	for t: Vector3 in [Vector3(0.08, -0.1, 0.07), Vector3(0.2, -0.26, 0.1)]:
 		var p := Vector2(t.x, t.y) * size
-		draw_circle(p, t.z * size + 4.0, OUT)
-		draw_circle(p, t.z * size, Color.WHITE)
+		Cizim.daire(self, p, t.z * size + 4.0, OUT)
+		Cizim.daire(self, p, t.z * size, Color.WHITE)
 	for puff: Vector3 in PUFFS:
-		draw_circle(c + Vector2(puff.x, puff.y) * size, puff.z * size + 5.0, OUT)
+		Cizim.daire(self, c + Vector2(puff.x, puff.y) * size, puff.z * size + 5.0, OUT)
 	for puff: Vector3 in PUFFS:
-		draw_circle(c + Vector2(puff.x, puff.y) * size, puff.z * size, Color.WHITE)
+		Cizim.daire(self, c + Vector2(puff.x, puff.y) * size, puff.z * size, Color.WHITE)

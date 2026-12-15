@@ -78,9 +78,9 @@ func _draw() -> void:
 		var t := float(i) / (bant - 1)
 		draw_rect(Rect2(0, _ekran.y * i / bant, _ekran.x, _ekran.y / bant + 1.0), renkler[0].lerp(renkler[1], t))
 	for leke in _lekeler:
-		draw_circle(leke[0], leke[1], Color(renkler[2], 0.35))
+		Cizim.daire(self, leke[0], leke[1], Color(renkler[2], 0.35))
 	for nokta in _noktalar:
 		var renk: Color = nokta[2]
 		if tema == "gece":
-			draw_circle(nokta[0], nokta[1] * 2.6, Color(renk, 0.18))
-		draw_circle(nokta[0], nokta[1], renk)
+			Cizim.daire(self, nokta[0], nokta[1] * 2.6, Color(renk, 0.18))
+		Cizim.daire(self, nokta[0], nokta[1], renk)

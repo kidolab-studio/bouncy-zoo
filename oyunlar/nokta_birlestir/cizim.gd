@@ -285,11 +285,11 @@ func _draw_lines() -> void:
 			continue
 		var points := _partial(_paths[k], _progress[k])
 		_lines.draw_polyline(points, OUT, width, true)
-		_lines.draw_circle(points[points.size() - 1], width / 2.0, OUT)
+		Cizim.daire(_lines, points[points.size() - 1], width / 2.0, OUT)
 	if rubber is Vector2 and done > 0:
 		var from := dots[done - 1]
 		_lines.draw_dashed_line(from, rubber, Color(OUT, 0.55), width * 0.7, width * 1.6, true, true)
-		_lines.draw_circle(rubber, width * 0.9, Color(NEXT, 0.8))
+		Cizim.daire(_lines, rubber, width * 0.9, Color(NEXT, 0.8))
 
 
 ## Yolun baştan t oranındaki kısmı
@@ -322,9 +322,9 @@ func _draw_dots() -> void:
 		var pos := dots[i] + _wiggle_offset(i)
 		if i < done:
 			var color: Color = RAINBOW[i % RAINBOW.size()]
-			_dots_layer.draw_circle(pos, r * 0.62 * grow, OUT)
-			_dots_layer.draw_circle(pos, r * 0.62 * grow - 4.0, color)
-			_dots_layer.draw_circle(pos + Vector2(-r * 0.18, -r * 0.18), r * 0.14, Color(1, 1, 1, 0.8))
+			Cizim.daire(_dots_layer, pos, r * 0.62 * grow, OUT)
+			Cizim.daire(_dots_layer, pos, r * 0.62 * grow - 4.0, color)
+			Cizim.daire(_dots_layer, pos + Vector2(-r * 0.18, -r * 0.18), r * 0.14, Color(1, 1, 1, 0.8))
 			continue
 		var size := r * grow
 		var ring := OUT
@@ -332,10 +332,10 @@ func _draw_dots() -> void:
 			var pulse := 1.0 + sin(_time * 5.0) * 0.07
 			size *= Settings.NEXT_GROW * pulse
 			ring = NEXT
-			_dots_layer.draw_circle(pos, size * (1.55 + sin(_time * 5.0) * 0.1), Color(NEXT, 0.22))
-		_dots_layer.draw_circle(pos + Vector2(0, 3), size, Color(OUT, 0.18))
-		_dots_layer.draw_circle(pos, size, ring)
-		_dots_layer.draw_circle(pos, size - (6.0 if i == done else 4.0), Color.WHITE)
+			Cizim.daire(_dots_layer, pos, size * (1.55 + sin(_time * 5.0) * 0.1), Color(NEXT, 0.22))
+		Cizim.daire(_dots_layer, pos + Vector2(0, 3), size, Color(OUT, 0.18))
+		Cizim.daire(_dots_layer, pos, size, ring)
+		Cizim.daire(_dots_layer, pos, size - (6.0 if i == done else 4.0), Color.WHITE)
 		_draw_number(str(i + 1), pos, grow, OUT if i != done else NEXT.darkened(0.35))
 
 

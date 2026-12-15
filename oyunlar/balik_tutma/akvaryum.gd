@@ -143,8 +143,8 @@ func _geri_dugmesi() -> Control:
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var simge: Texture2D = load("res://ortak/gorseller/geri.svg")
 	d.draw.connect(func() -> void:
-		d.draw_circle(Vector2(52, 58), 46, Color(0.1, 0.1, 0.25, 0.2))
-		d.draw_circle(Vector2(52, 52), 46, Color.WHITE)
+		Cizim.daire(d, Vector2(52, 58), 46, Color(0.1, 0.1, 0.25, 0.2))
+		Cizim.daire(d, Vector2(52, 52), 46, Color.WHITE)
 		d.draw_arc(Vector2(52, 52), 46, 0.0, TAU, 48, Color(0.23, 0.18, 0.42), 5.0, true)
 		d.draw_texture_rect(simge, Rect2(Vector2(26, 26), Vector2(52, 52)), false))
 	return d
@@ -240,7 +240,7 @@ func _ciz() -> void:
 			Color("bff0ff").lerp(Color("3aa0e0"), t))
 	_icerik.draw_rect(Rect2(_tank.position.x, _tank.end.y - 34.0, _tank.size.x, 34.0), Color("f2d9a0"))
 	for i in 18:
-		_icerik.draw_circle(Vector2(_tank.position.x + 20.0 + i * (_tank.size.x - 40.0) / 17.0, _tank.end.y - 16.0 + (i % 3) * 5.0), 4.0, Color("d4b474"))
+		Cizim.daire(_icerik, Vector2(_tank.position.x + 20.0 + i * (_tank.size.x - 40.0) / 17.0, _tank.end.y - 16.0 + (i % 3) * 5.0), 4.0, Color("d4b474"))
 	var cam := StyleBoxFlat.new()
 	cam.bg_color = Color(1, 1, 1, 0.0)
 	cam.set_corner_radius_all(26)

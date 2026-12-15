@@ -174,9 +174,9 @@ func _draw() -> void:
 	_draw_cabinet()
 	if _go_scale > 0.01:
 		var r: float = plan["go_radius"] * _go_scale * (1.0 + 0.06 * sin(_time * 5.0))
-		draw_circle(plan["go"], r + 6.0, OUT)
-		draw_circle(plan["go"], r, GO[1])
-		draw_circle(plan["go"] + Vector2(0.0, -r * 0.08), r * 0.88, GO[0])
+		Cizim.daire(self, plan["go"], r + 6.0, OUT)
+		Cizim.daire(self, plan["go"], r, GO[1])
+		Cizim.daire(self, plan["go"] + Vector2(0.0, -r * 0.08), r * 0.88, GO[0])
 		if go_icon == "bell":
 			_draw_bell(plan["go"], r)
 	if not parcel_ready.is_empty():
@@ -197,8 +197,8 @@ func _draw_bell(c: Vector2, r: float) -> void:
 	bell.append(bell[0])
 	draw_polyline(bell, OUT, 5.0, true)
 	draw_rect(Rect2(c.x - r * 0.66, c.y + r * 0.22, r * 1.32, r * 0.12), Color("e8a51e"))
-	draw_circle(c + Vector2(0.0, -r * 0.36), r * 0.1, OUT)
-	draw_circle(c + Vector2(-r * 0.18, -r * 0.08), r * 0.08, Color(1, 1, 1, 0.7))
+	Cizim.daire(self, c + Vector2(0.0, -r * 0.36), r * 0.1, OUT)
+	Cizim.daire(self, c + Vector2(-r * 0.18, -r * 0.08), r * 0.08, Color(1, 1, 1, 0.7))
 
 
 func _draw_belt() -> void:

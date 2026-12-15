@@ -119,10 +119,10 @@ func _draw_photo(photo: Node2D, index: int) -> void:
 	photo.draw_rect(picture, PHOTO_BG)
 	photo.draw_rect(Rect2(picture.position.x, picture.end.y - picture.size.y * 0.18, picture.size.x, picture.size.y * 0.18), Color("c9d6e6"))
 	var pin := Vector2(0.0, card.position.y + margin * 0.6)
-	photo.draw_circle(pin + Vector2(1, 2), size.x * 0.09, Color(OUT, 0.3))
-	photo.draw_circle(pin, size.x * 0.09, OUT)
-	photo.draw_circle(pin, size.x * 0.065, PINS[index % PINS.size()])
-	photo.draw_circle(pin + Vector2(-size.x * 0.02, -size.x * 0.02), size.x * 0.02, Color(1, 1, 1, 0.8))
+	Cizim.daire(photo, pin + Vector2(1, 2), size.x * 0.09, Color(OUT, 0.3))
+	Cizim.daire(photo, pin, size.x * 0.09, OUT)
+	Cizim.daire(photo, pin, size.x * 0.065, PINS[index % PINS.size()])
+	Cizim.daire(photo, pin + Vector2(-size.x * 0.02, -size.x * 0.02), size.x * 0.02, Color(1, 1, 1, 0.8))
 
 
 func _draw() -> void:
@@ -136,7 +136,7 @@ func _draw() -> void:
 	rng.seed = 7
 	for k in int(inner.size.x * inner.size.y / 260.0):
 		var p := inner.position + Vector2(rng.randf() * inner.size.x, rng.randf() * inner.size.y)
-		draw_circle(p, rng.randf_range(1.2, 2.4), Color(CORK_DOT, 0.55))
+		Cizim.daire(self, p, rng.randf_range(1.2, 2.4), Color(CORK_DOT, 0.55))
 	# Boş yerlerde soluk iz
 	var size := photo_size()
 	for i in range(items.size(), Settings.BOARD_SLOTS):

@@ -79,7 +79,7 @@ static func draw_worn(ci: CanvasItem, animal: DetectiveAnimalData, accessory: Di
 		"fiyonk":
 			var at := Vector2(128.0 - rx * 0.55, cy - ry * 0.8)
 			if glow > 0.01:
-				ci.draw_circle(at, 48.0, Color(1.0, 0.85, 0.3, 0.45 * glow))
+				Cizim.daire(ci, at, 48.0, Color(1.0, 0.85, 0.3, 0.45 * glow))
 			_bow(ci, at, 1.0, c)
 
 
@@ -133,16 +133,16 @@ static func _hat(ci: CanvasItem, base: Vector2, half: float, c: Array, s: float 
 	var band := PackedVector2Array([base + Vector2(-half * 0.78, -4.0 * s - 6.0), base + Vector2(half * 0.78, -4.0 * s - 6.0),
 		base + Vector2(half * 0.8, 0), base + Vector2(-half * 0.8, 0)])
 	ci.draw_colored_polygon(band, c[0])
-	ci.draw_circle(base + Vector2(-half * 0.3, -half * 0.45), half * 0.12, Color(1, 1, 1, 0.6 * alpha))
+	Cizim.daire(ci, base + Vector2(-half * 0.3, -half * 0.45), half * 0.12, Color(1, 1, 1, 0.6 * alpha))
 
 
 static func _bow(ci: CanvasItem, at: Vector2, k: float, c: Array, alpha: float = 1.0) -> void:
 	for side in [-1.0, 1.0]:
 		var wing := PackedVector2Array([at, at + Vector2(side * 28.0, -18.0) * k, at + Vector2(side * 34.0, 0.0) * k, at + Vector2(side * 28.0, 18.0) * k])
 		_poly(ci, wing, c[1], 4.0 * k, alpha)
-		ci.draw_circle(at + Vector2(side * 18.0, -3.0) * k, 3.5 * k, Color(1, 1, 1, 0.8 * alpha))
-	ci.draw_circle(at, 9.0 * k, Color(OUT, alpha))
-	ci.draw_circle(at, 6.5 * k, c[2])
+		Cizim.daire(ci, at + Vector2(side * 18.0, -3.0) * k, 3.5 * k, Color(1, 1, 1, 0.8 * alpha))
+	Cizim.daire(ci, at, 9.0 * k, Color(OUT, alpha))
+	Cizim.daire(ci, at, 6.5 * k, c[2])
 
 
 static func _poly(ci: CanvasItem, points: PackedVector2Array, color: Color, width: float = 4.0, alpha: float = 1.0) -> void:

@@ -71,7 +71,7 @@ func _draw() -> void:
 		var dot := _dots[i]
 		var color: Color = DOT_COLORS[i % DOT_COLORS.size()]
 		color.a = 0.45
-		draw_circle(Vector2(dot.x * size.x, dot.y * size.y), dot.z, color)
+		Cizim.daire(self, Vector2(dot.x * size.x, dot.y * size.y), dot.z, color)
 
 
 func handle_input(event: InputEvent) -> void:

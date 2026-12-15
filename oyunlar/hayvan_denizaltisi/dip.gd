@@ -319,7 +319,7 @@ func _draw_ridge() -> void:
 		var at := Vector2(m[0].x, sand_y(m[0].x * 1.3 + RIDGE * 9.0) + RIDGE + 16.0 + t * deep)
 		var r: float = m[1]
 		if r < 24.0:
-			_ridge.draw_circle(at, 2.0 + r * 0.05, Color(shade.darkened(0.1), 0.7))
+			Cizim.daire(_ridge, at, 2.0 + r * 0.05, Color(shade.darkened(0.1), 0.7))
 		else:
 			var wave := PackedVector2Array()
 			for k in 9:

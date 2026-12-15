@@ -83,7 +83,7 @@ func _draw() -> void:
 	draw_rect(full, GRASS[0])
 	for k in 14:
 		var p := Vector2(fmod(k * 397.0, 1400.0) - 60.0, fmod(k * 263.0, 760.0) - 20.0)
-		draw_circle(p, 50.0 + fmod(k * 31.0, 40.0), Color(GRASS[1], 0.45))
+		Cizim.daire(self, p, 50.0 + fmod(k * 31.0, 40.0), Color(GRASS[1], 0.45))
 	_draw_pond()
 	_draw_roads()
 	_draw_bridge()
@@ -135,12 +135,12 @@ func _draw_roads() -> void:
 		if _paved(i):
 			draw_line(nodes[edges[i].x], nodes[edges[i].y], ROAD_EDGE, rw + 8.0)
 	for n: int in paved_nodes:
-		draw_circle(nodes[n], (rw + 8.0) / 2.0, ROAD_EDGE)
+		Cizim.daire(self, nodes[n], (rw + 8.0) / 2.0, ROAD_EDGE)
 	for i in edges.size():
 		if _paved(i):
 			draw_line(nodes[edges[i].x], nodes[edges[i].y], ROAD, rw)
 	for n: int in paved_nodes:
-		draw_circle(nodes[n], rw / 2.0, ROAD)
+		Cizim.daire(self, nodes[n], rw / 2.0, ROAD)
 	# Ortada kesik çizgi (kavşaklardan biraz önce biter)
 	for i in edges.size():
 		if not _paved(i):
@@ -167,10 +167,10 @@ func _draw_pond() -> void:
 		pts.append(top.lerp(Settings.POND, t) + Vector2(sin(t * PI * 2.0) * 8.0, 0.0))
 	draw_polyline(pts, WATER[1], 36.0, true)
 	draw_polyline(pts, WATER[0], 26.0, true)
-	draw_circle(Settings.POND, Settings.POND_RADIUS + 5.0, WATER[1])
-	draw_circle(Settings.POND, Settings.POND_RADIUS, WATER[0])
-	draw_circle(top, 18.0, WATER[1])
-	draw_circle(top, 13.0, WATER[0])
+	Cizim.daire(self, Settings.POND, Settings.POND_RADIUS + 5.0, WATER[1])
+	Cizim.daire(self, Settings.POND, Settings.POND_RADIUS, WATER[0])
+	Cizim.daire(self, top, 18.0, WATER[1])
+	Cizim.daire(self, top, 13.0, WATER[0])
 	for k in 3:
 		var a := _time * 0.8 + k * TAU / 3.0
 		draw_arc(Settings.POND + Vector2(cos(a), sin(a) * 0.5) * 16.0, 7.0, 0.0, PI, 8, Color(1, 1, 1, 0.6), 2.0)
@@ -207,7 +207,7 @@ func _draw_bridge() -> void:
 	for side in [deck.position.y, deck.end.y]:
 		draw_line(Vector2(deck.position.x, side), Vector2(deck.end.x, side), WOOD[1], 7.0)
 		for k in 4:
-			draw_circle(Vector2(deck.position.x + 6.0 + k * 26.6, side), 5.0, WOOD[1])
+			Cizim.daire(self, Vector2(deck.position.x + 6.0 + k * 26.6, side), 5.0, WOOD[1])
 
 
 # Kapalı yolların iki ucunda bariyer (açılırken yukarı kalkıp kaybolur)
@@ -241,7 +241,7 @@ func _draw_barrier(c: Vector2, side: Vector2, length: float, alpha: float) -> vo
 		var p := (a + up).lerp(b + up, float(k) / n)
 		var q := (a + up).lerp(b + up, float(k + 1) / n)
 		draw_line(p, q, Color(BARRIER[k % 2], alpha), 11.0)
-	draw_circle(a + up * 1.6, 5.0, Color("ffd23f", alpha))
+	Cizim.daire(self, a + up * 1.6, 5.0, Color("ffd23f", alpha))
 
 
 # Yaya geçidi: yolun üstünde beyaz çizgiler
@@ -276,8 +276,8 @@ func _draw_light() -> void:
 		var lit: bool = traffic.light == lamps[k][0]
 		var col: Color = lamps[k][1]
 		if lit:
-			draw_circle(p, 14.0, Color(col, 0.35))
-		draw_circle(p, 8.5, col if lit else col.darkened(0.6))
+			Cizim.daire(self, p, 14.0, Color(col, 0.35))
+		Cizim.daire(self, p, 8.5, col if lit else col.darkened(0.6))
 
 
 # Ördek ailesi: anne ve üç yavru; geçerken yürür ve sallanır, beklerken yolun kenarında durur
@@ -302,14 +302,14 @@ func _draw_ducks() -> void:
 func _draw_duck(p: Vector2, s: float, mother: bool, wave: bool) -> void:
 	var body := Color("ffffff") if mother else Color("ffe066")
 	draw_set_transform(p, 0.0, Vector2(1.0, 0.75))
-	draw_circle(Vector2.ZERO, 15.0 * s + 2.5, OUT)
-	draw_circle(Vector2.ZERO, 15.0 * s, body)
+	Cizim.daire(self, Vector2.ZERO, 15.0 * s + 2.5, OUT)
+	Cizim.daire(self, Vector2.ZERO, 15.0 * s, body)
 	draw_set_transform(Vector2.ZERO)
 	var head := p + Vector2(8.0, -14.0) * s
-	draw_circle(head, 9.0 * s + 2.5, OUT)
-	draw_circle(head, 9.0 * s, body)
+	Cizim.daire(self, head, 9.0 * s + 2.5, OUT)
+	Cizim.daire(self, head, 9.0 * s, body)
 	draw_colored_polygon(PackedVector2Array([head + Vector2(7.0, -1.0) * s, head + Vector2(16.0, 2.0) * s, head + Vector2(7.0, 5.0) * s]), Color("ff9a3d"))
-	draw_circle(head + Vector2(2.0, -2.0) * s, 2.0, OUT)
+	Cizim.daire(self, head + Vector2(2.0, -2.0) * s, 2.0, OUT)
 	if wave:
 		var wing := p + Vector2(-6.0, -6.0) * s
 		draw_line(wing, wing + Vector2(-10.0, -14.0 + sin(_time * 18.0) * 5.0) * s, OUT, 5.0)
@@ -319,10 +319,10 @@ func _draw_tree(base: Vector2) -> void:
 	draw_rect(Rect2(base.x - 7.0, base.y - 30.0, 14.0, 30.0), Color("a0663a"))
 	draw_rect(Rect2(base.x - 7.0, base.y - 30.0, 14.0, 30.0), OUT, false, 3.0)
 	for c in [Vector2(-16, -46), Vector2(16, -46), Vector2(0, -66)]:
-		draw_circle(base + c, 26.0, OUT)
+		Cizim.daire(self, base + c, 26.0, OUT)
 	for c in [Vector2(-16, -46), Vector2(16, -46), Vector2(0, -66)]:
-		draw_circle(base + c, 23.0, Color("5cc24a"))
-	draw_circle(base + Vector2(-6, -74), 8.0, Color(1, 1, 1, 0.35))
+		Cizim.daire(self, base + c, 23.0, Color("5cc24a"))
+	Cizim.daire(self, base + Vector2(-6, -74), 8.0, Color(1, 1, 1, 0.35))
 
 
 # Postane: geniş bina, üstünde büyük zarf tabelası

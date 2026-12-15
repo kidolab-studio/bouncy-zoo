@@ -14,7 +14,7 @@ func _draw() -> void:
 	draw_rect(road.grow_individual(0.0, 5.0, 0.0, 5.0), OUTLINE)
 	draw_rect(road, SAND)
 	for k in int(plan.screen.x / 90.0) + 1:
-		draw_circle(Vector2(30.0 + k * 90.0 + (k % 3) * 17.0, y + (k % 2) * 8.0 - 4.0), 4.0, SAND_DARK)
+		Cizim.daire(self, Vector2(30.0 + k * 90.0 + (k % 3) * 17.0, y + (k % 2) * 8.0 - 4.0), 4.0, SAND_DARK)
 
 
 func finish() -> void:

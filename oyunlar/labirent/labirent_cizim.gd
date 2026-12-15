@@ -192,15 +192,15 @@ func _draw() -> void:
 	for y in size.y:
 		for x in size.x:
 			var c := cell_center(Vector2i(x, y))
-			draw_circle(c + Vector2(-0.22, 0.24) * cell, cell * 0.035, dot)
-			draw_circle(c + Vector2(0.26, -0.2) * cell, cell * 0.03, dot)
+			Cizim.daire(self, c + Vector2(-0.22, 0.24) * cell, cell * 0.035, dot)
+			Cizim.daire(self, c + Vector2(0.26, -0.2) * cell, cell * 0.03, dot)
 	# Yolun izi
 	var width := cell * 0.3
 	var trail_color: Color = ground["path"]
 	for segment in _trail + ([_partial] if not _partial.is_empty() else []):
 		draw_line(segment[0], segment[1], trail_color, width)
-		draw_circle(segment[0], width / 2.0, trail_color)
-		draw_circle(segment[1], width / 2.0, trail_color)
+		Cizim.daire(self, segment[0], width / 2.0, trail_color)
+		Cizim.daire(self, segment[1], width / 2.0, trail_color)
 
 
 # Duvarlar: önce hepsinin koyu kenarı, sonra dolgusu, en üstte parlaklık (hepsi tek parça görünsün)
@@ -228,4 +228,4 @@ func _draw_walls() -> void:
 		for segment in segments:
 			_walls.draw_line(segment[0] + offset, segment[1] + offset, color, line_width)
 		for p in posts:
-			_walls.draw_circle(p + offset, line_width / 2.0, color)
+			Cizim.daire(_walls, p + offset, line_width / 2.0, color)

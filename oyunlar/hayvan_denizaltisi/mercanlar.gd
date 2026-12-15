@@ -41,11 +41,11 @@ class Piece extends Node2D:
 				for b in [[-0.5, 0.8], [0.0, 1.0], [0.45, 0.75]]:
 					var tip: Vector2 = base + Vector2.UP.rotated(b[0]) * size * float(b[1])
 					canvas.draw_line(base, tip, line, w * 2.6, true)
-					canvas.draw_circle(tip, w * 1.6, line)
+					Cizim.daire(canvas, tip, w * 1.6, line)
 				for b in [[-0.5, 0.8], [0.0, 1.0], [0.45, 0.75]]:
 					var tip: Vector2 = base + Vector2.UP.rotated(b[0]) * size * float(b[1])
 					canvas.draw_line(base, tip, fill, w * 1.5, true)
-					canvas.draw_circle(tip, w * 1.05, fill.lightened(0.25))
+					Cizim.daire(canvas, tip, w * 1.05, fill.lightened(0.25))
 			1:  # beyin (yuvarlak, kıvrımlı)
 				var c := base + Vector2(0.0, -size * 0.36)
 				_ellipse(canvas, c, Vector2(size * 0.5, size * 0.38) + Vector2.ONE * w * 0.6, line)
@@ -75,11 +75,11 @@ class Piece extends Node2D:
 			_:  # top kümesi
 				for b in [[-0.24, -0.2, 0.22], [0.24, -0.2, 0.22], [0.0, -0.5, 0.24], [-0.2, -0.78, 0.17], [0.22, -0.74, 0.15]]:
 					var c := base + Vector2(float(b[0]), float(b[1])) * size
-					canvas.draw_circle(c, float(b[2]) * size + w * 0.6, line)
+					Cizim.daire(canvas, c, float(b[2]) * size + w * 0.6, line)
 				for b in [[-0.24, -0.2, 0.22], [0.24, -0.2, 0.22], [0.0, -0.5, 0.24], [-0.2, -0.78, 0.17], [0.22, -0.74, 0.15]]:
 					var c := base + Vector2(float(b[0]), float(b[1])) * size
-					canvas.draw_circle(c, float(b[2]) * size, fill)
-					canvas.draw_circle(c + Vector2(-0.3, -0.35) * float(b[2]) * size, float(b[2]) * size * 0.3, fill.lightened(0.35))
+					Cizim.daire(canvas, c, float(b[2]) * size, fill)
+					Cizim.daire(canvas, c + Vector2(-0.3, -0.35) * float(b[2]) * size, float(b[2]) * size * 0.3, fill.lightened(0.35))
 
 	static func _ellipse(canvas: CanvasItem, center: Vector2, radius: Vector2, color: Color) -> void:
 		var pts := PackedVector2Array()

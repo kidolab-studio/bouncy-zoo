@@ -83,7 +83,7 @@ func _basligi_olustur(ust: float) -> void:
 
 func _geri_ciz() -> void:
 	var orta := _geri.size / 2.0
-	_geri.draw_circle(orta, 40.0, Color.WHITE)
+	Cizim.daire(_geri, orta, 40.0, Color.WHITE)
 	_geri.draw_arc(orta, 40.0, 0.0, TAU, 48, YAZI, 5.0, true)
 	_geri.draw_texture_rect(GERI, Rect2(orta - Vector2(22, 22), Vector2(44, 44)), false)
 
@@ -105,7 +105,7 @@ func _kartlari_olustur(sol: float, ust: float) -> void:
 		daire.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		daire.size = Vector2(120, 120)
 		daire.position = Vector2(30, (KART_YUKSEKLIGI - 120.0) / 2.0)
-		daire.draw.connect(func() -> void: daire.draw_circle(daire.size / 2.0, 60.0, bilgi[3]))
+		daire.draw.connect(func() -> void: Cizim.daire(daire, daire.size / 2.0, 60.0, bilgi[3]))
 		kart.add_child(daire)
 		daire.add_child(_simge(bilgi[0]))
 		var yazi_sol := 176.0

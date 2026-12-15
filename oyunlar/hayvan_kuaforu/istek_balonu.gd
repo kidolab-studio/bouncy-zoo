@@ -167,8 +167,8 @@ func _draw() -> void:
 	# Resmin zemini
 	var pc := portrait_center() * _bounce
 	var pr := portrait_radius() * _bounce
-	draw_circle(pc, pr + 5.0, OUT)
-	draw_circle(pc, pr, BACKDROP)
+	Cizim.daire(self, pc, pr + 5.0, OUT)
+	Cizim.daire(self, pc, pr, BACKDROP)
 	# Hizmet simgeleri: sıradaki sallanır, bitenlerde tik
 	var icon := size * 0.3 * _bounce
 	var row_y := rect.end.y - icon * 0.62
@@ -183,15 +183,15 @@ func _draw() -> void:
 			var k := icon / 200.0
 			for spot in NAIL_SPOTS:
 				draw_set_transform(at + (spot - Vector2(100, 100)).rotated(tilt) * k, tilt, Vector2(k * 8.0, k * 9.0))
-				draw_circle(Vector2.ZERO, 1.0, Color(_nail, tint.a))
+				Cizim.daire(self, Vector2.ZERO, 1.0, Color(_nail, tint.a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if i < done:
 			_draw_check(at + Vector2(icon * 0.3, icon * 0.28), icon * 0.24)
 
 
 func _draw_check(at: Vector2, r: float) -> void:
-	draw_circle(at, r + 4.0, OUT)
-	draw_circle(at, r, CHECK)
+	Cizim.daire(self, at, r + 4.0, OUT)
+	Cizim.daire(self, at, r, CHECK)
 	var points := PackedVector2Array([at + Vector2(-r * 0.5, 0.0), at + Vector2(-r * 0.12, r * 0.42), at + Vector2(r * 0.52, -r * 0.4)])
 	draw_polyline(points, Color.WHITE, r * 0.3, true)
 

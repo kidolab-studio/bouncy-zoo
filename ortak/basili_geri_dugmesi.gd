@@ -189,9 +189,9 @@ func _draw() -> void:
 	if _armed:
 		# Hafifçe atan parıltı: "bir daha dokun" der
 		var pulse := 0.5 + 0.5 * sin(_armed_age * 7.0)
-		draw_circle(center, radius + 8.0 + pulse * 8.0, Color(RING, 0.2 + pulse * 0.2))
-	draw_circle(center + Vector2(0, 6), radius - 6.0, Color(0.2, 0.1, 0.3, 0.16))
-	draw_circle(center, radius - 8.0, bg_color)
+		Cizim.daire(self, center, radius + 8.0 + pulse * 8.0, Color(RING, 0.2 + pulse * 0.2))
+	Cizim.daire(self, center + Vector2(0, 6), radius - 6.0, Color(0.2, 0.1, 0.3, 0.16))
+	Cizim.daire(self, center, radius - 8.0, bg_color)
 	draw_arc(center, radius - 8.0, 0.0, TAU, 48, BORDER, 5.0, true)
 	var icon_size := radius * 1.0
 	draw_texture_rect(icon, Rect2(center - Vector2(icon_size, icon_size) / 2.0, Vector2(icon_size, icon_size)), false)

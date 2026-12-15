@@ -126,10 +126,10 @@ func _draw_dots() -> void:
 	for i in count:
 		var c := dot_center(i)
 		var r := DOT_RADIUS * (1.0 + 0.5 * _dot_pops[i])
-		_dots.draw_circle(c, r + 3.5, OUT)
-		_dots.draw_circle(c, r, DOT_ON if i < filled else DOT_OFF)
+		Cizim.daire(_dots, c, r + 3.5, OUT)
+		Cizim.daire(_dots, c, r, DOT_ON if i < filled else DOT_OFF)
 		if i < filled:
-			_dots.draw_circle(c + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color(1, 1, 1, 0.7))
+			Cizim.daire(_dots, c + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color(1, 1, 1, 0.7))
 
 
 func _process(delta: float) -> void:

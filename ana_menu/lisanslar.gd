@@ -109,7 +109,7 @@ func _basligi_olustur() -> void:
 
 func _geri_ciz() -> void:
 	var orta := _geri.size / 2.0
-	_geri.draw_circle(orta, 40.0, Color.WHITE)
+	Cizim.daire(_geri, orta, 40.0, Color.WHITE)
 	_geri.draw_arc(orta, 40.0, 0.0, TAU, 48, YAZI, 5.0, true)
 	_geri.draw_texture_rect(GERI, Rect2(orta - Vector2(22, 22), Vector2(44, 44)), false)
 

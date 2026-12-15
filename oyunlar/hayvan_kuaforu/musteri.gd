@@ -353,10 +353,10 @@ class Cape extends Node2D:
 		var shade := PackedVector2Array([Vector2(40, 0), Vector2(92, 62), Vector2(56, 64), Vector2(20, 4)])
 		draw_colored_polygon(shade, Color(CLOTH_DARK, 0.5))
 		for p in [Vector2(-50, 36), Vector2(-14, 46), Vector2(26, 30), Vector2(58, 48), Vector2(-30, 18)]:
-			draw_circle(p, 5.0, Color(1, 1, 1, 0.85))
+			Cizim.daire(self, p, 5.0, Color(1, 1, 1, 0.85))
 		# Yaka: beyaz, boyun çevresinde
-		draw_circle(Vector2(0, -2), 30.0, OUT)
-		draw_circle(Vector2(0, -2), 25.0, Color.WHITE)
+		Cizim.daire(self, Vector2(0, -2), 30.0, OUT)
+		Cizim.daire(self, Vector2(0, -2), 25.0, Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -414,8 +414,8 @@ class Paw extends Node2D:
 		# Parmaklar, pati, pembe yastık; tırnaklar en üstte (parmak uçlarından dışarı)
 		for i in painted.size():
 			var toe := PAD + (_toe(i) - PAD) * amount
-			draw_circle(toe, 10.5 * amount + 3.5, OUT)
-			draw_circle(toe, 10.5 * amount, fur)
+			Cizim.daire(self, toe, 10.5 * amount + 3.5, OUT)
+			Cizim.daire(self, toe, 10.5 * amount, fur)
 		_ellipse(PAD, Vector2(36.0, 25.0) * amount, 0.0, OUT, 3.5)
 		_ellipse(PAD, Vector2(36.0, 25.0) * amount, 0.0, fur, 0.0)
 		_ellipse(PAD + Vector2(0, 5) * amount, Vector2(16.0, 11.0) * amount, 0.0, Color("ff9fc4"), 0.0)
@@ -427,7 +427,7 @@ class Paw extends Node2D:
 			_ellipse(nail, Vector2(nr * 0.9, nr * 1.1), dir.angle() + PI / 2.0, OUT, 3.5)
 			_ellipse(nail, Vector2(nr * 0.9, nr * 1.1), dir.angle() + PI / 2.0, c, 0.0)
 			if painted[i].a > 0.0:
-				draw_circle(nail + Vector2(-nr * 0.3, -nr * 0.35), nr * 0.25, Color(1, 1, 1, 0.8))
+				Cizim.daire(self, nail + Vector2(-nr * 0.3, -nr * 0.35), nr * 0.25, Color(1, 1, 1, 0.8))
 
 	func _ellipse(at: Vector2, radii: Vector2, rot: float, color: Color, outline: float) -> void:
 		var pts := PackedVector2Array()

@@ -120,17 +120,17 @@ func _draw() -> void:
 	# Kat noktaları (simgenin altında) ve alet rozetinin zemini
 	for k in dots:
 		var x := h * dots_x + (k - (dots - 1) * 0.5) * h * 0.11
-		draw_circle(Vector2(x, h * 0.36), h * 0.045, OUT)
-		draw_circle(Vector2(x, h * 0.36), h * 0.032, Color("ffd23f"))
+		Cizim.daire(self, Vector2(x, h * 0.36), h * 0.045, OUT)
+		Cizim.daire(self, Vector2(x, h * 0.36), h * 0.032, Color("ffd23f"))
 	if tool != "":
 		var at := Vector2(wd * 0.49, -h * 0.5)
-		draw_circle(at, h * 0.27, OUT)
-		draw_circle(at, h * 0.27 - w, Color("fff6b0"))
+		Cizim.daire(self, at, h * 0.27, OUT)
+		Cizim.daire(self, at, h * 0.27 - w, Color("fff6b0"))
 	# Çağıranın evi (kavşak tabelasındaki renk)
 	if house.a > 0.0:
 		var at := Vector2(-wd * 0.49, -h * 0.5)
-		draw_circle(at, h * 0.25, OUT)
-		draw_circle(at, h * 0.25 - w, Color("e6f6ff"))
+		Cizim.daire(self, at, h * 0.25, OUT)
+		Cizim.daire(self, at, h * 0.25 - w, Color("e6f6ff"))
 		var s := h * 0.26
 		var base := at + Vector2(0.0, s * 0.5)
 		var body := Rect2(base.x - s * 0.4, base.y - s * 0.62, s * 0.8, s * 0.62)
@@ -148,6 +148,6 @@ func _draw() -> void:
 		draw_line(plus + Vector2(-h * 0.04, 0.0), plus + Vector2(h * 0.04, 0.0), OUT, w * 1.2, true)
 		draw_line(plus + Vector2(0.0, -h * 0.04), plus + Vector2(0.0, h * 0.04), OUT, w * 1.2, true)
 	# Ortadaki ok: hayvan → olay
-	draw_circle(Vector2(0.0, 0.0), h * 0.09, SHADE)
+	Cizim.daire(self, Vector2(0.0, 0.0), h * 0.09, SHADE)
 	draw_line(Vector2(-h * 0.04, -h * 0.045), Vector2(h * 0.03, 0.0), OUT, w, true)
 	draw_line(Vector2(-h * 0.04, h * 0.045), Vector2(h * 0.03, 0.0), OUT, w, true)

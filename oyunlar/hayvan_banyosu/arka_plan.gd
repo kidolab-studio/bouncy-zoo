@@ -86,7 +86,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, band_top + tile * 0.5 - 6.0, screen.x, 6.0), BAND_DARK)
 	var dot := x0 + tile / 2.0
 	while dot < screen.x + tile:
-		draw_circle(Vector2(dot, band_top + tile * 0.25), tile * 0.08, Color.WHITE)
+		Cizim.daire(self, Vector2(dot, band_top + tile * 0.25), tile * 0.08, Color.WHITE)
 		dot += tile
 	# Süpürgelik ve zemin tahtaları
 	draw_rect(Rect2(0, floor_y, screen.x, screen.y - floor_y), FLOOR)

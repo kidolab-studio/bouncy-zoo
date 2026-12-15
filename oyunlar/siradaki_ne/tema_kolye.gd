@@ -22,9 +22,9 @@ func _ends() -> Array:
 func _draw() -> void:
 	if _pins:
 		for p in _ends():
-			draw_circle(p, 15.0, OUTLINE)
-			draw_circle(p, 10.0, PIN)
-			draw_circle(p + Vector2(-3, -3), 3.5, Color.WHITE)
+			Cizim.daire(self, p, 15.0, OUTLINE)
+			Cizim.daire(self, p, 10.0, PIN)
+			Cizim.daire(self, p + Vector2(-3, -3), 3.5, Color.WHITE)
 
 
 func _draw_track() -> void:

@@ -575,7 +575,7 @@ func _draw_dough(u: float, r: float, alpha: float = 1.0) -> void:
 	# Unlu benekler ve parıltı
 	for k in 7:
 		var ang := TAU * k / 7.0 + _phases[0]
-		draw_circle(Vector2(cos(ang), sin(ang) * 0.8) * r * u * 0.55, maxf(2.0, r * u * 0.03), Color(1, 1, 1, 0.55 * alpha))
+		Cizim.daire(self, Vector2(cos(ang), sin(ang) * 0.8) * r * u * 0.55, maxf(2.0, r * u * 0.03), Color(1, 1, 1, 0.55 * alpha))
 	_ellipse(Vector2(-0.35, -0.4) * r * u, Vector2(0.22, 0.09) * r * u, Color(1, 1, 1, 0.45 * alpha))
 
 
@@ -600,7 +600,7 @@ func _draw_cookie(u: float) -> void:
 		# Hamur benekleri (sırın altında kalır)
 		for k in 6:
 			var ang := TAU * k / 6.0 + _phases[0]
-			draw_circle(Vector2(cos(ang), sin(ang)) * u * 0.4, maxf(2.0, u * 0.025), Color(dark, 0.6))
+			Cizim.daire(self, Vector2(cos(ang), sin(ang)) * u * 0.4, maxf(2.0, u * 0.025), Color(dark, 0.6))
 	else:
 		var grow := ICING * (0.3 + 0.7 * clampf(icing, 0.0, 1.0))
 		var colors: Array = Settings.COLORS[icing_color]
@@ -646,7 +646,7 @@ func _draw_cups(u: float) -> void:
 				dome.append(Vector2(x + cos(ang) * (CUP_HALF + 0.03) * u, top + sin(ang) * h))
 			draw_colored_polygon(dome, BATTER.lerp(BAKED, bake))
 			_outline(dome, 4.5)
-			draw_circle(Vector2(x - CUP_HALF * 0.4 * u, top - h * 0.6), u * 0.035, Color(1, 1, 1, 0.5))
+			Cizim.daire(self, Vector2(x - CUP_HALF * 0.4 * u, top - h * 0.6), u * 0.035, Color(1, 1, 1, 0.5))
 		# Krema: ortadan yukarı doğru üç kat ve sivri tepe
 		var f: float = frost[i]
 		if f > 0.01:
@@ -714,8 +714,8 @@ func _draw_cake(u: float) -> void:
 				break
 			for j in 9:
 				var bead := Vector2(lerpf(-w * 0.9, w * 0.9, j / 8.0), y + sin(j * 0.7) * 1.5)
-				draw_circle(bead, 0.055 * u + 2.0, colors[2])
-				draw_circle(bead, 0.055 * u, colors[0])
+				Cizim.daire(self, bead, 0.055 * u + 2.0, colors[2])
+				Cizim.daire(self, bead, 0.055 * u, colors[0])
 		_ellipse(Vector2(0.0, top_y), Vector2(w + 3.0, ry), colors[1])
 		_ellipse(Vector2(-w * 0.3, top_y - ry * 0.2), Vector2(w * 0.4, ry * 0.4), Color(colors[0], 0.7))
 		_ellipse_outline(Vector2(0.0, top_y), Vector2(w + 3.0, ry), 4.0, colors[2])
@@ -766,11 +766,11 @@ func _draw_tart(u: float) -> void:
 	_outline(wall, 4.5)
 	for k in 28:
 		var a := TAU * k / 28.0
-		draw_circle(c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u, 0.09 * u + 3.0, OUT)
+		Cizim.daire(self, c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u, 0.09 * u + 3.0, OUT)
 	_ellipse(c, TART_OUTER * u, CRUST)
 	for k in 28:
 		var a := TAU * k / 28.0
-		draw_circle(c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u, 0.09 * u, CRUST)
+		Cizim.daire(self, c + Vector2(cos(a) * TART_OUTER.x, sin(a) * TART_OUTER.y) * u, 0.09 * u, CRUST)
 	_ellipse(c, TART_INNER * u, CRUST_DARK)
 	_ellipse_outline(c, TART_INNER * u, 3.5)
 	# Krema ortadan dolar
@@ -813,11 +813,11 @@ func _draw_donut(u: float) -> void:
 		for k in 9:
 			var a := TAU * k / 9.0 + _phases[0]
 			var p := down + Vector2.from_angle(a) * (mid + width * 0.38)
-			draw_circle(p, width * 0.12, colors[1])
+			Cizim.daire(self, p, width * 0.12, colors[1])
 		draw_arc(down, mid - width * 0.15, -2.5, -1.4, 12, Color(colors[0], 0.9), width * 0.14, true)
 	if bake < 0.02 and icing < 0.02:
 		for k in 6:
-			draw_circle(down + Vector2.from_angle(TAU * k / 6.0 + _phases[0]) * mid, maxf(2.0, u * 0.025), Color(dark, 0.6))
+			Cizim.daire(self, down + Vector2.from_angle(TAU * k / 6.0 + _phases[0]) * mid, maxf(2.0, u * 0.025), Color(dark, 0.6))
 	# Sır kasesinin önü (batırılırken)
 	if dip > 0.01 and icing_color != "":
 		var colors: Array = Settings.COLORS[icing_color]
@@ -888,7 +888,7 @@ func _draw_stack(u: float, at: Vector2, s: float, count: int) -> void:
 			var x := c.x + (k - 2) * rx * 0.38
 			var length := (0.1 + 0.25 * fmod(k * 0.37 + _phases[0], 1.0)) * u * s * count * 0.5 * icing
 			draw_line(Vector2(x, top + ry * 0.6), Vector2(x, top + ry * 0.6 + length), Color(HONEY, 0.95), 0.07 * u * s)
-			draw_circle(Vector2(x, top + ry * 0.6 + length), 0.045 * u * s, HONEY)
+			Cizim.daire(self, Vector2(x, top + ry * 0.6 + length), 0.045 * u * s, HONEY)
 		_ellipse(Vector2(c.x - rx * 0.25, top - ry * 0.25), Vector2(rx * 0.2, ry * 0.25), Color(1, 1, 1, 0.6 * icing))
 
 

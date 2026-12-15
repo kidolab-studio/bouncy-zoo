@@ -28,8 +28,8 @@ static func draw_footprint(ci: CanvasItem, kind: String, center: Vector2, size: 
 			var heel := Vector2(0, 0.18)
 			for tip: Vector2 in [Vector2(-0.32, -0.32), Vector2(0, -0.46), Vector2(0.32, -0.32), Vector2(0, 0.48)]:
 				ci.draw_line(at.call(heel), at.call(tip), color, 0.11 * s, true)
-				ci.draw_circle(at.call(tip), 0.055 * s, color)
-			ci.draw_circle(at.call(heel), 0.1 * s, color)
+				Cizim.daire(ci, at.call(tip), 0.055 * s, color)
+			Cizim.daire(ci, at.call(heel), 0.1 * s, color)
 		"uzun":
 			_oval(ci, at, Vector2(0, 0.14), Vector2(0.17, 0.34), color)
 			for x in [-0.19, -0.065, 0.065, 0.19]:
@@ -40,9 +40,9 @@ static func draw_footprint(ci: CanvasItem, kind: String, center: Vector2, size: 
 				var x := -0.18 + k * 0.12
 				var tip := Vector2(x * 1.4, -0.42 + absf(x) * 0.3)
 				ci.draw_line(at.call(Vector2(x, 0.02)), at.call(tip), color, 0.09 * s, true)
-				ci.draw_circle(at.call(tip), 0.045 * s, color)
+				Cizim.daire(ci, at.call(tip), 0.045 * s, color)
 			ci.draw_line(at.call(Vector2(-0.18, 0.18)), at.call(Vector2(-0.44, 0.0)), color, 0.09 * s, true)
-			ci.draw_circle(at.call(Vector2(-0.44, 0.0)), 0.045 * s, color)
+			Cizim.daire(ci, at.call(Vector2(-0.44, 0.0)), 0.045 * s, color)
 
 
 ## Olay yerindeki iz: üç ayak izi arka arkaya (ortası center), yürüyüş yönüne dönük
@@ -84,7 +84,7 @@ static func draw_scene_clue(ci: CanvasItem, clue: Dictionary, at: Vector2) -> vo
 			draw_trail(ci, clue["value"], at, Settings.FOOTPRINT_SIZE, Settings.TRAIL_STEP, MUD)
 		"food":
 			for k in 4:
-				ci.draw_circle(at + Vector2(-38.0 + k * 26.0, 30.0 + (k % 2) * 8.0), 5.0, Color("d9a86a"))
+				Cizim.daire(ci, at + Vector2(-38.0 + k * 26.0, 30.0 + (k % 2) * 8.0), 5.0, Color("d9a86a"))
 			draw_food(ci, clue["value"], at, Settings.SCENE_CLUE_SIZE * 0.85)
 		_:
 			draw_clue(ci, clue["kind"], clue["value"], at, Settings.SCENE_CLUE_SIZE)
@@ -98,14 +98,14 @@ static func draw_fur(ci: CanvasItem, fur: String, center: Vector2, size: float, 
 	var puffs := [[Vector2(-0.22, 0.08), 0.2], [Vector2(0.0, -0.06), 0.24], [Vector2(0.22, 0.06), 0.2],
 		[Vector2(-0.1, 0.2), 0.18], [Vector2(0.12, 0.2), 0.18], [Vector2(0.3, -0.1), 0.12], [Vector2(-0.3, -0.08), 0.12]]
 	for puff: Array in puffs:
-		ci.draw_circle(center + puff[0] * size, puff[1] * size + 4.0, Color(OUT, alpha))
+		Cizim.daire(ci, center + puff[0] * size, puff[1] * size + 4.0, Color(OUT, alpha))
 	for puff: Array in puffs:
-		ci.draw_circle(center + puff[0] * size, puff[1] * size, main)
+		Cizim.daire(ci, center + puff[0] * size, puff[1] * size, main)
 	# Kıvrık tüyler ve parıltı
 	for k in 4:
 		var at: Vector2 = center + Vector2(-0.2 + k * 0.13, -0.02 + (k % 2) * 0.12) * size
 		ci.draw_arc(at, size * 0.07, PI * 0.1, PI * 1.3, 8, dark, maxf(size * 0.035, 2.0), true)
-	ci.draw_circle(center + Vector2(-0.08, -0.16) * size, size * 0.06, Color(1, 1, 1, 0.55 * alpha))
+	Cizim.daire(ci, center + Vector2(-0.08, -0.16) * size, size * 0.06, Color(1, 1, 1, 0.55 * alpha))
 
 
 static func draw_food(ci: CanvasItem, food: String, center: Vector2, size: float, alpha: float = 1.0) -> void:

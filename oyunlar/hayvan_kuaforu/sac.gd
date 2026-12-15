@@ -528,7 +528,7 @@ func _draw() -> void:
 	# Dış hat: kepçe, topuz ve bütün tutamlar kalın koyu çizgiyle (tek parça görünür)
 	draw_colored_polygon(_grow(cap, 3.0), OUT)
 	if bun:
-		draw_circle(clip_position(), _bun_radius() + 3.0, OUT)
+		Cizim.daire(self, clip_position(), _bun_radius() + 3.0, OUT)
 	for i in strands.size():
 		_draw_hair_strand(i, all[i], OUT, 6.0)
 	draw_colored_polygon(cap, base[1])
@@ -548,7 +548,7 @@ func _draw() -> void:
 			draw_polyline(pts.slice(1, n), Color(_shade(i)[0], 0.9), WIDTH * 0.22, true)
 	_draw_cap_shine(base[0])
 	if bun:
-		draw_circle(clip_position(), _bun_radius() + 4.0, OUT)
+		Cizim.daire(self, clip_position(), _bun_radius() + 4.0, OUT)
 		_draw_bun(base)
 		_draw_clip()
 	for i in strands.size():
@@ -583,7 +583,7 @@ func _draw_hair_strand(i: int, pts: PackedVector2Array, fill: Color, extra: floa
 	if curl <= 0.0:
 		return
 	for ball in _curl_balls(pts, width):
-		draw_circle(Vector2(ball.x, ball.y), ball.z * curl + extra / 2.0, fill)
+		Cizim.daire(self, Vector2(ball.x, ball.y), ball.z * curl + extra / 2.0, fill)
 
 
 # Kıvırcık tutamın topları (x, y, yarıçap): kökten uca eşit aralıkla, uca doğru biraz küçülür
@@ -605,9 +605,9 @@ func _curl_balls(pts: PackedVector2Array, width: float) -> Array[Vector3]:
 # Bukle işareti: tutamın dibinde beyaz yuvarlak içinde pembe kıvrım (ipucunda parlar)
 func _draw_mark(at: Vector2) -> void:
 	if _flash > 0.0:
-		draw_circle(at, 16.0 + 8.0 * _flash, Color(GLOW, 0.6 * _flash))
-	draw_circle(at, 13.0, OUT)
-	draw_circle(at, 10.0, Color.WHITE)
+		Cizim.daire(self, at, 16.0 + 8.0 * _flash, Color(GLOW, 0.6 * _flash))
+	Cizim.daire(self, at, 13.0, OUT)
+	Cizim.daire(self, at, 10.0, Color.WHITE)
 	var spiral := PackedVector2Array()
 	for k in 18:
 		var t := k / 17.0
@@ -631,7 +631,7 @@ func _bun_radius() -> float:
 func _draw_bun(base: Array[Color]) -> void:
 	var at := clip_position()
 	var r := _bun_radius()
-	draw_circle(at, r, base[1])
+	Cizim.daire(self, at, r, base[1])
 	for k in 3:
 		var arc := PackedVector2Array()
 		for j in 9:
@@ -701,15 +701,15 @@ func _draw_strand(pts: PackedVector2Array, fill: Color, extra: float, width: flo
 		draw_polyline(pts, fill, width * 0.8 + extra, true)
 	else:
 		draw_colored_polygon(left, fill)
-	draw_circle(pts[0], (width + extra) / 2.0, fill)
-	draw_circle(pts[n - 1], (width * 0.55 + extra) / 2.0, fill)
+	Cizim.daire(self, pts[0], (width + extra) / 2.0, fill)
+	Cizim.daire(self, pts[n - 1], (width * 0.55 + extra) / 2.0, fill)
 
 
 # Düğüm: tutamın üstünde karmakarışık küçük yumak (çözüldükçe küçülür)
 func _draw_knot(at: Vector2, amount: float, dark: Color) -> void:
 	var r := 13.0 * (0.4 + 0.6 * amount)
 	if _flash > 0.0:
-		draw_circle(at, r + 10.0 * _flash, Color(GLOW, 0.6 * _flash))
+		Cizim.daire(self, at, r + 10.0 * _flash, Color(GLOW, 0.6 * _flash))
 	var loops := PackedVector2Array()
 	for k in 40:
 		var t := k / 39.0 * TAU * 2.5
@@ -724,27 +724,27 @@ func _draw_spot(at: Vector2, p: float) -> void:
 	var foam := p if p < 1.0 else clampf(2.0 - p, 0.0, 1.0)
 	var drops := clampf(p - 1.0, 0.0, 1.0) if p < 2.0 else clampf(3.0 - p, 0.0, 1.0)
 	if _flash > 0.0 and p < 3.0:
-		draw_circle(at, 26.0 + 8.0 * _flash, Color(GLOW, 0.5 * _flash))
+		Cizim.daire(self, at, 26.0 + 8.0 * _flash, Color(GLOW, 0.5 * _flash))
 	if dirt > 0.05:
 		# Toz: gri benekler ve saça takılmış küçük yeşil yaprak
 		for o in [Vector2(-9, -2), Vector2(8, -8), Vector2(3, 9), Vector2(-4, 10)]:
-			draw_circle(at + o, 6.0 * dirt + 2.0, Color(OUT, 0.6 * dirt))
-			draw_circle(at + o, 6.0 * dirt, Color(DUST, dirt))
+			Cizim.daire(self, at + o, 6.0 * dirt + 2.0, Color(OUT, 0.6 * dirt))
+			Cizim.daire(self, at + o, 6.0 * dirt, Color(DUST, dirt))
 		var leaf := PackedVector2Array([at + Vector2(-2, -4), at + Vector2(10, -16) * dirt + Vector2(-2, -4), at + Vector2(18, -2) * dirt + Vector2(-2, -4), at + Vector2(8, 4) * dirt + Vector2(-2, -4)])
 		draw_colored_polygon(Geometry2D.offset_polygon(leaf, 2.5)[0], Color(OUT, dirt))
 		draw_colored_polygon(leaf, Color(LEAF, dirt))
 	if foam > 0.0:
 		for o in [Vector2(-10, 0), Vector2(8, -6), Vector2(4, 9), Vector2(-3, -12), Vector2(13, 6)]:
 			var r := 9.0 * foam
-			draw_circle(at + o, r + 2.0, Color(OUT, 0.6 * foam))
-			draw_circle(at + o, r, Color(FOAM, foam))
-			draw_circle(at + o + Vector2(-r * 0.35, -r * 0.35), r * 0.25, Color(1, 1, 1, foam))
+			Cizim.daire(self, at + o, r + 2.0, Color(OUT, 0.6 * foam))
+			Cizim.daire(self, at + o, r, Color(FOAM, foam))
+			Cizim.daire(self, at + o + Vector2(-r * 0.35, -r * 0.35), r * 0.25, Color(1, 1, 1, foam))
 	if drops > 0.05:
 		for o in [Vector2(-9, 6), Vector2(6, 12), Vector2(10, -4)]:
 			var r := 4.5 * drops
 			var drop := PackedVector2Array([at + o + Vector2(0, -r * 2.0), at + o + Vector2(r, 0), at + o + Vector2(0, r), at + o + Vector2(-r, 0)])
 			draw_colored_polygon(drop, Color(DROP, drops))
-			draw_circle(at + o, r, Color(DROP, drops))
+			Cizim.daire(self, at + o, r, Color(DROP, drops))
 
 
 # Kesik çizgi: tutamların kesileceği yay (beyaz zeminli koyu kesik çizgi); ipucunda parlar

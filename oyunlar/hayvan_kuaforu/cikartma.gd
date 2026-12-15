@@ -55,13 +55,13 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var r := diameter / 2.0
 	if not filled:
-		draw_circle(Vector2.ZERO, r, Color(1, 1, 1, 0.45))
+		Cizim.daire(self, Vector2.ZERO, r, Color(1, 1, 1, 0.45))
 		draw_arc(Vector2.ZERO, r - 3.0, 0.0, TAU, 48, Color(OUT, 0.25), 4.0, true)
 		return
 	# Rozetin içi saçın renginin açık tonu
 	var colors: Array = Settings.HAIR_COLORS.get(hair_color, Settings.HAIR_COLORS["kahve"])
-	draw_circle(Vector2(0, 5), r + 2.0, Color(OUT, 0.18))
-	draw_circle(Vector2.ZERO, r + 3.0, OUT)
-	draw_circle(Vector2.ZERO, r, Color.WHITE)
-	draw_circle(Vector2.ZERO, r * 0.86, Color(colors[0]).lerp(Color.WHITE, 0.55))
+	Cizim.daire(self, Vector2(0, 5), r + 2.0, Color(OUT, 0.18))
+	Cizim.daire(self, Vector2.ZERO, r + 3.0, OUT)
+	Cizim.daire(self, Vector2.ZERO, r, Color.WHITE)
+	Cizim.daire(self, Vector2.ZERO, r * 0.86, Color(colors[0]).lerp(Color.WHITE, 0.55))
 	draw_arc(Vector2.ZERO, r * 0.7, PI * 1.1, PI * 1.45, 12, Color(1, 1, 1, 0.7), r * 0.07, true)

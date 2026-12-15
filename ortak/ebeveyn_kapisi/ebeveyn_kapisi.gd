@@ -200,7 +200,7 @@ func _simge_ciz(simge: Control, deger: String) -> void:
 
 func _kapat_ciz() -> void:
 	var orta := _kapat.size / 2.0
-	_kapat.draw_circle(orta, 40.0, Color.WHITE)
+	Cizim.daire(_kapat, orta, 40.0, Color.WHITE)
 	_kapat.draw_arc(orta, 40.0, 0.0, TAU, 48, YAZI, 5.0, true)
 	_kapat.draw_texture_rect(GERI, Rect2(orta - Vector2(22, 22), Vector2(44, 44)), false)
 

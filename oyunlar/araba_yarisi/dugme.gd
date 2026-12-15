@@ -31,8 +31,8 @@ func pop() -> void:
 func _draw() -> void:
 	var center := size / 2.0
 	var radius := minf(size.x, size.y) / 2.0
-	draw_circle(center + Vector2(0, 6), radius - 5.0, Color(0.15, 0.1, 0.3, 0.2))
-	draw_circle(center, radius - 6.0, fill)
+	Cizim.daire(self, center + Vector2(0, 6), radius - 5.0, Color(0.15, 0.1, 0.3, 0.2))
+	Cizim.daire(self, center, radius - 6.0, fill)
 	draw_arc(center, radius - 6.0, 0.0, TAU, 64, border, 5.0, true)
 	if icon:
 		var side := radius * 2.0 * icon_scale

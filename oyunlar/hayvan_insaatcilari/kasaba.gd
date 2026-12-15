@@ -353,7 +353,7 @@ func _draw_road(road: Vector2) -> void:
 		var x := fmod(screen.x / 2.0, 53.0) - 53.0
 		var k := 0
 		while x < screen.x:
-			draw_circle(Vector2(x, mid + ((k * 7) % 5 - 2) * (road.y - road.x) * 0.08), 4.0, ROAD_STONE)
+			Cizim.daire(self, Vector2(x, mid + ((k * 7) % 5 - 2) * (road.y - road.x) * 0.08), 4.0, ROAD_STONE)
 			x += 53.0
 			k += 1
 		return
@@ -420,9 +420,9 @@ func _hills(base_y: float, height: float, wave: float) -> void:
 func _cloud(c: Vector2, s: float) -> void:
 	var parts := [[Vector2(-40, 8), 26.0], [Vector2(0, -6), 36.0], [Vector2(40, 8), 26.0], [Vector2(0, 14), 28.0]]
 	for p in parts:
-		draw_circle(c + p[0] * s, (p[1] + 4.0) * s, Color(OUT, 0.1))
+		Cizim.daire(self, c + p[0] * s, (p[1] + 4.0) * s, Color(OUT, 0.1))
 	for p in parts:
-		draw_circle(c + p[0] * s, p[1] * s, Color.WHITE)
+		Cizim.daire(self, c + p[0] * s, p[1] * s, Color.WHITE)
 
 
 func _ellipse(center: Vector2, radius: Vector2, color: Color) -> void:

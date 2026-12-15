@@ -93,7 +93,7 @@ func _draw_mirror() -> void:
 	for k in 7:
 		var a := PI + PI * (k + 0.5) / 7.0
 		var r := w / 2.0 + 8.0
-		draw_circle(Vector2(_mirror.get_center().x, _mirror.position.y + w / 2.0) + Vector2.from_angle(a) * r, 5.0, Color.WHITE)
+		Cizim.daire(self, Vector2(_mirror.get_center().x, _mirror.position.y + w / 2.0) + Vector2.from_angle(a) * r, 5.0, Color.WHITE)
 
 
 # Dikdörtgenin üstü yarım daire olan kemer biçimi
@@ -117,15 +117,15 @@ func _draw_door() -> void:
 	draw_rect(glass.grow(4.0), OUT)
 	draw_rect(glass, SKY)
 	draw_rect(Rect2(glass.position.x, glass.end.y - glass.size.y * 0.25, glass.size.x, glass.size.y * 0.25), GRASS)
-	draw_circle(glass.position + Vector2(glass.size.x * 0.65, glass.size.y * 0.25), 16.0, Color.WHITE)
-	draw_circle(glass.position + Vector2(glass.size.x * 0.5, glass.size.y * 0.27), 12.0, Color.WHITE)
+	Cizim.daire(self, glass.position + Vector2(glass.size.x * 0.65, glass.size.y * 0.25), 16.0, Color.WHITE)
+	Cizim.daire(self, glass.position + Vector2(glass.size.x * 0.5, glass.size.y * 0.27), 12.0, Color.WHITE)
 	draw_line(glass.position + Vector2(glass.size.x * 0.15, glass.size.y * 0.7), glass.position + Vector2(glass.size.x * 0.45, glass.size.y * 0.35), Color(1, 1, 1, 0.6), 8.0, true)
 	var panel := Rect2(d.position.x + 18, d.end.y - d.size.y * 0.25 + 6.0, d.size.x - 36, d.size.y * 0.25 - 24.0)
 	draw_rect(panel.grow(3.0), OUT)
 	draw_rect(panel, DOOR.lightened(0.25))
 	var knob := Vector2(d.end.x - 26.0, d.end.y - d.size.y * 0.36)
-	draw_circle(knob, 12.0, OUT)
-	draw_circle(knob, 8.0, FRAME)
+	Cizim.daire(self, knob, 12.0, OUT)
+	Cizim.daire(self, knob, 8.0, FRAME)
 
 
 # Tepeden sarkan iki yuvarlak lamba (aynanın iki yanında)
@@ -137,11 +137,11 @@ func _draw_lamps() -> void:
 		draw_line(Vector2(lamp.x, 0), lamp, OUT, 4.0)
 		var glow := PackedVector2Array([lamp, lamp + Vector2(-110, 260), lamp + Vector2(110, 260)])
 		draw_colored_polygon(glow, Color(1.0, 0.96, 0.7, 0.18))
-		draw_circle(lamp + Vector2(0, 16), 30.0, OUT)
-		draw_circle(lamp + Vector2(0, 16), 25.0, Color("ff9fc4"))
+		Cizim.daire(self, lamp + Vector2(0, 16), 30.0, OUT)
+		Cizim.daire(self, lamp + Vector2(0, 16), 25.0, Color("ff9fc4"))
 		draw_rect(Rect2(lamp.x - 30.0, lamp.y + 16.0, 60.0, 16.0), Color("ff9fc4"))
 		draw_line(Vector2(lamp.x - 32.0, lamp.y + 32.0), Vector2(lamp.x + 32.0, lamp.y + 32.0), OUT, 5.0)
-		draw_circle(lamp + Vector2(0, 34), 12.0, LAMP)
+		Cizim.daire(self, lamp + Vector2(0, 34), 12.0, LAMP)
 
 
 # Lila ve beyaz damalı zemin (ekranın sonuna kadar)

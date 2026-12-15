@@ -470,7 +470,7 @@ func _draw_front() -> void:
 			var h := absf(sin(j * 12.9898 + i * 3.1) * 43758.5453)
 			h -= floorf(h)
 			var p := at + Vector2((h - 0.5) * Settings.DUST_SIZE.x * 0.8, (fmod(h * 7.0, 1.0) - 0.5) * Settings.DUST_SIZE.y * 0.8)
-			_front.draw_circle(p, 5.0 + h * 5.0, Color(1, 1, 1, 0.45 * _powder[i]))
+			Cizim.daire(_front, p, 5.0 + h * 5.0, Color(1, 1, 1, 0.45 * _powder[i]))
 	for k in case["clues"].size():
 		var clue: Dictionary = case["clues"][k]
 		if clue["find"] == "dust" and _rub[k] > 0.0:
@@ -483,7 +483,7 @@ func _draw_front() -> void:
 		if not found[k]:
 			continue
 		if _found_glow[k] > 0.0:
-			_front.draw_circle(clue["at"], 90.0 + 30.0 * (1.0 - _found_glow[k]), Color(1.0, 0.85, 0.3, 0.35 * _found_glow[k]))
+			Cizim.daire(_front, clue["at"], 90.0 + 30.0 * (1.0 - _found_glow[k]), Color(1.0, 0.85, 0.3, 0.35 * _found_glow[k]))
 		if clue["find"] == "scan" or clue["find"] == "lift":
 			Clue.draw_scene_clue(_front, clue, clue["at"])
 	var covers: Array = _info["covers"]
@@ -534,9 +534,9 @@ func _draw_lens() -> void:
 	var b := handle_dir * (r + 70.0)
 	_lens_node.draw_line(a, b, OUT, 30.0, true)
 	_lens_node.draw_line(a, b, Color("b0703a"), 20.0, true)
-	_lens_node.draw_circle(b, 15.0, OUT)
-	_lens_node.draw_circle(b, 10.0, Color("b0703a"))
-	_lens_node.draw_circle(Vector2.ZERO, r, Color(0.85, 0.95, 1.0, 0.16))
+	Cizim.daire(_lens_node, b, 15.0, OUT)
+	Cizim.daire(_lens_node, b, 10.0, Color("b0703a"))
+	Cizim.daire(_lens_node, Vector2.ZERO, r, Color(0.85, 0.95, 1.0, 0.16))
 	_lens_node.draw_arc(Vector2.ZERO, r + 6.0, 0.0, TAU, 48, OUT, 20.0, true)
 	_lens_node.draw_arc(Vector2.ZERO, r + 6.0, 0.0, TAU, 48, Color("3fae9c"), 11.0, true)
 	_lens_node.draw_arc(Vector2.ZERO, r - 16.0, -2.6, -1.7, 10, Color(1, 1, 1, 0.75), 7.0, true)
@@ -553,7 +553,7 @@ func _draw_lamp(r: float) -> void:
 	outline.append(body[0])
 	_lens_node.draw_polyline(outline, OUT, 5.0, true)
 	_lens_node.draw_line(top + Vector2(-30, 4), top + Vector2(30, 4), Color("fff6c8"), 6.0)
-	_lens_node.draw_circle(top + Vector2(0, 60), 7.0, Color("f05a5a"))
+	Cizim.daire(_lens_node, top + Vector2(0, 60), 7.0, Color("f05a5a"))
 	_draw_progress(r * 1.15)
 
 

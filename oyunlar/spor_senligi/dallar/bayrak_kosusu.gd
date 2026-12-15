@@ -191,7 +191,7 @@ func _draw_ground() -> void:
 		var foot := Vector2(Settings.RELAY_FINISH + side * 60.0, Settings.GROUND_Y + 30.0)
 		_ground.draw_line(foot, Vector2(foot.x, Settings.GROUND_Y - 160.0), OUT, 9.0)
 		_ground.draw_line(foot, Vector2(foot.x, Settings.GROUND_Y - 160.0), Color.WHITE, 5.0)
-		_ground.draw_circle(Vector2(foot.x, Settings.GROUND_Y - 164.0), 8.0, GOLD)
+		Cizim.daire(_ground, Vector2(foot.x, Settings.GROUND_Y - 164.0), 8.0, GOLD)
 		if _ribbon_broken:
 			var p := Vector2(foot.x, Settings.GROUND_Y - 62.0)
 			var tail := PackedVector2Array([p, p + Vector2(-side * 16.0, 26.0), p + Vector2(-side * 6.0, 52.0)])
@@ -209,7 +209,7 @@ func _draw_front() -> void:
 	if phase == Phase.HANDOFF:
 		var target := hand(runner + 1)
 		_front.draw_arc(target, 34.0 + 5.0 * sin(_time * 5.0), 0.0, TAU, 32, Color(GOLD, 0.9), 6.0)
-		_front.draw_circle(baton, 30.0 + 4.0 * sin(_time * 6.0), Color(GOLD, 0.35))
+		Cizim.daire(_front, baton, 30.0 + 4.0 * sin(_time * 6.0), Color(GOLD, 0.35))
 	if phase != Phase.DONE:
 		var dir := Vector2.from_angle(-0.5)
 		_front.draw_line(baton - dir * 26.0, baton + dir * 26.0, OUT, 15.0)

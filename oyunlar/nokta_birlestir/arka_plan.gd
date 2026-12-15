@@ -33,7 +33,7 @@ func _draw() -> void:
 	while y < _size.y + DOT_SPACING:
 		var x := DOT_SPACING * (0.5 if line % 2 == 0 else 1.0)
 		while x < _size.x + DOT_SPACING:
-			draw_circle(Vector2(x, y), 9.0, dot)
+			Cizim.daire(self, Vector2(x, y), 9.0, dot)
 			x += DOT_SPACING
 		y += DOT_SPACING * 0.75
 		line += 1

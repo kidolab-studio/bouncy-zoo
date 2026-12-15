@@ -279,8 +279,8 @@ func _draw_body() -> void:
 		var tip := hub + Vector2(0.0, sin(a) * u * 0.12)
 		var blade := PackedVector2Array([hub + Vector2(-0.015 * u, 0), tip + Vector2(-0.03 * u, 0), tip + Vector2(0.03 * u, 0), hub + Vector2(0.015 * u, 0)])
 		_outlined(blade, METAL, w * 0.8)
-	_body.draw_circle(hub, u * 0.035, OUT)
-	_body.draw_circle(hub, u * 0.022, METAL)
+	Cizim.daire(_body, hub, u * 0.035, OUT)
+	Cizim.daire(_body, hub, u * 0.022, METAL)
 	# Kule ve kapak
 	var tower := Rect2(Vector2(-0.15, -0.33) * u, Vector2(0.24, 0.2) * u)
 	_round_rect(tower.grow(w), u * 0.06, OUT)
@@ -300,13 +300,13 @@ func _draw_body() -> void:
 		lid.append(Vector2(0.07 * u + cos(a) * 0.07 * u, sin(a) * 0.045 * u).rotated(lid_angle) + hinge)
 	_outlined(lid, STRIPE, w * 0.8)
 	if hatch_open > 0.05:
-		_body.draw_circle(Vector2(-0.03, -0.33) * u, u * 0.055, OUT)
+		Cizim.daire(_body, Vector2(-0.03, -0.33) * u, u * 0.055, OUT)
 	# Kaldırma balonu aleti: kulenin arkasında katlı sarı balon
 	if tool == "balon":
 		var pack := Vector2(-0.24, -0.2) * u
-		_body.draw_circle(pack, u * 0.06 + w, OUT)
-		_body.draw_circle(pack, u * 0.06, Color("ffd23f"))
-		_body.draw_circle(pack + Vector2(-0.02, -0.02) * u, u * 0.018, Color(1, 1, 1, 0.7))
+		Cizim.daire(_body, pack, u * 0.06 + w, OUT)
+		Cizim.daire(_body, pack, u * 0.06, Color("ffd23f"))
+		Cizim.daire(_body, pack + Vector2(-0.02, -0.02) * u, u * 0.018, Color(1, 1, 1, 0.7))
 	# Gövde (yuvarlak uçlu kapsül)
 	var hull := _capsule(Rect2(Vector2(-0.44, -0.17) * u, Vector2(0.84, 0.36) * u))
 	_body.draw_colored_polygon(_grow(hull, w), OUT)
@@ -320,9 +320,9 @@ func _draw_body() -> void:
 	# Küçük lombozlar
 	for x in [-0.08, -0.26]:
 		var c := Vector2(x, -0.02) * u
-		_body.draw_circle(c, u * 0.055, OUT)
-		_body.draw_circle(c, u * 0.045, METAL)
-		_body.draw_circle(c, u * 0.033, GLASS)
+		Cizim.daire(_body, c, u * 0.055, OUT)
+		Cizim.daire(_body, c, u * 0.045, METAL)
+		Cizim.daire(_body, c, u * 0.033, GLASS)
 	# Burun feneri (fener aleti takılıysa büyük fener)
 	if tool == "fener":
 		var lamp := Vector2(0.4, -0.06) * u
@@ -332,8 +332,8 @@ func _draw_body() -> void:
 			lamp + Vector2(0.06, 0.075) * u, lamp + Vector2(0.02, 0.05) * u])
 		_outlined(glass, Color("fff3a0") if lantern_on else Color("e8e0b0"), w * 0.7)
 	else:
-		_body.draw_circle(Vector2(0.39, -0.06) * u, u * 0.035, OUT)
-		_body.draw_circle(Vector2(0.39, -0.06) * u, u * 0.024, Color("fff6b0"))
+		Cizim.daire(_body, Vector2(0.39, -0.06) * u, u * 0.035, OUT)
+		Cizim.daire(_body, Vector2(0.39, -0.06) * u, u * 0.024, Color("fff6b0"))
 	# Sepet (arkada altta; içinde ağ)
 	var basket := Rect2(Vector2(-0.34, 0.15) * u, Vector2(0.18, 0.1) * u)
 	_body.draw_rect(basket.grow(w * 0.6), OUT)
@@ -343,18 +343,18 @@ func _draw_body() -> void:
 		_body.draw_line(Vector2(x, basket.position.y), Vector2(x, basket.end.y), Color("b8955a"), w * 0.5)
 	for k in basket_colors.size():
 		var at := basket.position + Vector2(basket.size.x * (0.2 + (k % 3) * 0.3), -u * (0.012 + floorf(k / 3.0) * 0.03))
-		_body.draw_circle(at, u * 0.03 + 2.0, OUT)
-		_body.draw_circle(at, u * 0.03, basket_colors[k])
+		Cizim.daire(_body, at, u * 0.03 + 2.0, OUT)
+		Cizim.daire(_body, at, u * 0.03, basket_colors[k])
 	if carrying:
 		for k in 3:
-			_body.draw_circle(basket.position + Vector2(basket.size.x * (0.25 + k * 0.25), -u * 0.01), u * 0.035, Color("e8c98a"))
+			Cizim.daire(_body, basket.position + Vector2(basket.size.x * (0.25 + k * 0.25), -u * 0.01), u * 0.035, Color("e8c98a"))
 			_body.draw_arc(basket.position + Vector2(basket.size.x * (0.25 + k * 0.25), -u * 0.01), u * 0.035, 0.0, TAU, 12, OUT, w * 0.5)
 
 
 # Büyük lombozun içi (kaptanın arkası; kaptanı kırpar)
 func _draw_porthole() -> void:
 	var r := unit * 0.13
-	_porthole.draw_circle(Vector2.ZERO, r, Color("ffe8c8"))
+	Cizim.daire(_porthole, Vector2.ZERO, r, Color("ffe8c8"))
 	# Altta döşeme: dairenin alt dilimi
 	var from := asin(0.35)
 	var seat := PackedVector2Array()
@@ -369,11 +369,11 @@ func _draw_glass() -> void:
 	var w := maxf(3.0, unit * 0.018)
 	_glass.draw_arc(Vector2.ZERO, r + w * 0.6, 0.0, TAU, 40, OUT, w * 2.2, true)
 	_glass.draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, METAL, w * 1.2, true)
-	_glass.draw_circle(Vector2.ZERO, r - w * 0.5, Color(GLASS, 0.18))
+	Cizim.daire(_glass, Vector2.ZERO, r - w * 0.5, Color(GLASS, 0.18))
 	_glass.draw_arc(Vector2.ZERO, r * 0.7, PI * 1.1, PI * 1.45, 10, Color(1, 1, 1, 0.8), w, true)
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3
-		_glass.draw_circle(Vector2.from_angle(a) * (r + w * 0.6), w * 0.45, OUT)
+		Cizim.daire(_glass, Vector2.from_angle(a) * (r + w * 0.6), w * 0.45, OUT)
 
 
 # Kıskaç kolu: tabandan dirsekle hedefe uzanır; ucunda iki parmaklı kıskaç
@@ -389,10 +389,10 @@ func _draw_arm() -> void:
 	for seg in [[base, elbow], [elbow, goal]]:
 		_arm.draw_line(seg[0], seg[1], OUT, w + 6.0, true)
 		_arm.draw_line(seg[0], seg[1], METAL, w, true)
-	_arm.draw_circle(base, w * 0.8, OUT)
-	_arm.draw_circle(base, w * 0.55, STRIPE)
-	_arm.draw_circle(elbow, w * 0.7, OUT)
-	_arm.draw_circle(elbow, w * 0.45, METAL)
+	Cizim.daire(_arm, base, w * 0.8, OUT)
+	Cizim.daire(_arm, base, w * 0.55, STRIPE)
+	Cizim.daire(_arm, elbow, w * 0.7, OUT)
+	Cizim.daire(_arm, elbow, w * 0.45, METAL)
 	var dir := (goal - elbow).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
@@ -403,8 +403,8 @@ func _draw_arm() -> void:
 			var tip := goal + dir.rotated(side * open * 0.5) * u * 0.1
 			_arm.draw_line(goal, tip, OUT, w * 0.8 + 5.0, true)
 			_arm.draw_line(goal, tip, Color("e8e4f2"), w * 0.8, true)
-		_arm.draw_circle(goal, w * 0.7, OUT)
-		_arm.draw_circle(goal, w * 0.48, Color("ff9f40"))
+		Cizim.daire(_arm, goal, w * 0.7, OUT)
+		Cizim.daire(_arm, goal, w * 0.48, Color("ff9f40"))
 		return
 	for side in [-1.0, 1.0]:
 		var d := dir.rotated(side * open)
@@ -412,8 +412,8 @@ func _draw_arm() -> void:
 		var hook := tip + dir.rotated(-side * 0.9) * u * 0.03
 		_arm.draw_polyline(PackedVector2Array([goal, tip, hook]), OUT, w * 0.75 + 4.0, true)
 		_arm.draw_polyline(PackedVector2Array([goal, tip, hook]), STRIPE, w * 0.75, true)
-	_arm.draw_circle(goal, w * 0.6, OUT)
-	_arm.draw_circle(goal, w * 0.4, STRIPE_DARK)
+	Cizim.daire(_arm, goal, w * 0.6, OUT)
+	Cizim.daire(_arm, goal, w * 0.4, STRIPE_DARK)
 
 
 # Fener ışığı: burundan beam_dir yönünde, uca doğru solan sarı koni (gövdenin arkasında)

@@ -197,8 +197,8 @@ func _round_button(icon: Texture2D, diameter: float) -> Control:
 	button.draw.connect(func() -> void:
 		var c := button.size / 2.0
 		var r := diameter / 2.0 - 5.0
-		button.draw_circle(c + Vector2(0, 6), r, Color(0.2, 0.1, 0.1, 0.2))
-		button.draw_circle(c, r, Color("fffaf0"))
+		Cizim.daire(button, c + Vector2(0, 6), r, Color(0.2, 0.1, 0.1, 0.2))
+		Cizim.daire(button, c, r, Color("fffaf0"))
 		button.draw_arc(c, r, 0.0, TAU, 48, Color("6e4418"), 5.0, true)
 		button.draw_texture_rect(icon, Rect2(c - Vector2(r, r) * 0.62 + Vector2(r * 0.06, 0), Vector2(r, r) * 1.24), false))
 	return button

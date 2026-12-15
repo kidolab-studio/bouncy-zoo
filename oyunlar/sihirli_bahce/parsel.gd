@@ -372,9 +372,9 @@ func _refresh_need() -> void:
 
 func _draw_bubble() -> void:
 	var r := BUBBLE_SIZE * 0.5
-	_bubble.draw_circle(Vector2(0, 5), r, Color(0.2, 0.15, 0.3, 0.18))
+	Cizim.daire(_bubble, Vector2(0, 5), r, Color(0.2, 0.15, 0.3, 0.18))
 	_bubble.draw_colored_polygon(PackedVector2Array([Vector2(-12, r - 6), Vector2(12, r - 6), Vector2(0, r + 16)]), Color.WHITE)
-	_bubble.draw_circle(Vector2.ZERO, r, Color(1, 1, 1, 0.96))
+	Cizim.daire(_bubble, Vector2.ZERO, r, Color(1, 1, 1, 0.96))
 	_bubble.draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color("6a5a8e"), 4.0, true)
 	_bubble.draw_polyline(PackedVector2Array([Vector2(-13, r - 5), Vector2(0, r + 14), Vector2(13, r - 5)]), Color("6a5a8e"), 4.0, true)
 

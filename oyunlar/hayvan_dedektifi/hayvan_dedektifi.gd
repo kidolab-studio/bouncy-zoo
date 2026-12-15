@@ -527,8 +527,8 @@ func _fly_records() -> void:
 		var icon := Node2D.new()
 		icon.z_index = 36
 		icon.draw.connect(func() -> void:
-			icon.draw_circle(Vector2.ZERO, 50.0, Color("3b2f6b"))
-			icon.draw_circle(Vector2.ZERO, 46.0, Color("fffdf6"))
+			Cizim.daire(icon, Vector2.ZERO, 50.0, Color("3b2f6b"))
+			Cizim.daire(icon, Vector2.ZERO, 46.0, Color("fffdf6"))
 			Clue.draw_clue(icon, record[1], Settings.trait_of(record[0], record[1]), Vector2.ZERO, 66.0))
 		add_child(icon)
 		icon.position = get_viewport_rect().size / 2.0 + Vector2((k - (records.size() - 1) / 2.0) * 120.0, 0)

@@ -64,8 +64,8 @@ func _scale_to(value: float, time: float) -> void:
 func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5 - 4.0
-	draw_circle(center + Vector2(0, 5), radius, Color(0.23, 0.18, 0.42, 0.16))
-	draw_circle(center, radius, accent.lerp(Color.WHITE, 0.78) if selected else bg)
+	Cizim.daire(self, center + Vector2(0, 5), radius, Color(0.23, 0.18, 0.42, 0.16))
+	Cizim.daire(self, center, radius, accent.lerp(Color.WHITE, 0.78) if selected else bg)
 	draw_arc(center, radius, 0.0, TAU, 48, accent if selected else OUT, 7.0 if selected else 4.0, true)
 	var side := radius * 2.0 * icon_scale
 	var rect := Rect2(center - Vector2(side, side) * 0.5, Vector2(side, side))

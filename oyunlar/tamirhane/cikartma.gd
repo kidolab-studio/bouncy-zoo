@@ -56,13 +56,13 @@ func _draw() -> void:
 	var r := diameter / 2.0
 	var color: Color = COLORS[maxi(Settings.VEHICLE_ORDER.find(vehicle_type), 0) % COLORS.size()]
 	if not filled:
-		draw_circle(Vector2.ZERO, r, Color(1, 1, 1, 0.45))
+		Cizim.daire(self, Vector2.ZERO, r, Color(1, 1, 1, 0.45))
 		_ring(r - 3.0, 4.0, Color(OUT, 0.25))
 		return
-	draw_circle(Vector2(0, 5), r + 2.0, Color(OUT, 0.18))
-	draw_circle(Vector2.ZERO, r + 3.0, OUT)
-	draw_circle(Vector2.ZERO, r, Color.WHITE)
-	draw_circle(Vector2.ZERO, r * 0.86, color)
+	Cizim.daire(self, Vector2(0, 5), r + 2.0, Color(OUT, 0.18))
+	Cizim.daire(self, Vector2.ZERO, r + 3.0, OUT)
+	Cizim.daire(self, Vector2.ZERO, r, Color.WHITE)
+	Cizim.daire(self, Vector2.ZERO, r * 0.86, color)
 	draw_arc(Vector2.ZERO, r * 0.7, PI * 1.1, PI * 1.45, 12, Color(1, 1, 1, 0.7), r * 0.07, true)
 
 

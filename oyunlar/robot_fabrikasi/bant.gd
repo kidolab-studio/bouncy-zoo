@@ -185,7 +185,7 @@ func _draw() -> void:
 	var y := surface_y + HEIGHT - 14.0
 	x = right_x - _offset
 	while x > left_x:
-		draw_circle(Vector2(x, y), 3.5, Color("2a2440"))
+		Cizim.daire(self, Vector2(x, y), 3.5, Color("2a2440"))
 		x -= STRIPE_GAP
 	# Ayaklar
 	for fx in [left_x + 60.0, (left_x + right_x) * 0.5, right_x - 60.0]:

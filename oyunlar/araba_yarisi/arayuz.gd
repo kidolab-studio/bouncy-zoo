@@ -37,7 +37,7 @@ class RaceBar extends Control:
 		var track := track_rect()
 		draw_line(track.position, track.position + Vector2(track.size.x, 0), Color("e3dcf2"), 10.0, true)
 		for k in range(1, 4):
-			draw_circle(track.position + Vector2(track.size.x * k / 4.0, 0), 5.0, Color("cfc4e8"))
+			Cizim.daire(self, track.position + Vector2(track.size.x * k / 4.0, 0), 5.0, Color("cfc4e8"))
 		if flag:
 			draw_texture_rect(flag, Rect2(Vector2(size.x - 80.0, size.y * 0.5 - 34.0), Vector2(62, 62)), false)
 
@@ -61,10 +61,10 @@ class Lights extends Control:
 			var on := i < lit
 			var color: Color = LIGHT_COLORS[i] if on else Color("4a4063")
 			if on:
-				draw_circle(center, 40.0, Color(color, 0.25))
-			draw_circle(center, 30.0, color)
+				Cizim.daire(self, center, 40.0, Color(color, 0.25))
+			Cizim.daire(self, center, 30.0, color)
 			if on:
-				draw_circle(center + Vector2(-9, -10), 8.0, Color(1, 1, 1, 0.6))
+				Cizim.daire(self, center + Vector2(-9, -10), 8.0, Color(1, 1, 1, 0.6))
 
 
 var back: Control                 # ortak basılı-tut geri düğmesi

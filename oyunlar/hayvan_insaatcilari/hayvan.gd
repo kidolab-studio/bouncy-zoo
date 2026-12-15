@@ -98,7 +98,7 @@ func _draw_helmet() -> void:
 	brim.set_corner_radius_all(9)
 	brim.anti_aliasing = true
 	_helmet.draw_style_box(brim, Rect2(-72.0, -6.0, 144.0, 18.0))
-	_helmet.draw_circle(Vector2(-28, -26), 8.0, Color(1, 1, 1, 0.7))
+	Cizim.daire(_helmet, Vector2(-28, -26), 8.0, Color(1, 1, 1, 0.7))
 
 
 # --- Sorgular ---

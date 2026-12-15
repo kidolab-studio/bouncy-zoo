@@ -32,8 +32,8 @@ class WeatherButton extends Control:
 		var c := size / 2.0
 		var r := size.x / 2.0
 		if backdrop:
-			draw_circle(c + Vector2(0, 5), r - 4.0, Color(0.15, 0.1, 0.3, 0.14))
-			draw_circle(c, r - 4.0, Color(1, 1, 1, 0.55))
+			Cizim.daire(self, c + Vector2(0, 5), r - 4.0, Color(0.15, 0.1, 0.3, 0.14))
+			Cizim.daire(self, c, r - 4.0, Color(1, 1, 1, 0.55))
 			draw_arc(c, r - 4.0, 0.0, TAU, 64, Color(1, 1, 1, 0.9), 4.0, true)
 		if active:
 			draw_arc(c, r + 2.0, 0.0, TAU, 64, Color(1, 0.9, 0.5, 0.6 + sin(_time * 3.0) * 0.25), 7.0, true)

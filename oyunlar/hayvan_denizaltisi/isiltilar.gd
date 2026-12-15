@@ -74,12 +74,12 @@ func _draw() -> void:
 		if not done[i]:
 			# Karanlıkta soluk pırıltı; ışıkta kaldıkça belirginleşir
 			var k := clampf(lit[i] / Settings.GLOW_TIME, 0.0, 1.0)
-			draw_circle(p, size * (0.8 + k * 0.6), Color(GLOW, 0.12 + 0.1 * twinkle + k * 0.3))
+			Cizim.daire(self, p, size * (0.8 + k * 0.6), Color(GLOW, 0.12 + 0.1 * twinkle + k * 0.3))
 			_star(p, size * (0.35 + 0.1 * twinkle + k * 0.3), Color(GLOW, 0.45 + 0.3 * twinkle + k * 0.25))
 			continue
 		var hop := _pop[i]
 		p += Vector2(sin(_time * 1.4 + i) * 10.0, -hop * size * 0.8)
-		draw_circle(p, size * (1.5 + hop * 0.6), Color(GLOW, 0.3))
+		Cizim.daire(self, p, size * (1.5 + hop * 0.6), Color(GLOW, 0.3))
 		_fish(p, size * (1.0 + hop * 0.3), COLORS[i % COLORS.size()], signf(cos(_time * 1.4 + i)) if cos(_time * 1.4 + i) != 0.0 else 1.0)
 
 
@@ -90,8 +90,8 @@ func _fish(at: Vector2, s: float, color: Color, dir: float) -> void:
 	_ellipse(at, Vector2(s + 3.0, s * 0.65 + 3.0), OUT)
 	_ellipse(at, Vector2(s, s * 0.65), color)
 	_ellipse(at + Vector2(-dir * s * 0.1, -s * 0.25), Vector2(s * 0.45, s * 0.15), color.lightened(0.45))
-	draw_circle(at + Vector2(dir * s * 0.45, -s * 0.12), s * 0.18, OUT)
-	draw_circle(at + Vector2(dir * s * 0.5, -s * 0.18), s * 0.07, Color.WHITE)
+	Cizim.daire(self, at + Vector2(dir * s * 0.45, -s * 0.12), s * 0.18, OUT)
+	Cizim.daire(self, at + Vector2(dir * s * 0.5, -s * 0.18), s * 0.07, Color.WHITE)
 
 
 func _star(at: Vector2, r: float, color: Color) -> void:

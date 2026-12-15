@@ -227,14 +227,14 @@ func _draw_net() -> void:
 
 static func _draw_ball(ci: Node2D, at: Vector2, rot: float) -> void:
 	var r := Settings.BALL_RADIUS
-	ci.draw_circle(at, r + 3.0, OUT)
-	ci.draw_circle(at, r, BALL)
+	Cizim.daire(ci, at, r + 3.0, OUT)
+	Cizim.daire(ci, at, r, BALL)
 	var line := Color(BALL_DARK, 0.9)
 	ci.draw_line(at + Vector2.from_angle(rot) * r, at - Vector2.from_angle(rot) * r, line, 3.0)
 	ci.draw_line(at + Vector2.from_angle(rot + PI / 2.0) * r, at - Vector2.from_angle(rot + PI / 2.0) * r, line, 3.0)
 	ci.draw_arc(at + Vector2.from_angle(rot) * r * 1.25, r * 0.85, rot + PI * 0.68, rot + PI * 1.32, 12, line, 3.0)
 	ci.draw_arc(at - Vector2.from_angle(rot) * r * 1.25, r * 0.85, rot - PI * 0.32, rot + PI * 0.32, 12, line, 3.0)
-	ci.draw_circle(at + Vector2(-r * 0.35, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.55))
+	Cizim.daire(ci, at + Vector2(-r * 0.35, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.55))
 
 
 func _draw_hud() -> void:
@@ -255,8 +255,8 @@ func _draw_hud() -> void:
 			while t <= Settings.PREVIEW_TIME:
 				var p := Hesap.ball_point(Settings.BALL_HOME, v, t)
 				var fade := 1.0 - t / Settings.PREVIEW_TIME * 0.7
-				_hud.draw_circle(p, 9.0, Color(OUT, 0.5 * fade))
-				_hud.draw_circle(p, 6.5, Color(1, 1, 1, 0.95 * fade))
+				Cizim.daire(_hud, p, 9.0, Color(OUT, 0.5 * fade))
+				Cizim.daire(_hud, p, 6.5, Color(1, 1, 1, 0.95 * fade))
 				t += 0.04
 			if aim.length() >= Settings.THROW_MIN_DRAG:
 				_hud.draw_line(Settings.BALL_HOME, Settings.BALL_HOME + aim, Color(GOLD, 0.6), 6.0)

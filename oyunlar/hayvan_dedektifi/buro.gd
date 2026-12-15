@@ -223,8 +223,8 @@ func _draw_door() -> void:
 	for k in 2:
 		var panel := Rect2(leaf.position + Vector2(leaf.size.x * 0.18, 30.0 + k * 160.0), Vector2(leaf.size.x * 0.64, 130.0))
 		draw_rect(panel, Color("c8703a"), false, 6.0)
-	draw_circle(leaf.position + Vector2(leaf.size.x * 0.84, r.size.y * 0.55), 10.0, OUT)
-	draw_circle(leaf.position + Vector2(leaf.size.x * 0.84, r.size.y * 0.55), 7.0, Color("ffcc4d"))
+	Cizim.daire(self, leaf.position + Vector2(leaf.size.x * 0.84, r.size.y * 0.55), 10.0, OUT)
+	Cizim.daire(self, leaf.position + Vector2(leaf.size.x * 0.84, r.size.y * 0.55), 7.0, Color("ffcc4d"))
 
 
 # Vaka panosu: mantar pano; çözülen vakaların fotoğrafları (pano.gd), yoksa renkli notlar ve iplerle bağlı raptiyeler
@@ -235,7 +235,7 @@ func _draw_board(r: Rect2) -> void:
 	for k in 30:
 		var h := absf(sin(k * 12.9898) * 43758.5453)
 		h -= floorf(h)
-		draw_circle(r.position + Vector2(fmod(h * 997.0, r.size.x), fmod(h * 613.0, r.size.y)), 3.0, Color("c99a5e"))
+		Cizim.daire(self, r.position + Vector2(fmod(h * 997.0, r.size.x), fmod(h * 613.0, r.size.y)), 3.0, Color("c99a5e"))
 	if board != null and board.draw_small(self, r):
 		return
 	var notes := [[Vector2(30, 26), Color("fff1b0"), -0.08], [Vector2(170, 40), Color("c8f4f0"), 0.06], [Vector2(96, 112), Color("ffd6e8"), 0.04]]
@@ -252,17 +252,17 @@ func _draw_board(r: Rect2) -> void:
 		pins.append(at + Vector2(45, 6).rotated(note[2]))
 	draw_polyline(PackedVector2Array([pins[0], pins[2], pins[1]]), Color("f05a5a"), 3.0, true)
 	for pin in pins:
-		draw_circle(pin, 8.0, OUT)
-		draw_circle(pin, 5.5, Color("f05a5a"))
+		Cizim.daire(self, pin, 8.0, OUT)
+		Cizim.daire(self, pin, 5.5, Color("f05a5a"))
 
 
 func _draw_window(r: Rect2) -> void:
 	draw_rect(r.grow(14.0), OUT)
 	draw_rect(r.grow(10.0), Color("ffffff"))
 	draw_rect(r, Color("9fd8ff"))
-	draw_circle(r.position + Vector2(170, 50), 26.0, Color("ffe066"))
+	Cizim.daire(self, r.position + Vector2(170, 50), 26.0, Color("ffe066"))
 	for puff: Array in [[Vector2(60, 70), 22.0], [Vector2(90, 62), 28.0], [Vector2(120, 72), 20.0]]:
-		draw_circle(r.position + puff[0], puff[1], Color.WHITE)
+		Cizim.daire(self, r.position + puff[0], puff[1], Color.WHITE)
 	draw_rect(Rect2(r.position.x, r.end.y - 50.0, r.size.x, 50.0), Color("8fd46a"))
 	draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), Color.WHITE, 8.0)
 	draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), Color.WHITE, 8.0)
@@ -297,18 +297,18 @@ func _draw_front() -> void:
 		var r := 78.0 * _balloon
 		for k in 2:
 			var dot := head.lerp(center, 0.35 + k * 0.25) + Vector2(10, 18)
-			_front.draw_circle(dot, (9.0 + k * 6.0) * _balloon + 3.0, OUT)
-			_front.draw_circle(dot, (9.0 + k * 6.0) * _balloon, Color.WHITE)
-		_front.draw_circle(center, r + 5.0, OUT)
-		_front.draw_circle(center, r, Color.WHITE)
+			Cizim.daire(_front, dot, (9.0 + k * 6.0) * _balloon + 3.0, OUT)
+			Cizim.daire(_front, dot, (9.0 + k * 6.0) * _balloon, Color.WHITE)
+		Cizim.daire(_front, center, r + 5.0, OUT)
+		Cizim.daire(_front, center, r, Color.WHITE)
 		var size := 112.0 * _balloon
 		_front.draw_texture_rect(_item_texture, Rect2(center - Vector2(size, size) / 2.0, Vector2(size, size)), false)
 	if ready_to_go or _press > 0.0:
 		var c := go_center()
 		var pulse := 0.5 + 0.5 * sin(_time * 4.0)
 		var r := Settings.GO_RADIUS * (1.0 + 0.05 * pulse + 0.12 * _press)
-		_front.draw_circle(c, r + 14.0 * pulse, Color(1.0, 0.85, 0.3, 0.3 * pulse))
-		_front.draw_circle(c, r + 6.0, OUT)
-		_front.draw_circle(c, r, Color("3fae9c"))
-		_front.draw_circle(c + Vector2(-r * 0.25, -r * 0.3), r * 0.35, Color(1, 1, 1, 0.18))
+		Cizim.daire(_front, c, r + 14.0 * pulse, Color(1.0, 0.85, 0.3, 0.3 * pulse))
+		Cizim.daire(_front, c, r + 6.0, OUT)
+		Cizim.daire(_front, c, r, Color("3fae9c"))
+		Cizim.daire(_front, c + Vector2(-r * 0.25, -r * 0.3), r * 0.35, Color(1, 1, 1, 0.18))
 		Clue.draw_lens_icon(_front, c + Vector2(-r * 0.12, -r * 0.12), r * 0.36, Color.WHITE)

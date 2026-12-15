@@ -204,13 +204,13 @@ func _draw_ground() -> void:
 		var foot := Vector2(c.x + side * 84.0, foot_y)
 		_ground.draw_line(top, foot, OUT, 16.0)
 		_ground.draw_line(top, foot, WOOD_LIGHT, 9.0)
-	_ground.draw_circle(c, Settings.TARGET_RADIUS + 12.0, OUT)
-	_ground.draw_circle(c, Settings.TARGET_RADIUS + 7.0, WOOD)
+	Cizim.daire(_ground, c, Settings.TARGET_RADIUS + 12.0, OUT)
+	Cizim.daire(_ground, c, Settings.TARGET_RADIUS + 7.0, WOOD)
 	var rings := Settings.TARGET_RINGS
 	for i in range(rings.size() - 1, -1, -1):
-		_ground.draw_circle(c, rings[i], RING_COLORS[i])
+		Cizim.daire(_ground, c, rings[i], RING_COLORS[i])
 		_ground.draw_arc(c, rings[i], 0.0, TAU, 48, OUT, 3.0)
-	_ground.draw_circle(c, 5.0, OUT)
+	Cizim.daire(_ground, c, 5.0, OUT)
 	# Saplanan oklar
 	for a in _stuck:
 		_draw_arrow(_ground, a["head"], a["angle"])
@@ -237,8 +237,8 @@ func _draw_front() -> void:
 	if phase == Phase.READY or phase == Phase.DRAW:
 		_draw_arrow(_front, nock + Vector2(96.0, 0.0), 0.0)
 		var skin := athlete.data.skin_color
-		_front.draw_circle(nock, 13.0, OUT)
-		_front.draw_circle(nock, 9.5, skin)
+		Cizim.daire(_front, nock, 13.0, OUT)
+		Cizim.daire(_front, nock, 9.5, skin)
 
 
 # Ok: ucu head, gövdesi angle yönünün tersine uzanır
@@ -261,20 +261,20 @@ func _draw_hud() -> void:
 	var gap := 72.0
 	for i in count:
 		var c := Vector2(640.0 + (i - (count - 1) / 2.0) * gap, 70.0)
-		_hud.draw_circle(c, 26.0, Color(1, 1, 1, 0.75))
+		Cizim.daire(_hud, c, 26.0, Color(1, 1, 1, 0.75))
 		if i < scores.size():
-			_hud.draw_circle(c, 20.0, SCORE_COLORS[scores[i]])
+			Cizim.daire(_hud, c, 20.0, SCORE_COLORS[scores[i]])
 			for j in scores[i]:
 				_hud.draw_colored_polygon(star(c + Vector2((j - (scores[i] - 1) / 2.0) * 12.0, 0.0), 6.0), Color.WHITE)
 		elif i == shot and phase != Phase.DONE:
-			_hud.draw_circle(c, 8.0 + 3.0 * sin(_time * 5.0), Color(OUT, 0.5))
+			Cizim.daire(_hud, c, 8.0 + 3.0 * sin(_time * 5.0), Color(OUT, 0.5))
 		_hud.draw_arc(c, 26.0, 0.0, TAU, 32, OUT, 3.0)
 	# Nişan: yay gerilirken hedefin üstünde gezinir, yarıya kadar soluk, sonra net
 	if phase == Phase.DRAW:
 		var p := Settings.TARGET + aim()
 		var strong := clampf(pull * 2.0, 0.3, 1.0)
 		var col := Color(1, 1, 1, strong)
-		_hud.draw_circle(p, 22.0, Color(OUT, 0.25 * strong))
+		Cizim.daire(_hud, p, 22.0, Color(OUT, 0.25 * strong))
 		_hud.draw_arc(p, 22.0, 0.0, TAU, 32, col, 5.0)
 		_hud.draw_arc(p, 22.0, 0.0, TAU, 32, Color(OUT, strong), 1.5)
 		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:

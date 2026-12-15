@@ -157,4 +157,4 @@ func _draw() -> void:
 	draw_polyline(_kum, kum[0].lightened(0.2), 4.0, true)
 	for i in 26:
 		var p := Vector2(fmod(i * 131.0, ekran.x), dip_y + 30.0 + fmod(i * 47.0, ekran.y - dip_y - 30.0))
-		draw_circle(p, 3.0, kum[1].darkened(0.15))
+		Cizim.daire(self, p, 3.0, kum[1].darkened(0.15))

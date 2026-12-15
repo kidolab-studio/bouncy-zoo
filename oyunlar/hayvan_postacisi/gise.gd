@@ -384,7 +384,7 @@ func _draw_front() -> void:
 	# Eşya
 	if item_on_counter and not parcel.is_empty() and not (_held.get("what", "") == "item"):
 		if kind() == Settings.Kind.PACK and not busy:
-			_front.draw_circle(item_rect().get_center(), item_height() * 0.75, Color(1.0, 0.9, 0.3, 0.3 + 0.2 * sin(_time * 5.0)))
+			Cizim.daire(_front, item_rect().get_center(), item_height() * 0.75, Color(1.0, 0.9, 0.3, 0.3 + 0.2 * sin(_time * 5.0)))
 		Paket.draw_item(_front, parcel["item"], plan["item"], item_height(), item_height() * 1.3)
 	# Kutu
 	if box_at != "" and _held.get("what", "") != "parcel":
@@ -420,7 +420,7 @@ func _draw_shelf() -> void:
 		_front.draw_style_box(cell, Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)))
 		_front.draw_rect(Rect2(p.x - s * 0.55, p.y + s * 0.5 - 4.0, s * 1.1, 12.0), SHELF[1])
 		if items.size() == 1 and not busy:
-			_front.draw_circle(p, plan["slot_size"] * 0.55, Color(1.0, 0.9, 0.3, 0.35 + 0.25 * sin(_time * 5.0)))
+			Cizim.daire(_front, p, plan["slot_size"] * 0.55, Color(1.0, 0.9, 0.3, 0.35 + 0.25 * sin(_time * 5.0)))
 		# Parmaktaki şey rafta görünmez (pul yaprağı tükenmez, görünür kalır)
 		if _held.get("slot", -1) != i or items[i]["what"] == "stamp":
 			_draw_thing(items[i], p + Vector2(0.0, 44.0), 0.7 if items[i]["what"] == "box" else 0.6)
@@ -448,22 +448,22 @@ func _draw_thing(thing: Dictionary, base: Vector2, s: float) -> void:
 			Paket.draw_flat_box(_front, base, w)
 		"tape":
 			var c := base + Vector2(0.0, -46.0 * s)
-			_front.draw_circle(c, 44.0 * s, OUT)
-			_front.draw_circle(c, 39.0 * s, Color(0.62, 0.78, 0.95))
-			_front.draw_circle(c, 18.0 * s, OUT)
-			_front.draw_circle(c, 14.0 * s, Color("f2cf98"))
+			Cizim.daire(_front, c, 44.0 * s, OUT)
+			Cizim.daire(_front, c, 39.0 * s, Color(0.62, 0.78, 0.95))
+			Cizim.daire(_front, c, 18.0 * s, OUT)
+			Cizim.daire(_front, c, 14.0 * s, Color("f2cf98"))
 			_front.draw_rect(Rect2(c.x + 30.0 * s, c.y + 26.0 * s, 46.0 * s, 14.0 * s), Color(0.62, 0.78, 0.95, 0.9))
 		"stamp":
 			var r := Rect2(base + Vector2(-40.0, -100.0) * s, Vector2(80.0, 96.0) * s)
 			_front.draw_rect(r, Color.WHITE)
 			_front.draw_rect(r.grow(-8.0 * s), Paket.STAMP[0])
 			_front.draw_rect(r, OUT, false, 4.0)
-			_front.draw_circle(r.get_center(), 16.0 * s, Color.WHITE)
+			Cizim.daire(_front, r.get_center(), 16.0 * s, Color.WHITE)
 		"rubber":
 			var pad := Rect2(base + Vector2(-46.0, -30.0) * s, Vector2(92.0, 30.0) * s)
 			_front.draw_rect(Rect2(base + Vector2(-12.0, -80.0) * s, Vector2(24.0, 52.0) * s), Color("c98b4e"))
-			_front.draw_circle(base + Vector2(0.0, -90.0) * s, 22.0 * s, OUT)
-			_front.draw_circle(base + Vector2(0.0, -90.0) * s, 18.0 * s, Color("ff8fc0"))
+			Cizim.daire(_front, base + Vector2(0.0, -90.0) * s, 22.0 * s, OUT)
+			Cizim.daire(_front, base + Vector2(0.0, -90.0) * s, 18.0 * s, Color("ff8fc0"))
 			_front.draw_rect(pad, Color("7650c4"))
 			_front.draw_rect(pad, OUT, false, 4.0)
 

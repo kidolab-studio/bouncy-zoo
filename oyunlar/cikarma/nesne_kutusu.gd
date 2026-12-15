@@ -283,8 +283,8 @@ func set_counter(value: int) -> void:
 
 
 func _draw_counter() -> void:
-	_counter.draw_circle(Vector2(0, 4), COUNTER_RADIUS, Color(OUTLINE, 0.2))
-	_counter.draw_circle(Vector2.ZERO, COUNTER_RADIUS, COUNTER_COLOR)
+	Cizim.daire(_counter, Vector2(0, 4), COUNTER_RADIUS, Color(OUTLINE, 0.2))
+	Cizim.daire(_counter, Vector2.ZERO, COUNTER_RADIUS, COUNTER_COLOR)
 	_counter.draw_arc(Vector2.ZERO, COUNTER_RADIUS, 0.0, TAU, 48, OUTLINE, 6.0, true)
 
 

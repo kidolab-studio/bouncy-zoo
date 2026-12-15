@@ -104,12 +104,12 @@ func _draw_window() -> void:
 	draw_rect(r, SKY)
 	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.45)), SKY_LIGHT.lerp(SKY, 0.4))
 	# Bulutlar ve güneş
-	draw_circle(r.position + Vector2(r.size.x * 0.78, r.size.y * 0.24), r.size.x * 0.1, Color("ffe066"))
+	Cizim.daire(self, r.position + Vector2(r.size.x * 0.78, r.size.y * 0.24), r.size.x * 0.1, Color("ffe066"))
 	for c: Vector3 in [Vector3(0.3, 0.55, 1.0), Vector3(0.68, 0.72, 0.8)]:
 		var center := r.position + Vector2(c.x, c.y) * r.size
 		var s := r.size.x * 0.08 * c.z
 		for o: Vector3 in [Vector3(-1.2, 0.2, 0.8), Vector3(0.0, -0.3, 1.1), Vector3(1.2, 0.2, 0.8)]:
-			draw_circle(center + Vector2(o.x, o.y) * s, s * o.z, Color.WHITE)
+			Cizim.daire(self, center + Vector2(o.x, o.y) * s, s * o.z, Color.WHITE)
 	# Çerçevenin ortasındaki haç biçimli kayıtlar
 	draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), Color.WHITE, 10.0)
 	draw_line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), Color.WHITE, 10.0)
@@ -126,12 +126,12 @@ func _draw_poster() -> void:
 	var s := r.size.x * 0.3
 	_heart(c, s)
 	for k in 3:
-		draw_circle(Vector2(r.position.x + r.size.x * (0.3 + 0.2 * k), r.end.y - r.size.y * 0.14), r.size.x * 0.05, Color(OUT, 0.35))
+		Cizim.daire(self, Vector2(r.position.x + r.size.x * (0.3 + 0.2 * k), r.end.y - r.size.y * 0.14), r.size.x * 0.05, Color(OUT, 0.35))
 	# Asma ipi ve çivi
 	var nail := Vector2(r.get_center().x, r.position.y - r.size.y * 0.16)
 	draw_line(nail, r.position + Vector2(r.size.x * 0.2, 0), OUT, 3.0, true)
 	draw_line(nail, r.position + Vector2(r.size.x * 0.8, 0), OUT, 3.0, true)
-	draw_circle(nail, 6.0, OUT)
+	Cizim.daire(self, nail, 6.0, OUT)
 
 
 func _draw_floor() -> void:
@@ -207,7 +207,7 @@ func _heart(c: Vector2, s: float) -> void:
 	draw_colored_polygon(heart, HEART)
 	heart.append(heart[0])
 	draw_polyline(heart, OUT, 4.0, true)
-	draw_circle(c + Vector2(-s * 0.4, -s * 0.35), s * 0.15, Color(1, 1, 1, 0.8))
+	Cizim.daire(self, c + Vector2(-s * 0.4, -s * 0.35), s * 0.15, Color(1, 1, 1, 0.8))
 
 
 func _rounded(rect: Rect2, color: Color, radius: int, border: Color, border_width: int) -> void:

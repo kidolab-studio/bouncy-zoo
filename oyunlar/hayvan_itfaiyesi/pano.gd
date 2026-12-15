@@ -114,7 +114,7 @@ func _draw() -> void:
 	draw_rect(rect, CORK)
 	for k in 14:
 		var p := rect.position + Vector2(fmod(k * 53.0, rect.size.x), fmod(k * 37.0, rect.size.y))
-		draw_circle(p, 3.0, CORK_DARK)
+		Cizim.daire(self, p, 3.0, CORK_DARK)
 	for i in Settings.BOARD_SLOTS:
 		var frame := photo_rect(i)
 		if i >= items.size():
@@ -130,6 +130,6 @@ func _draw() -> void:
 		draw_rect(image, Color("bfe8ff"))
 		draw_rect(Rect2(image.position.x, image.end.y - image.size.y * 0.22, image.size.x, image.size.y * 0.22), Color("8fd66b"))
 		# İğne
-		draw_circle(Vector2(0.0, local.position.y + 3.0), 5.0, OUT)
-		draw_circle(Vector2(0.0, local.position.y + 3.0), 3.5, Color("ff5a4e"))
+		Cizim.daire(self, Vector2(0.0, local.position.y + 3.0), 5.0, OUT)
+		Cizim.daire(self, Vector2(0.0, local.position.y + 3.0), 3.5, Color("ff5a4e"))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

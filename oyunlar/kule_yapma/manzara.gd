@@ -151,8 +151,8 @@ func _draw() -> void:
 	if parlaklik > 0.0:
 		for y in _yildizlar:
 			var a := parlaklik * (0.55 + 0.45 * sin(_zaman * 2.0 + y[2]))
-			draw_circle(y[0], y[1] * 2.4, Color(1, 1, 0.85, a * 0.18))
-			draw_circle(y[0], y[1], Color(1, 1, 0.9, a))
+			Cizim.daire(self, y[0], y[1] * 2.4, Color(1, 1, 0.85, a * 0.18))
+			Cizim.daire(self, y[0], y[1], Color(1, 1, 0.9, a))
 
 
 # --- Sürprizler (belli yüksekliklerde bir kez) ---

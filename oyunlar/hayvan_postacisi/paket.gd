@@ -110,7 +110,7 @@ static func draw_box(c: CanvasItem, base: Vector2, w: float, state: Dictionary =
 		c.draw_rect(r, STAMP[1])
 		c.draw_rect(r.grow(-ss * 0.12), STAMP[0])
 		c.draw_rect(r, OUT, false, line * 0.5)
-		c.draw_circle(r.get_center(), ss * 0.18, Color.WHITE)
+		Cizim.daire(c, r.get_center(), ss * 0.18, Color.WHITE)
 	if state.get("mark", false):
 		var mc := Vector2(front.end.x - w * 0.24, front.position.y + h * 0.42)
 		c.draw_arc(mc, w * 0.13, 0.0, TAU, 28, MARK, line * 1.1, true)
@@ -148,5 +148,5 @@ static func draw_scale(c: CanvasItem, base: Vector2, w: float, dots: int, lit: i
 	var gap := screen.size.x / 3.6
 	for k in dots:
 		var p := screen.get_center() + Vector2((k - (dots - 1) / 2.0) * gap, 0.0)
-		c.draw_circle(p, w * 0.045 + line * 0.5, OUT)
-		c.draw_circle(p, w * 0.045, Color("ff5a6e") if k < lit else Color.WHITE)
+		Cizim.daire(c, p, w * 0.045 + line * 0.5, OUT)
+		Cizim.daire(c, p, w * 0.045, Color("ff5a6e") if k < lit else Color.WHITE)

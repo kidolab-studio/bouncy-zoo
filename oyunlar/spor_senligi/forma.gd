@@ -113,8 +113,8 @@ static func _draw_kit_shape(ci: CanvasItem, shape: PackedVector2Array, rect: Rec
 		Vector2(rect.end.x + 10, rect.end.y + 10), Vector2(rect.position.x - 10, rect.end.y + 10)]), shape, c[2])
 	var emblem: String = kit.get("emblem", "yok")
 	if emblem != "yok":
-		ci.draw_circle(emblem_at, emblem_r, OUT)
-		ci.draw_circle(emblem_at, emblem_r - 2.0 * s, Color.WHITE)
+		Cizim.daire(ci, emblem_at, emblem_r, OUT)
+		Cizim.daire(ci, emblem_at, emblem_r - 2.0 * s, Color.WHITE)
 		draw_emblem(ci, emblem, emblem_at, emblem_r * 0.64, c[2])
 	var outline := shape.duplicate()
 	outline.append(outline[0])
@@ -174,11 +174,11 @@ static func draw_emblem(ci: CanvasItem, emblem: String, at: Vector2, r: float, c
 				at + Vector2(-3, 11) * s, at + Vector2(7, -2) * s, at + Vector2(1, -2) * s]), color)
 		"cicek":
 			for k in 5:
-				ci.draw_circle(at + Vector2.from_angle(-PI / 2.0 + TAU * k / 5.0) * r * 0.55, r * 0.42, color)
-			ci.draw_circle(at, r * 0.35, Color("ffd23f"))
+				Cizim.daire(ci, at + Vector2.from_angle(-PI / 2.0 + TAU * k / 5.0) * r * 0.55, r * 0.42, color)
+			Cizim.daire(ci, at, r * 0.35, Color("ffd23f"))
 		"nota":
 			var s := r / 10.0
-			ci.draw_circle(at + Vector2(-3, 6) * s, 3.6 * s, color)
+			Cizim.daire(ci, at + Vector2(-3, 6) * s, 3.6 * s, color)
 			ci.draw_line(at + Vector2(0.3, 6) * s, at + Vector2(0.3, -9) * s, color, 2.4 * s)
 			ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0.3, -9) * s, at + Vector2(7, -6) * s, at + Vector2(7, -2) * s,
 				at + Vector2(0.3, -5) * s]), color)
@@ -224,8 +224,8 @@ static func draw_accessory(ci: CanvasItem, animal: SportAnimalData, kit: Diction
 			var d2 := dome.duplicate()
 			d2.append(d2[0])
 			ci.draw_polyline(d2, OUT, 4.0, true)
-			ci.draw_circle(Vector2(128, base - ry * 0.62), 5.0, OUT)
-			ci.draw_circle(Vector2(128, base - ry * 0.62), 3.2, c[0])
+			Cizim.daire(ci, Vector2(128, base - ry * 0.62), 5.0, OUT)
+			Cizim.daire(ci, Vector2(128, base - ry * 0.62), 3.2, c[0])
 			var visor := PackedVector2Array()
 			for k in 13:
 				var a := PI * k / 12.0
@@ -257,8 +257,8 @@ static func draw_accessory(ci: CanvasItem, animal: SportAnimalData, kit: Diction
 				ci.draw_colored_polygon(wing, c[1])
 				wing.append(wing[0])
 				ci.draw_polyline(wing, OUT, 4.0, true)
-				ci.draw_circle(at + Vector2(side * 17.0, -2.0), 3.0, Color(1, 1, 1, 0.8))
-			ci.draw_circle(at, 8.0, OUT)
-			ci.draw_circle(at, 6.0, c[2])
+				Cizim.daire(ci, at + Vector2(side * 17.0, -2.0), 3.0, Color(1, 1, 1, 0.8))
+			Cizim.daire(ci, at, 8.0, OUT)
+			Cizim.daire(ci, at, 6.0, c[2])
 
 

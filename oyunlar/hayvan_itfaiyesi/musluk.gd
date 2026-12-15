@@ -50,7 +50,7 @@ func _draw() -> void:
 	var dark := color.darkened(0.25)
 	if active:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-		draw_circle(outlet_global() - global_position, h * (0.24 + 0.04 * pulse), Color(1.0, 0.96, 0.6, 0.45 + 0.3 * pulse))
+		Cizim.daire(self, outlet_global() - global_position, h * (0.24 + 0.04 * pulse), Color(1.0, 0.96, 0.6, 0.45 + 0.3 * pulse))
 	# Taban
 	_box(Rect2(-h * 0.3, -h * 0.1, h * 0.6, h * 0.1), h * 0.03, dark, w)
 	# Gövde
@@ -60,8 +60,8 @@ func _draw() -> void:
 	for side in [-1.0, 1.0]:
 		var x: float = side * h * 0.32
 		_box(Rect2(x - h * 0.1, -h * 0.64, h * 0.2, h * 0.16), h * 0.03, dark, w)
-		draw_circle(Vector2(side * h * 0.42, -h * 0.56), h * 0.075, OUT)
-		draw_circle(Vector2(side * h * 0.42, -h * 0.56), h * 0.075 - w, BRASS if side < 0.0 else BRASS_DARK)
+		Cizim.daire(self, Vector2(side * h * 0.42, -h * 0.56), h * 0.075, OUT)
+		Cizim.daire(self, Vector2(side * h * 0.42, -h * 0.56), h * 0.075 - w, BRASS if side < 0.0 else BRASS_DARK)
 	# Kubbe kapak ve tepe somunu
 	var dome := PackedVector2Array()
 	for k in 17:

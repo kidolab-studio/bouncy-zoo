@@ -103,14 +103,14 @@ func _draw() -> void:
 	var tail := PackedVector2Array([Vector2(size * 0.02, -size * 0.02), c + Vector2(-half - r * 0.55, r * 0.55), c + Vector2(-half - r * 0.05, r * 0.85)])
 	draw_colored_polygon(tail, OUT)
 	for side in [-1.0, 1.0]:
-		draw_circle(c + Vector2(side * half, 0.0), r + 6.0, OUT)
+		Cizim.daire(self, c + Vector2(side * half, 0.0), r + 6.0, OUT)
 	draw_rect(Rect2(c.x - half, c.y - r - 6.0, half * 2.0, (r + 6.0) * 2.0), OUT)
 	for side in [-1.0, 1.0]:
-		draw_circle(c + Vector2(side * half, 0.0), r, Color.WHITE)
+		Cizim.daire(self, c + Vector2(side * half, 0.0), r, Color.WHITE)
 	draw_rect(Rect2(c.x - half, c.y - r, half * 2.0, r * 2.0), Color.WHITE)
 	var inner := PackedVector2Array([tail[0] + Vector2(6, -6), tail[1] + Vector2(4, -2), tail[2] + Vector2(2, -6)])
 	draw_colored_polygon(inner, Color.WHITE)
-	draw_circle(c + Vector2(-half - r * 0.5, -r * 0.55), r * 0.1, Color("eef4ff"))
+	Cizim.daire(self, c + Vector2(-half - r * 0.5, -r * 0.55), r * 0.1, Color("eef4ff"))
 	# Arıza simgeleri: sıradaki sallanır, bitenlerde tik
 	for i in _icons.size():
 		var at := c + Vector2((i - (_icons.size() - 1) / 2.0) * size * 0.76 * _bounce, 0.0)
@@ -128,7 +128,7 @@ func _draw() -> void:
 
 
 func _draw_check(at: Vector2, r: float) -> void:
-	draw_circle(at, r + 4.0, OUT)
-	draw_circle(at, r, CHECK)
+	Cizim.daire(self, at, r + 4.0, OUT)
+	Cizim.daire(self, at, r, CHECK)
 	var points := PackedVector2Array([at + Vector2(-r * 0.5, 0.0), at + Vector2(-r * 0.12, r * 0.42), at + Vector2(r * 0.52, -r * 0.4)])
 	draw_polyline(points, Color.WHITE, r * 0.3, true)

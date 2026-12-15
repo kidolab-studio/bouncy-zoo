@@ -38,8 +38,8 @@ func setup(animal_id: String, incident_id: String, size: float, is_filled: bool)
 	disc.draw.connect(func() -> void:
 		var c := _icon_center()
 		var r := diameter * 0.16
-		disc.draw_circle(c, r, OUT if filled else Color(1, 1, 1, 0.0))
-		disc.draw_circle(c, r - 4.0, Color.WHITE if filled else Color(1, 1, 1, 0.5)))
+		Cizim.daire(disc, c, r, OUT if filled else Color(1, 1, 1, 0.0))
+		Cizim.daire(disc, c, r - 4.0, Color.WHITE if filled else Color(1, 1, 1, 0.5)))
 	add_child(disc)
 	_icon = Sprite2D.new()
 	_icon.texture = Settings.texture("olay_" + incident)
