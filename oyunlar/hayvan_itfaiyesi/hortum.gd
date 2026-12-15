@@ -105,8 +105,8 @@ func _draw() -> void:
 		_nozzle(w)
 	for drop: Array in _drops:
 		var p: Vector2 = drop[0]
-		draw_circle(p, w * 0.95, Color(WATER, 0.85))
-		draw_circle(p + Vector2(-w * 0.25, -w * 0.25), w * 0.35, WATER_LIGHT)
+		Cizim.daire(self, p, w * 0.95, Color(WATER, 0.85))
+		Cizim.daire(self, p + Vector2(-w * 0.25, -w * 0.25), w * 0.35, WATER_LIGHT)
 
 
 # Sarkan hortum: ortası yere değen ikinci derece eğri
@@ -120,16 +120,16 @@ func _hose(a: Vector2, b: Vector2, w: float) -> void:
 	draw_polyline(points, OUT, w * 1.5, true)
 	draw_polyline(points, HOSE, w * 0.9, true)
 	draw_polyline(points, HOSE_DARK, w * 0.25, true)
-	draw_circle(a, w * 0.9, OUT)
-	draw_circle(a, w * 0.6, BRASS)
+	Cizim.daire(self, a, w * 0.9, OUT)
+	Cizim.daire(self, a, w * 0.6, BRASS)
 
 
 func _coupling(at: Vector2, w: float, joined: bool) -> void:
 	if end_active and not joined:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-		draw_circle(at, w * (3.2 + 0.4 * pulse), Color(1.0, 0.96, 0.6, 0.45 + 0.3 * pulse))
-	draw_circle(at, w * 1.5, OUT)
-	draw_circle(at, w * 1.5 - 3.0, BRASS)
+		Cizim.daire(self, at, w * (3.2 + 0.4 * pulse), Color(1.0, 0.96, 0.6, 0.45 + 0.3 * pulse))
+	Cizim.daire(self, at, w * 1.5, OUT)
+	Cizim.daire(self, at, w * 1.5 - 3.0, BRASS)
 	draw_arc(at, w * 1.0, 0.0, TAU, 24, ring, w * 0.5, true)
 
 

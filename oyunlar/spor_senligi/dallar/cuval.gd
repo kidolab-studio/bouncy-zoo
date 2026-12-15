@@ -53,7 +53,7 @@ class Sack extends Node2D:
 			lip.append(Vector2(64.0 + k * 12.8, 176.0 + (7.0 if k % 2 == 0 else 0.0)))
 		draw_polyline(lip, out, 5.0, true)
 		draw_line(Vector2(72, 192), Vector2(184, 192), Color("8a5a2c"), 7.0)
-		draw_circle(Vector2(128, 192), 7.0, Color("8a5a2c"))
+		Cizim.daire(self, Vector2(128, 192), 7.0, Color("8a5a2c"))
 		draw_line(Vector2(128, 192), Vector2(114, 212), Color("8a5a2c"), 5.0)
 		draw_line(Vector2(128, 192), Vector2(142, 212), Color("8a5a2c"), 5.0)
 
@@ -222,7 +222,7 @@ func _draw_ground() -> void:
 		var foot := Vector2(fx + (ref_y - y) * Settings.FINISH_SLANT, y)
 		_ground.draw_line(foot, foot + Vector2(0.0, -150.0 * s), OUT, 9.0 * s)
 		_ground.draw_line(foot, foot + Vector2(0.0, -150.0 * s), Color.WHITE, 5.0 * s)
-		_ground.draw_circle(foot + Vector2(0.0, -154.0 * s), 8.0 * s, GOLD)
+		Cizim.daire(_ground, foot + Vector2(0.0, -154.0 * s), 8.0 * s, GOLD)
 	for lane: int in _broken:
 		var ends := _ribbon_ends(lane)
 		for k in 2:

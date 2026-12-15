@@ -62,8 +62,8 @@ func _draw() -> void:
 	for p in [from, to]:
 		draw_line(p + Vector2(0, -16), p + Vector2(0, 26), OUT, 9.0, true)
 		draw_line(p + Vector2(0, -16), p + Vector2(0, 26), Color("b87a45"), 5.0, true)
-		draw_circle(p + Vector2(0, -16), 6.0, OUT)
-		draw_circle(p + Vector2(0, -16), 4.0, Color("ffd23f"))
+		Cizim.daire(self, p + Vector2(0, -16), 6.0, OUT)
+		Cizim.daire(self, p + Vector2(0, -16), 4.0, Color("ffd23f"))
 	var rope := PackedVector2Array()
 	for k in 21:
 		var t := k / 20.0
@@ -83,8 +83,8 @@ func _draw() -> void:
 func _item(id: String, c: Vector2, r: float) -> void:
 	match id:
 		"ag":  # salyangoz kabuğu
-			draw_circle(c, r + 3.0, OUT)
-			draw_circle(c, r, Color("ffb3c8"))
+			Cizim.daire(self, c, r + 3.0, OUT)
+			Cizim.daire(self, c, r, Color("ffb3c8"))
 			draw_arc(c, r * 0.62, 0.0, TAU * 0.8, 14, Color("e68aa6"), 3.0, true)
 			draw_arc(c + Vector2(r * 0.12, 0.0), r * 0.3, 0.0, TAU * 0.8, 10, Color("e68aa6"), 3.0, true)
 		"cop":  # deniz camı
@@ -95,20 +95,20 @@ func _item(id: String, c: Vector2, r: float) -> void:
 			draw_polyline(pts, OUT, 3.0, true)
 			draw_line(c + Vector2(-r * 0.5, -r * 0.4), c + Vector2(0.0, -r * 0.6), Color.WHITE, 3.0, true)
 		"magara":  # inci
-			draw_circle(c, r + 3.0, OUT)
-			draw_circle(c, r, Color("fbf7ff"))
-			draw_circle(c + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color.WHITE)
+			Cizim.daire(self, c, r + 3.0, OUT)
+			Cizim.daire(self, c, r, Color("fbf7ff"))
+			Cizim.daire(self, c + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color.WHITE)
 		"yavru":  # kum doları
-			draw_circle(c, r + 3.0, OUT)
-			draw_circle(c, r, Color("f2d59a"))
+			Cizim.daire(self, c, r + 3.0, OUT)
+			Cizim.daire(self, c, r, Color("f2d59a"))
 			for j in 5:
 				var a := -PI / 2 + j * TAU / 5
 				draw_line(c + Vector2(cos(a), sin(a)) * r * 0.2, c + Vector2(cos(a), sin(a)) * r * 0.65, Color("c8a060"), 3.0, true)
 		"sandik":  # oyuncak top
-			draw_circle(c, r + 3.0, OUT)
-			draw_circle(c, r, Color("ff6b6b"))
+			Cizim.daire(self, c, r + 3.0, OUT)
+			Cizim.daire(self, c, r, Color("ff6b6b"))
 			draw_rect(Rect2(c + Vector2(-r * 0.95, -r * 0.25), Vector2(r * 1.9, r * 0.5)), Color.WHITE)
-			draw_circle(c + Vector2(-r * 0.4, -r * 0.5), r * 0.22, Color(1, 1, 1, 0.7))
+			Cizim.daire(self, c + Vector2(-r * 0.4, -r * 0.5), r * 0.22, Color(1, 1, 1, 0.7))
 		_:  # mercan dalı
 			for a in [-0.5, 0.0, 0.5]:
 				var tip := c + Vector2(0.0, r) + Vector2.UP.rotated(a) * r * 1.9

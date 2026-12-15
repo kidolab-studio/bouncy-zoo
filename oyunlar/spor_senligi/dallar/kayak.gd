@@ -290,7 +290,7 @@ func _draw_gates(ci: Node2D, behind: bool) -> void:
 			flag.append(flag[0])
 			ci.draw_polyline(flag, OUT, 3.0)
 			if done and results[i] and _flash.has(i):
-				ci.draw_circle(top + Vector2(14, 15) * k, 22.0 * _flash[i] * k, Color(1, 1, 0.7, 0.5))
+				Cizim.daire(ci, top + Vector2(14, 15) * k, 22.0 * _flash[i] * k, Color(1, 1, 0.7, 0.5))
 
 
 func _draw_event_hud() -> void:
@@ -299,9 +299,9 @@ func _draw_event_hud() -> void:
 	var gap := 24.0
 	for i in count:
 		var c := Vector2(640.0 + (i - (count - 1) / 2.0) * gap, 104.0)
-		_hud.draw_circle(c, 9.0, Color(1, 1, 1, 0.7))
+		Cizim.daire(_hud, c, 9.0, Color(1, 1, 1, 0.7))
 		if i < results.size():
-			_hud.draw_circle(c, 6.5, GOLD if results[i] else Color(OUT, 0.25))
+			Cizim.daire(_hud, c, 6.5, GOLD if results[i] else Color(OUT, 0.25))
 		elif i == results.size() and phase != Phase.DONE:
-			_hud.draw_circle(c, 3.0 + 1.5 * sin(_time * 5.0), Color(OUT, 0.5))
+			Cizim.daire(_hud, c, 3.0 + 1.5 * sin(_time * 5.0), Color(OUT, 0.5))
 		_hud.draw_arc(c, 9.0, 0.0, TAU, 16, OUT, 2.0)

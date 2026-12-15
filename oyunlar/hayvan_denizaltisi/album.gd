@@ -167,20 +167,20 @@ func _draw() -> void:
 		# Fotoğraf makinesi biçimli düğme
 		var c := button_center
 		var r := button_radius * (1.0 + 0.12 * _button_pop)
-		draw_circle(c + Vector2(0, 5), r, Color(0, 0, 0, 0.18))
-		draw_circle(c, r, OUT)
-		draw_circle(c, r - 5.0, Color.WHITE)
+		Cizim.daire(self, c + Vector2(0, 5), r, Color(0, 0, 0, 0.18))
+		Cizim.daire(self, c, r, OUT)
+		Cizim.daire(self, c, r - 5.0, Color.WHITE)
 		var body := Rect2(c + Vector2(-r * 0.55, -r * 0.3), Vector2(r * 1.1, r * 0.72))
 		_rounded(Rect2(c + Vector2(-r * 0.22, -r * 0.44), Vector2(r * 0.44, r * 0.2)), Color("8a6cf0"), 4, OUT, 3)
 		_rounded(body, Color("8a6cf0"), 10, OUT, 4)
-		draw_circle(c + Vector2(0.0, r * 0.06), r * 0.26, OUT)
-		draw_circle(c + Vector2(0.0, r * 0.06), r * 0.19, Color("cdeefa"))
-		draw_circle(c + Vector2(-r * 0.06, 0.0), r * 0.06, Color.WHITE)
-		draw_circle(c + Vector2(r * 0.38, -r * 0.18), r * 0.06, Color("ffd23f"))
+		Cizim.daire(self, c + Vector2(0.0, r * 0.06), r * 0.26, OUT)
+		Cizim.daire(self, c + Vector2(0.0, r * 0.06), r * 0.19, Color("cdeefa"))
+		Cizim.daire(self, c + Vector2(-r * 0.06, 0.0), r * 0.06, Color.WHITE)
+		Cizim.daire(self, c + Vector2(r * 0.38, -r * 0.18), r * 0.06, Color("ffd23f"))
 		if has_new:
 			var p := c + Vector2(r * 0.7, -r * 0.7)
-			draw_circle(p, 13.0 + sin(_time * 6.0) * 2.5, OUT)
-			draw_circle(p, 10.0 + sin(_time * 6.0) * 2.5, NEW)
+			Cizim.daire(self, p, 13.0 + sin(_time * 6.0) * 2.5, OUT)
+			Cizim.daire(self, p, 10.0 + sin(_time * 6.0) * 2.5, NEW)
 
 
 func _rounded(rect: Rect2, color: Color, radius: int, border: Color, border_width: int) -> void:

@@ -644,9 +644,9 @@ func _draw_item(u: float, id: String, at: Vector2, scale_by: float = 1.0, tint: 
 func _draw_tree_house(u: float) -> void:
 	var sway := sin(_time * 1.6) * 0.015
 	for p in [[Vector2(-1.0, PLATFORM_Y - 0.35), 0.42], [Vector2(1.0, PLATFORM_Y - 0.25), 0.46], [Vector2(-0.75, PLATFORM_Y - 0.95), 0.38], [Vector2(0.85, PLATFORM_Y - 0.95), 0.34]]:
-		draw_circle((p[0] + Vector2(sway, 0.0)) * u, p[1] * u + 4.0, OUT)
-		draw_circle((p[0] + Vector2(sway, 0.0)) * u, p[1] * u, LEAF)
-		draw_circle((p[0] + Vector2(sway - 0.1, -0.1)) * u, p[1] * 0.4 * u, Color(1, 1, 1, 0.25))
+		Cizim.daire(self, (p[0] + Vector2(sway, 0.0)) * u, p[1] * u + 4.0, OUT)
+		Cizim.daire(self, (p[0] + Vector2(sway, 0.0)) * u, p[1] * u, LEAF)
+		Cizim.daire(self, (p[0] + Vector2(sway - 0.1, -0.1)) * u, p[1] * 0.4 * u, Color(1, 1, 1, 0.25))
 	var trunk := PackedVector2Array([Vector2(-0.2, 0.0) * u, Vector2(0.2, 0.0) * u, Vector2(0.14, PLATFORM_Y) * u, Vector2(-0.14, PLATFORM_Y) * u])
 	draw_colored_polygon(trunk, TRUNK)
 	trunk.append(trunk[0])
@@ -725,7 +725,7 @@ func _draw_pile(u: float) -> void:
 	draw_colored_polygon(pts, DIRT)
 	draw_polyline(pts, OUT, 4.0, true)
 	for k in 4:
-		draw_circle(c + Vector2((-0.5 + k * 0.33) * r.x, -r.y * 0.35), u * 0.025, DIRT_DARK)
+		Cizim.daire(self, c + Vector2((-0.5 + k * 0.33) * r.x, -r.y * 0.35), u * 0.025, DIRT_DARK)
 
 
 # Çukur: kazıldıkça derinleşen koyu toprak
@@ -767,7 +767,7 @@ func _draw_stream(u: float) -> void:
 	var wave := sin(_time * 18.0) * u * 0.012
 	draw_line(from, Vector2(from.x + wave, level), CONCRETE_DARK, u * 0.09, true)
 	draw_line(from, Vector2(from.x + wave, level), CONCRETE, u * 0.05, true)
-	draw_circle(Vector2(from.x, level), u * 0.07, CONCRETE)
+	Cizim.daire(self, Vector2(from.x, level), u * 0.07, CONCRETE)
 
 
 func _draw_row(u: float, index: int, color: String) -> void:
@@ -792,10 +792,10 @@ func _draw_log(u: float, index: int) -> void:
 	for side in [-1.0, 1.0]:
 		var c := Vector2(side * (LOG_HALF - LOG_H * 0.5), y + LOG_H * 0.5) * u
 		var r := LOG_H * 0.42 * u
-		draw_circle(c, r + 2.5, OUT)
-		draw_circle(c, r, LOG_RING)
+		Cizim.daire(self, c, r + 2.5, OUT)
+		Cizim.daire(self, c, r, LOG_RING)
 		draw_arc(c, r * 0.6, 0.0, TAU, 16, LOG, 2.5, true)
-		draw_circle(c, r * 0.22, LOG)
+		Cizim.daire(self, c, r * 0.22, LOG)
 
 
 # Ahır paneli: dikey tahtalar, üstte ve altta enine kuşak
@@ -848,12 +848,12 @@ func _draw_nail(u: float, index: int) -> void:
 		var tip := c + Vector2(0.6, -0.8).normalized() * NAIL_LEN * left * u
 		draw_line(c, tip, OUT, u * 0.05, true)
 		draw_line(c, tip, NAIL, u * 0.025, true)
-		draw_circle(tip, NAIL_R * u + 2.5, OUT)
-		draw_circle(tip, NAIL_R * u, NAIL)
-		draw_circle(tip + Vector2(-0.015, -0.015) * u, NAIL_R * 0.35 * u, Color(1, 1, 1, 0.8))
+		Cizim.daire(self, tip, NAIL_R * u + 2.5, OUT)
+		Cizim.daire(self, tip, NAIL_R * u, NAIL)
+		Cizim.daire(self, tip + Vector2(-0.015, -0.015) * u, NAIL_R * 0.35 * u, Color(1, 1, 1, 0.8))
 	else:
-		draw_circle(c, NAIL_R * u + 2.5, OUT)
-		draw_circle(c, NAIL_R * u, NAIL)
+		Cizim.daire(self, c, NAIL_R * u + 2.5, OUT)
+		Cizim.daire(self, c, NAIL_R * u, NAIL)
 
 
 func _draw_window(u: float, slot: int) -> void:
@@ -861,10 +861,10 @@ func _draw_window(u: float, slot: int) -> void:
 	var s := WINDOW_SIZE * u
 	var rect := Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s))
 	if lit > 0.0:
-		draw_circle(c, s * 0.75, Color(GLOW, 0.35 * lit))
+		Cizim.daire(self, c, s * 0.75, Color(GLOW, 0.35 * lit))
 	draw_texture_rect(_texture("pencere_" + window_shape), rect, false)
 	if lit > 0.0:
-		draw_circle(c, s * 0.28, Color(GLOW, 0.55 * lit))
+		Cizim.daire(self, c, s * 0.28, Color(GLOW, 0.55 * lit))
 
 
 func _draw_door(u: float) -> void:
@@ -873,7 +873,7 @@ func _draw_door(u: float) -> void:
 	var left := -s.x / 2.0 * u
 	if lit > 0.0 and window_count == 0:
 		# Penceresiz yapıda kapının çevresi ışıldar
-		draw_circle(Vector2(0.0, (floor_y() - s.y / 2.0) * u), s.y * 0.7 * u, Color(GLOW, 0.3 * lit))
+		Cizim.daire(self, Vector2(0.0, (floor_y() - s.y / 2.0) * u), s.y * 0.7 * u, Color(GLOW, 0.3 * lit))
 	if door_open > 0.0:
 		# İçerisi: sıcak ışık; kapı sol menteşesinde açılır (daralır)
 		var inside := Rect2(Vector2(-s.x / 2.0, floor_y() - s.y) * u, s * u).grow(-u * 0.02)

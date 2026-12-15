@@ -108,8 +108,8 @@ func _stalk(pts: PackedVector2Array, color: Color, first_left: bool) -> void:
 			var along := up.rotated(dir * (0.95 - 0.35 * f))
 			_leaf(pts[j], along, long, color.lerp(color.lightened(0.3), f))
 		if j % 3 == 0 and j < pts.size() - 1:
-			draw_circle(pts[j], 8.0, OUT)
-			draw_circle(pts[j], 5.0, Color("ffe07a"))
+			Cizim.daire(self, pts[j], 8.0, OUT)
+			Cizim.daire(self, pts[j], 5.0, Color("ffe07a"))
 
 
 func _leaf(base: Vector2, along: Vector2, long: float, color: Color) -> void:
@@ -135,4 +135,4 @@ func _shell(at: Vector2, k: float) -> void:
 	draw_polyline(pts, OUT, 4.0, true)
 	for j in 3:
 		draw_line(at + Vector2(0, -s * 0.85), at + Vector2(-s * 0.6 + j * s * 0.6, s * 0.3), SHELL.darkened(0.25), 3.0, true)
-	draw_circle(at + Vector2(s * 0.9, -s * 1.1), 6.0 * k, Color(1, 1, 1, 0.9))
+	Cizim.daire(self, at + Vector2(s * 0.9, -s * 1.1), 6.0 * k, Color(1, 1, 1, 0.9))

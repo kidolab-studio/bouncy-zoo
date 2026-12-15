@@ -73,15 +73,15 @@ func _draw() -> void:
 		draw_colored_polygon(poly, ribbon if side < 0.0 else ribbon.darkened(0.15))
 		poly.append(poly[0])
 		draw_polyline(poly, OUT, 2.5)
-	draw_circle(c + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
+	Cizim.daire(self, c + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
 	Medal.draw_medal(self, c, r, rank)
 	# Ortada hayvanın gülen yüzü (dokununca zıplar)
-	draw_circle(c, r * 0.7, Settings.tier_colors(rank)[0])
+	Cizim.daire(self, c, r * 0.7, Settings.tier_colors(rank)[0])
 	var s := r * 1.55
 	var lift := -absf(sin(_hop * PI * 2.0)) * size * 0.08
 	draw_texture_rect(_face, Rect2(c - Vector2(s / 2.0, s * 0.55 - lift), Vector2(s, s)), false)
 	# Dalın simgesi
 	var badge := c + Vector2(r * 0.8, r * 0.75)
-	draw_circle(badge, r * 0.36, OUT)
-	draw_circle(badge, r * 0.36 - 2.5, Color.WHITE)
+	Cizim.daire(self, badge, r * 0.36, OUT)
+	Cizim.daire(self, badge, r * 0.36 - 2.5, Color.WHITE)
 	EventIcon.draw(self, event, badge, r * 0.5)

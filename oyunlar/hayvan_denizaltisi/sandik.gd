@@ -91,9 +91,9 @@ func _draw() -> void:
 		var c := balloon_center() + Vector2(sin(_time * 1.6) * 4.0, 0.0)
 		var r := balloon_radius()
 		draw_line(up + Vector2(0.0, -s * 0.62), c + Vector2(0.0, r), OUT, 5.0, true)
-		draw_circle(c, r + 4.0, OUT)
-		draw_circle(c, r, BALLOON)
-		draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.25, Color(1, 1, 1, 0.65))
+		Cizim.daire(self, c, r + 4.0, OUT)
+		Cizim.daire(self, c, r, BALLOON)
+		Cizim.daire(self, c + Vector2(-r * 0.35, -r * 0.4), r * 0.25, Color(1, 1, 1, 0.65))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-8, r - 2), c + Vector2(8, r - 2), c + Vector2(0, r + 10)]), Color("ffb020"))
 	# Sandık gövdesi
 	var body := Rect2(up + Vector2(-s * 0.5, -s * 0.5), Vector2(s, s * 0.5))
@@ -105,14 +105,14 @@ func _draw() -> void:
 	for x in [-0.3, 0.3]:
 		draw_rect(Rect2(up + Vector2(s * x - s * 0.05, -s * 0.5), Vector2(s * 0.1, s * 0.5)), BAND)
 		for y in [-0.42, -0.08]:
-			draw_circle(up + Vector2(s * x, s * y), s * 0.025, Color("ffe3b8"))
+			Cizim.daire(self, up + Vector2(s * x, s * y), s * 0.025, Color("ffe3b8"))
 	# İçindekiler (açılınca)
 	if opened > 0.0:
 		var colors := [Color("ff8fa3"), Color("ffe066"), Color("8fe3ff"), Color("b8f28a")]
 		for k in 4:
 			var at := up + Vector2(-s * 0.3 + k * s * 0.2, -s * 0.55 - opened * s * (0.15 + 0.08 * (k % 2)))
-			draw_circle(at, s * 0.09 + 3.0, OUT)
-			draw_circle(at, s * 0.09, colors[k])
+			Cizim.daire(self, at, s * 0.09 + 3.0, OUT)
+			Cizim.daire(self, at, s * 0.09, colors[k])
 	# Kapak: yarım silindir; açılınca arkaya kalkar
 	var hinge := up + Vector2(s * 0.5, -s * 0.5)
 	var lid := PackedVector2Array()
@@ -131,7 +131,7 @@ func _draw() -> void:
 		var c := _pile_center(piles)
 		for k in 6:
 			var a := -PI * (0.15 + 0.7 * k / 5.0)
-			draw_circle(c + Vector2.from_angle(a) * s * (0.5 + (1.0 - _puff) * 0.6), s * 0.07 * _puff + 2.0, Color(sand, _puff))
+			Cizim.daire(self, c + Vector2.from_angle(a) * s * (0.5 + (1.0 - _puff) * 0.6), s * 0.07 * _puff + 2.0, Color(sand, _puff))
 
 
 # Kum tepesi: yumuşak çan eğrisi, üstünde ışık, kum çizgileri ve yarı gömülü kabuklar

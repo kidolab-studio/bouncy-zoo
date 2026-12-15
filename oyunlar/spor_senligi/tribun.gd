@@ -300,8 +300,8 @@ class CrowdFan extends Node2D:
 				var hand: Vector2 = shoulder + Vector2(side * 82.0, -96.0)
 				draw_line(shoulder, hand, OUT, 26.0)
 				draw_line(shoulder, hand, sleeve, 16.0)
-				draw_circle(hand, 15.0, OUT)
-				draw_circle(hand, 11.0, Color.WHITE)
+				Cizim.daire(self, hand, 15.0, OUT)
+				Cizim.daire(self, hand, 11.0, Color.WHITE)
 				if arms == "flag":
 					var top := hand + Vector2(8.0, -84.0)
 					draw_line(hand, top, OUT, 8.0)
@@ -340,8 +340,8 @@ class Banner extends Node2D:
 		var stripe := cloth_color.darkened(0.2) if alt != 1 else color
 		draw_rect(Rect2(rect.position.x, rect.end.y - size.y * 0.22, size.x, size.y * 0.22), stripe)
 		draw_rect(rect, OUT, false, 3.0)
-		draw_circle(center, 22.0, OUT)
-		draw_circle(center, 19.5, Color.WHITE)
+		Cizim.daire(self, center, 22.0, OUT)
+		Cizim.daire(self, center, 19.5, Color.WHITE)
 		if face:
 			draw_texture_rect(face, Rect2(center - Vector2(18, 18), Vector2(36, 36)), false)
 		else:

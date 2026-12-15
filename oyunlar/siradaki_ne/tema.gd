@@ -174,8 +174,8 @@ func cord(pts: PackedVector2Array, width: float, color: Color, outline: float = 
 	row.draw_polyline(pts, OUTLINE, width + outline * 2.0, true)
 	row.draw_polyline(pts, color, width, true)
 	for p in [pts[0], pts[pts.size() - 1]]:
-		row.draw_circle(p, width / 2.0 + outline, OUTLINE)
-		row.draw_circle(p, width / 2.0, color)
+		Cizim.daire(row, p, width / 2.0 + outline, OUTLINE)
+		Cizim.daire(row, p, width / 2.0, color)
 
 
 func row_pieces() -> Array:

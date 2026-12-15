@@ -91,8 +91,8 @@ func _arka_plani_ciz() -> void:
 		PackedColorArray([Color("8fd3ff"), Color("8fd3ff"), Color("e6f7ff"), Color("e6f7ff")]))
 	var alan := EkranYardimcisi.tasarim_alani()
 	var gunes := Vector2(alan.end.x - 150.0, alan.position.y + 230.0)
-	_arka_plan.draw_circle(gunes, 90, Color(1, 0.95, 0.6, 0.35))
-	_arka_plan.draw_circle(gunes, 62, Color("ffd95a"))
+	Cizim.daire(_arka_plan, gunes, 90, Color(1, 0.95, 0.6, 0.35))
+	Cizim.daire(_arka_plan, gunes, 62, Color("ffd95a"))
 	_tepeler(h * 0.72, 36.0, 0.004, 1.3, Color("a8e6a1"))
 	_tepeler(h * 0.82, 26.0, 0.006, 0.2, Color("7fd17a"))
 
@@ -181,10 +181,10 @@ func _oyna_dugmesini_olustur() -> void:
 func _oyna_ciz() -> void:
 	var o := Vector2(OYNA_CAPI, OYNA_CAPI) / 2.0
 	var r := OYNA_CAPI / 2.0 * _nefes
-	_oyna.draw_circle(o + Vector2(0, 10), r, Color(0.45, 0.2, 0.35, 0.18))
-	_oyna.draw_circle(o, r, Color.WHITE)
-	_oyna.draw_circle(o, r - 12.0, OYNA_RENGI)
-	_oyna.draw_circle(o + Vector2(0, -r * 0.35), r * 0.55, Color(1, 1, 1, 0.12))
+	Cizim.daire(_oyna, o + Vector2(0, 10), r, Color(0.45, 0.2, 0.35, 0.18))
+	Cizim.daire(_oyna, o, r, Color.WHITE)
+	Cizim.daire(_oyna, o, r - 12.0, OYNA_RENGI)
+	Cizim.daire(_oyna, o + Vector2(0, -r * 0.35), r * 0.55, Color(1, 1, 1, 0.12))
 	var u := r * 0.42
 	var ucgen := PackedVector2Array([o + Vector2(-u * 0.6, -u), o + Vector2(u * 1.05, 0), o + Vector2(-u * 0.6, u)])
 	_oyna.draw_colored_polygon(ucgen, Color.WHITE)

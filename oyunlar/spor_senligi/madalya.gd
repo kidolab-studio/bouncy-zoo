@@ -30,7 +30,7 @@ func contains(point: Vector2) -> bool:
 func _draw() -> void:
 	_draw_ribbon()
 	if glow > 0.01:
-		draw_circle(Vector2.ZERO, radius * (1.25 + 0.1 * glow), Color(1, 0.95, 0.6, 0.35 * glow))
+		Cizim.daire(self, Vector2.ZERO, radius * (1.25 + 0.1 * glow), Color(1, 0.95, 0.6, 0.35 * glow))
 	draw_medal(self, Vector2.ZERO, radius, rank)
 
 
@@ -73,21 +73,21 @@ static func draw_medal(ci: CanvasItem, center: Vector2, r: float, rank: int = 1)
 			tail.append(tail[0])
 			ci.draw_polyline(tail, OUT, 2.5)
 		for k in 16:
-			ci.draw_circle(center + Vector2.from_angle(TAU * k / 16.0) * r * 0.9, r * 0.2 + 2.0, OUT)
+			Cizim.daire(ci, center + Vector2.from_angle(TAU * k / 16.0) * r * 0.9, r * 0.2 + 2.0, OUT)
 		for k in 16:
-			ci.draw_circle(center + Vector2.from_angle(TAU * k / 16.0) * r * 0.9, r * 0.2, base)
-		ci.draw_circle(center, r * 0.86, base)
-		ci.draw_circle(center, r * 0.62, dark)
-		ci.draw_circle(center, r * 0.52, light)
+			Cizim.daire(ci, center + Vector2.from_angle(TAU * k / 16.0) * r * 0.9, r * 0.2, base)
+		Cizim.daire(ci, center, r * 0.86, base)
+		Cizim.daire(ci, center, r * 0.62, dark)
+		Cizim.daire(ci, center, r * 0.52, light)
 		ci.draw_arc(center, r * 0.52, 0.0, TAU, 32, OUT, 2.5)
-		ci.draw_circle(center, r * 0.26, base)
+		Cizim.daire(ci, center, r * 0.26, base)
 		ci.draw_arc(center, r * 0.26, 0.0, TAU, 24, OUT, 2.0)
 		return
-	ci.draw_circle(center, r + 2.5, OUT)
-	ci.draw_circle(center, r, dark)
+	Cizim.daire(ci, center, r + 2.5, OUT)
+	Cizim.daire(ci, center, r, dark)
 	for k in 24:
-		ci.draw_circle(center + Vector2.from_angle(TAU * k / 24.0) * r * 0.9, r * 0.07, base)
-	ci.draw_circle(center, r * 0.78, base)
+		Cizim.daire(ci, center + Vector2.from_angle(TAU * k / 24.0) * r * 0.9, r * 0.07, base)
+	Cizim.daire(ci, center, r * 0.78, base)
 	ci.draw_arc(center, r * 0.78, 0.0, TAU, 40, OUT, 2.5)
 	var star := PackedVector2Array()
 	for k in 10:
@@ -96,5 +96,5 @@ static func draw_medal(ci: CanvasItem, center: Vector2, r: float, rank: int = 1)
 	ci.draw_colored_polygon(star, dark)
 	star.append(star[0])
 	ci.draw_polyline(star, OUT, 2.5)
-	ci.draw_circle(center + Vector2(-r * 0.35, -r * 0.4), r * 0.13, light)
-	ci.draw_circle(center + Vector2(-r * 0.15, -r * 0.55), r * 0.06, light)
+	Cizim.daire(ci, center + Vector2(-r * 0.35, -r * 0.4), r * 0.13, light)
+	Cizim.daire(ci, center + Vector2(-r * 0.15, -r * 0.55), r * 0.06, light)

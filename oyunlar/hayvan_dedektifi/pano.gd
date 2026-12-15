@@ -102,7 +102,7 @@ func _draw() -> void:
 	for k in 60:
 		var h := absf(sin(k * 12.9898) * 43758.5453)
 		h -= floorf(h)
-		draw_circle(_panel.position + Vector2(fmod(h * 997.0, _panel.size.x), fmod(h * 613.0, _panel.size.y)), 4.0, Color("c99a5e"))
+		Cizim.daire(self, _panel.position + Vector2(fmod(h * 997.0, _panel.size.x), fmod(h * 613.0, _panel.size.y)), 4.0, Color("c99a5e"))
 	var pins: Array[Vector2] = []
 	for i in cases.size():
 		var rect := _photo_rect(i)
@@ -117,8 +117,8 @@ func _draw() -> void:
 	if pins.size() > 1:
 		draw_polyline(PackedVector2Array(pins), Color("f05a5a"), 4.0, true)
 	for pin in pins:
-		draw_circle(pin, 10.0, OUT)
-		draw_circle(pin, 7.0, Color("f05a5a"))
+		Cizim.daire(self, pin, 10.0, OUT)
+		Cizim.daire(self, pin, 7.0, Color("f05a5a"))
 
 
 ## Bir polaroid: beyaz kenar, gökyüzü ve çimen; sahibi ve ödünç alanın yüzleri yan yana, aralarında eşya
@@ -151,7 +151,7 @@ func draw_small(ci: CanvasItem, board: Rect2) -> bool:
 		var center := board.position + Vector2((i % COLUMNS + 0.5) * cell.x, (i / COLUMNS + 0.5) * cell.y)
 		var tilt := 0.06 if i % 2 == 0 else -0.05
 		if i == 0 and new_glow > 0.0:
-			ci.draw_circle(center, size.y * 0.75, Color(1.0, 0.85, 0.3, 0.5 * new_glow))
+			Cizim.daire(ci, center, size.y * 0.75, Color(1.0, 0.85, 0.3, 0.5 * new_glow))
 		ci.draw_set_transform(center, tilt, Vector2.ONE)
 		draw_photo(ci, cases[i], Rect2(-size / 2.0, size))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -159,8 +159,8 @@ func draw_small(ci: CanvasItem, board: Rect2) -> bool:
 	if pins.size() > 1:
 		ci.draw_polyline(pins, Color("f05a5a"), 3.0, true)
 	for pin in pins:
-		ci.draw_circle(pin, 6.0, OUT)
-		ci.draw_circle(pin, 4.0, Color("f05a5a"))
+		Cizim.daire(ci, pin, 6.0, OUT)
+		Cizim.daire(ci, pin, 4.0, Color("f05a5a"))
 	return true
 
 

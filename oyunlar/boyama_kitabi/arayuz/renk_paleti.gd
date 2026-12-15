@@ -95,14 +95,14 @@ func _draw() -> void:
 		var center := _center(i)
 		var radius := _radii[i]
 		var fill: Color = Settings.COLORS[i]
-		draw_circle(center + Vector2(0, 4), radius, Color(0.23, 0.18, 0.42, 0.18))
+		Cizim.daire(self, center + Vector2(0, 4), radius, Color(0.23, 0.18, 0.42, 0.18))
 		if i == selected:
-			draw_circle(center, radius + 5.0, Color.WHITE)
+			Cizim.daire(self, center, radius + 5.0, Color.WHITE)
 			draw_arc(center, radius + 5.0, 0.0, TAU, 48, OUT, 4.0, true)
-		draw_circle(center, radius, fill)
+		Cizim.daire(self, center, radius, fill)
 		draw_arc(center, radius, 0.0, TAU, 48, OUT, 3.5 if i != selected else 3.0, true)
 		# Küçük parıltı
-		draw_circle(center + Vector2(-radius * 0.38, -radius * 0.4), radius * 0.2, Color(1, 1, 1, 0.55))
+		Cizim.daire(self, center + Vector2(-radius * 0.38, -radius * 0.4), radius * 0.2, Color(1, 1, 1, 0.55))
 	if _scroller.max_offset > 0.0:
 		# Kaydırılabildiğini belli eden ince çubuk
 		var track := size.y - 20.0

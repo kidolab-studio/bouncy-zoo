@@ -57,7 +57,7 @@ func _draw() -> void:
 	var r := s * 0.36
 	if active:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-		draw_circle(head, r * (1.3 + 0.08 * pulse), Color(GLOW, 0.45 + 0.3 * pulse))
+		Cizim.daire(self, head, r * (1.3 + 0.08 * pulse), Color(GLOW, 0.45 + 0.3 * pulse))
 	# Ayak
 	draw_line(Vector2(0.0, -s * 0.05), head, OUT, s * 0.1, true)
 	draw_line(Vector2(0.0, -s * 0.05), head, BODY_DARK, s * 0.06, true)
@@ -70,9 +70,9 @@ func _draw() -> void:
 	style.anti_aliasing = true
 	draw_style_box(style, foot)
 	# Kafes ve kanatlar
-	draw_circle(head, r + w, OUT)
-	draw_circle(head, r, BODY)
-	draw_circle(head, r - w * 1.4, Color("d8ecff"))
+	Cizim.daire(self, head, r + w, OUT)
+	Cizim.daire(self, head, r, BODY)
+	Cizim.daire(self, head, r - w * 1.4, Color("d8ecff"))
 	for k in 3:
 		var a := _angle + TAU * k / 3.0
 		var dir := Vector2.from_angle(a)
@@ -82,8 +82,8 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([blade[0], blade[1], blade[2], blade[0]]), OUT, w * 0.7, true)
 	for k in 4:
 		draw_arc(head, r * (0.35 + 0.18 * k), 0.0, TAU, 32, Color(OUT, 0.35), w * 0.4, true)
-	draw_circle(head, r * 0.14, OUT)
-	draw_circle(head, r * 0.1, Color("ffd23f"))
+	Cizim.daire(self, head, r * 0.14, OUT)
+	Cizim.daire(self, head, r * 0.1, Color("ffd23f"))
 	# Hava çizgileri (dönerken)
 	if _speed > 4.0:
 		for k in 3:

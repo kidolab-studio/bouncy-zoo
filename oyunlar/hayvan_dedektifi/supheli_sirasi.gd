@@ -243,9 +243,9 @@ func _draw_bubbles() -> void:
 		var head := to_local(animal.head_top_global())
 		var center := head + Vector2(0, -62.0 * s)
 		var r := 54.0 * s
-		_bubble_layer.draw_circle(head + Vector2(0, -6.0 * s), 9.0 * s, Color(OUT, alpha))
-		_bubble_layer.draw_circle(head + Vector2(0, -6.0 * s), 6.0 * s, Color(1, 1, 1, alpha))
-		_bubble_layer.draw_circle(center, r + 5.0, Color(OUT, alpha))
+		Cizim.daire(_bubble_layer, head + Vector2(0, -6.0 * s), 9.0 * s, Color(OUT, alpha))
+		Cizim.daire(_bubble_layer, head + Vector2(0, -6.0 * s), 6.0 * s, Color(1, 1, 1, alpha))
+		Cizim.daire(_bubble_layer, center, r + 5.0, Color(OUT, alpha))
 		var good := Case.matches(case, id, clue)
-		_bubble_layer.draw_circle(center, r, Color(Color("eaffdf") if good else Color.WHITE, alpha))
+		Cizim.daire(_bubble_layer, center, r, Color(Color("eaffdf") if good else Color.WHITE, alpha))
 		Clue.draw_clue(_bubble_layer, clue["kind"], Case.trait_value(case, id, clue["kind"]), center, r * 1.3, alpha)

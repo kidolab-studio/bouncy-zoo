@@ -191,9 +191,9 @@ func _draw() -> void:
 func _draw_button() -> void:
 	var r := button_radius * (1.0 + 0.2 * sin(_button_pop * PI))
 	var c := button_center
-	draw_circle(c + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
-	draw_circle(c, r + 5.0, OUT)
-	draw_circle(c, r, Color.WHITE)
+	Cizim.daire(self, c + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
+	Cizim.daire(self, c, r + 5.0, OUT)
+	Cizim.daire(self, c, r, Color.WHITE)
 	var book := Rect2(c - Vector2(r * 0.5, r * 0.62), Vector2(r, r * 1.24))
 	draw_rect(book.grow(4.0), OUT)
 	draw_rect(book, COVER)
@@ -202,8 +202,8 @@ func _draw_button() -> void:
 	if has_new:
 		var p := c + Vector2(r * 0.72, -r * 0.72)
 		var dot := r * (0.24 + 0.04 * sin(_time * 6.0))
-		draw_circle(p, dot + 4.0, OUT)
-		draw_circle(p, dot, NEW)
+		Cizim.daire(self, p, dot + 4.0, OUT)
+		Cizim.daire(self, p, dot, NEW)
 
 
 func _draw_book() -> void:
@@ -224,16 +224,16 @@ func _draw_book() -> void:
 		var rect := _arrow_rect(direction)
 		var c := rect.get_center()
 		var r := rect.size.x / 2.6
-		draw_circle(c + Vector2(0, 4), r + 4.0, Color(OUT, 0.2))
-		draw_circle(c, r + 5.0, OUT)
-		draw_circle(c, r, ARROW)
+		Cizim.daire(self, c + Vector2(0, 4), r + 4.0, Color(OUT, 0.2))
+		Cizim.daire(self, c, r + 5.0, OUT)
+		Cizim.daire(self, c, r, ARROW)
 		var tip := c + Vector2(direction * r * 0.42, 0.0)
 		var back := c - Vector2(direction * r * 0.32, 0.0)
 		draw_polyline(PackedVector2Array([back + Vector2(0, -r * 0.42), tip, back + Vector2(0, r * 0.42)]), Color.WHITE, r * 0.22, true)
 	var count := page_count()
 	for i in count:
 		var p := Vector2(_panel.get_center().x + (i - (count - 1) / 2.0) * 26.0, _panel.end.y - _panel.size.y * 0.05)
-		draw_circle(p, 9.0 if i == page else 6.0, ARROW if i == page else Color(OUT, 0.2))
+		Cizim.daire(self, p, 9.0 if i == page else 6.0, ARROW if i == page else Color(OUT, 0.2))
 
 
 # Bir hayvan: yüzü (kaydı varsa renkli, yoksa soluk) ve altında üç kayıt
@@ -247,8 +247,8 @@ func _draw_animal(slot: int, animal: String) -> void:
 	if _hop.has(animal):
 		var t: float = _time - _hop[animal]
 		hop = -sin(clampf(t / 0.4, 0.0, 1.0) * PI) * fr * 0.25
-	draw_circle(face_c, fr + 5.0, OUT)
-	draw_circle(face_c, fr, Color.WHITE if any else Color(1, 1, 1, 0.6))
+	Cizim.daire(self, face_c, fr + 5.0, OUT)
+	Cizim.daire(self, face_c, fr, Color.WHITE if any else Color(1, 1, 1, 0.6))
 	if not _faces.has(animal):
 		_faces[animal] = Settings.face_texture(animal)
 	var tex: Texture2D = _faces[animal]
@@ -263,11 +263,11 @@ func _draw_animal(slot: int, animal: String) -> void:
 			c.x += sin((_time - _wiggle[key]) * 40.0) * 6.0 * clampf(1.0 - (_time - _wiggle[key]) / 0.4, 0.0, 1.0)
 		var filled := has_record(animal, kind)
 		if filled:
-			draw_circle(c, r + 4.0, OUT)
-			draw_circle(c, r, Color("fffdf6"))
+			Cizim.daire(self, c, r + 4.0, OUT)
+			Cizim.daire(self, c, r, Color("fffdf6"))
 			Clue.draw_clue(self, kind, Settings.trait_of(animal, kind), c, r * 1.45)
 		else:
-			draw_circle(c, r, Color(1, 1, 1, 0.5))
+			Cizim.daire(self, c, r, Color(1, 1, 1, 0.5))
 			draw_arc(c, r, 0.0, TAU, 32, Color(OUT, 0.3), 4.0, true)
 			Clue.draw_clue(self, kind, Settings.trait_of(animal, kind), c, r * 1.45, 0.14)
 

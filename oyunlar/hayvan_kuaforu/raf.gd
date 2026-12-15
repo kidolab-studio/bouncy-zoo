@@ -154,7 +154,7 @@ func _draw() -> void:
 		if _glowing(i):
 			# Kullanılacak alet: nabız gibi atan sarı halka
 			var halo := radius + 12.0 + 4.0 * sin(_time * 5.0)
-			draw_circle(p, halo, Color(GLOW, 0.35))
-		draw_circle(p + Vector2(0, 5), radius + 4.0, Color(OUT, 0.18))
-		draw_circle(p, radius + 5.0, GLOW.darkened(0.15) if _glowing(i) else OUT)
-		draw_circle(p, radius, Color.WHITE)
+			Cizim.daire(self, p, halo, Color(GLOW, 0.35))
+		Cizim.daire(self, p + Vector2(0, 5), radius + 4.0, Color(OUT, 0.18))
+		Cizim.daire(self, p, radius + 5.0, GLOW.darkened(0.15) if _glowing(i) else OUT)
+		Cizim.daire(self, p, radius, Color.WHITE)

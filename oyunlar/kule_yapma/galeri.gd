@@ -124,8 +124,8 @@ func _geri_dugmesi() -> Control:
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var simge: Texture2D = load("res://ortak/gorseller/geri.svg")
 	d.draw.connect(func() -> void:
-		d.draw_circle(Vector2(52, 58), 46, Color(0.1, 0.1, 0.25, 0.2))
-		d.draw_circle(Vector2(52, 52), 46, Color.WHITE)
+		Cizim.daire(d, Vector2(52, 58), 46, Color(0.1, 0.1, 0.25, 0.2))
+		Cizim.daire(d, Vector2(52, 52), 46, Color.WHITE)
 		d.draw_arc(Vector2(52, 52), 46, 0.0, TAU, 48, Color(0.23, 0.18, 0.42), 5.0, true)
 		d.draw_texture_rect(simge, Rect2(Vector2(26, 26), Vector2(52, 52)), false))
 	return d

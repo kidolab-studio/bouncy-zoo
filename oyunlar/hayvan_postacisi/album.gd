@@ -210,9 +210,9 @@ func _draw() -> void:
 
 func _draw_button() -> void:
 	var r := button_radius * (1.0 + 0.2 * sin(_button_pop * PI))
-	draw_circle(button_center + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
-	draw_circle(button_center, r + 5.0, OUT)
-	draw_circle(button_center, r, Color.WHITE)
+	Cizim.daire(self, button_center + Vector2(0, 5), r + 3.0, Color(OUT, 0.18))
+	Cizim.daire(self, button_center, r + 5.0, OUT)
+	Cizim.daire(self, button_center, r, Color.WHITE)
 	# Simge: dişli kenarlı pembe pul, içinde kalp
 	var pw := r * 0.9
 	var stamp := Rect2(button_center - Vector2(pw, pw * 1.2) / 2.0, Vector2(pw, pw * 1.2))
@@ -221,7 +221,7 @@ func _draw_button() -> void:
 	draw_rect(stamp, OUT, false, 3.0)
 	for k in 5:
 		for side in [stamp.position.x, stamp.end.x]:
-			draw_circle(Vector2(side, stamp.position.y + stamp.size.y * (k + 0.5) / 5.0), pw * 0.07, Color.WHITE)
+			Cizim.daire(self, Vector2(side, stamp.position.y + stamp.size.y * (k + 0.5) / 5.0), pw * 0.07, Color.WHITE)
 	var heart := PackedVector2Array()
 	for k in 24:
 		var t := TAU * k / 24.0
@@ -230,8 +230,8 @@ func _draw_button() -> void:
 	if has_new:
 		var p := button_center + Vector2(r * 0.72, -r * 0.72)
 		var dot := r * (0.24 + 0.04 * sin(_time * 6.0))
-		draw_circle(p, dot + 4.0, OUT)
-		draw_circle(p, dot, NEW)
+		Cizim.daire(self, p, dot + 4.0, OUT)
+		Cizim.daire(self, p, dot, NEW)
 
 
 func _draw_album() -> void:
@@ -250,9 +250,9 @@ func _draw_album() -> void:
 		var rect := _arrow_rect(direction)
 		var c := rect.get_center()
 		var r := rect.size.x / 2.6
-		draw_circle(c + Vector2(0, 4), r + 4.0, Color(OUT, 0.2))
-		draw_circle(c, r + 5.0, OUT)
-		draw_circle(c, r, ARROW)
+		Cizim.daire(self, c + Vector2(0, 4), r + 4.0, Color(OUT, 0.2))
+		Cizim.daire(self, c, r + 5.0, OUT)
+		Cizim.daire(self, c, r, ARROW)
 		var tip := c + Vector2(direction * r * 0.42, 0.0)
 		var back := c - Vector2(direction * r * 0.32, 0.0)
 		draw_polyline(PackedVector2Array([back + Vector2(0, -r * 0.42), tip, back + Vector2(0, r * 0.42)]), Color.WHITE, r * 0.22, true)
@@ -261,7 +261,7 @@ func _draw_album() -> void:
 	var gap := 26.0
 	for i in count:
 		var p := Vector2(_panel.get_center().x + (i - (count - 1) / 2.0) * gap, _panel.end.y - _panel.size.y * 0.05)
-		draw_circle(p, 9.0 if i == page else 6.0, ARROW if i == page else Color(OUT, 0.2))
+		Cizim.daire(self, p, 9.0 if i == page else 6.0, ARROW if i == page else Color(OUT, 0.2))
 
 
 func _rounded(rect: Rect2, color: Color, radius: int, border: Color, border_width: int) -> void:

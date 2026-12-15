@@ -31,8 +31,8 @@ func _draw() -> void:
 		pts.append(Vector2(x, y + sin(k * 0.8) * 5.0))
 	draw_polyline(pts, OUTLINE, 32.0, true)
 	draw_polyline(pts, BRANCH, 22.0, true)
-	draw_circle(pts[pts.size() - 1], 16.0, OUTLINE)
-	draw_circle(pts[pts.size() - 1], 11.0, BRANCH)
+	Cizim.daire(self, pts[pts.size() - 1], 16.0, OUTLINE)
+	Cizim.daire(self, pts[pts.size() - 1], 11.0, BRANCH)
 	for k in [2, 6, 10]:
 		var p := pts[k] + Vector2(0.0, 10.0)
 		var leaf := PackedVector2Array()

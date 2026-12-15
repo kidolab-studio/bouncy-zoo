@@ -204,4 +204,4 @@ func _draw_glow() -> void:
 		return
 	var pulse := 0.5 + 0.5 * sin(_time * 5.0)
 	var at := to_local(item.global_position)
-	_glow.draw_circle(at, Settings.ITEM_SIZE * (0.62 + 0.08 * pulse), Color(1.0, 0.85, 0.3, 0.25 + 0.2 * pulse))
+	Cizim.daire(_glow, at, Settings.ITEM_SIZE * (0.62 + 0.08 * pulse), Color(1.0, 0.85, 0.3, 0.25 + 0.2 * pulse))

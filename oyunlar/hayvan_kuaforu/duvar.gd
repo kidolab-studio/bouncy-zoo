@@ -89,14 +89,14 @@ func _draw() -> void:
 		var alpha := 1.0 if filled else 0.35
 		draw_line(nail, at + Vector2(-r * 0.5, -r * 0.8), Color(OUT, 0.6 * alpha), 3.0, true)
 		draw_line(nail, at + Vector2(r * 0.5, -r * 0.8), Color(OUT, 0.6 * alpha), 3.0, true)
-		draw_circle(nail, 5.0, Color(OUT, alpha))
+		Cizim.daire(self, nail, 5.0, Color(OUT, alpha))
 		if not filled:
-			draw_circle(at, r + 10.0, Color(OUT, 0.1))
+			Cizim.daire(self, at, r + 10.0, Color(OUT, 0.1))
 			continue
-		draw_circle(at + Vector2(3, 6), r + 12.0, Color(OUT, 0.22))
-		draw_circle(at, r + 13.0, OUT)
-		draw_circle(at, r + 10.0, FRAME_DARK)
-		draw_circle(at, r + 6.0, FRAME)
+		Cizim.daire(self, at + Vector2(3, 6), r + 12.0, Color(OUT, 0.22))
+		Cizim.daire(self, at, r + 13.0, OUT)
+		Cizim.daire(self, at, r + 10.0, FRAME_DARK)
+		Cizim.daire(self, at, r + 6.0, FRAME)
 		draw_arc(at, r + 8.0, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.7), 3.0, true)
-		draw_circle(at, r + 2.0, OUT)
-		draw_circle(at, r, BACKDROP)
+		Cizim.daire(self, at, r + 2.0, OUT)
+		Cizim.daire(self, at, r, BACKDROP)

@@ -24,14 +24,14 @@ class Swatch extends Control:
 	func _draw() -> void:
 		var c := size / 2.0
 		var r := size.x / 2.0 - 8.0
-		draw_circle(c + Vector2(0, 5), r, Color(0.15, 0.1, 0.3, 0.2))
+		Cizim.daire(self, c + Vector2(0, 5), r, Color(0.15, 0.1, 0.3, 0.2))
 		if selected:
-			draw_circle(c, r + 7.0, Color.WHITE)
+			Cizim.daire(self, c, r + 7.0, Color.WHITE)
 			draw_arc(c, r + 7.0, 0.0, TAU, 64, INK, 4.0, true)
-		draw_circle(c, r, color)
-		draw_circle(c + Vector2(0, r * 0.25), r * 0.75, color.darkened(0.12))
-		draw_circle(c, r * 0.8, color)
-		draw_circle(c + Vector2(-r * 0.32, -r * 0.34), r * 0.24, Color(1, 1, 1, 0.55))
+		Cizim.daire(self, c, r, color)
+		Cizim.daire(self, c + Vector2(0, r * 0.25), r * 0.75, color.darkened(0.12))
+		Cizim.daire(self, c, r * 0.8, color)
+		Cizim.daire(self, c + Vector2(-r * 0.32, -r * 0.34), r * 0.24, Color(1, 1, 1, 0.55))
 		draw_arc(c, r, 0.0, TAU, 64, color.darkened(0.55), 5.0, true)
 
 
@@ -183,11 +183,11 @@ func _draw() -> void:
 	draw_texture_rect(glow, Rect2(Vector2(w * 0.5 - 330.0, h * 0.63 - 360.0), Vector2(660, 560)), false, Color(1, 1, 1, 0.55))
 	var center := Vector2(w * 0.5, h * 0.63 + 8.0)
 	draw_set_transform(center + Vector2(0, 16), 0.0, Vector2(1.0, 0.17))
-	draw_circle(Vector2.ZERO, 250.0, Color("8f9ac6"))
+	Cizim.daire(self, Vector2.ZERO, 250.0, Color("8f9ac6"))
 	draw_set_transform(center, 0.0, Vector2(1.0, 0.17))
-	draw_circle(Vector2.ZERO, 250.0, Color("eef2ff"))
+	Cizim.daire(self, Vector2.ZERO, 250.0, Color("eef2ff"))
 	draw_arc(Vector2.ZERO, 250.0, 0.0, TAU, 96, Color("8f9ac6"), 5.0, true)
-	draw_circle(Vector2.ZERO, 180.0, Color("e2e8fb"))
+	Cizim.daire(self, Vector2.ZERO, 180.0, Color("e2e8fb"))
 	draw_set_transform(Vector2.ZERO)
 
 

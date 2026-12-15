@@ -140,7 +140,7 @@ func _draw() -> void:
 	while y0 < screen.y + step:
 		var x0 := fmod(screen.x / 2.0, step) - step + (step / 2.0 if int((y0 + step * 10.0) / step) % 2 == 0 else 0.0)
 		while x0 < screen.x + step:
-			draw_circle(Vector2(x0, y0), 6.0, OUTSIDE_DOT)
+			Cizim.daire(self, Vector2(x0, y0), 6.0, OUTSIDE_DOT)
 			x0 += step
 		y0 += step
 	_draw_wall()
@@ -187,8 +187,8 @@ func _draw_wall() -> void:
 	# Pencere: gökyüzü, bulut, çerçeve
 	var win := Rect2(wall.position + Vector2(wall.size.x * 0.58, wall.size.y * 0.16), Vector2(wall.size.x * 0.2, wall.size.y * 0.36))
 	draw_rect(win, SKY)
-	draw_circle(win.position + win.size * Vector2(0.35, 0.4), win.size.y * 0.12, Color.WHITE)
-	draw_circle(win.position + win.size * Vector2(0.52, 0.36), win.size.y * 0.15, Color.WHITE)
+	Cizim.daire(self, win.position + win.size * Vector2(0.35, 0.4), win.size.y * 0.12, Color.WHITE)
+	Cizim.daire(self, win.position + win.size * Vector2(0.52, 0.36), win.size.y * 0.15, Color.WHITE)
 	draw_line(win.position + Vector2(win.size.x / 2.0, 0), win.position + Vector2(win.size.x / 2.0, win.size.y), Color.WHITE, 8.0)
 	draw_line(win.position + Vector2(0, win.size.y / 2.0), win.position + Vector2(win.size.x, win.size.y / 2.0), Color.WHITE, 8.0)
 	draw_rect(win, OUT, false, 6.0, true)
@@ -213,13 +213,13 @@ func _draw_floor() -> void:
 # Tamam düğmesi: yeşil daire, beyaz onay işareti (yazısız); boşta nabız gibi atar
 func _draw_button() -> void:
 	var r := button_radius * (1.0 + 0.12 * sin(_pulse * PI * 3.0) * _pulse)
-	draw_circle(button_center + Vector2(0, 5), r + 4.0, Color(OUT, 0.2))
-	draw_circle(button_center, r + 5.0, OUT)
-	draw_circle(button_center, r, OK_COLOR)
+	Cizim.daire(self, button_center + Vector2(0, 5), r + 4.0, Color(OUT, 0.2))
+	Cizim.daire(self, button_center, r + 5.0, OUT)
+	Cizim.daire(self, button_center, r, OK_COLOR)
 	var tick := PackedVector2Array([button_center + Vector2(-0.42, 0.02) * r, button_center + Vector2(-0.12, 0.32) * r,
 		button_center + Vector2(0.45, -0.3) * r])
 	draw_polyline(tick, Color.WHITE, r * 0.2, true)
-	draw_circle(button_center + Vector2(-0.35, -0.45) * r, r * 0.12, Color(1, 1, 1, 0.5))
+	Cizim.daire(self, button_center + Vector2(-0.35, -0.45) * r, r * 0.12, Color(1, 1, 1, 0.5))
 
 
 func _texture(id: String) -> Texture2D:

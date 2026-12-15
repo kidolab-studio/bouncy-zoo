@@ -20,9 +20,9 @@ func _draw() -> void:
 		draw_rect(rect.grow(5.0), OUTLINE)
 		draw_rect(rect, POLE)
 		draw_rect(Rect2(rect.position.x + 3.0, rect.position.y, 4.0, rect.size.y), Color(1, 1, 1, 0.35))
-		draw_circle(top - Vector2(0.0, 10.0), 19.0, OUTLINE)
-		draw_circle(top - Vector2(0.0, 10.0), 14.0, BALL)
-		draw_circle(top - Vector2(4.0, 15.0), 4.5, Color.WHITE)
+		Cizim.daire(self, top - Vector2(0.0, 10.0), 19.0, OUTLINE)
+		Cizim.daire(self, top - Vector2(0.0, 10.0), 14.0, BALL)
+		Cizim.daire(self, top - Vector2(4.0, 15.0), 4.5, Color.WHITE)
 
 
 func _draw_track() -> void:

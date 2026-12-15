@@ -75,8 +75,8 @@ func _draw() -> void:
 ## Türün işareti (c merkez, r yarıçap)
 static func draw_kind(c: CanvasItem, stamp_kind: String, animal_id: String, at: Vector2, r: float) -> void:
 	var house: Dictionary = Settings.HOUSES[animal_id] if animal_id != "" else {}
-	c.draw_circle(at, r * 1.25, OUT)
-	c.draw_circle(at, r * 1.25 - 3.0, Color.WHITE)
+	Cizim.daire(c, at, r * 1.25, OUT)
+	Cizim.daire(c, at, r * 1.25 - 3.0, Color.WHITE)
 	match stamp_kind:
 		"color":
 			var drop := PackedVector2Array()
@@ -97,7 +97,7 @@ static func draw_kind(c: CanvasItem, stamp_kind: String, animal_id: String, at: 
 		"number":
 			var n := int(house.get("number", 3))
 			for p in Ev.dice_points(n):
-				c.draw_circle(at + p * r * 0.45, r * 0.2, Color("ff5a6e"))
+				Cizim.daire(c, at + p * r * 0.45, r * 0.2, Color("ff5a6e"))
 		"parcel":
 			Paket.draw_box(c, at + Vector2(0.0, r * 0.55), r * 1.4, {"flaps": 2, "tape": 1.0})
 

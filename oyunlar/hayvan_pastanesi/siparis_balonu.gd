@@ -89,8 +89,8 @@ func _draw() -> void:
 	# Kafaya doğru kuyruk ve yuvarlak balon
 	var tail := PackedVector2Array([Vector2(size * 0.02, -size * 0.02), c + Vector2(-r * 0.55, r * 0.55), c + Vector2(-r * 0.05, r * 0.85)])
 	draw_colored_polygon(tail, OUT)
-	draw_circle(c, r + 6.0, OUT)
+	Cizim.daire(self, c, r + 6.0, OUT)
 	var inner := PackedVector2Array([tail[0] + Vector2(6, -6), tail[1] + Vector2(4, -2), tail[2] + Vector2(2, -6)])
-	draw_circle(c, r, Color.WHITE)
+	Cizim.daire(self, c, r, Color.WHITE)
 	draw_colored_polygon(inner, Color.WHITE)
-	draw_circle(c + Vector2(-r * 0.5, -r * 0.55), r * 0.1, Color("eef4ff"))
+	Cizim.daire(self, c + Vector2(-r * 0.5, -r * 0.55), r * 0.1, Color("eef4ff"))

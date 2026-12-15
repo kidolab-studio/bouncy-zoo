@@ -38,8 +38,8 @@ func _ready() -> void:
 	_close.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var icon: Texture2D = load("res://ortak/gorseller/geri.svg")
 	_close.draw.connect(func() -> void:
-		_close.draw_circle(Vector2(48, 53), 42, Color(0.2, 0.1, 0.3, 0.2))
-		_close.draw_circle(Vector2(48, 48), 42, Color.WHITE)
+		Cizim.daire(_close, Vector2(48, 53), 42, Color(0.2, 0.1, 0.3, 0.2))
+		Cizim.daire(_close, Vector2(48, 48), 42, Color.WHITE)
 		_close.draw_arc(Vector2(48, 48), 42, 0.0, TAU, 48, Color("3b2f6b"), 5.0, true)
 		_close.draw_texture_rect(icon, Rect2(Vector2(24, 24), Vector2(48, 48)), false))
 	add_child(_close)

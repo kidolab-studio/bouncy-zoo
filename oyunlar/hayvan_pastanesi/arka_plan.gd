@@ -48,7 +48,7 @@ func _draw_awning() -> void:
 	while x < screen.x + w:
 		var color: Color = AWNING if k % 2 == 0 else Color.WHITE
 		draw_rect(Rect2(x, 0, w, h), color)
-		draw_circle(Vector2(x + w / 2.0, h), w / 2.0, color)
+		Cizim.daire(self, Vector2(x + w / 2.0, h), w / 2.0, color)
 		draw_arc(Vector2(x + w / 2.0, h), w / 2.0, 0.0, PI, 16, OUT, 4.0, true)
 		x += w
 		k += 1
@@ -78,12 +78,12 @@ func _draw_door() -> void:
 	# İki panel, yuvarlak cam, tokmak
 	_rounded(Rect2(r.position.x + r.size.x * 0.14, r.position.y + r.size.y * 0.52, r.size.x * 0.72, r.size.y * 0.36), DOOR_DARK, 10, Color(OUT, 0.5), 3)
 	var glass := Vector2(r.get_center().x, r.position.y + r.size.y * 0.27)
-	draw_circle(glass, r.size.x * 0.3 + 5.0, OUT)
-	draw_circle(glass, r.size.x * 0.3, SKY_LIGHT)
-	draw_circle(glass + Vector2(-r.size.x * 0.1, -r.size.x * 0.1), r.size.x * 0.08, Color(1, 1, 1, 0.8))
+	Cizim.daire(self, glass, r.size.x * 0.3 + 5.0, OUT)
+	Cizim.daire(self, glass, r.size.x * 0.3, SKY_LIGHT)
+	Cizim.daire(self, glass + Vector2(-r.size.x * 0.1, -r.size.x * 0.1), r.size.x * 0.08, Color(1, 1, 1, 0.8))
 	var knob := Vector2(r.end.x - r.size.x * 0.16, r.position.y + r.size.y * 0.47)
-	draw_circle(knob, 11.0, OUT)
-	draw_circle(knob, 7.0, Color("ffd23f"))
+	Cizim.daire(self, knob, 11.0, OUT)
+	Cizim.daire(self, knob, 7.0, Color("ffd23f"))
 
 
 func _rounded(rect: Rect2, color: Color, radius: int, border: Color, border_width: int) -> void:

@@ -68,8 +68,8 @@ func _draw() -> void:
 			hook.append(_hook + Vector2(0, 14) + Vector2(cos(a), sin(a)) * 10.0)
 		draw_line(_hook, _hook + Vector2(10, 14), ROPE, 5.0, true)
 		draw_polyline(hook, OUT, 6.0, true)
-	draw_circle(_hook, 7.0, OUT)
-	draw_circle(_hook, 4.0, YELLOW)
+	Cizim.daire(self, _hook, 7.0, OUT)
+	Cizim.daire(self, _hook, 4.0, YELLOW)
 
 
 func _draw_tower() -> void:
@@ -128,7 +128,7 @@ func _draw_jib() -> void:
 	draw_line(Vector2(tower_x, jib_y), peak, YELLOW, 5.0, true)
 	draw_line(peak, Vector2(jib_left + 30.0, jib_y), ROPE, 3.0, true)
 	draw_line(peak, Vector2(right - 10.0, jib_y), ROPE, 3.0, true)
-	draw_circle(peak, 6.0, OUT)
+	Cizim.daire(self, peak, 6.0, OUT)
 
 
 func _box(rect: Rect2, color: Color, radius: int) -> void:

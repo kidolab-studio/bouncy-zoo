@@ -306,8 +306,8 @@ func _draw_street() -> void:
 	_gradient(Rect2(0.0, 0.0, _screen.x, horizon), SKY_TOP, SKY_BOTTOM)
 	# Güneş ve bulutlar
 	var sun := Vector2(_area.position.x + 640.0, _area.position.y + 90.0)
-	draw_circle(sun, 52.0, Color(1.0, 0.95, 0.6, 0.5))
-	draw_circle(sun, 40.0, Color("ffe066"))
+	Cizim.daire(self, sun, 52.0, Color(1.0, 0.95, 0.6, 0.5))
+	Cizim.daire(self, sun, 40.0, Color("ffe066"))
 	for c in [Vector2(0.15, 0.16), Vector2(0.45, 0.1), Vector2(0.78, 0.2)]:
 		_cloud(Vector2(_screen.x * c.x, _area.position.y + _area.size.y * c.y), 46.0)
 	# Uzakta evler
@@ -357,7 +357,7 @@ func _draw_cellar() -> void:
 	var door := Rect2(left + 40.0, room.position.y - 140.0, 70.0, 116.0)
 	draw_rect(door.grow(4.0), OUT)
 	draw_rect(door, Color("ff9f40"))
-	draw_circle(door.position + Vector2(56.0, 62.0), 5.0, OUT)
+	Cizim.daire(self, door.position + Vector2(56.0, 62.0), 5.0, OUT)
 	_window(Rect2(left + 170.0, room.position.y - 140.0, 96.0, 72.0))
 	_window(Rect2(left + 170.0, top + 50.0, 96.0, 72.0))
 	_window(Rect2(left + 40.0, top + 50.0, 70.0, 72.0))
@@ -385,9 +385,9 @@ func _draw_cellar() -> void:
 		draw_rect(Rect2(room.position.x, room.end.y - 10.0, room.size.x, 10.0), Color("8f86b8"))
 	# Lomboz: hortumun takıldığı yuvarlak delik (sol duvarda)
 	var hole := suction_point()
-	draw_circle(hole, 26.0, OUT)
-	draw_circle(hole, 20.0, Color("c9c3d6"))
-	draw_circle(hole, 12.0, Color("4a3d78"))
+	Cizim.daire(self, hole, 26.0, OUT)
+	Cizim.daire(self, hole, 20.0, Color("c9c3d6"))
+	Cizim.daire(self, hole, 12.0, Color("4a3d78"))
 	# Çamaşır ipi: iki direk, sarkık ip, mandallar
 	var count := 3
 	var a := Vector2(float(_plan["line_left"]), float(_plan["line_y"]))
@@ -538,7 +538,7 @@ func _draw_house() -> void:
 	var door := Rect2(left + 50.0, floor_y - 118.0, 74.0, 118.0)
 	draw_rect(door.grow(4.0), OUT)
 	draw_rect(door, Color("8a6fd1"))
-	draw_circle(door.position + Vector2(60.0, 64.0), 5.0, Color("ffd23f"))
+	Cizim.daire(self, door.position + Vector2(60.0, 64.0), 5.0, Color("ffd23f"))
 	for k in 6:
 		var x := left + 20.0 + k * 22.0
 		draw_rect(Rect2(x, floor_y - 146.0, 22.0, 22.0), Color("ff8a7a") if k % 2 == 0 else Color.WHITE)
@@ -551,8 +551,8 @@ func _draw_house() -> void:
 			_window(window)
 		for i in k:
 			var dot := Vector2(window.end.x + 22.0 + i * 20.0, window.get_center().y)
-			draw_circle(dot, 8.0, OUT)
-			draw_circle(dot, 5.5, Color("ffd23f"))
+			Cizim.daire(self, dot, 8.0, OUT)
+			Cizim.daire(self, dot, 5.5, Color("ffd23f"))
 		var x2 := window.end.x + 110.0
 		while x2 + window.size.x < _screen.x + 60.0:
 			_window(Rect2(Vector2(x2, window.position.y), window.size))
@@ -591,9 +591,9 @@ func _smoky_window(rect: Rect2) -> void:
 		var t := fmod(_time * 0.35 + k * 0.25, 1.0)
 		var at := Vector2(rect.get_center().x + sin(t * 5.0 + k) * 14.0 + t * 30.0, rect.position.y - 10.0 - t * 120.0)
 		var r := 18.0 + t * 24.0
-		draw_circle(at, r + 3.0, Color(OUT, 0.35 * (1.0 - t)))
-		draw_circle(at, r, Color(0.56, 0.53, 0.64, 0.95 * (1.0 - t)))
-		draw_circle(at + Vector2(-r * 0.3, -r * 0.3), r * 0.4, Color(0.75, 0.73, 0.82, 0.8 * (1.0 - t)))
+		Cizim.daire(self, at, r + 3.0, Color(OUT, 0.35 * (1.0 - t)))
+		Cizim.daire(self, at, r, Color(0.56, 0.53, 0.64, 0.95 * (1.0 - t)))
+		Cizim.daire(self, at + Vector2(-r * 0.3, -r * 0.3), r * 0.4, Color(0.75, 0.73, 0.82, 0.8 * (1.0 - t)))
 
 
 func _draw_roof_house() -> void:
@@ -609,14 +609,14 @@ func _draw_roof_house() -> void:
 	var door := Rect2(left + 60.0, floor_y - 120.0, 76.0, 120.0)
 	draw_rect(door.grow(4.0), OUT)
 	draw_rect(door, Color("ffd23f"))
-	draw_circle(door.position + Vector2(62.0, 64.0), 5.0, OUT)
+	Cizim.daire(self, door.position + Vector2(62.0, 64.0), 5.0, OUT)
 	_window(Rect2(left + 200.0, floor_y - 120.0, 90.0, 70.0))
 	_window(Rect2(left + 60.0, eave.y + 30.0, 90.0, 70.0))
 	_window(Rect2(left + 250.0, eave.y + 30.0, 90.0, 70.0))
 	# Alınlık (çatının altındaki üçgen duvar) ve yuvarlak pencere
 	_outlined(PackedVector2Array([Vector2(left, eave.y), ridge + Vector2(0.0, 30.0), Vector2(wall.end.x, eave.y)]), Color("b9a0f0"), 5.0)
-	draw_circle(Vector2(ridge.x, eave.y - 62.0), 30.0, OUT)
-	draw_circle(Vector2(ridge.x, eave.y - 62.0), 25.0, Color("bfe8ff"))
+	Cizim.daire(self, Vector2(ridge.x, eave.y - 62.0), 30.0, OUT)
+	Cizim.daire(self, Vector2(ridge.x, eave.y - 62.0), 25.0, Color("bfe8ff"))
 	var chimney := Rect2(ridge.x + 70.0, ridge.y + 40.0, 46.0, 90.0)
 	draw_rect(chimney.grow(4.0), OUT)
 	draw_rect(chimney, Color("e76f51"))
@@ -643,8 +643,8 @@ func _draw_bin() -> void:
 	var w := 5.0
 	# Tekerlekler, gövde (aşağı doğru daralır), oluklar, kapak (arkaya açık)
 	for side in [-1.0, 1.0]:
-		draw_circle(at + Vector2(side * h * 0.3, -h * 0.07), h * 0.08, OUT)
-		draw_circle(at + Vector2(side * h * 0.3, -h * 0.07), h * 0.05, Color("8f86b8"))
+		Cizim.daire(self, at + Vector2(side * h * 0.3, -h * 0.07), h * 0.08, OUT)
+		Cizim.daire(self, at + Vector2(side * h * 0.3, -h * 0.07), h * 0.05, Color("8f86b8"))
 	var body := PackedVector2Array([Vector2(at.x - h * 0.46, at.y - h * 0.86), Vector2(at.x + h * 0.46, at.y - h * 0.86),
 		Vector2(at.x + h * 0.38, at.y - h * 0.1), Vector2(at.x - h * 0.38, at.y - h * 0.1)])
 	draw_polygon(body, PackedColorArray([BIN_LIGHT, BIN, BIN_DARK, BIN]))
@@ -669,10 +669,10 @@ func _draw_tree() -> void:
 	var crown := [Vector3(tree_x + 20.0, tip.y - 150.0, 150.0), Vector3(tree_x + 140.0, tip.y - 70.0, 115.0),
 		Vector3(tree_x - 80.0, tip.y - 190.0, 105.0), Vector3(tree_x + 110.0, tip.y - 210.0, 100.0)]
 	for c: Vector3 in crown:
-		draw_circle(Vector2(c.x, c.y), c.z + 5.0, OUT)
+		Cizim.daire(self, Vector2(c.x, c.y), c.z + 5.0, OUT)
 	for i in crown.size():
 		var c: Vector3 = crown[i]
-		draw_circle(Vector2(c.x, c.y), c.z, LEAF[i % 3])
+		Cizim.daire(self, Vector2(c.x, c.y), c.z, LEAF[i % 3])
 	# Gövde
 	var trunk := PackedVector2Array([Vector2(tree_x - 48.0, floor_y + 6.0), Vector2(tree_x - 34.0, tip.y - 120.0),
 		Vector2(tree_x + 34.0, tip.y - 120.0), Vector2(tree_x + 52.0, floor_y + 6.0)])
@@ -704,7 +704,7 @@ func _house(base: Vector2, height: float, k: int) -> void:
 
 func _cloud(center: Vector2, r: float) -> void:
 	for c in [Vector3(-r, 0.2 * r, 0.7 * r), Vector3(0.0, -0.1 * r, r), Vector3(r, 0.2 * r, 0.75 * r)]:
-		draw_circle(center + Vector2(c.x, c.y), c.z, Color(1, 1, 1, 0.92))
+		Cizim.daire(self, center + Vector2(c.x, c.y), c.z, Color(1, 1, 1, 0.92))
 
 
 # Yaprak: iki ucu sivri badem şekli (açı radyan)

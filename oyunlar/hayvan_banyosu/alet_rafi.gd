@@ -123,15 +123,15 @@ func _draw() -> void:
 		if current:
 			# Sırası gelen: nabız gibi atan sarı halka
 			var glow := radius + 12.0 + 4.0 * sin(_time * 5.0)
-			draw_circle(p, glow, Color(GLOW, 0.35))
-		draw_circle(p + Vector2(0, 5), radius + 4.0, Color(OUT, 0.18))
-		draw_circle(p, radius + 5.0, GLOW.darkened(0.15) if current else OUT)
-		draw_circle(p, radius, Color.WHITE if current else Color(1, 1, 1, 0.75))
+			Cizim.daire(self, p, glow, Color(GLOW, 0.35))
+		Cizim.daire(self, p + Vector2(0, 5), radius + 4.0, Color(OUT, 0.18))
+		Cizim.daire(self, p, radius + 5.0, GLOW.darkened(0.15) if current else OUT)
+		Cizim.daire(self, p, radius, Color.WHITE if current else Color(1, 1, 1, 0.75))
 		if i < step:
 			# Biten alet: sağ üstte yeşil tik
 			var c := p + Vector2(radius * 0.68, -radius * 0.68)
 			var r := radius * 0.3
-			draw_circle(c, r + 3.0, OUT)
-			draw_circle(c, r, DONE)
+			Cizim.daire(self, c, r + 3.0, OUT)
+			Cizim.daire(self, c, r, DONE)
 			draw_polyline(PackedVector2Array([c + Vector2(-0.45, 0.0) * r, c + Vector2(-0.1, 0.35) * r, c + Vector2(0.5, -0.35) * r]),
 				Color.WHITE, maxf(3.0, r * 0.28), true)

@@ -47,12 +47,12 @@ func _draw() -> void:
 	var w := maxf(3.0, r * 0.07)
 	if active:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-		draw_circle(Vector2.ZERO, r * (1.18 + 0.08 * pulse), Color(GLOW, 0.45 + 0.3 * pulse))
+		Cizim.daire(self, Vector2.ZERO, r * (1.18 + 0.08 * pulse), Color(GLOW, 0.45 + 0.3 * pulse))
 	# Taban
-	draw_circle(Vector2(0.0, r * 0.12), r, OUT)
-	draw_circle(Vector2(0.0, r * 0.12), r - w, BASE_DARK)
-	draw_circle(Vector2.ZERO, r, OUT)
-	draw_circle(Vector2.ZERO, r - w, BASE)
+	Cizim.daire(self, Vector2(0.0, r * 0.12), r, OUT)
+	Cizim.daire(self, Vector2(0.0, r * 0.12), r - w, BASE_DARK)
+	Cizim.daire(self, Vector2.ZERO, r, OUT)
+	Cizim.daire(self, Vector2.ZERO, r - w, BASE)
 	# Siren lambası (basılınca içeri girer)
 	var y := r * 0.1 * _press
 	var lit := flashing and int(_time * 6.0) % 2 == 0
@@ -72,7 +72,7 @@ func _draw() -> void:
 	draw_polyline(closed, OUT, w, true)
 	draw_line(top + Vector2(-r * 0.2, -r * 0.3), top + Vector2(-r * 0.27, -r * 0.05), Color(1, 1, 1, 0.7), w * 1.3, true)
 	if lit:
-		draw_circle(top, r * 0.75, Color(RED, 0.2))
+		Cizim.daire(self, top, r * 0.75, Color(RED, 0.2))
 		for k in 3:
 			var a := -PI * 0.5 + (k - 1) * 0.6
 			var from := top + Vector2.from_angle(a) * r * 0.62

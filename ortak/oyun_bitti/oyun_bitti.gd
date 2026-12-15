@@ -321,7 +321,7 @@ func _isinlari_ciz() -> void:
 		var nokta := PackedVector2Array([Vector2.ZERO, Vector2.from_angle(a - 0.12) * 900.0, Vector2.from_angle(a + 0.12) * 900.0])
 		_isinlar.draw_colored_polygon(nokta, Color(1.0, 0.92, 0.55, 0.13))
 	for i in 4:
-		_isinlar.draw_circle(Vector2.ZERO, 170.0 - i * 32.0, Color(1.0, 0.9, 0.45, 0.10))
+		Cizim.daire(_isinlar, Vector2.ZERO, 170.0 - i * 32.0, Color(1.0, 0.9, 0.45, 0.10))
 
 
 func _dugmeleri_goster() -> void:

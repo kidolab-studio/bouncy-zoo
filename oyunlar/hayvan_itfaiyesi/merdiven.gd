@@ -138,9 +138,9 @@ func _draw() -> void:
 			draw_line(a + off, b + off, OUT, w * 3.2, true)
 			draw_line(a + off, b + off, RAIL[k], w * 1.8, true)
 	# Döner tabanın göbeği
-	draw_circle(Vector2.ZERO, unit * 0.04, OUT)
-	draw_circle(Vector2.ZERO, unit * 0.032, RAIL[0])
-	draw_circle(Vector2.ZERO, unit * 0.012, RUNG)
+	Cizim.daire(self, Vector2.ZERO, unit * 0.04, OUT)
+	Cizim.daire(self, Vector2.ZERO, unit * 0.032, RAIL[0])
+	Cizim.daire(self, Vector2.ZERO, unit * 0.012, RUNG)
 
 
 # Sepetin önü (içindekilerin önünde çizilir) ve tutma halkası
@@ -156,8 +156,8 @@ func _draw_front() -> void:
 	style.anti_aliasing = true
 	_front.draw_style_box(style, rect)
 	_front.draw_line(Vector2(rect.position.x + w, rect.position.y + u * 0.03), Vector2(rect.end.x - w, rect.position.y + u * 0.03), BASKET_DARK, w * 1.2)
-	_front.draw_circle(Vector2.ZERO, u * 0.018, OUT)
-	_front.draw_circle(Vector2.ZERO, u * 0.012, RAIL[3])
+	Cizim.daire(_front, Vector2.ZERO, u * 0.018, OUT)
+	Cizim.daire(_front, Vector2.ZERO, u * 0.012, RAIL[3])
 	if handle_on:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
 		_front.draw_arc(Vector2(0.0, u * 0.03), u * (0.13 + 0.015 * pulse), 0.0, TAU, 48, Color(GLOW, 0.55 + 0.35 * pulse), w * 2.2, true)

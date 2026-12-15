@@ -72,5 +72,5 @@ func _draw() -> void:
 		elif i == current:
 			color = CURRENT
 			r *= 1.25 + sin(_time * 4.0) * 0.08
-		draw_circle(center, r + 3.0, OUTLINE)
-		draw_circle(center, r, color)
+		Cizim.daire(self, center, r + 3.0, OUTLINE)
+		Cizim.daire(self, center, r, color)

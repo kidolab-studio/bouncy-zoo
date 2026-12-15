@@ -70,10 +70,10 @@ static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts:
 	c.draw_polyline(PackedVector2Array([roof[0], roof[1], roof[2], roof[0]]), OUT, line, true)
 	var plate := Vector2(base.x, top - w * 0.17)
 	var plate_r := w * 0.17
-	c.draw_circle(plate, plate_r + line, OUT)
-	c.draw_circle(plate, plate_r, Color.WHITE)
+	Cizim.daire(c, plate, plate_r + line, OUT)
+	Cizim.daire(c, plate, plate_r, Color.WHITE)
 	for p in dice_points(int(house["number"])):
-		c.draw_circle(plate + p * plate_r * 0.52, plate_r * 0.26, OUT)
+		Cizim.daire(c, plate + p * plate_r * 0.52, plate_r * 0.26, OUT)
 	# Kapı (solda) ve üstünde şekil
 	var door_w := w * 0.3
 	var door_h := w * 0.44
@@ -89,7 +89,7 @@ static func draw_house(c: CanvasItem, base: Vector2, w: float, id: String, opts:
 	if not opts.get("door_open", false):
 		var sym := door.get_center() + Vector2(0.0, -door_h * 0.08)
 		draw_shape(c, house["shape"], sym, door_w * 0.36, SYMBOL, OUT, line * 0.7)
-		c.draw_circle(Vector2(door.end.x - door_w * 0.2, door.get_center().y + door_h * 0.18), line * 0.9, DOOR[1])
+		Cizim.daire(c, Vector2(door.end.x - door_w * 0.2, door.get_center().y + door_h * 0.18), line * 0.9, DOOR[1])
 	# Pencere (sağda): sahibinin silueti
 	var win := Rect2(base.x + w * 0.04, top + wall_h * 0.2, w * 0.36, w * 0.32)
 	var frame := StyleBoxFlat.new()
@@ -134,7 +134,7 @@ static func draw_mailbox(c: CanvasItem, base: Vector2, h: float, flag_up: bool, 
 	var line := maxf(h * 0.05, 2.0)
 	var box := Rect2(base.x - h * 0.3, base.y - h, h * 0.6, h * 0.42)
 	if glow > 0.0:
-		c.draw_circle(box.get_center(), h * 0.6, Color(1.0, 0.9, 0.3, 0.45 * glow))
+		Cizim.daire(c, box.get_center(), h * 0.6, Color(1.0, 0.9, 0.3, 0.45 * glow))
 	c.draw_rect(Rect2(base.x - h * 0.05, box.end.y - line, h * 0.1, base.y - box.end.y + line), Color("a0663a"))
 	c.draw_rect(Rect2(base.x - h * 0.05, box.end.y - line, h * 0.1, base.y - box.end.y + line), OUT, false, line * 0.6)
 	var body := StyleBoxFlat.new()

@@ -350,7 +350,7 @@ func _draw_job_stream(u: float) -> void:
 	draw_line(from, Vector2(from.x + wave, level), WATER, u * 0.03, true)
 	for k in 3:
 		var drop := Vector2(from.x + (k - 1) * u * 0.06, level - fmod(_time * 2.0 + k * 0.33, 1.0) * u * 0.08)
-		draw_circle(drop, u * 0.025, WATER)
+		Cizim.daire(self, drop, u * 0.025, WATER)
 
 
 # Yol: önce çakıl; silindirle düzlendikçe soldan sağa asfalt; sonra ortadaki kesik çizgi boyanır
@@ -361,7 +361,7 @@ func _draw_road(u: float) -> void:
 	for k in 26:
 		var x := -ROAD_HALF + 0.1 + fmod(k * 0.37, ROAD_HALF * 2.0 - 0.2)
 		var y := ROAD_BACK + 0.06 + fmod(k * 0.13, ROAD_FRONT - ROAD_BACK - 0.1)
-		draw_circle(Vector2(x, y) * u, u * 0.03, GRAVEL_DARK)
+		Cizim.daire(self, Vector2(x, y) * u, u * 0.03, GRAVEL_DARK)
 	if smooth > 0.0:
 		var x := (-ROAD_HALF + ROAD_HALF * 2.0 * smooth) * u
 		var clip := PackedVector2Array([Vector2(-ROAD_HALF * u - 5.0, ROAD_BACK * u - 5.0), Vector2(x, ROAD_BACK * u - 5.0),
@@ -392,7 +392,7 @@ func _draw_lawn(u: float) -> void:
 		pts.append(Vector2(cos(a) * ROAD_HALF, -0.1 + sin(a) * 0.22) * u)
 	draw_colored_polygon(pts, GRAVEL)
 	for k in 14:
-		draw_circle(Vector2(-1.0 + k * 0.15, -0.1 + 0.08 * sin(k * 2.1)) * u, u * 0.05, LAWN_DARK)
+		Cizim.daire(self, Vector2(-1.0 + k * 0.15, -0.1 + 0.08 * sin(k * 2.1)) * u, u * 0.05, LAWN_DARK)
 	if smooth > 0.0:
 		var x := (-ROAD_HALF + ROAD_HALF * 2.0 * smooth) * u
 		var clip := PackedVector2Array([Vector2(-ROAD_HALF * u - 5.0, -u), Vector2(x, -u), Vector2(x, u), Vector2(-ROAD_HALF * u - 5.0, u)])
@@ -478,14 +478,14 @@ func _draw_tree(u: float) -> void:
 		_:
 			var c := Vector2(sway, -1.05 * g)
 			for p in [[Vector2(-0.28, 0.08), 0.32], [Vector2(0.28, 0.08), 0.32], [Vector2(0.0, -0.18), 0.38]]:
-				draw_circle((c + p[0] * g) * u, p[1] * g * u + 3.5, OUT)
+				Cizim.daire(self, (c + p[0] * g) * u, p[1] * g * u + 3.5, OUT)
 			for p in [[Vector2(-0.28, 0.08), 0.32], [Vector2(0.28, 0.08), 0.32], [Vector2(0.0, -0.18), 0.38]]:
-				draw_circle((c + p[0] * g) * u, p[1] * g * u, LEAF)
-			draw_circle((c + Vector2(-0.12, -0.3) * g) * u, 0.1 * g * u, Color(1, 1, 1, 0.35))
+				Cizim.daire(self, (c + p[0] * g) * u, p[1] * g * u, LEAF)
+			Cizim.daire(self, (c + Vector2(-0.12, -0.3) * g) * u, 0.1 * g * u, Color(1, 1, 1, 0.35))
 			if kind == "elma" and found >= 0.6:
 				for p in [Vector2(-0.3, 0.1), Vector2(0.25, 0.0), Vector2(0.05, -0.28), Vector2(0.35, 0.22), Vector2(-0.1, 0.18)]:
-					draw_circle((c + p * g) * u, 0.06 * u + 2.5, OUT)
-					draw_circle((c + p * g) * u, 0.06 * u, APPLE)
+					Cizim.daire(self, (c + p * g) * u, 0.06 * u + 2.5, OUT)
+					Cizim.daire(self, (c + p * g) * u, 0.06 * u, APPLE)
 
 
 func _draw_lamp(u: float) -> void:
@@ -493,8 +493,8 @@ func _draw_lamp(u: float) -> void:
 	if bulb != "" and lit > 0.0:
 		var light: Color = BULB_LIGHT.get(bulb.trim_prefix("ampul_"), Color.WHITE)
 		var c: Vector2 = SLOTS["bulb"][0] * u
-		draw_circle(c, u * 0.45 * lit, Color(light, 0.25))
-		draw_circle(c, u * 0.28 * lit, Color(light, 0.4))
+		Cizim.daire(self, c, u * 0.45 * lit, Color(light, 0.25))
+		Cizim.daire(self, c, u * 0.28 * lit, Color(light, 0.4))
 		var cone := PackedVector2Array([c, c + Vector2(-0.4, 1.1) * u, c + Vector2(0.4, 1.1) * u])
 		draw_colored_polygon(cone, Color(light, 0.18 * lit))
 	_draw_slot_items(u, "post", 1.0)
@@ -527,7 +527,7 @@ func _draw_fountain(u: float) -> void:
 			draw_polyline(pts, WATER, u * 0.03, true)
 		for k in 4:
 			var drop := top + Vector2((k - 1.5) * 0.18, fmod(_time * 1.5 + k * 0.25, 1.0) * 0.4)
-			draw_circle(drop * u, u * 0.025, WATER)
+			Cizim.daire(self, drop * u, u * 0.025, WATER)
 
 
 func _draw_flowers(u: float) -> void:

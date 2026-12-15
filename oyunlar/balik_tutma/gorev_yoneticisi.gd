@@ -101,8 +101,8 @@ func _balonu_ciz() -> void:
 	stil.shadow_offset = Vector2(0, 6)
 	_balon.draw_style_box(stil, Rect2(Vector2.ZERO, _balon.size))
 	# Baloncuk kabarcıkları (düşünce balonu gibi)
-	_balon.draw_circle(Vector2(_balon.size.x * 0.16, _balon.size.y + 16.0), 11.0, Color(1, 1, 1, 0.9))
-	_balon.draw_circle(Vector2(_balon.size.x * 0.12, _balon.size.y + 36.0), 7.0, Color(1, 1, 1, 0.85))
+	Cizim.daire(_balon, Vector2(_balon.size.x * 0.16, _balon.size.y + 16.0), 11.0, Color(1, 1, 1, 0.9))
+	Cizim.daire(_balon, Vector2(_balon.size.x * 0.12, _balon.size.y + 36.0), 7.0, Color(1, 1, 1, 0.85))
 
 
 func gerekli_mi(nesne: Dictionary) -> bool:

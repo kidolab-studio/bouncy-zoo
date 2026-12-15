@@ -29,8 +29,8 @@ class TrackNode extends Control:
 	func _draw() -> void:
 		var c := size / 2.0
 		var r := size.x / 2.0 - 8.0
-		draw_circle(c + Vector2(0, 7), r, Color(0.15, 0.1, 0.3, 0.22))
-		draw_circle(c, r, Color("e4e0ee") if locked else Color.WHITE)
+		Cizim.daire(self, c + Vector2(0, 7), r, Color(0.15, 0.1, 0.3, 0.22))
+		Cizim.daire(self, c, r, Color("e4e0ee") if locked else Color.WHITE)
 		draw_arc(c, r - 6.0, 0.0, TAU, 64, Color("bdb6d0") if locked else ring, 12.0, true)
 		draw_arc(c, r, 0.0, TAU, 64, INK, 5.0, true)
 		var tex := lock if locked else icon
@@ -210,7 +210,7 @@ func _draw() -> void:
 	# Gece bölgesinde birkaç yıldız
 	for k in 9:
 		var p := Vector2(3.0 * band + band * fposmod(k * 0.37, 1.0), h * (0.08 + fposmod(k * 0.53, 0.3)))
-		draw_circle(p, 3.0, Color(1, 1, 1, 0.7))
+		Cizim.daire(self, p, 3.0, Color(1, 1, 1, 0.7))
 	# Pistleri bağlayan noktalı yol
 	if _points.size() < 2:
 		return
@@ -224,8 +224,8 @@ func _draw() -> void:
 			walked += curve[k].distance_to(curve[k - 1])
 			if walked >= 26.0:
 				walked = 0.0
-				draw_circle(curve[k], 7.5, Color(INK, 0.3 if open else 0.1))
-				draw_circle(curve[k], 5.5, Color("ffd84a") if open else Color(1, 1, 1, 0.7))
+				Cizim.daire(self, curve[k], 7.5, Color(INK, 0.3 if open else 0.1))
+				Cizim.daire(self, curve[k], 5.5, Color("ffd84a") if open else Color(1, 1, 1, 0.7))
 
 
 # İki pist arasındaki yumuşak eğri (Catmull-Rom)

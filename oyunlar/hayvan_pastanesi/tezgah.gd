@@ -68,7 +68,7 @@ func _draw_board() -> void:
 	for i in 3:
 		var yy := r.position.y + r.size.y * (0.3 + 0.2 * i)
 		draw_line(Vector2(r.position.x + r.size.x * 0.18, yy), Vector2(r.end.x - r.size.x * (0.3 - 0.06 * i), yy), Color(BOARD_DARK, 0.5), 4.0)
-	draw_circle(Vector2(r.end.x - board_size.y * 0.16, r.get_center().y), board_size.y * 0.06, Color(OUT, 0.5))
+	Cizim.daire(self, Vector2(r.end.x - board_size.y * 0.16, r.get_center().y), board_size.y * 0.06, Color(OUT, 0.5))
 
 
 func _rounded(rect: Rect2, color: Color, radius: int, border: Color, border_width: int) -> void:

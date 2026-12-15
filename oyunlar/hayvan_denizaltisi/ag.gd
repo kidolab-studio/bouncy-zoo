@@ -128,9 +128,9 @@ func _draw() -> void:
 	_rope(outline, w * 1.4)
 	for k in 12:
 		var at := outline[k * 4 + 2]
-		draw_circle(at, w * 2.1 + 2.0, OUT)
-		draw_circle(at, w * 2.1, Color("ffb84d") if k % 2 == 0 else Color("fff1d6"))
-		draw_circle(at + Vector2(-w * 0.6, -w * 0.7), w * 0.6, Color(1, 1, 1, 0.8))
+		Cizim.daire(self, at, w * 2.1 + 2.0, OUT)
+		Cizim.daire(self, at, w * 2.1, Color("ffb84d") if k % 2 == 0 else Color("fff1d6"))
+		Cizim.daire(self, at + Vector2(-w * 0.6, -w * 0.7), w * 0.6, Color(1, 1, 1, 0.8))
 	# Düğümler
 	for i in knots.size():
 		var at := knots[i]
@@ -142,11 +142,11 @@ func _draw() -> void:
 			continue
 		var r := radius.x * 0.15
 		var pulse := 1.0 + 0.06 * sin(_time * 4.0 + i)
-		draw_circle(at, r * pulse + w, OUT)
-		draw_circle(at, r * pulse, KNOT)
+		Cizim.daire(self, at, r * pulse + w, OUT)
+		Cizim.daire(self, at, r * pulse, KNOT)
 		draw_line(at + Vector2(-r * 0.6, -r * 0.5), at + Vector2(r * 0.6, r * 0.5), Color("d9476a"), w, true)
 		draw_line(at + Vector2(-r * 0.6, r * 0.5), at + Vector2(r * 0.6, -r * 0.5), Color("d9476a"), w, true)
-		draw_circle(at + Vector2(-r * 0.3, -r * 0.35), r * 0.22, Color(1, 1, 1, 0.6))
+		Cizim.daire(self, at + Vector2(-r * 0.3, -r * 0.35), r * 0.22, Color(1, 1, 1, 0.6))
 
 
 # Düşen / düşmüş ağ: küçülerek yığına iner

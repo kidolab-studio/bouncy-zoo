@@ -148,4 +148,4 @@ func _draw() -> void:
 	for k in 5:
 		var a := PI + PI * (k + 0.5) / 5.0
 		var r := width * (0.06 + 0.04 * fmod(_time * 3.0 + k * 0.3, 1.0))
-		draw_circle(Vector2(cos(a), sin(a) * 0.5) * r, 3.5, WATER_LIGHT)
+		Cizim.daire(self, Vector2(cos(a), sin(a) * 0.5) * r, 3.5, WATER_LIGHT)

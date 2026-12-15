@@ -126,7 +126,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, _ekran.y * i / bant, _ekran.x, _ekran.y / bant + 1.0), Color("b9e89a").lerp(Color("8fcf6a"), t))
 	for i in 40:
 		var p := Vector2(fmod(i * 173.0, _ekran.x), fmod(i * 97.0 + 40.0, _ekran.y))
-		draw_circle(p, 3.0, [Color("ffffff"), Color("ffe066"), Color("ff9cc2")][i % 3])
+		Cizim.daire(self, p, 3.0, [Color("ffffff"), Color("ffe066"), Color("ff9cc2")][i % 3])
 	# Tepe: gölge, yamaç, düzlük, parlaklık
 	draw_colored_polygon(_elips(_merkez + Vector2(10, 26), _tepe * 1.03), Color(0.2, 0.3, 0.1, 0.18))
 	draw_colored_polygon(_elips(_merkez + Vector2(0, 10), _tepe), Color("6fb04c"))

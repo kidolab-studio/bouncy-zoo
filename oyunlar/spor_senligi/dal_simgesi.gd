@@ -26,9 +26,9 @@ static func draw(ci: CanvasItem, event: String, c: Vector2, size: float) -> void
 		"okculuk":
 			# Hedef tahtası ve ortasına saplanmış ok
 			var t := c + Vector2(4, 0) * s
-			ci.draw_circle(t, 40.0 * s, OUT)
+			Cizim.daire(ci, t, 40.0 * s, OUT)
 			for k in 3:
-				ci.draw_circle(t, (36.0 - k * 12.0) * s, [Color("4f9df0"), Color("ff5a6e"), Color("ffd23f")][k])
+				Cizim.daire(ci, t, (36.0 - k * 12.0) * s, [Color("4f9df0"), Color("ff5a6e"), Color("ffd23f")][k])
 			ci.draw_arc(t, 36.0 * s, 0.0, TAU, 32, OUT, 2.0 * s)
 			ci.draw_arc(t, 24.0 * s, 0.0, TAU, 32, OUT, 2.0 * s)
 			ci.draw_arc(t, 12.0 * s, 0.0, TAU, 32, OUT, 2.0 * s)
@@ -46,16 +46,16 @@ static func draw(ci: CanvasItem, event: String, c: Vector2, size: float) -> void
 					pts.append(c + Vector2(x, -4.0 + k * 18.0 + 5.0 * sin(i * 0.9 + k)) * s)
 				ci.draw_polyline(pts, Color("3a9fd0") if k != 1 else Color("8fd8f4"), 6.0 * s, true)
 			for d in [Vector2(-18, -26), Vector2(0, -34), Vector2(18, -26)]:
-				ci.draw_circle(c + d * s, 5.0 * s, Color("8fd8f4"))
+				Cizim.daire(ci, c + d * s, 5.0 * s, Color("8fd8f4"))
 				ci.draw_arc(c + d * s, 5.0 * s, 0.0, TAU, 12, OUT, 2.0 * s)
 		"bisiklet":
 			# İki teker ve iskelet
 			var rear := c + Vector2(-26, 14) * s
 			var front := c + Vector2(26, 14) * s
 			for hub in [rear, front]:
-				ci.draw_circle(hub, 20.0 * s, OUT)
-				ci.draw_circle(hub, 15.0 * s, Color("e8e4f4"))
-				ci.draw_circle(hub, 4.0 * s, OUT)
+				Cizim.daire(ci, hub, 20.0 * s, OUT)
+				Cizim.daire(ci, hub, 15.0 * s, Color("e8e4f4"))
+				Cizim.daire(ci, hub, 4.0 * s, OUT)
 			var seat := c + Vector2(-8, -14) * s
 			var crank := c + Vector2(0, 14) * s
 			var bar := c + Vector2(20, -18) * s
@@ -87,14 +87,14 @@ static func draw(ci: CanvasItem, event: String, c: Vector2, size: float) -> void
 		"basket":
 			# Turuncu top
 			var r := 34.0 * s
-			ci.draw_circle(c, r + 3.0 * s, OUT)
-			ci.draw_circle(c, r, Color("ff8a3d"))
+			Cizim.daire(ci, c, r + 3.0 * s, OUT)
+			Cizim.daire(ci, c, r, Color("ff8a3d"))
 			var line := Color("c45a1e")
 			ci.draw_line(c + Vector2(-r, 0), c + Vector2(r, 0), line, 3.0 * s)
 			ci.draw_line(c + Vector2(0, -r), c + Vector2(0, r), line, 3.0 * s)
 			ci.draw_arc(c + Vector2(-r * 1.25, 0), r * 0.85, -PI * 0.32, PI * 0.32, 12, line, 3.0 * s)
 			ci.draw_arc(c + Vector2(r * 1.25, 0), r * 0.85, PI * 0.68, PI * 1.32, 12, line, 3.0 * s)
-			ci.draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.55))
+			Cizim.daire(ci, c + Vector2(-r * 0.35, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.55))
 
 
 static func _arrow_tip(ci: CanvasItem, tip: Vector2, dir: Vector2, size: float) -> void:

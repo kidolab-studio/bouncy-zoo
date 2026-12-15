@@ -74,15 +74,15 @@ class Rider extends Node2D:
 		var pts := _bones(HIP, target, LEG, true)
 		draw_polyline(pts, OUT, 21.0, true)
 		draw_polyline(pts, color, 14.0, true)
-		draw_circle(pts[2] + Vector2(5.0, 0.0), 12.0, OUT)
-		draw_circle(pts[2] + Vector2(5.0, 0.0), 9.0, SHOE)
+		Cizim.daire(self, pts[2] + Vector2(5.0, 0.0), 12.0, OUT)
+		Cizim.daire(self, pts[2] + Vector2(5.0, 0.0), 9.0, SHOE)
 
 	func _arm(target: Vector2) -> void:
 		var pts := _bones(SHOULDER, target, ARM, false)
 		draw_polyline(pts, OUT, 18.0, true)
 		draw_polyline(pts, skin, 12.0, true)
-		draw_circle(pts[2], 10.0, OUT)
-		draw_circle(pts[2], 7.0, skin)
+		Cizim.daire(self, pts[2], 10.0, OUT)
+		Cizim.daire(self, pts[2], 7.0, skin)
 
 
 
@@ -269,16 +269,16 @@ func _draw_lane_back(layer: Node2D, lane: int) -> void:
 	var dir: Vector2 = f["dir"]
 	# Gölge
 	layer.draw_set_transform((rear + front) / 2.0 + Vector2(0.0, r), 0.0, Vector2(1.0, 0.22))
-	layer.draw_circle(Vector2.ZERO, r * 1.8, Color(OUT, 0.22))
+	Cizim.daire(layer, Vector2.ZERO, r * 1.8, Color(OUT, 0.22))
 	layer.draw_set_transform(Vector2.ZERO)
 	# Tekerler
 	for hub: Vector2 in [rear, front]:
-		layer.draw_circle(hub, r, TIRE)
-		layer.draw_circle(hub, r - 6.0 * s, Color("e8e4f4"))
+		Cizim.daire(layer, hub, r, TIRE)
+		Cizim.daire(layer, hub, r - 6.0 * s, Color("e8e4f4"))
 		for k in 4:
 			var a := spin + PI * k / 4.0
 			layer.draw_line(hub - Vector2.from_angle(a) * (r - 7.0 * s), hub + Vector2.from_angle(a) * (r - 7.0 * s), Color(OUT, 0.5), 2.2 * s)
-		layer.draw_circle(hub, 5.0 * s, OUT)
+		Cizim.daire(layer, hub, 5.0 * s, OUT)
 	# İskelet: arka göbek - sele - pedal - ön göbek - gidon
 	var segs := [[rear, seat], [seat, cr], [rear, cr], [cr, bar], [seat, bar.lerp(seat, 0.2)], [bar, front]]
 	for seg in segs:
@@ -294,8 +294,8 @@ func _draw_lane_back(layer: Node2D, lane: int) -> void:
 		var pedal_at := cr + Vector2.from_angle(float(b["crank"]) + side) * 17.0 * s
 		layer.draw_line(cr, pedal_at, OUT, 5.0 * s)
 		layer.draw_rect(Rect2(pedal_at - Vector2(8, 3) * s, Vector2(16, 6) * s), SHOE)
-	layer.draw_circle(cr, 8.0 * s, OUT)
-	layer.draw_circle(cr, 5.0 * s, GOLD)
+	Cizim.daire(layer, cr, 8.0 * s, OUT)
+	Cizim.daire(layer, cr, 5.0 * s, GOLD)
 
 
 # --- Yol çizimi ---
@@ -365,19 +365,19 @@ func _draw_event_hud() -> void:
 	var c := crank
 	var r := Settings.CRANK_RADIUS
 	if _activity > 0.0 or phase == Phase.RIDE:
-		_hud.draw_circle(c, r + 14.0, Color(GOLD, 0.25 + 0.4 * _activity))
-	_hud.draw_circle(c + Vector2(0, 6), r, Color(OUT, 0.25))
-	_hud.draw_circle(c, r, Color(1, 1, 1, 0.92))
+		Cizim.daire(_hud, c, r + 14.0, Color(GOLD, 0.25 + 0.4 * _activity))
+	Cizim.daire(_hud, c + Vector2(0, 6), r, Color(OUT, 0.25))
+	Cizim.daire(_hud, c, r, Color(1, 1, 1, 0.92))
 	for k in 16:
 		var a := crank_angle * 0.5 + TAU * k / 16.0
-		_hud.draw_circle(c + Vector2.from_angle(a) * r * 0.8, 6.0, Color("c6bfe0"))
+		Cizim.daire(_hud, c + Vector2.from_angle(a) * r * 0.8, 6.0, Color("c6bfe0"))
 	_hud.draw_arc(c, r, 0.0, TAU, 48, OUT, 4.0)
 	var arm := c + Vector2.from_angle(crank_angle) * r * 0.62
 	_hud.draw_line(c, arm, OUT, 14.0)
 	_hud.draw_line(c, arm, Color("ff8a3d"), 9.0)
-	_hud.draw_circle(arm, 15.0, OUT)
-	_hud.draw_circle(arm, 11.0, GOLD)
-	_hud.draw_circle(c, 11.0, OUT)
+	Cizim.daire(_hud, arm, 15.0, OUT)
+	Cizim.daire(_hud, arm, 11.0, GOLD)
+	Cizim.daire(_hud, c, 11.0, OUT)
 	# Yön oku: düğmenin çevresinde kesik yay ve ok ucu
 	var ring := r + 26.0
 	var start := -PI * 0.75 + fmod(_time * 0.6, TAU) * (0.0 if _activity > 0.0 else 1.0)

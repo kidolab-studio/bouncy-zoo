@@ -136,5 +136,5 @@ func _draw() -> void:
 	var x0 := _stars[-1].position.x + spacing * 0.5 + gap * 0.5
 	for k in customers:
 		var p := Vector2(x0 + k * gap, 0.0)
-		draw_circle(p, r + 3.0, OUT)
-		draw_circle(p, r, Color("ff8fc0") if k < served else Color(1, 1, 1))
+		Cizim.daire(self, p, r + 3.0, OUT)
+		Cizim.daire(self, p, r, Color("ff8fc0") if k < served else Color(1, 1, 1))

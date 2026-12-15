@@ -146,7 +146,7 @@ func _draw() -> void:
 	while y < screen.end.y:
 		x = left - fmod(left, 90.0) + (45.0 if row % 2 == 1 else 0.0)
 		while x < right:
-			draw_circle(Vector2(x, y), 9.0, GRASS_DARK)
+			Cizim.daire(self, Vector2(x, y), 9.0, GRASS_DARK)
 			x += 90.0
 		y += 70.0
 		row += 1
@@ -177,10 +177,10 @@ func _draw() -> void:
 func _tree(at: Vector2) -> void:
 	draw_rect(Rect2(at + Vector2(-8, 10), Vector2(16, 30)), Color("8a5a2c"))
 	for p in [Vector3(0, -10, 34), Vector3(-22, 6, 24), Vector3(22, 6, 24)]:
-		draw_circle(at + Vector2(p.x, p.y), p.z + 3.0, OUT)
+		Cizim.daire(self, at + Vector2(p.x, p.y), p.z + 3.0, OUT)
 	for p in [Vector3(0, -10, 34), Vector3(-22, 6, 24), Vector3(22, 6, 24)]:
-		draw_circle(at + Vector2(p.x, p.y), p.z, Color("5cc24a"))
-	draw_circle(at + Vector2(-10, -20), 8.0, Color(1, 1, 1, 0.35))
+		Cizim.daire(self, at + Vector2(p.x, p.y), p.z, Color("5cc24a"))
+	Cizim.daire(self, at + Vector2(-10, -20), 8.0, Color(1, 1, 1, 0.35))
 
 
 # Ortadaki meydan: yuvarlak taş meydan ve üç basamaklı kürsü
@@ -189,11 +189,11 @@ func _plaza() -> void:
 	var c := Settings.PLAZA + Vector2(0, -6.0 * absf(sin(_time * 3.0)) if lit else 0.0)
 	if lit:
 		draw_set_transform(c, 0.0, Vector2(1.0, 0.6))
-		draw_circle(Vector2.ZERO, 124.0 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.55))
+		Cizim.daire(self, Vector2.ZERO, 124.0 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.55))
 		draw_set_transform(Vector2.ZERO)
 	draw_set_transform(c, 0.0, Vector2(1.0, 0.6))
-	draw_circle(Vector2.ZERO, 110.0, PATH_EDGE)
-	draw_circle(Vector2.ZERO, 100.0, PATH)
+	Cizim.daire(self, Vector2.ZERO, 110.0, PATH_EDGE)
+	Cizim.daire(self, Vector2.ZERO, 100.0, PATH)
 	draw_set_transform(Vector2.ZERO)
 	var steps := [[Vector2(-66, -10), Vector2(44, 34), Color("c6a8ff")], [Vector2(-22, -36), Vector2(44, 60), Color("ffd27a")],
 		[Vector2(22, -20), Vector2(44, 44), Color("9fe08a")]]
@@ -219,19 +219,19 @@ func _venue(id: String) -> void:
 	c += Vector2(0, bob)
 	# Gölge
 	draw_set_transform(venue_center(id) + Vector2(0, r * 0.82), 0.0, Vector2(1.0, 0.3))
-	draw_circle(Vector2.ZERO, r * 0.9, Color(OUT, 0.18))
+	Cizim.daire(self, Vector2.ZERO, r * 0.9, Color(OUT, 0.18))
 	draw_set_transform(c, wig, Vector2.ONE)
 	if lit:
-		draw_circle(Vector2.ZERO, r + 14.0 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.55))
+		Cizim.daire(self, Vector2.ZERO, r + 14.0 + 4.0 * sin(_time * 5.0), Color(GOLD, 0.55))
 	var closed := not open.has(id)
-	draw_circle(Vector2.ZERO, r + 3.0, OUT)
-	draw_circle(Vector2.ZERO, r, color)
-	draw_circle(Vector2.ZERO, r * 0.78, Color.WHITE)
+	Cizim.daire(self, Vector2.ZERO, r + 3.0, OUT)
+	Cizim.daire(self, Vector2.ZERO, r, color)
+	Cizim.daire(self, Vector2.ZERO, r * 0.78, Color.WHITE)
 	EventIcon.draw(self, id, Vector2.ZERO, r * 1.25)
 	if closed or opening.has(id):
 		var t: float = opening.get(id, 0.0)
 		if t < 0.5:
-			draw_circle(Vector2.ZERO, r, Color(0.85, 0.85, 0.9, 0.6 * (1.0 - t * 2.0)))
+			Cizim.daire(self, Vector2.ZERO, r, Color(0.85, 0.85, 0.9, 0.6 * (1.0 - t * 2.0)))
 		_ribbon(r, t)
 	draw_set_transform(Vector2.ZERO)
 	# Biten dal: platformun sağ üstünde madalya
@@ -261,8 +261,8 @@ func _ribbon(r: float, t: float) -> void:
 	if t < 0.05:
 		draw_line(Vector2(-r, -r * 0.2), Vector2(r, r * 0.2), OUT, 16.0)
 		draw_line(Vector2(-r, -r * 0.2), Vector2(r, r * 0.2), RIBBON, 11.0)
-		draw_circle(Vector2.ZERO, 16.0, OUT)
-		draw_circle(Vector2.ZERO, 12.0, RIBBON)
+		Cizim.daire(self, Vector2.ZERO, 16.0, OUT)
+		Cizim.daire(self, Vector2.ZERO, 12.0, RIBBON)
 		for side in [-1.0, 1.0]:
 			draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(side * 26, -18), Vector2(side * 26, 18)]), RIBBON)
 	else:
@@ -277,8 +277,8 @@ func _ribbon(r: float, t: float) -> void:
 		var by := -r - 40.0 - k % 2 * 12.0 + 3.0 * sin(_time * 2.0 + k) - t * 260.0
 		var col: Color = [Color("ff5a6e"), Color("ffd23f"), Color("4fa8ff")][k]
 		draw_line(Vector2(bx, by + 18.0), Vector2(0, -r * 0.6), Color(OUT, 0.6 * a), 2.0)
-		draw_circle(Vector2(bx, by), 17.0, Color(OUT, a))
-		draw_circle(Vector2(bx, by), 14.0, Color(col, a))
+		Cizim.daire(self, Vector2(bx, by), 17.0, Color(OUT, a))
+		Cizim.daire(self, Vector2(bx, by), 14.0, Color(col, a))
 
 
 func _star(c: Vector2, r: float) -> PackedVector2Array:

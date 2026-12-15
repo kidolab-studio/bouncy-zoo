@@ -79,7 +79,7 @@ func _draw_eye(center: Vector2, side: float) -> void:
 			_ellipse(c, er, EYE)
 			_ellipse(c + Vector2(-0.1, -0.12) * er, er * 0.72, EYE_LIGHT)
 			_ellipse(c + Vector2(-0.35 * er.x, -0.45 * er.y), Vector2(0.42 * er.x, 0.4 * er.y), Color.WHITE)
-			draw_circle(c + Vector2(0.35 * er.x, 0.4 * er.y), 0.2 * er.x, Color(1, 1, 1, 0.85))
+			Cizim.daire(self, c + Vector2(0.35 * er.x, 0.4 * er.y), 0.2 * er.x, Color(1, 1, 1, 0.85))
 	# Üzgün kaşlar: iç uçları yukarıda
 	if sad > 0.05:
 		var inner := center + Vector2(-side * r.x * 0.9, -r.y * 1.5 - 6.0 * sad)

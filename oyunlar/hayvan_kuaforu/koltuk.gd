@@ -69,10 +69,10 @@ func _draw() -> void:
 	var seat_y := -seat_height + drop * (1.0 - lift)
 	# Ayak: yerde yuvarlak taban ve gölge
 	draw_set_transform(Vector2(0, -s * 0.02), 0.0, Vector2(1.0, 0.28))
-	draw_circle(Vector2(0, s * 0.03), s * 0.3, Color(OUT, 0.15))
-	draw_circle(Vector2.ZERO, s * 0.26 + 5.0, OUT)
-	draw_circle(Vector2.ZERO, s * 0.26, CHROME_DARK)
-	draw_circle(Vector2(0, -s * 0.04), s * 0.22, CHROME)
+	Cizim.daire(self, Vector2(0, s * 0.03), s * 0.3, Color(OUT, 0.15))
+	Cizim.daire(self, Vector2.ZERO, s * 0.26 + 5.0, OUT)
+	Cizim.daire(self, Vector2.ZERO, s * 0.26, CHROME_DARK)
+	Cizim.daire(self, Vector2(0, -s * 0.04), s * 0.22, CHROME)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Direk
 	var pole := Rect2(-s * 0.035, seat_y, s * 0.07, -seat_y - s * 0.03)
@@ -96,7 +96,7 @@ func _draw_pedal() -> void:
 	var at := _pedal()
 	var s := size
 	if active:
-		draw_circle(at, s * 0.13 + 4.0 * sin(_time * 5.0), Color(GLOW, 0.4))
+		Cizim.daire(self, at, s * 0.13 + 4.0 * sin(_time * 5.0), Color(GLOW, 0.4))
 	var press := _press * s * 0.02
 	# Kol: ayağa bağlı, ucu yassı basamak
 	draw_line(Vector2(-s * 0.05, -s * 0.03), at + Vector2(s * 0.04, press), OUT, 14.0, true)

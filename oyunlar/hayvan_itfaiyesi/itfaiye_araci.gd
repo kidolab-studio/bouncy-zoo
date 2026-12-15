@@ -118,12 +118,12 @@ func _draw() -> void:
 			dome.append(helmet + Vector2(cos(t) * u * 0.042, sin(t) * u * 0.05))
 		_outlined(dome, RED_LIGHT, w * 0.6)
 		_box(Rect2(helmet.x - u * 0.056, helmet.y - u * 0.004, u * 0.112, u * 0.016), u * 0.008, RED, w * 0.6)
-		draw_circle(helmet + Vector2(u * 0.01, -u * 0.026), u * 0.011, STRIPE)
+		Cizim.daire(self, helmet + Vector2(u * 0.01, -u * 0.026), u * 0.011, STRIPE)
 	# Kapı çizgisi ve kolu
 	draw_line(Vector2(u * 0.255, -u * 0.31 + y), Vector2(u * 0.255, -u * 0.12 + y), RED_DARK, w * 0.7, true)
 	draw_rect(Rect2(u * 0.29, -u * 0.27 + y, u * 0.04, u * 0.014), METAL)
 	# Ön far ve tampon
-	draw_circle(Vector2(u * 0.485, -u * 0.22 + y), u * 0.022, STRIPE)
+	Cizim.daire(self, Vector2(u * 0.485, -u * 0.22 + y), u * 0.022, STRIPE)
 	_box(Rect2(u * 0.44, -u * 0.12 + y, u * 0.08, u * 0.04), u * 0.015, METAL, w * 0.7)
 	# Dolap kapakları ve yansıtıcı şerit
 	for k in 3:
@@ -143,17 +143,17 @@ func _draw() -> void:
 		var lamp := Rect2(u * 0.24 + k * u * 0.075, -u * 0.55 + y, u * 0.065, u * 0.05)
 		_box(lamp, u * 0.02, LAMP_ON[k] if lit else LAMP_ON[k].lerp(Color.WHITE, 0.55), w * 0.7)
 		if lit:
-			draw_circle(lamp.get_center(), u * 0.07, Color(LAMP_ON[k], 0.25))
+			Cizim.daire(self, lamp.get_center(), u * 0.07, Color(LAMP_ON[k], 0.25))
 	# Tekerlekler
 	for x in [-u * 0.3, u * 0.3]:
 		var c := Vector2(x, -u * 0.09)
-		draw_circle(c, u * 0.1, RED_DARK)
-		draw_circle(c, u * 0.09, OUT)
-		draw_circle(c, u * 0.08, TIRE)
-		draw_circle(c, u * 0.04, HUB)
+		Cizim.daire(self, c, u * 0.1, RED_DARK)
+		Cizim.daire(self, c, u * 0.09, OUT)
+		Cizim.daire(self, c, u * 0.08, TIRE)
+		Cizim.daire(self, c, u * 0.04, HUB)
 		for k in 4:
 			var a := _wheel_turn + k * PI * 0.5
-			draw_circle(c + Vector2.from_angle(a) * u * 0.025, u * 0.008, TIRE)
+			Cizim.daire(self, c + Vector2.from_angle(a) * u * 0.025, u * 0.008, TIRE)
 
 
 func _box(rect: Rect2, radius: float, color: Color, width: float) -> void:

@@ -77,13 +77,13 @@ func _draw() -> void:
 	_rounded(panel, Color.WHITE, 12, OUT, 4)
 	for i in 2:
 		var knob := Vector2(panel.position.x + panel.size.x * (0.2 + 0.25 * i), panel.get_center().y)
-		draw_circle(knob, panel.size.y * 0.32, OUT)
-		draw_circle(knob, panel.size.y * 0.24, Color("ff8fb5"))
+		Cizim.daire(self, knob, panel.size.y * 0.32, OUT)
+		Cizim.daire(self, knob, panel.size.y * 0.24, Color("ff8fb5"))
 		var a := -PI / 2.0 + (0.8 if baking else 0.0) + i * 0.4
 		draw_line(knob, knob + Vector2.from_angle(a) * panel.size.y * 0.2, OUT, 4.0)
 	var lamp := Vector2(panel.end.x - panel.size.x * 0.18, panel.get_center().y)
-	draw_circle(lamp, panel.size.y * 0.26, OUT)
-	draw_circle(lamp, panel.size.y * 0.19, Color("ff5a6e").lerp(Color("ffe066"), _heat) if _heat > 0.0 else Color("d9d3ee"))
+	Cizim.daire(self, lamp, panel.size.y * 0.26, OUT)
+	Cizim.daire(self, lamp, panel.size.y * 0.19, Color("ff5a6e").lerp(Color("ffe066"), _heat) if _heat > 0.0 else Color("d9d3ee"))
 	# Fırının içi (ürünün arkası): koyu, pişerken turuncu sıcaklık
 	var w := _window()
 	_rounded(w, GLASS.lerp(Color("8a3a2a"), _heat * 0.6), 16, OUT, 0)

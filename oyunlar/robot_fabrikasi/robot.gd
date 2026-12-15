@@ -301,9 +301,9 @@ func _draw_lights() -> void:
 	for side in [-1, 1]:
 		var p: Vector2 = _head.position + (v[0] + Vector2(side * v[1], 0)) * k
 		var r: float = v[2] * k * 1.25
-		_lights.draw_circle(p, r * 2.4, Color(0.5, 1.0, 1.0, 0.22 * _eye_amount))
-		_lights.draw_circle(p, r, Color(0.6, 1.0, 1.0, _eye_amount))
-		_lights.draw_circle(p + Vector2(-r * 0.3, -r * 0.3), r * 0.35, Color(1, 1, 1, _eye_amount))
+		Cizim.daire(_lights, p, r * 2.4, Color(0.5, 1.0, 1.0, 0.22 * _eye_amount))
+		Cizim.daire(_lights, p, r, Color(0.6, 1.0, 1.0, _eye_amount))
+		Cizim.daire(_lights, p + Vector2(-r * 0.3, -r * 0.3), r * 0.35, Color(1, 1, 1, _eye_amount))
 	var body: Dictionary = look["body"]
 	var chest := Vector2(0, 20 if body["shape"] == "ucgen" else 6) * BODY / 160.0
 	var colors := [Color("ff5a6e"), Color("ffe066"), Color("5ef0b0")]
@@ -311,5 +311,5 @@ func _draw_lights() -> void:
 		var on := int(_time * 5.0) % 3 == i
 		var p: Vector2 = _body.position + chest + Vector2((i - 1) * 13.0 * BODY / 160.0, 0)
 		if on:
-			_lights.draw_circle(p, 9.0, Color(colors[i], 0.35))
-		_lights.draw_circle(p, 3.6, colors[i].lightened(0.3) if on else colors[i].darkened(0.3))
+			Cizim.daire(_lights, p, 9.0, Color(colors[i], 0.35))
+		Cizim.daire(_lights, p, 3.6, colors[i].lightened(0.3) if on else colors[i].darkened(0.3))

@@ -248,7 +248,7 @@ func _arkayi_ciz() -> void:
 			var a: Vector2 = b[0] * Vector2(x, 1)
 			var c: Vector2 = b[1] * Vector2(x, 1)
 			_arka.draw_line(a, c, bacak, 10.0, true)
-			_arka.draw_circle(c, 5.0, bacak)
+			Cizim.daire(_arka, c, 5.0, bacak)
 	_cerceve(_arka, PI, TAU)
 	var batma := clampf(-_y, 0.0, BATMA_SINIRI) if not _degisiyor else 0.0
 	var minder := PackedVector2Array()

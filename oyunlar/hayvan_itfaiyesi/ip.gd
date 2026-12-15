@@ -37,7 +37,7 @@ func _draw() -> void:
 	draw_polyline(points, ROPE, w, true)
 	if active:
 		var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-		draw_circle(end, unit * (0.75 + 0.08 * pulse), Color(1.0, 0.96, 0.6, 0.35 + 0.25 * pulse))
+		Cizim.daire(self, end, unit * (0.75 + 0.08 * pulse), Color(1.0, 0.96, 0.6, 0.35 + 0.25 * pulse))
 	if tool == "ag":
 		_net(end, unit * 0.5, w)
 	else:
@@ -46,7 +46,7 @@ func _draw() -> void:
 
 # Kurtarma ağı: çember ve içinde ağ örgüsü
 func _net(center: Vector2, r: float, w: float) -> void:
-	draw_circle(center, r, Color(0.91, 0.96, 1.0, 0.9))
+	Cizim.daire(self, center, r, Color(0.91, 0.96, 1.0, 0.9))
 	for a in [PI / 4.0, -PI / 4.0]:
 		var dir := Vector2.from_angle(a)
 		var n := Vector2(-dir.y, dir.x)

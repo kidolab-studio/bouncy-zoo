@@ -118,11 +118,11 @@ func _draw() -> void:
 func _draw_badge() -> void:
 	var c := badge_center()
 	var r := Settings.BADGE_RADIUS
-	draw_circle(c, r + 5.0, OUT)
-	draw_circle(c, r, Color("fff4e0"))
+	Cizim.daire(self, c, r + 5.0, OUT)
+	Cizim.daire(self, c, r, Color("fff4e0"))
 	draw_texture_rect(_face_texture, Rect2(c - Vector2(r, r) * 0.95, Vector2(r, r) * 1.9), false)
 	var item_c := c + Vector2(r * 0.72, r * 0.62)
-	draw_circle(item_c, r * 0.5 + 4.0, OUT)
-	draw_circle(item_c, r * 0.5, Color.WHITE)
+	Cizim.daire(self, item_c, r * 0.5 + 4.0, OUT)
+	Cizim.daire(self, item_c, r * 0.5, Color.WHITE)
 	var s := r * 0.82
 	draw_texture_rect(_item_texture, Rect2(item_c - Vector2(s, s) / 2.0, Vector2(s, s)), false)

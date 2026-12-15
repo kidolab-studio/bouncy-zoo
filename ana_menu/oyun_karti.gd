@@ -235,7 +235,7 @@ static func _kilit_ciz(kilit: Control, s: float) -> void:
 	govde.set_corner_radius_all(roundi(4 * s))
 	govde.anti_aliasing = true
 	kilit.draw_style_box(govde, Rect2(o + Vector2(-11, 1) * s, Vector2(22, 15) * s))
-	kilit.draw_circle(o + Vector2(0, 8) * s, 2.6 * s, Color.WHITE)
+	Cizim.daire(kilit, o + Vector2(0, 8) * s, 2.6 * s, Color.WHITE)
 
 
 # Rozet ağaca eklenince içeriğine göre boyutlanır; köşeye çapalanır (sağdakiler sola doğru büyür)

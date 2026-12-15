@@ -177,9 +177,9 @@ func _draw() -> void:
 		var ray := PackedVector2Array([sun + Vector2.from_angle(a - 0.09) * 50.0, sun + Vector2.from_angle(a) * (78.0 + 8.0 * (k % 2)),
 			sun + Vector2.from_angle(a + 0.09) * 50.0])
 		draw_colored_polygon(ray, Color(1.0, 0.88, 0.4, 0.75))
-	draw_circle(sun, 64.0, Color(1.0, 0.95, 0.6, 0.35))
-	draw_circle(sun, 43.0, Color("ffd84d"))
-	draw_circle(sun + Vector2(-5.0, -6.0), 33.0, Color("ffe982"))
+	Cizim.daire(self, sun, 64.0, Color(1.0, 0.95, 0.6, 0.35))
+	Cizim.daire(self, sun, 43.0, Color("ffd84d"))
+	Cizim.daire(self, sun + Vector2(-5.0, -6.0), 33.0, Color("ffe982"))
 	# Bulutlar yavaşça süzülür, martılar daireler çizer
 	for c in [["bulut_1", 1110.0, 62.0, 0.8, 7.0], ["bulut_2", 250.0, 150.0, 0.75, 10.0], ["bulut_2", 720.0, 44.0, 0.6, 5.0]]:
 		_picture(c[0], Vector2(fposmod(x0 + c[1] + _time * c[4] + 150.0, w + 300.0) - 150.0, top + c[2]), c[3])
@@ -244,9 +244,9 @@ func _draw_things() -> void:
 		_draw_school(s)
 	for b in _bubbles:
 		var at := Vector2(b[0], b[1])
-		_things.draw_circle(at, b[2], Color(1, 1, 1, 0.12))
+		Cizim.daire(_things, at, b[2], Color(1, 1, 1, 0.12))
 		_things.draw_arc(at, b[2], 0.0, TAU, 16, Color(1, 1, 1, 0.6), 2.0, true)
-		_things.draw_circle(at + Vector2(-0.35, -0.35) * b[2], maxf(1.0, b[2] * 0.22), Color(1, 1, 1, 0.8))
+		Cizim.daire(_things, at + Vector2(-0.35, -0.35) * b[2], maxf(1.0, b[2] * 0.22), Color(1, 1, 1, 0.8))
 	if fish > 0.0:
 		_draw_fish(_plan["site"])
 	if current != 0.0:
@@ -318,9 +318,9 @@ func _draw_current() -> void:
 			var y := top + r * gap + sin(_time * 1.3 + r + c) * 10.0
 			for j in 3:
 				var arm := Vector2(-current * 16.0, 0.0)
-				_things.draw_circle(Vector2(x, y) + arm * j + Vector2(0.0, -12.0 * j), 5.0 - j, Color(1, 1, 1, 0.45))
+				Cizim.daire(_things, Vector2(x, y) + arm * j + Vector2(0.0, -12.0 * j), 5.0 - j, Color(1, 1, 1, 0.45))
 				if j > 0:
-					_things.draw_circle(Vector2(x, y) + arm * j + Vector2(0.0, 12.0 * j), 5.0 - j, Color(1, 1, 1, 0.45))
+					Cizim.daire(_things, Vector2(x, y) + arm * j + Vector2(0.0, 12.0 * j), 5.0 - j, Color(1, 1, 1, 0.45))
 
 
 # Şamandıra ipi: koyu çizgili ip, üstünde aralıklı renkli şamandıralar (beyaz şeritli küçük toplar)
@@ -330,10 +330,10 @@ func _draw_rope(color: Color, end: Vector2) -> void:
 	_things.draw_polyline(pts, Color("e8c98a"), 3.5, true)
 	for k in range(2, pts.size(), 3):
 		var p := pts[k] + Vector2(sin(_time * 1.5 + k) * 3.0, 0.0)
-		_things.draw_circle(p, 15.0, OUT)
-		_things.draw_circle(p, 12.0, color)
+		Cizim.daire(_things, p, 15.0, OUT)
+		Cizim.daire(_things, p, 12.0, color)
 		_things.draw_line(p + Vector2(-11, 0), p + Vector2(11, 0), Color.WHITE, 4.0, true)
-		_things.draw_circle(p + Vector2(-4, -5), 3.0, Color(1, 1, 1, 0.8))
+		Cizim.daire(_things, p + Vector2(-4, -5), 3.0, Color(1, 1, 1, 0.8))
 
 
 func _gradient(rect: Rect2, top: Color, bottom: Color) -> void:

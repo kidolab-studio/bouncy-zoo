@@ -295,9 +295,9 @@ func _draw() -> void:
 		var at := Vector2(b.x, b.y)
 		draw_line(at + Vector2(0, 34), at + Vector2(6, 90), Color(OUT, 0.6), 2.0)
 		draw_set_transform(at, 0.0, Vector2(0.85, 1.0))
-		draw_circle(Vector2.ZERO, 34.0, c)
+		Cizim.daire(self, Vector2.ZERO, 34.0, c)
 		draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 32, OUT, 3.0)
-		draw_circle(Vector2(-12, -12), 7.0, Color(1, 1, 1, 0.6))
+		Cizim.daire(self, Vector2(-12, -12), 7.0, Color(1, 1, 1, 0.6))
 		draw_set_transform(Vector2.ZERO)
 
 

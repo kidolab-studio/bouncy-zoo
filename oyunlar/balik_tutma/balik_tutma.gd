@@ -178,8 +178,8 @@ func _yuvarlak_dugme(simge: Texture2D, cap: float) -> Control:
 	dugme.draw.connect(func() -> void:
 		var c := dugme.size / 2.0
 		var r := cap / 2.0 - 5.0
-		dugme.draw_circle(c + Vector2(0, 6), r, Color(0.1, 0.1, 0.3, 0.2))
-		dugme.draw_circle(c, r, Color(1, 1, 1, 0.95))
+		Cizim.daire(dugme, c + Vector2(0, 6), r, Color(0.1, 0.1, 0.3, 0.2))
+		Cizim.daire(dugme, c, r, Color(1, 1, 1, 0.95))
 		dugme.draw_arc(c, r, 0.0, TAU, 48, Color(0.23, 0.18, 0.42), 5.0, true)
 		dugme.draw_texture_rect(simge, Rect2(c - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), false))
 	return dugme

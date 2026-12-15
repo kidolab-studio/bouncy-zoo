@@ -134,7 +134,7 @@ func _draw() -> void:
 	for i in n:
 		var color: Color = AWNING if i % 2 == 0 else Color.WHITE
 		draw_rect(Rect2(top.position.x + i * w, top.position.y, w, top.size.y), color)
-		draw_circle(Vector2(top.position.x + i * w + w / 2.0, top.end.y), w / 2.0, color)
+		Cizim.daire(self, Vector2(top.position.x + i * w + w / 2.0, top.end.y), w / 2.0, color)
 		draw_arc(Vector2(top.position.x + i * w + w / 2.0, top.end.y), w / 2.0, 0.0, PI, 12, OUT, 3.5, true)
 	draw_rect(top, OUT, false, 4.0)
 

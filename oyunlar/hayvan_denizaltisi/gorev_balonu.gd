@@ -147,11 +147,11 @@ func _draw() -> void:
 	if rope.a > 0.0:
 		var b := arrow + Vector2(0.0, h * 0.3)
 		draw_line(arrow + Vector2(0.0, h * 0.08), b, OUT, w * 0.8, true)
-		draw_circle(b, h * 0.075, OUT)
-		draw_circle(b, h * 0.058, rope)
+		Cizim.daire(self, b, h * 0.075, OUT)
+		Cizim.daire(self, b, h * 0.058, rope)
 		draw_line(b + Vector2(-h * 0.055, 0.0), b + Vector2(h * 0.055, 0.0), Color.WHITE, w * 0.9, true)
 	# Ortadaki ok: canlı → görev
-	draw_circle(arrow, h * 0.09, SHADE)
+	Cizim.daire(self, arrow, h * 0.09, SHADE)
 	draw_line(arrow + Vector2(-h * 0.04, -h * 0.045), arrow + Vector2(h * 0.03, 0.0), OUT, w, true)
 	draw_line(arrow + Vector2(-h * 0.04, h * 0.045), arrow + Vector2(h * 0.03, 0.0), OUT, w, true)
 
@@ -160,5 +160,5 @@ func _dots(count: int, center_x: float, gap: float, h: float) -> void:
 	var r := h * (0.048 if gap > h * 0.1 else 0.038)
 	for k in count:
 		var x := center_x + (k - (count - 1) * 0.5) * gap
-		draw_circle(Vector2(x, h * 0.36), r, OUT)
-		draw_circle(Vector2(x, h * 0.36), r * 0.7, Color("ff8fa3"))
+		Cizim.daire(self, Vector2(x, h * 0.36), r, OUT)
+		Cizim.daire(self, Vector2(x, h * 0.36), r * 0.7, Color("ff8fa3"))

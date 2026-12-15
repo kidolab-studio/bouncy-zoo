@@ -83,10 +83,10 @@ func _draw() -> void:
 		var eye := Vector2(side * k * 0.12, -k * 0.3)
 		_ellipse(eye, Vector2(k * 0.055, k * 0.075 * blink), EYE)
 		if blink > 0.5:
-			draw_circle(eye + Vector2(-k * 0.015, -k * 0.025), k * 0.018, Color.WHITE)
+			Cizim.daire(self, eye + Vector2(-k * 0.015, -k * 0.025), k * 0.018, Color.WHITE)
 	_ellipse(Vector2(0.0, -k * 0.16), Vector2(k * 0.045, k * 0.055), EYE)
 	if _wet_flash > 0.0:
-		draw_circle(Vector2(0.0, -k * 0.35), k * 0.5, Color(0.6, 0.85, 1.0, 0.35 * _wet_flash))
+		Cizim.daire(self, Vector2(0.0, -k * 0.35), k * 0.5, Color(0.6, 0.85, 1.0, 0.35 * _wet_flash))
 
 
 # Alevin bir katmanı: altı yarım daire, ucu sallanan damla (uç → sağ yan → alt yay → sol yan)
@@ -119,9 +119,9 @@ func _draw_smoke() -> void:
 	var bob := sin(_time * 2.0) * k * 0.05
 	for c in [Vector3(-0.2, -0.25, 0.22), Vector3(0.18, -0.32, 0.25), Vector3(0.0, -0.55, 0.27)]:
 		var at := Vector2(c.x * k, c.y * k + bob)
-		draw_circle(at, c.z * k + 2.0, Color(OUT, 0.25 * _smoke_alpha))
-		draw_circle(at, c.z * k, Color(SMOKE, 0.85 * _smoke_alpha))
-		draw_circle(at + Vector2(-c.z * k * 0.3, -c.z * k * 0.3), c.z * k * 0.45, Color(SMOKE_LIGHT, 0.8 * _smoke_alpha))
+		Cizim.daire(self, at, c.z * k + 2.0, Color(OUT, 0.25 * _smoke_alpha))
+		Cizim.daire(self, at, c.z * k, Color(SMOKE, 0.85 * _smoke_alpha))
+		Cizim.daire(self, at + Vector2(-c.z * k * 0.3, -c.z * k * 0.3), c.z * k * 0.45, Color(SMOKE_LIGHT, 0.8 * _smoke_alpha))
 
 
 func _ellipse(center: Vector2, radius: Vector2, color: Color) -> void:

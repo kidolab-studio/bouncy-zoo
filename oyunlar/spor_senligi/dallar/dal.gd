@@ -201,7 +201,7 @@ func _draw_sky(top_color: Color, bottom_color: Color) -> void:
 		draw_rect(Rect2(screen.position.x, y0, screen.size.x, y1 - y0 + 1.0), top_color.lerp(bottom_color, float(i) / (bands - 1)))
 	for c in [Vector3(200, 110, 1.0), Vector3(760, 70, 0.8), Vector3(1110, 140, 1.1)]:
 		for p in [Vector3(-40, 8, 30), Vector3(0, -6, 40), Vector3(42, 8, 30), Vector3(0, 14, 34)]:
-			draw_circle(Vector2(c.x, c.y) + Vector2(p.x, p.y) * c.z, p.z * c.z, Color(1, 1, 1, 0.9))
+			Cizim.daire(self, Vector2(c.x, c.y) + Vector2(p.x, p.y) * c.z, p.z * c.z, Color(1, 1, 1, 0.9))
 
 
 ## Çimen (tribünün altından ekranın sonuna) ve pist (ekranın solundan track_end'e); pistin üstü ve altı döner
@@ -249,11 +249,11 @@ func _draw_dots(count: int, filled: Array, color: Color, current: int, record_at
 	var r := minf(22.0, gap * 0.36)
 	for i in count:
 		var c := Vector2(640.0 + (i - (count - 1) / 2.0) * gap, 70.0)
-		_hud.draw_circle(c, r, Color(1, 1, 1, 0.7))
+		Cizim.daire(_hud, c, r, Color(1, 1, 1, 0.7))
 		if i < filled.size():
-			_hud.draw_circle(c, r * 0.78, color if filled[i] else Color(OUT, 0.25))
+			Cizim.daire(_hud, c, r * 0.78, color if filled[i] else Color(OUT, 0.25))
 		elif i == current:
-			_hud.draw_circle(c, r * 0.4 + 3.0 * sin(_time * 5.0), Color(OUT, 0.5))
+			Cizim.daire(_hud, c, r * 0.4 + 3.0 * sin(_time * 5.0), Color(OUT, 0.5))
 		_hud.draw_arc(c, r, 0.0, TAU, 32, OUT, 3.0)
 		if i == record_at:
 			var foot := c + Vector2(r * 0.8, -r * 0.6)

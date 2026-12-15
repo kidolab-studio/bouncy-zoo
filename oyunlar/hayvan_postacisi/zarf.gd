@@ -98,8 +98,8 @@ func _draw() -> void:
 		var gap := width * 0.15
 		var start := Vector2(-gap * (n - 1) / 2.0 - width * 0.06, height() * 0.16)
 		for k in n:
-			draw_circle(start + Vector2(k * gap, 0.0), width * 0.062 + line * 0.6, OUT)
-			draw_circle(start + Vector2(k * gap, 0.0), width * 0.062, Color("ff5a6e"))
+			Cizim.daire(self, start + Vector2(k * gap, 0.0), width * 0.062 + line * 0.6, OUT)
+			Cizim.daire(self, start + Vector2(k * gap, 0.0), width * 0.062, Color("ff5a6e"))
 
 
 ## Zarfın rengi (göze girince ağızdan görünen ucu)

@@ -853,7 +853,7 @@ func _draw_wheel(index: int, line: float) -> void:
 	if index == puncture:
 		c += tire_offset
 		if hint == "tire":
-			draw_circle(c, r * (1.3 + 0.06 * sin(_time * 10.0)), Color(GLOW, 0.75))
+			Cizim.daire(self, c, r * (1.3 + 0.06 * sin(_time * 10.0)), Color(GLOW, 0.75))
 	# Lastik: basıkken yassılaşır, yanlara yayılır (yerdeyken alt kenarı yerde)
 	_draw_tire(c, r, Vector2(1.0 + 0.2 * flat, 1.0 - SAG * flat), line, 1.0, spin)
 	if index == puncture and tire_state == "nail":
@@ -865,7 +865,7 @@ func _draw_wheel(index: int, line: float) -> void:
 		_draw_bar(head, inner, r * 0.09, METAL, 0.0)
 		_ellipse(head, Vector2(r * 0.15, r * 0.15) + Vector2.ONE * line * 0.6, OUT)
 		_ellipse(head, Vector2(r * 0.15, r * 0.15), METAL)
-		draw_circle(head + Vector2(-r * 0.04, -r * 0.04), r * 0.05, Color(1, 1, 1, 0.9))
+		Cizim.daire(self, head + Vector2(-r * 0.04, -r * 0.04), r * 0.05, Color(1, 1, 1, 0.9))
 	_draw_rim(c, r, line, index == puncture)
 
 
@@ -877,41 +877,41 @@ func _draw_tire(c: Vector2, r: float, squash: Vector2, line: float, alpha: float
 	_ellipse(c, Vector2(rx, ry), Color(TIRE, alpha))
 	for k in 10:
 		var a := turn + TAU * k / 10.0
-		draw_circle(c + Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.86), r * 0.06, Color(TIRE_LIGHT, alpha))
+		Cizim.daire(self, c + Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.86), r * 0.06, Color(TIRE_LIGHT, alpha))
 	if alpha < 1.0 or squash != Vector2.ONE:
 		# Uçan / sarkan lastiğin göbeği boş
-		draw_circle(c, r * 0.5 * minf(squash.x, squash.y) + line, Color(OUT, alpha))
-		draw_circle(c, r * 0.5 * minf(squash.x, squash.y), Color(TIRE.darkened(0.3), alpha))
+		Cizim.daire(self, c, r * 0.5 * minf(squash.x, squash.y) + line, Color(OUT, alpha))
+		Cizim.daire(self, c, r * 0.5 * minf(squash.x, squash.y), Color(TIRE.darkened(0.3), alpha))
 
 
 # Lastiği çıkmış teker: koyu göbek, bijon saplamaları, boş yuvanın kesik çizgili gölgesi (doğru boy); yanlış lastik
 # denenince gölge sarı parlar
 func _draw_hub(c: Vector2, r: float, line: float) -> void:
 	if hint == "wheel":
-		draw_circle(c, r * (1.25 + 0.06 * sin(_time * 10.0)), Color(GLOW, 0.75))
-	draw_circle(c, r, Color(OUT, 0.18))
+		Cizim.daire(self, c, r * (1.25 + 0.06 * sin(_time * 10.0)), Color(GLOW, 0.75))
+	Cizim.daire(self, c, r, Color(OUT, 0.18))
 	for k in 24:
 		var a := TAU * k / 24.0
 		draw_arc(c, r, a, a + TAU / 48.0, 4, Color(OUT, 0.8), line * 0.8, true)
-	draw_circle(c, r * 0.42 + line, OUT)
-	draw_circle(c, r * 0.42, RIM_DARK.darkened(0.25))
+	Cizim.daire(self, c, r * 0.42 + line, OUT)
+	Cizim.daire(self, c, r * 0.42, RIM_DARK.darkened(0.25))
 	for k in nuts.size():
 		var a := -PI / 2.0 + TAU * k / nuts.size()
-		draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.36, r * 0.05, METAL)
-	draw_circle(c, r * 0.14, BUMPER)
+		Cizim.daire(self, c + Vector2(cos(a), sin(a)) * r * 0.36, r * 0.05, METAL)
+	Cizim.daire(self, c, r * 0.14, BUMPER)
 
 
 # Jant, göbek, parıltı; patlak tekerde bijonlar (gevşek bijon büyük ve dönük çizilir)
 func _draw_rim(c: Vector2, r: float, line: float, with_nuts: bool) -> void:
-	draw_circle(c, r * 0.6 + line, OUT)
-	draw_circle(c, r * 0.6, RIM_DARK)
-	draw_circle(c + Vector2(-r * 0.04, -r * 0.04), r * 0.52, RIM)
+	Cizim.daire(self, c, r * 0.6 + line, OUT)
+	Cizim.daire(self, c, r * 0.6, RIM_DARK)
+	Cizim.daire(self, c + Vector2(-r * 0.04, -r * 0.04), r * 0.52, RIM)
 	for k in 0 if with_nuts else 5:
 		var a := spin + TAU * k / 5.0
 		draw_line(c + Vector2(cos(a), sin(a)) * r * 0.2, c + Vector2(cos(a), sin(a)) * r * 0.5, RIM_DARK, r * 0.08, true)
-	draw_circle(c, r * 0.18 + line * 0.6, OUT)
-	draw_circle(c, r * 0.18, BUMPER)
-	draw_circle(c + Vector2(-r * 0.25, -r * 0.3), r * 0.08, Color(1, 1, 1, 0.9))
+	Cizim.daire(self, c, r * 0.18 + line * 0.6, OUT)
+	Cizim.daire(self, c, r * 0.18, BUMPER)
+	Cizim.daire(self, c + Vector2(-r * 0.25, -r * 0.3), r * 0.08, Color(1, 1, 1, 0.9))
 	if with_nuts:
 		for k in nuts.size():
 			if nuts[k] <= 0.0:
@@ -928,7 +928,7 @@ func _draw_nut(c: Vector2, r: float, turn: float, line: float, alpha: float = 1.
 	for grown in Geometry2D.offset_polygon(hexagon, line * 0.6):
 		draw_colored_polygon(grown, Color(OUT, alpha))
 	draw_colored_polygon(hexagon, Color(METAL, alpha))
-	draw_circle(c, r * 0.4, Color(RIM_DARK, alpha))
+	Cizim.daire(self, c, r * 0.4, Color(RIM_DARK, alpha))
 
 
 # Makaslı kriko: taban, iki çapraz kol (yükseldikçe daralır), yatay mil ve kol takılan yuva, tepede gövdeye dayanan
@@ -958,8 +958,8 @@ func _draw_jack(line: float) -> void:
 		for grown in Geometry2D.offset_polygon(part, line):
 			draw_colored_polygon(grown, OUT)
 		draw_colored_polygon(part, JACK_DARK)
-	draw_circle(knob, 0.035 + line, OUT)
-	draw_circle(knob, 0.035, METAL)
+	Cizim.daire(self, knob, 0.035 + line, OUT)
+	Cizim.daire(self, knob, 0.035, METAL)
 
 
 # Egzoz borusu: sağlamken gövdenin arkasında; sarkıkken bağlı ucunun çevresinde aşağı döner ve sallanır, çekilirken
@@ -986,7 +986,7 @@ func _draw_exhaust(line: float) -> void:
 	if exhaust_state == "new" and exhaust_shine < 1.0:
 		for k in 4:
 			var at := _exhaust_point(rect.position + rect.size * Vector2(0.2 + 0.2 * k, 0.3 + 0.4 * (k % 2)))
-			draw_circle(at, minf(rect.size.x, rect.size.y) * 0.22, Color(0.45, 0.4, 0.36, 0.6 * (1.0 - exhaust_shine)))
+			Cizim.daire(self, at, minf(rect.size.x, rect.size.y) * 0.22, Color(0.45, 0.4, 0.36, 0.6 * (1.0 - exhaust_shine)))
 
 
 # Kapalı çokgenin çevresine kesik çizgi (ölçekli çizimde keskin kalsın diye çubuklarla)
@@ -1047,12 +1047,12 @@ func _draw_fuel(colors: Array, line: float) -> void:
 	var at: Vector2 = _parts["cap"]
 	var open: float = fuel["cap"]
 	if hint == "cap":
-		draw_circle(at, CAP_R * (2.4 + 0.15 * sin(_time * 10.0)), Color(GLOW, 0.75))
+		Cizim.daire(self, at, CAP_R * (2.4 + 0.15 * sin(_time * 10.0)), Color(GLOW, 0.75))
 	if float(fuel["level"]) < 1.0 or open > 0.0:
 		_draw_gauge(at, CAP_R + 0.035, float(fuel["level"]), line)
-	draw_circle(at, CAP_R + line, OUT)
-	draw_circle(at, CAP_R, METAL)
-	draw_circle(at, CAP_R * 0.55, Color(OUT, 0.9))
+	Cizim.daire(self, at, CAP_R + line, OUT)
+	Cizim.daire(self, at, CAP_R, METAL)
+	Cizim.daire(self, at, CAP_R * 0.55, Color(OUT, 0.9))
 	# Kapak: açıldıkça sola döner (yatayda daralır)
 	var squash := 1.0 - 0.7 * open
 	var flap := at + Vector2(-CAP_R * 1.25 * open, 0.0)
@@ -1090,12 +1090,12 @@ func _draw_engine(colors: Array, line: float) -> void:
 			var at := _bolt_pos(k)
 			if v < 1.0:
 				at += Vector2(sin(_time * 14.0 + k) * 0.006, 0.0)
-				draw_circle(at, 0.045 + 0.006 * sin(_time * 8.0), Color(GLOW, 0.7))
+				Cizim.daire(self, at, 0.045 + 0.006 * sin(_time * 8.0), Color(GLOW, 0.7))
 			_draw_nut(at, 0.026 * (1.0 + 0.3 * (1.0 - v)), v * TAU, line)
 		var oil := _oil_pos()
-		draw_circle(oil, 0.032 + line, OUT)
-		draw_circle(oil, 0.032, OIL)
-		draw_circle(oil + Vector2(-0.01, -0.01), 0.009, Color(1, 1, 1, 0.9))
+		Cizim.daire(self, oil, 0.032 + line, OUT)
+		Cizim.daire(self, oil, 0.032, OIL)
+		Cizim.daire(self, oil + Vector2(-0.01, -0.01), 0.009, Color(1, 1, 1, 0.9))
 		if float(engine["oil"]) < 1.0:
 			_draw_gauge(oil, 0.06, float(engine["oil"]), line)
 	# Kapak: ince kaput, menteşesi bölmenin sol üst köşesi; açıldıkça yukarı döner (bölmeyi kapatmaz)
@@ -1111,8 +1111,8 @@ func _draw_bar(a: Vector2, b: Vector2, width: float, fill: Color, grow: float) -
 	if a.distance_to(b) > 0.0001:
 		var side := (b - a).normalized().orthogonal() * (width / 2.0 + grow)
 		draw_colored_polygon(PackedVector2Array([a + side, b + side, b - side, a - side]), fill)
-	draw_circle(a, width / 2.0 + grow, fill)
-	draw_circle(b, width / 2.0 + grow, fill)
+	Cizim.daire(self, a, width / 2.0 + grow, fill)
+	Cizim.daire(self, b, width / 2.0 + grow, fill)
 
 
 # Far: şeklinde çizilir; kırık (çatlak cam, çekilirken kayar), boş (şeklin koyu gölgesi), yeni (tozlu, sönük; bezle
@@ -1150,10 +1150,10 @@ func _draw_light(line: float) -> void:
 			var dust := 1.0 - light_shine
 			for k in 5:
 				var a := 1.3 * k + 0.4
-				draw_circle(center + Vector2(cos(a), sin(a)) * r * 0.45, r * 0.16, Color(0.62, 0.6, 0.66, 0.55 * dust))
+				Cizim.daire(self, center + Vector2(cos(a), sin(a)) * r * 0.45, r * 0.16, Color(0.62, 0.6, 0.66, 0.55 * dust))
 		_:
 			draw_colored_polygon(poly, LIGHT)
-			draw_circle(center + Vector2(-r * 0.3, -r * 0.3), r * 0.25, Color(1, 1, 1, 0.9))
+			Cizim.daire(self, center + Vector2(-r * 0.3, -r * 0.3), r * 0.25, Color(1, 1, 1, 0.9))
 
 
 # Göçük / çizik bölgesi: göçük (koyu çukur, açık kenar, kıvrım çizgisi; vantuz çekerken kabarır), çizik (beyaz
@@ -1176,7 +1176,7 @@ func _draw_patch(colors: Array, line: float) -> void:
 			for k in 9:
 				var a := k * 2.4
 				var d := r * 0.55 * fmod(k * 0.37, 1.0)
-				draw_circle(at + Vector2(cos(a), sin(a)) * d, r * 0.5 * paint, Color(colors[1], minf(1.0, paint * 1.6)))
+				Cizim.daire(self, at + Vector2(cos(a), sin(a)) * d, r * 0.5 * paint, Color(colors[1], minf(1.0, paint * 1.6)))
 	if dent > 0.0:
 		var k := minf(1.0, dent * 1.5) * (1.0 - 0.6 * float(patch["stretch"]))
 		var size := r * (0.55 + 0.45 * dent)
@@ -1224,19 +1224,19 @@ func _draw_spot(spot: Dictionary) -> void:
 			var rr := r * (1.0 + 0.22 * sin(a * 3.0 + seed) + 0.12 * cos(a * 5.0 + seed * 0.7))
 			blob.append(at + Vector2(cos(a), sin(a)) * rr)
 		draw_colored_polygon(blob, Color(MUD, mud))
-		draw_circle(at + Vector2(r * 0.3, r * 0.2), r * 0.3, Color(MUD_DARK, mud * 0.8))
-		draw_circle(at + Vector2(-r * 0.35, -r * 0.3), r * 0.18, Color(MUD_LIGHT, mud * 0.8))
+		Cizim.daire(self, at + Vector2(r * 0.3, r * 0.2), r * 0.3, Color(MUD_DARK, mud * 0.8))
+		Cizim.daire(self, at + Vector2(-r * 0.35, -r * 0.3), r * 0.18, Color(MUD_LIGHT, mud * 0.8))
 		for k in 3:
 			var a := seed + k * 2.1
-			draw_circle(at + Vector2(cos(a), sin(a)) * r * 1.45, r * 0.16, Color(MUD, mud))
+			Cizim.daire(self, at + Vector2(cos(a), sin(a)) * r * 1.45, r * 0.16, Color(MUD, mud))
 	if foam > 0.0:
 		for k in 6:
 			var a := TAU * k / 6.0 + seed
 			var c := at + Vector2(cos(a), sin(a)) * r * 0.62 * (k % 2 * 0.4 + 0.7)
 			var br := r * (0.42 + 0.12 * ((k + seed) % 3)) * foam
-			draw_circle(c, br + 0.008, Color(OUT, 0.5 * foam))
-			draw_circle(c, br, Color(1, 1, 1, foam))
-			draw_circle(c + Vector2(-br * 0.35, -br * 0.35), br * 0.25, Color(0.85, 0.94, 1.0, foam))
+			Cizim.daire(self, c, br + 0.008, Color(OUT, 0.5 * foam))
+			Cizim.daire(self, c, br, Color(1, 1, 1, foam))
+			Cizim.daire(self, c + Vector2(-br * 0.35, -br * 0.35), br * 0.25, Color(0.85, 0.94, 1.0, foam))
 	if wet > 0.0:
 		for k in 3:
 			var c := at + Vector2((k - 1) * r * 0.75, (k % 2) * r * 0.5 - r * 0.2)
@@ -1246,7 +1246,7 @@ func _draw_spot(spot: Dictionary) -> void:
 				var a := -0.35 + (PI + 0.7) * j / 10.0
 				drop.append(c + Vector2(cos(a), sin(a)) * dr)
 			draw_colored_polygon(drop, Color(WATER, wet))
-			draw_circle(c + Vector2(-dr * 0.3, -dr * 0.1), dr * 0.28, Color(1, 1, 1, wet))
+			Cizim.daire(self, c + Vector2(-dr * 0.3, -dr * 0.1), dr * 0.28, Color(1, 1, 1, wet))
 
 
 # Gövdenin arkasındaki parçalar: metal (vinç direği ve kolu), vincin kancası, tepe lambası
@@ -1264,8 +1264,8 @@ func _draw_back_parts(line: float) -> void:
 			_draw_bar(hook[k], hook[k + 1], line * 3.2, OUT, 0.0)
 		for k in hook.size() - 1:
 			_draw_bar(hook[k], hook[k + 1], line * 1.4, METAL, 0.0)
-		draw_circle(bottom, line * 1.6, OUT)
-		draw_circle(bottom, line * 0.8, METAL)
+		Cizim.daire(self, bottom, line * 1.6, OUT)
+		Cizim.daire(self, bottom, line * 0.8, METAL)
 	for poly: PackedVector2Array in _parts.get("metal", []):
 		for grown in Geometry2D.offset_polygon(poly, line):
 			draw_colored_polygon(grown, OUT)
@@ -1279,7 +1279,7 @@ func _draw_back_parts(line: float) -> void:
 		for grown in Geometry2D.offset_polygon(dome, line):
 			draw_colored_polygon(grown, OUT)
 		draw_colored_polygon(dome, BEACON)
-		draw_circle(b + Vector2(-0.025, -0.03), 0.015, Color(1, 1, 1, 0.9))
+		Cizim.daire(self, b + Vector2(-0.025, -0.03), 0.015, Color(1, 1, 1, 0.9))
 
 
 func _draw_head(window: PackedVector2Array, center: Vector2, texture: Texture2D) -> void:
