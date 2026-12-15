@@ -25,7 +25,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Müzik Kutusu: Dans eden penguen dönerken artık incecik kalmıyor.
 - Uygulama artık daha az yer kaplıyor: indirme boyutu yaklaşık üçte bir küçüldü, oyunlar aynı görünüyor ve aynı sesleri çıkarıyor.
 - Tavşan, fare, sincap ve kunduzun ön dişleri artık ağızlarıyla karışmıyor; dişler gülümsemenin altından düzgünce görünüyor.
-- Hayvan Pastanesi: Vitrin büyüdü; yapılan son dört tatlı süsleri ve renkli şekerleriyle çok daha net görünüyor.
+- Hayvan Pastanesi: Vitrin büyüdü; yapılan son dört tatlı süsleri ve renkli şekerleriyle çok daha net görünüyor. Albümdeki çıkartmalarda da tatlıların resimleri artık kararmıyor.
 
 ### English
 - New home screen! The app now opens with a big Play button, with a lion, a bunny, a panda and an elephant taking turns on two trampolines (tap them for a flip and a happy sound), and the house button in the game list takes you back home. The parents' area (Bouncy Zoo Plus, progress reset, licenses and privacy) sits behind the gear button on the home screen, protected by a short math question.
@@ -44,7 +44,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Music Box: The dancing penguin no longer gets stuck looking paper-thin after a spin.
 - The app now takes up less space: the download is about a third smaller, while the games look and sound the same.
 - The front teeth of the bunny, mouse, squirrel and beaver no longer get tangled with their mouths; they now peek out neatly below the smile.
-- Animal Bakery: The display case is bigger; the last four treats you made now show clearly with their toppings and colorful sprinkles.
+- Animal Bakery: The display case is bigger; the last four treats you made now show clearly with their toppings and colorful sprinkles. The treat pictures on the album stickers no longer look dark either.
 
 ## 1.1 (kod 2) — 2026-10-20
 

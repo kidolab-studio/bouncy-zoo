@@ -8,6 +8,8 @@ const Pastry := preload("res://oyunlar/hayvan_pastanesi/urun.gd")
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
 const OUT := Color("3b2f6b")
 const SHADOW := Color(0.32, 0.27, 0.5, 0.28)
+## Sağ alttaki ürün resminin boyu (rozet çapına oranla)
+const ICON_SIZE := 0.42
 ## Rozetin iç rengi ürüne göre (PRODUCT_ORDER sırasıyla, pastel)
 const COLORS: Array[Color] = [Color("ffe1c7"), Color("ffd9e6"), Color("e3dbff"), Color("d2f2de"), Color("d5e7ff"),
 	Color("fff0bd")]
@@ -35,9 +37,9 @@ func setup(animal_id: String, product_name: String, size: float, is_filled: bool
 		_customer.set_happy()
 		_icon = Pastry.new()
 		add_child(_icon)
-		_icon.setup(diameter * 0.36)
+		_icon.setup_small(diameter * ICON_SIZE, 3.0)
 		_icon.show_finished(Settings.icon_order(product))
-		_icon.position = Vector2(diameter * 0.32, diameter * 0.3)
+		_icon.position = Vector2(diameter * 0.29, diameter * 0.29)
 	else:
 		_customer.modulate = SHADOW
 		_customer.set_process(false)        # gölge kıpırdamasın

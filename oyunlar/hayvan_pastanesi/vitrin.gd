@@ -17,9 +17,6 @@ const COLUMNS := 2
 const ROWS := 2
 ## Raf tahtasının kalınlığı (ürünler tahtanın üstünde durur)
 const BOARD := 10.0
-## Ürün bu kat büyük çizilip düğüm ölçeğiyle küçültülür: çerçeve çizgileri ürünle orantılı incelir (küçük boyda
-## çizilince 5 px'lik çizgiler ürünü koyulaştırıyordu)
-const DRAW_SCALE := 2.0
 
 var rect := Rect2(470, 120, 270, 200)
 ## Raftaki ürünler (to_dict), en yenisi başta
@@ -82,8 +79,7 @@ func _rebuild() -> void:
 	for i in items.size():
 		var pastry := Pastry.new()
 		add_child(pastry)
-		pastry.setup(item_size() * DRAW_SCALE)
-		pastry.scale = Vector2.ONE / DRAW_SCALE
+		pastry.setup_small(item_size())
 		pastry.from_dict(items[i])
 		pastry.position = slot_position(i)
 		_nodes.append(pastry)
@@ -94,7 +90,7 @@ func _process(delta: float) -> void:
 	if _pop > 0.0:
 		_pop = move_toward(_pop, 0.0, delta * 2.5)
 		if not _nodes.is_empty():
-			_nodes[0].scale = Vector2.ONE * (1.0 + 0.3 * sin(_pop * PI)) / DRAW_SCALE
+			_nodes[0].scale = Vector2.ONE * (1.0 + 0.3 * sin(_pop * PI)) / Pastry.SMALL_SCALE
 
 
 func _draw() -> void:
