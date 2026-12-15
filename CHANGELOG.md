@@ -23,6 +23,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Gölge Eşleştirme: 10 bölüm bitince sonsuz mod! Her seferinde karışık yeni eşyalar, her 5 bölümde büyük kutlama.
 - Müzik Kutusu: Nota defterindeki şarkılarda çalınacak tuşlar artık görünüyor.
 - Müzik Kutusu: Dans eden penguen dönerken artık incecik kalmıyor.
+- Uygulama artık daha az yer kaplıyor: indirme boyutu yaklaşık üçte bir küçüldü, oyunlar aynı görünüyor ve aynı sesleri çıkarıyor.
 
 ### English
 - New home screen! The app now opens with a big Play button, with a lion, a bunny, a panda and an elephant taking turns on two trampolines (tap them for a flip and a happy sound), and the house button in the game list takes you back home. The parents' area (Bouncy Zoo Plus, progress reset, licenses and privacy) sits behind the gear button on the home screen, protected by a short math question.
@@ -39,6 +40,7 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Shadow Match: Endless mode after all 10 levels! A new mix of objects every time and a big celebration every 5 levels.
 - Music Box: The songbook now shows which keys to play.
 - Music Box: The dancing penguin no longer gets stuck looking paper-thin after a spin.
+- The app now takes up less space: the download is about a third smaller, while the games look and sound the same.
 
 ## 1.1 (kod 2) — 2026-10-20
 
