@@ -13,6 +13,8 @@ const TONGUE := Color("ff8fb0")
 const BLUSH := Color(1.0, 0.5, 0.64)
 const BEAK := Color("ff9a3d")
 const BEAK_DARK := Color("e0782a")
+## Bir ön dişin genişliği ve boyu (tavşan, fare, sincap)
+const TEETH_SIZE := Vector2(7.5, 10.0)
 
 var data: BathAnimalData
 
@@ -126,10 +128,11 @@ func _draw_mouth() -> void:
 			var a := PI * k / 12.0
 			tongue_points.append(Vector2(x + cos(a) * half * 0.62, y + depth * 0.62 + sin(a) * depth * 0.3))
 		draw_colored_polygon(tongue_points, TONGUE)
+		if data.teeth:
+			# Dişler üst dudaktan sarkar; çerçeve üst kenarlarını örter
+			_teeth(x, y - 2.5, minf(TEETH_SIZE.y, depth * 0.6))
 		points.append(points[0])
 		draw_polyline(points, OUT, 5.0, true)
-		if data.teeth:
-			_teeth(x, y + 1.0)
 		return
 	var line := PackedVector2Array()
 	if sad > 0.5 and smile < 0.4:
@@ -143,20 +146,44 @@ func _draw_mouth() -> void:
 		for k in 17:
 			var t := k / 16.0
 			line.append(Vector2(x - w + 2.0 * w * t, y + d * absf(sin(TAU * t))))
-	if data.teeth:
-		_teeth(x, y + 2.0)
+	if not data.teeth:
+		draw_polyline(line, OUT, 5.0, true)
+		_tongue(Vector2(x + 3.0, y + 6.0))
+		return
+	# Dişler ağız çizgisinin altından sarkar: üst kenarları çizginin dişler üstündeki en alçak noktasında;
+	# dil dişlerin altından çıkar
+	var top := y
+	for p in line:
+		if absf(p.x - x) <= TEETH_SIZE.x:
+			top = maxf(top, p.y)
+	top -= 1.5
+	_tongue(Vector2(x + 2.0, top + TEETH_SIZE.y - 3.0))
+	_teeth(x, top, TEETH_SIZE.y)
 	draw_polyline(line, OUT, 5.0, true)
-	if tongue > 0.05:
-		var tc := Vector2(x + 3.0, y + 6.0 + 4.0 * tongue)
-		_ellipse(tc, Vector2(7.5, 7.0 * tongue) + Vector2(2.5, 2.5), OUT)
-		_ellipse(tc, Vector2(7.5, 7.0 * tongue), TONGUE)
 
 
-func _teeth(x: float, y: float) -> void:
-	for dx in [-6.0, 0.5]:
-		var rect := Rect2(x + dx, y, 5.5, 8.0)
-		draw_rect(rect, Color.WHITE)
-		draw_rect(rect, OUT, false, 2.5, true)
+# Ağız yalarken dışarıdaki dil; tongue arttıkça aşağı uzar
+func _tongue(base: Vector2) -> void:
+	if tongue <= 0.05:
+		return
+	var tc := base + Vector2(0.0, 4.0 * tongue)
+	_ellipse(tc, Vector2(7.5, 7.0 * tongue) + Vector2(2.5, 2.5), OUT)
+	_ellipse(tc, Vector2(7.5, 7.0 * tongue), TONGUE)
+
+
+# İki ön diş: üst kenarı top'ta, altı yuvarlak; ağız çizgisinden önce çizilir, çizgi üst kenarı örter
+func _teeth(x: float, top: float, height: float) -> void:
+	var w := TEETH_SIZE.x
+	var r := minf(w * 0.4, height * 0.5)
+	for left in [x - w, x]:
+		var points := PackedVector2Array([Vector2(left, top), Vector2(left + w, top)])
+		for k in 5:
+			var a := PI * k / 8.0
+			points.append(Vector2(left + w - r + cos(a) * r, top + height - r + sin(a) * r))
+		for k in 5:
+			var a := PI * 0.5 + PI * k / 8.0
+			points.append(Vector2(left + r + cos(a) * r, top + height - r + sin(a) * r))
+		_polygon(points, Color.WHITE, 3.0)
 
 
 # Kuşun gagası: üst parça sabit, alt parça ağız açıldıkça aşağı iner
@@ -184,8 +211,8 @@ func _ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_colored_polygon(points, color)
 
 
-func _polygon(points: PackedVector2Array, color: Color) -> void:
+func _polygon(points: PackedVector2Array, color: Color, width: float = 4.5) -> void:
 	draw_colored_polygon(points, color)
 	var outline := points.duplicate()
 	outline.append(points[0])
-	draw_polyline(outline, OUT, 4.5, true)
+	draw_polyline(outline, OUT, width, true)
