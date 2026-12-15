@@ -187,7 +187,7 @@ func _build_page() -> void:
 	# Başlık: ürünün resmi
 	_head = Pastry.new()
 	_page_node.add_child(_head)
-	_head.setup(_panel.size.y * 0.13)
+	_head.setup_small(_panel.size.y * 0.13)
 	_head.show_finished(Settings.icon_order(product))
 	_head.position = Vector2(_panel.get_center().x, _panel.position.y + _panel.size.y * 0.115)
 

@@ -81,6 +81,9 @@ const PANCAKE_DARK := Color("d9913a")
 const HONEY := Color("ffb830")
 const PAN_COLOR := Color("4a4566")
 ## Süslerin ürüne göre büyüklüğü (cupcake'ler küçük)
+## Küçük çizilen ürün bu kat büyük kurulur (setup_small): çerçeve çizgileri ürünle orantılı incelir; küçük boyla
+## kurulunca 5 px'lik çizgiler ürünü koyulaştırıyordu (cupcake kalıbı, pankek katları kararıyordu)
+const SMALL_SCALE := 2.0
 const DECO_SCALE := {"kurabiye": 1.0, "cupcake": 0.6, "pasta": 0.75, "tart": 0.7, "halka": 0.8, "pankek": 0.8}
 
 var size: float = 260.0
@@ -124,6 +127,13 @@ func setup(product_size: float) -> void:
 	size = product_size
 	_phases = [randf() * TAU, randf() * TAU]
 	queue_redraw()
+
+
+## Ekranda display_size boyunda görünen küçük ürün (vitrin, albüm, çıkartma): SMALL_SCALE kat büyük kurulup düğüm
+## ölçeğiyle küçültülür (scale sonradan değiştirilecekse draw_scale'e bölünür); çok küçükte (çıkartma) daha büyük kat
+func setup_small(display_size: float, draw_scale: float = SMALL_SCALE) -> void:
+	setup(display_size * draw_scale)
+	scale = Vector2.ONE / draw_scale
 
 
 ## Siparişin ürünü ilk haliyle başlar (ayarlar.gd PRODUCTS "start"; kolay siparişte "easy" "start")
