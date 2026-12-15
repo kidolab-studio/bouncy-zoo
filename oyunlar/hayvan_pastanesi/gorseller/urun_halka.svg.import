@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/urun_halka.svg-63551b5e61951d5113fd6bb0e7a578
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
