@@ -179,8 +179,8 @@ const MAX_STEP := 90.0
 const HINT_DELAY := 6.0
 ## Müşteri ürünü yiyip sevinir (sonra gider)
 const CELEBRATION_TIME := 2.4
-## Vitrinde duran son ürün sayısı (2 raf x 4)
-const VITRIN_SLOTS := 8
+## Vitrinde duran son ürün sayısı (2 raf x 2; vitrin.gd COLUMNS / ROWS)
+const VITRIN_SLOTS := 4
 ## Albüm sayfasında ve çıkartmada ürünün resmi (urun.gd show_finished)
 const ICONS := {
 	"kurabiye": {"shape": "kalp", "color": "pembe"},
@@ -211,7 +211,13 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 	# Ürün, fırın ve zil ortadan biraz solda; dar ekranda (geniş güvenli alanla) raf yaklaşırsa birlikte sola kayar
 	var tray_left := tray_x - r - 26.0
 	var center_x := minf(area.get_center().x - 60.0, tray_left - product * 1.54)
-	var oven_size := Vector2(product * 0.92, product * 0.8)
+	# Fırın raf tarafına yaslı; vitrin sipariş balonuyla fırının arasındaki duvarı doldurur (tentesi iki yana 14 px taşar)
+	var oven_size := Vector2(product * 0.78, product * 0.7)
+	var oven_right := minf(tray_left - 12.0, center_x + product * 1.66)
+	# Sipariş balonunun sağ kenarı (balon müşterinin başının sağ üstünde, çapı müşterinin yarısı)
+	var bubble_right := area.position.x + 66.0 + customer * 1.12
+	var vitrin_left := bubble_right + 20.0
+	var vitrin_right := oven_right - oven_size.x - 22.0
 	var album_r := back.size.x * 0.56
 	var album_at := Vector2(screen.x - right_pad - album_r - 6.0, back.get_center().y)
 	var stars_left := back.end.x + 40.0
@@ -223,8 +229,8 @@ static func layout(screen: Vector2, area: Rect2, right_pad: float, back: Rect2) 
 		"product_at": Vector2(center_x, counter_y + product * 0.12),
 		"customer": customer,
 		"customer_at": Vector2(area.position.x + 60.0 + customer * 0.42, counter_y + customer * 0.06),
-		"oven": Rect2(Vector2(center_x + product * 0.62, counter_y - oven_size.y - product * 0.18), oven_size),
-		"vitrin": Rect2(Vector2(center_x - product * 0.42, area.position.y + area.size.y * 0.235), Vector2(product * 0.98, product * 0.76)),
+		"oven": Rect2(Vector2(oven_right - oven_size.x, counter_y - oven_size.y - product * 0.18), oven_size),
+		"vitrin": Rect2(Vector2(vitrin_left, area.position.y + area.size.y * 0.19), Vector2(vitrin_right - vitrin_left, product * 0.92)),
 		"bell": Vector2(center_x + product * 0.95, counter_y + product * 0.1),
 		"bell_radius": clampf(product * 0.24, 60.0, 72.0),
 		"tray_center": Vector2(tray_x, (tray_top + area.end.y) / 2.0), "tray_radius": r,

@@ -527,12 +527,18 @@ def happy_face(name: str) -> str:
         face += f'  <path d="M{128 - mw * 0.8} {my + 10} L{128 + mw * 0.8} {my + 10} L128 {my + 26} Z" fill="#E0782A" {st(4.5)}/>\n'
         return face
     k = mw / 13.0
-    face += (f'  <path d="M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
-             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z" fill="#8A2A4A" {st(5)}/>\n')
+    shape = (f'M{128 - 16 * k:.1f} {my} Q128 {my - 3} {128 + 16 * k:.1f} {my} Q{128 + 14 * k:.1f} {my + 22 * k:.1f} 128 {my + 22 * k:.1f} '
+             f'Q{128 - 14 * k:.1f} {my + 22 * k:.1f} {128 - 16 * k:.1f} {my} Z')
+    face += f'  <path d="{shape}" fill="#8A2A4A"/>\n'
     face += (f'  <path d="M{128 - 10 * k:.1f} {my + 14 * k:.1f} Q128 {my + 8 * k:.1f} {128 + 10 * k:.1f} {my + 14 * k:.1f} '
              f'Q128 {my + 21 * k:.1f} {128 - 10 * k:.1f} {my + 14 * k:.1f} Z" fill="#FF8FB0"/>\n')
     if f.get("teeth"):
-        face += f'  <rect x="{122 * 1:g}" y="{my + 1}" width="5.5" height="8" fill="#FFFFFF" {st(2.5)}/><rect x="128.5" y="{my + 1}" width="5.5" height="8" fill="#FFFFFF" {st(2.5)}/>\n'
+        # İki ön diş üst dudaktan sarkar (hasta_yuzu.gd TEETH_SIZE); ağzın çerçevesi üst kenarlarını örter
+        top, tw, th, r = my - 1.5, 7.5, min(10.0, 12 * k), 3.0
+        for left in (128 - tw, 128):
+            face += (f'  <path d="M{left:g} {top:g} H{left + tw:g} V{top + th - r:g} Q{left + tw:g} {top + th:g} {left + tw - r:g} {top + th:g} '
+                     f'H{left + r:g} Q{left:g} {top + th:g} {left:g} {top + th - r:g} Z" fill="#FFFFFF" {st(3)}/>\n')
+    face += f'  <path d="{shape}" fill="none" {st(5)}/>\n'
     return face
 
 

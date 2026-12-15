@@ -20,8 +20,9 @@
   <ellipse cx="92" cy="96" rx="15" ry="7" transform="rotate(-30 92 96)" fill="#FFFFFF" opacity="0.8"/>
   <ellipse cx="78" cy="156" rx="17" ry="10" fill="url(#yanak)"/>
   <ellipse cx="178" cy="156" rx="17" ry="10" fill="url(#yanak)"/>
-  <path d="M111.5 163 Q128 158 144.5 163 A16.5 30 0 0 1 111.5 163 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M111.5 163 Q128 158 144.5 163 A16.5 30 0 0 1 111.5 163 Z" fill="#8A2A4A"/>
   <ellipse cx="128" cy="182.8" rx="9.9" ry="8.4" fill="#FF8FB0"/>
+  <path d="M111.5 163 Q128 158 144.5 163 A16.5 30 0 0 1 111.5 163 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M90.5 129.95 Q100 115.65 109.5 129.95" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
   <path d="M146.5 129.95 Q156 115.65 165.5 129.95" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
 </svg>

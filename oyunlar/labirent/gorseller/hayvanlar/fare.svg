@@ -21,8 +21,8 @@
   <ellipse cx="96" cy="110" rx="14" ry="6" transform="rotate(-30 96 110)" fill="#FFFFFF" opacity="0.8"/>
   <ellipse cx="84" cy="158" rx="17" ry="10" fill="url(#yanak)"/>
   <ellipse cx="172" cy="158" rx="17" ry="10" fill="url(#yanak)"/>
-  <rect x="122" y="170" width="5.5" height="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <rect x="128.5" y="170" width="5.5" height="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M120.5 175.5 H128 V182.5 Q128 185.5 125 185.5 H123.5 Q120.5 185.5 120.5 182.5 Z" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M128 175.5 H135.5 V182.5 Q135.5 185.5 132.5 185.5 H131 Q128 185.5 128 182.5 Z" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
   <polyline points="118.0 168.0 119.2 171.4 120.5 174.4 121.8 176.3 123.0 177.0 124.2 176.3 125.5 174.4 126.8 171.4 128.0 168.0 129.2 171.4 130.5 174.4 131.8 176.3 133.0 177.0 134.2 176.3 135.5 174.4 136.8 171.4 138.0 168.0" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <ellipse cx="104" cy="132" rx="12" ry="15" fill="url(#goz)"/>
   <ellipse cx="99.8" cy="125.25" rx="5.04" ry="6" fill="#FFFFFF"/>

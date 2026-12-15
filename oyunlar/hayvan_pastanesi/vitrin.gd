@@ -1,18 +1,25 @@
 extends Node2D
 # Duvardaki vitrin dolabı (fırının solunda): pembe tenteli, tahta çerçeveli, iki raflı camlı dolap. Çocuğun yaptığı
 # son VITRIN_SLOTS ürün süsleriyle birlikte rafta durur (en yenisi sol üstte; urun.gd to_dict / from_dict ile çizilir).
-# Boş yerlerde soluk tabak. Servis edilen ürünün bir kopyası buraya uçar (add); liste oyunun kaydında saklanır.
-# Kodla çizilir; konumlar ekran koordinatı (layout).
+# Her yerin altında tabak gölgesi, her rafın üstünde lamba ışığı. Servis edilen ürünün bir kopyası buraya uçar (add);
+# liste oyunun kaydında saklanır. Kodla çizilir; konumlar ekran koordinatı (layout).
 
 const Pastry := preload("res://oyunlar/hayvan_pastanesi/urun.gd")
 const Settings := preload("res://oyunlar/hayvan_pastanesi/ayarlar.gd")
 const OUT := Color("3b2f6b")
 const WOOD := Color("e8b57a")
 const WOOD_DARK := Color("c98b4e")
+const WOOD_LIGHT := Color("f6d3a4")
 const INSIDE := Color("fff4f8")
+const STRIPE := Color("ffe3ee")
 const AWNING := Color("ff8fb5")
-const COLUMNS := 4
+const COLUMNS := 2
 const ROWS := 2
+## Raf tahtasının kalınlığı (ürünler tahtanın üstünde durur)
+const BOARD := 10.0
+## Ürün bu kat büyük çizilip düğüm ölçeğiyle küçültülür: çerçeve çizgileri ürünle orantılı incelir (küçük boyda
+## çizilince 5 px'lik çizgiler ürünü koyulaştırıyordu)
+const DRAW_SCALE := 2.0
 
 var rect := Rect2(470, 120, 270, 200)
 ## Raftaki ürünler (to_dict), en yenisi başta
@@ -49,8 +56,7 @@ func slot_position(index: int) -> Vector2:
 	var cell := Vector2(inner.size.x / COLUMNS, inner.size.y / ROWS)
 	var col := index % COLUMNS
 	var row := index / COLUMNS
-	var shelf_y := inner.position.y + (row + 1) * cell.y
-	return Vector2(inner.position.x + (col + 0.5) * cell.x, shelf_y - item_size() * 0.42)
+	return Vector2(inner.position.x + (col + 0.5) * cell.x, _shelf_top(row) - item_size() * 0.42)
 
 
 ## Raftaki ürünün boyu (urun.gd size)
@@ -60,7 +66,13 @@ func item_size() -> float:
 
 
 func _inner() -> Rect2:
-	return Rect2(rect.position + Vector2(rect.size.x * 0.06, rect.size.y * 0.08), rect.size * Vector2(0.88, 0.86))
+	return Rect2(rect.position + rect.size * Vector2(0.045, 0.06), rect.size * Vector2(0.91, 0.885))
+
+
+## Rafın (tahtanın) üst kenarı
+func _shelf_top(row: int) -> float:
+	var inner := _inner()
+	return inner.position.y + (row + 1) * inner.size.y / ROWS - BOARD
 
 
 func _rebuild() -> void:
@@ -70,7 +82,8 @@ func _rebuild() -> void:
 	for i in items.size():
 		var pastry := Pastry.new()
 		add_child(pastry)
-		pastry.setup(item_size())
+		pastry.setup(item_size() * DRAW_SCALE)
+		pastry.scale = Vector2.ONE / DRAW_SCALE
 		pastry.from_dict(items[i])
 		pastry.position = slot_position(i)
 		_nodes.append(pastry)
@@ -81,27 +94,43 @@ func _process(delta: float) -> void:
 	if _pop > 0.0:
 		_pop = move_toward(_pop, 0.0, delta * 2.5)
 		if not _nodes.is_empty():
-			_nodes[0].scale = Vector2.ONE * (1.0 + 0.3 * sin(_pop * PI))
+			_nodes[0].scale = Vector2.ONE * (1.0 + 0.3 * sin(_pop * PI)) / DRAW_SCALE
 
 
 func _draw() -> void:
 	var r := rect
-	# Çerçeve ve içi
+	# Çerçeve
 	_rounded(Rect2(r.position + Vector2(0, 8), r.size), WOOD_DARK, 16, OUT, 5)
 	_rounded(r, WOOD, 16, OUT, 5)
+	draw_line(r.position + Vector2(16, 7), Vector2(r.end.x - 16, r.position.y + 7), Color(WOOD_LIGHT, 0.9), 4.0)
+	# İçi: açık pembe, dikey çizgili arka duvar
 	var inner := _inner()
-	_rounded(inner, INSIDE, 10, Color(OUT, 0.5), 3)
-	# Raflar ve boş yerlerde soluk tabak
+	_rounded(inner, INSIDE, 10, Color(0, 0, 0, 0), 0)
+	var stripes := 9
+	var sw := inner.size.x / stripes
+	for i in range(1, stripes, 2):
+		draw_rect(Rect2(inner.position.x + i * sw, inner.position.y + 4.0, sw, inner.size.y - 8.0), STRIPE)
 	var cell := Vector2(inner.size.x / COLUMNS, inner.size.y / ROWS)
 	for row in ROWS:
-		var y := inner.position.y + (row + 1) * cell.y
-		draw_rect(Rect2(inner.position.x, y - 7.0, inner.size.x, 10.0), WOOD_DARK)
-		draw_line(Vector2(inner.position.x, y - 7.0), Vector2(inner.end.x, y - 7.0), Color(OUT, 0.5), 3.0)
-	for i in range(items.size(), Settings.VITRIN_SLOTS):
-		var p := slot_position(i) + Vector2(0.0, item_size() * 0.4)
-		_ellipse(p, Vector2(cell.x * 0.36, cell.x * 0.08), Color(OUT, 0.12))
+		var row_top := inner.position.y + row * cell.y
+		var shelf := _shelf_top(row)
+		# Rafın üstündeki lamba ışığı (yukarıda parlak, aşağı doğru sönen)
+		for k in 4:
+			var glow := Rect2(inner.position.x, row_top + (BOARD if row > 0 else 0.0), inner.size.x, (shelf - row_top) * (0.25 + 0.15 * k))
+			draw_rect(glow, Color(1, 1, 1, 0.12))
+		# Tabak gölgeleri
+		for col in COLUMNS:
+			var at := Vector2(inner.position.x + (col + 0.5) * cell.x, shelf + 1.0)
+			_ellipse(at, Vector2(cell.x * 0.36, cell.x * 0.07), Color(OUT, 0.12))
+		# Raf tahtası: üstü açık, önü koyu
+		draw_rect(Rect2(inner.position.x, shelf, inner.size.x, BOARD), WOOD)
+		draw_rect(Rect2(inner.position.x, shelf + BOARD * 0.55, inner.size.x, BOARD * 0.45), WOOD_DARK)
+		draw_line(Vector2(inner.position.x, shelf), Vector2(inner.end.x, shelf), Color(OUT, 0.55), 2.5)
+	_rounded(inner, Color(0, 0, 0, 0), 10, Color(OUT, 0.5), 3)
 	# Cam parıltısı
-	draw_line(inner.position + Vector2(inner.size.x * 0.08, inner.size.y * 0.9), inner.position + Vector2(inner.size.x * 0.22, inner.size.y * 0.1), Color(1, 1, 1, 0.5), 6.0)
+	var a := inner.position + Vector2(inner.size.x * 0.06, inner.size.y * 0.94)
+	draw_line(a, inner.position + Vector2(inner.size.x * 0.2, inner.size.y * 0.06), Color(1, 1, 1, 0.45), 7.0)
+	draw_line(a + Vector2(16, 0), inner.position + Vector2(inner.size.x * 0.2 + 16, inner.size.y * 0.06), Color(1, 1, 1, 0.3), 3.0)
 	# Tente
 	var top := Rect2(r.position.x - 14.0, r.position.y - 30.0, r.size.x + 28.0, 26.0)
 	var n := 6

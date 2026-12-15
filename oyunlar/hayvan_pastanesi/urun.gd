@@ -886,12 +886,12 @@ func _draw_stack(u: float, at: Vector2, s: float, count: int) -> void:
 func _draw_toppings(u: float) -> void:
 	var scale_by: float = DECO_SCALE.get(product, 1.0)
 	for s: Dictionary in sprinkles:
+		# Kenar çizgisi şekerin boyuyla küçülür: küçük çizilen üründe (vitrin) şeker kenar rengine boğulmaz
 		var p: Vector2 = s["pos"] * u
-		draw_set_transform(p, s["rot"])
 		var w := u * 0.13 * scale_by
 		var h := u * 0.05 * scale_by
-		_rounded(Rect2(-w / 2.0, -h / 2.0, w, h), s["color"], int(h / 2.0), Color(OUT, 0.6), 1)
-	draw_set_transform(Vector2.ZERO)
+		draw_colored_polygon(_capsule(p, s["rot"], w + h * 0.3, h * 1.3), Color(OUT, 0.6))
+		draw_colored_polygon(_capsule(p, s["rot"], w, h), s["color"])
 	for d: Dictionary in decorations:
 		var tex := _texture(d["id"])
 		var w: float = u * 2.0 * float(Settings.TOOLS[d["id"]]["width"]) * float(d["scale"]) * scale_by
@@ -929,6 +929,18 @@ func _ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 		var ang := TAU * k / 36.0
 		points.append(center + Vector2(cos(ang) * radius.x, sin(ang) * radius.y))
 	draw_colored_polygon(points, color)
+
+
+# Uçları yuvarlak çubuk (serpme şeker): ortası center, açısı angle, boyu length, kalınlığı thickness
+func _capsule(center: Vector2, angle: float, length: float, thickness: float) -> PackedVector2Array:
+	var r := thickness / 2.0
+	var along := Vector2.from_angle(angle) * maxf(length / 2.0 - r, 0.0)
+	var points := PackedVector2Array()
+	for k in 7:
+		points.append(center + along + Vector2.from_angle(angle - PI / 2.0 + PI * k / 6.0) * r)
+	for k in 7:
+		points.append(center - along + Vector2.from_angle(angle + PI / 2.0 + PI * k / 6.0) * r)
+	return points
 
 
 func _ellipse_outline(center: Vector2, radius: Vector2, width: float, color: Color = OUT) -> void:

@@ -200,6 +200,7 @@ func _check_plan(name: String, screen: Vector2, area: Rect2, pad: float) -> void
 	for item: Array in [["fırın", oven], ["vitrin", awning], ["zil", bell]]:
 		_check(inside.encloses(item[1]), "%s: %s tasarım alanının dışında (%s)" % [name, item[0], item[1]])
 	_check(not awning.intersects(oven), "%s: vitrin fırına biniyor" % name)
+	_check(not awning.intersects(bubble), "%s: vitrin sipariş balonunun arkasında kalıyor" % name)
 	_check(not bell.intersects(Rect2(at - Vector2(1.2, 0.0) * u, Vector2(2.4, 0.9) * u)), "%s: zil ürüne biniyor" % name)
 	# Raf: 5 yuvayla (süsleme) güvenli alanda, geri düğmesinin altında, zil / fırınla çakışmıyor, dokunma alanı büyük
 	var shelf := Shelf.new()

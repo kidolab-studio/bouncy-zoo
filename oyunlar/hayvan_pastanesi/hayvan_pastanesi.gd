@@ -15,7 +15,7 @@ extends Control
 # Her gün üç müşteri sırayla gelir (ayarlar.gd DAYS; üstte gün yıldızları, bugünkü yıldızın altında müşteri
 # noktaları); üçü de doyunca gün biter (yıldız dolar, konfeti), yeni gün başlar. 12. günden sonra ortak final ekranı
 # (OyunBitti; sonsuz pastane: rastgele ürünler). Skor, süre, can, para yok.
-# Servis edilen her ürünün bir kopyası duvardaki vitrine uçar (son 8 ürün süsleriyle durur, kaydedilir); müşteri
+# Servis edilen her ürünün bir kopyası duvardaki vitrine uçar (son 4 ürün süsleriyle durur, kaydedilir); müşteri
 # doyunca başından bir çıkartma çıkıp sağ üstteki albüm düğmesine uçar (hayvan x ürün; album.gd).
 # Geri: albüm açıksa kapatır; yoksa ana menüye çıkar (ilerleme gün başında kaydedilir; yarıda kalan gün baştan
 # açılır).
