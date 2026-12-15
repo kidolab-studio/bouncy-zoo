@@ -41,15 +41,15 @@ Bu sıralamanın sonuçları:
 **Yayından önce**
 
 - [x] Sürüm kodu 6 (`export_presets.cfg`). Kod 5'ten sonra bütün görseller kayıplı WebP'ye, kısa sesler QOA'ya geçti ve 2D MSAA 4x açıldı; bunlar telefonda hiç denenmedi.
-- [ ] AAB'yi (kod 6, `Desktop/Bouncy Zoo.aab`) Play Console → Test et ve yayınla → **Dahili test** → Yeni sürüm oluştur → yükle → Kaydet ve yayınla. Eski sürüm silinmez; yeni sürüm onun yerine geçer.
-- [ ] Telefonda dahili test sürümünü güncelle (Play Store → Bouncy Zoo → Güncelle; birkaç dakika sürebilir). Satın almayı yeniden deneme. Bak: sesler çalıyor mu (müzik, efektler, döngüler: Hayvan Banyosu duşu, Araba Yarışı motoru), görseller net mi, oyunlar akıcı mı (MSAA en çok eski telefonu yavaşlatır: Araba Yarışı, Uçan Kuş, Sihirli Bahçe), bir Plus oyunu açılıyor mu.
+- [x] AAB'yi (kod 6, `Desktop/Bouncy Zoo.aab`) Play Console → Test et ve yayınla → **Dahili test** → Yeni sürüm oluştur → yükle → Kaydet ve yayınla. Eski sürüm silinmez; yeni sürüm onun yerine geçer.
+- [x] (16 Aralık 2026: telefonda denendi, sorun yok.) Telefonda dahili test sürümünü güncelle (Play Store → Bouncy Zoo → Güncelle; birkaç dakika sürebilir). Satın almayı yeniden deneme. Bak: sesler çalıyor mu (müzik, efektler, döngüler: Hayvan Banyosu duşu, Araba Yarışı motoru), görseller net mi, oyunlar akıcı mı (MSAA en çok eski telefonu yavaşlatır: Araba Yarışı, Uçan Kuş, Sihirli Bahçe), bir Plus oyunu açılıyor mu.
 - [x] Mağaza görüntüleri yeniden çekildi (telefon ve tablet).
 - [x] "Bu sürümdeki yenilikler" metni güncellendi (aşağıda).
 
 **Yayın günü** (uygulama dışındaki yerler premium'un üretime çıktığı **aynı gün**, bu sırayla değişir)
 
-1. [ ] **Gizlilik sayfası:** GitHub'da `kidolab-studio/legal` PR #2'yi birleştir (yayın tarihi 14 Aralık 2026 değilse önce sayfadaki iki tarihi düzelt; aynı tarihi `PRIVACY_POLICY.md`'ye de yaz). Birkaç dakika sonra https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy adresinde "Uygulama İçi Satın Alma" bölümünü gör. Play Console'daki gizlilik adresi aynı kalır.
-2. [ ] **Ürün çevirisi:** Para kazanın → Ürünler → Tek seferlik ürünler → `premium_unlock` → Çevirileri yönet → Türkçe (tr-TR): ad "Bouncy Zoo Plus", açıklama "Hayvan Doktoru, Hayvan Pastanesi ve Hayvan Dedektifi dahil 10 yeni ve daha uzun oyunu açar. Abonelik yok, tek seferlik ödeme. Ücretsiz oyunların hepsi ücretsiz kalır." (yukarıdaki maddeyle aynı iş; yapıldıysa atla).
+1. [x] **Gizlilik sayfası:** `kidolab-studio/legal` PR #2 16 Aralık 2026'da birleştirildi (sayfada ve `PRIVACY_POLICY.md`'de tarih 16 Aralık 2026). Adres: https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy ("Uygulama İçi Satın Alma" bölümü). Play Console'daki gizlilik adresi aynı kalır.
+2. [x] **Ürün çevirisi:** Para kazanın → Ürünler → Tek seferlik ürünler → `premium_unlock` → Çevirileri yönet → Türkçe (tr-TR): ad "Bouncy Zoo Plus", açıklama "Hayvan Doktoru, Hayvan Pastanesi ve Hayvan Dedektifi dahil 10 yeni ve daha uzun oyunu açar. Abonelik yok, tek seferlik ödeme. Ücretsiz oyunların hepsi ücretsiz kalır." (yukarıdaki maddeyle aynı iş; yapıldıysa atla).
 3. [ ] **Mağaza sayfası:** Büyüme → Mağaza varlığı → Ana mağaza girişi:
    - Türkçe (varsayılan): kısa ve tam açıklama `.playstore/listing.md`'den.
    - Çeviriler → English (en-US): aynısı İngilizce metinlerle.
