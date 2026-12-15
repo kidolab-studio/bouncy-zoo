@@ -5,7 +5,7 @@ Bu dosya o sayfanın repodaki kopyasıdır; sayfa değişirse burayı da güncel
 
 ## Türkçe
 
-**Son güncelleme:** 14 Aralık 2026  
+**Son güncelleme:** 16 Aralık 2026  
 **Uygulama:** Bouncy Zoo  
 **Yayıncı:** Emir Salih Gümrük (KidoLab)  
 **İletişim:** kidolab.support@gmail.com
@@ -44,7 +44,7 @@ Bu metin Türkiye KVKK, AB GDPR, ABD COPPA, Google Play Families ve Apple Kids g
 
 ## English
 
-**Last updated:** December 14, 2026  
+**Last updated:** December 16, 2026  
 **App:** Bouncy Zoo  
 **Publisher:** Emir Salih Gümrük (KidoLab)  
 **Contact:** kidolab.support@gmail.com
