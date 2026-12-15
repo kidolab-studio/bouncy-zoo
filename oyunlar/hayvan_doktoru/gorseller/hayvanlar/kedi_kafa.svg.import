@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/kedi_kafa.svg-2ad778d19226af7a3b9b3d3b5776233
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

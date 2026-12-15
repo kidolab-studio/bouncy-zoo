@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/kopuk.svg-3f6b8c772d1a833e149206c974c8f170.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
