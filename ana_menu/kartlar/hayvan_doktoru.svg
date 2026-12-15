@@ -167,9 +167,11 @@
   <path d="M141 132 Q154 110 167 132" fill="none" stroke="#3B2F6B" stroke-width="6" stroke-linecap="round"/>
   <ellipse cx="82" cy="154" rx="17" ry="10" fill="url(#p15_yanak)"/>
   <ellipse cx="174" cy="154" rx="17" ry="10" fill="url(#p15_yanak)"/>
-  <path d="M114.5 158 Q128 155 141.5 158 Q139.8 176.6 128 176.6 Q116.2 176.6 114.5 158 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M114.5 158 Q128 155 141.5 158 Q139.8 176.6 128 176.6 Q116.2 176.6 114.5 158 Z" fill="#8A2A4A"/>
   <path d="M119.5 169.8 Q128 164.8 136.5 169.8 Q128 175.8 119.5 169.8 Z" fill="#FF8FB0"/>
-  <rect x="122" y="159" width="5.5" height="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="128.5" y="159" width="5.5" height="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M120.5 156.5 H128 V163.5 Q128 166.5 125 166.5 H123.5 Q120.5 166.5 120.5 163.5 Z" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M128 156.5 H135.5 V163.5 Q135.5 166.5 132.5 166.5 H131 Q128 166.5 128 163.5 Z" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M114.5 158 Q128 155 141.5 158 Q139.8 176.6 128 176.6 Q116.2 176.6 114.5 158 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <g transform="rotate(-20 150 164)"><rect x="140" y="158" width="58" height="12" rx="6" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="144" y="161.5" width="26" height="5" rx="2.5" fill="#FF4D6A"/><circle cx="140" cy="164" r="8" fill="#FF4D6A" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></g>
 </g>
 <g transform="translate(-252.00 84.00) scale(0.6484 0.6484) translate(-128.00 -246.00) scale(1.0000 1.0000) translate(-0.00 -0.00)">
@@ -200,8 +202,9 @@
   <path d="M140 128 Q154 105 168 128" fill="none" stroke="#3B2F6B" stroke-width="6" stroke-linecap="round"/>
   <ellipse cx="80" cy="150" rx="17" ry="10" fill="url(#p16_yanak)"/>
   <ellipse cx="176" cy="150" rx="17" ry="10" fill="url(#p16_yanak)"/>
-  <path d="M113.2 155 Q128 152 142.8 155 Q140.9 175.3 128 175.3 Q115.1 175.3 113.2 155 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M113.2 155 Q128 152 142.8 155 Q140.9 175.3 128 175.3 Q115.1 175.3 113.2 155 Z" fill="#8A2A4A"/>
   <path d="M118.8 167.9 Q128 162.4 137.2 167.9 Q128 174.4 118.8 167.9 Z" fill="#FF8FB0"/>
+  <path d="M113.2 155 Q128 152 142.8 155 Q140.9 175.3 128 175.3 Q115.1 175.3 113.2 155 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <g transform="rotate(-28 96 90)">
   <rect x="66" y="80" width="60" height="20" rx="10" fill="url(#p16_bant)" stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
   <rect x="87" y="83.2" width="18" height="13.6" rx="3.2" fill="#FFF3E8" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -242,8 +245,9 @@
   <path d="M144 126 Q156 105 168 126" fill="none" stroke="#3B2F6B" stroke-width="6" stroke-linecap="round"/>
   <ellipse cx="74" cy="152" rx="17" ry="10" fill="url(#p17_yanak)"/>
   <ellipse cx="182" cy="152" rx="17" ry="10" fill="url(#p17_yanak)"/>
-  <path d="M113.2 166 Q128 163 142.8 166 Q140.9 186.3 128 186.3 Q115.1 186.3 113.2 166 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M113.2 166 Q128 163 142.8 166 Q140.9 186.3 128 186.3 Q115.1 186.3 113.2 166 Z" fill="#8A2A4A"/>
   <path d="M118.8 178.9 Q128 173.4 137.2 178.9 Q128 185.4 118.8 178.9 Z" fill="#FF8FB0"/>
+  <path d="M113.2 166 Q128 163 142.8 166 Q140.9 186.3 128 186.3 Q115.1 186.3 113.2 166 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <rect x="80" y="226" width="44" height="22" rx="10" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M90 228 L96 246 M102 228 L108 246 M114 228 L118 244" stroke="#C9D3EA" stroke-width="3" stroke-linecap="round"/>
 </g>
 <g transform="translate(444.00 84.00) scale(0.6094 0.6094) translate(-128.00 -246.00) scale(1.0000 1.0000) translate(-0.00 -0.00)">
@@ -271,8 +275,9 @@
   <path d="M146 132 Q156 113 166 132" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
   <ellipse cx="78" cy="156" rx="17" ry="10" fill="url(#p18_yanak)"/>
   <ellipse cx="178" cy="156" rx="17" ry="10" fill="url(#p18_yanak)"/>
-  <path d="M114.5 163 Q128 160 141.5 163 Q139.8 181.6 128 181.6 Q116.2 181.6 114.5 163 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M114.5 163 Q128 160 141.5 163 Q139.8 181.6 128 181.6 Q116.2 181.6 114.5 163 Z" fill="#8A2A4A"/>
   <path d="M119.5 174.8 Q128 169.8 136.5 174.8 Q128 180.8 119.5 174.8 Z" fill="#FF8FB0"/>
+  <path d="M114.5 163 Q128 160 141.5 163 Q139.8 181.6 128 181.6 Q116.2 181.6 114.5 163 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M104 74 Q104 62 116 62 H140 Q152 62 152 74 Q160 88 150 98 Q128 106 106 98 Q96 88 104 74 Z" fill="#A8DDFB" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="120" y="50" width="16" height="14" rx="4" fill="#7C6CF0" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="112" y="76" width="12" height="12" rx="3" fill="#FFFFFF" opacity="0.9"/><rect x="130" y="80" width="12" height="12" rx="3" fill="#FFFFFF" opacity="0.9"/>
 </g>
 <g transform="translate(0.00 88.00) scale(0.8359 0.8359) translate(-128.00 -246.00) scale(1.0000 1.0000) translate(-0.00 -0.00)">

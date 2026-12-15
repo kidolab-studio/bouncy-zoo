@@ -68,8 +68,19 @@ def cheeks(face: dict) -> str:
     return "".join(f'  <ellipse cx="{x:g}" cy="{cy:g}" rx="17" ry="10" fill="url(#yanak)"/>\n' for x in (128 - cdx, 128 + cdx))
 
 
-def teeth(y: float) -> str:
-    return "".join(f'  <rect x="{128 + dx:g}" y="{y:g}" width="5.5" height="8" fill="#FFFFFF" {st(2.5)}/>\n' for dx in (-6, 0.5))
+## Bir ön dişin genişliği ve boyu (Besle hayvan_yuzu.gd TEETH_SIZE ile aynı)
+TEETH_W, TEETH_H = 7.5, 10.0
+
+
+def teeth(top: float, height: float = TEETH_H) -> str:
+    # İki ön diş: üst kenarı top'ta, altı yuvarlak; ağız çizgisinden önce yazılır, çizgi üst kenarı örter
+    r = min(TEETH_W * 0.4, height * 0.5)
+    out = ""
+    for left in (128 - TEETH_W, 128):
+        right, bottom = left + TEETH_W, top + height
+        out += (f'  <path d="M{left:g} {top:g} H{right:g} V{bottom - r:g} Q{right:g} {bottom:g} {right - r:g} {bottom:g} '
+                f'H{left + r:g} Q{left:g} {bottom:g} {left:g} {bottom - r:g} Z" fill="#FFFFFF" {st(3)}/>\n')
+    return out
 
 
 def mouth(face: dict, happy: bool) -> str:
@@ -85,19 +96,24 @@ def mouth(face: dict, happy: bool) -> str:
         return out
     if happy:
         half, depth = w * 1.5, 30
-        out = (f'  <path d="M{128 - half:g} {y} Q128 {y - 5} {128 + half:g} {y} A{half:g} {depth} 0 0 1 {128 - half:g} {y} Z" '
-               f'fill="#8A2A4A" {st(5)}/>\n')
+        shape = f'M{128 - half:g} {y} Q128 {y - 5} {128 + half:g} {y} A{half:g} {depth} 0 0 1 {128 - half:g} {y} Z'
+        out = f'  <path d="{shape}" fill="#8A2A4A"/>\n'
         out += f'  <ellipse cx="128" cy="{y + depth * 0.66:g}" rx="{half * 0.6:g}" ry="{depth * 0.28:g}" fill="#FF8FB0"/>\n'
         if face.get("teeth"):
-            out += teeth(y + 1)
+            # Dişler üst dudaktan sarkar; ağzın çerçevesi üst kenarlarını örter
+            out += teeth(y - 2.5)
+        out += f'  <path d="{shape}" fill="none" {st(5)}/>\n'
         return out
     # "w" gülümseme
     points = []
     for k in range(17):
         t = k / 16
-        points.append(f"{128 - w + 2 * w * t:.1f} {y + 9 * abs(math.sin(math.tau * t)):.1f}")
-    out = teeth(y + 2) if face.get("teeth") else ""
-    out += f'  <polyline points="{" ".join(points)}" fill="none" {st(5)}/>\n'
+        points.append((128 - w + 2 * w * t, y + 9 * abs(math.sin(math.tau * t))))
+    out = ""
+    if face.get("teeth"):
+        # Dişler ağız çizgisinin altından sarkar: üst kenarları çizginin dişler üstündeki en alçak noktasında
+        out = teeth(max([y] + [py for px, py in points if abs(px - 128) <= TEETH_W]) - 1.5)
+    out += f'  <polyline points="{" ".join(f"{px:.1f} {py:.1f}" for px, py in points)}" fill="none" {st(5)}/>\n'
     return out
 
 

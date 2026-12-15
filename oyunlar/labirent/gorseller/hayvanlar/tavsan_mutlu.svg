@@ -22,10 +22,11 @@
   <ellipse cx="94" cy="104" rx="15" ry="7" transform="rotate(-30 94 104)" fill="#FFFFFF" opacity="0.8"/>
   <ellipse cx="82" cy="154" rx="17" ry="10" fill="url(#yanak)"/>
   <ellipse cx="174" cy="154" rx="17" ry="10" fill="url(#yanak)"/>
-  <path d="M111.5 158 Q128 153 144.5 158 A16.5 30 0 0 1 111.5 158 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M111.5 158 Q128 153 144.5 158 A16.5 30 0 0 1 111.5 158 Z" fill="#8A2A4A"/>
   <ellipse cx="128" cy="177.8" rx="9.9" ry="8.4" fill="#FF8FB0"/>
-  <rect x="122" y="159" width="5.5" height="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <rect x="128.5" y="159" width="5.5" height="8" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M120.5 155.5 H128 V162.5 Q128 165.5 125 165.5 H123.5 Q120.5 165.5 120.5 162.5 Z" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M128 155.5 H135.5 V162.5 Q135.5 165.5 132.5 165.5 H131 Q128 165.5 128 162.5 Z" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M111.5 158 Q128 153 144.5 158 A16.5 30 0 0 1 111.5 158 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M89.65 130.4 Q102 112.8 114.35 130.4" fill="none" stroke="#3B2F6B" stroke-width="5.5" stroke-linecap="round"/>
   <path d="M141.65 130.4 Q154 112.8 166.35 130.4" fill="none" stroke="#3B2F6B" stroke-width="5.5" stroke-linecap="round"/>
 </svg>

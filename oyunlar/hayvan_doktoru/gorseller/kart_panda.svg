@@ -23,7 +23,8 @@
   <path d="M146 132 Q156 113 166 132" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
   <ellipse cx="78" cy="156" rx="17" ry="10" fill="url(#yanak)"/>
   <ellipse cx="178" cy="156" rx="17" ry="10" fill="url(#yanak)"/>
-  <path d="M114.5 163 Q128 160 141.5 163 Q139.8 181.6 128 181.6 Q116.2 181.6 114.5 163 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M114.5 163 Q128 160 141.5 163 Q139.8 181.6 128 181.6 Q116.2 181.6 114.5 163 Z" fill="#8A2A4A"/>
   <path d="M119.5 174.8 Q128 169.8 136.5 174.8 Q128 180.8 119.5 174.8 Z" fill="#FF8FB0"/>
+  <path d="M114.5 163 Q128 160 141.5 163 Q139.8 181.6 128 181.6 Q116.2 181.6 114.5 163 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M104 74 Q104 62 116 62 H140 Q152 62 152 74 Q160 88 150 98 Q128 106 106 98 Q96 88 104 74 Z" fill="#A8DDFB" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="120" y="50" width="16" height="14" rx="4" fill="#7C6CF0" stroke="#3B2F6B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="112" y="76" width="12" height="12" rx="3" fill="#FFFFFF" opacity="0.9"/><rect x="130" y="80" width="12" height="12" rx="3" fill="#FFFFFF" opacity="0.9"/>
 </svg>

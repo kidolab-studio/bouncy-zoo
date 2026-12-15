@@ -21,8 +21,9 @@
   <ellipse cx="90" cy="96" rx="16" ry="7" transform="rotate(-30 90 96)" fill="#FFFFFF" opacity="0.8"/>
   <ellipse cx="74" cy="152" rx="17" ry="10" fill="url(#yanak)"/>
   <ellipse cx="182" cy="152" rx="17" ry="10" fill="url(#yanak)"/>
-  <path d="M110 166 Q128 161 146 166 A18 30 0 0 1 110 166 Z" fill="#8A2A4A" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M110 166 Q128 161 146 166 A18 30 0 0 1 110 166 Z" fill="#8A2A4A"/>
   <ellipse cx="128" cy="185.8" rx="10.8" ry="8.4" fill="#FF8FB0"/>
+  <path d="M110 166 Q128 161 146 166 A18 30 0 0 1 110 166 Z" fill="none" stroke="#3B2F6B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M88.6 124.25 Q100 107.75 111.4 124.25" fill="none" stroke="#3B2F6B" stroke-width="5.5" stroke-linecap="round"/>
   <path d="M144.6 124.25 Q156 107.75 167.4 124.25" fill="none" stroke="#3B2F6B" stroke-width="5.5" stroke-linecap="round"/>
 </svg>
