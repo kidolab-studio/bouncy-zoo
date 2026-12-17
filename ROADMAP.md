@@ -118,7 +118,7 @@ en-US (460 karakter)
 
 ## Reklamlar
 
-**Durum:** plan (14 Aralık 2026; kalan adımlar 17 Aralık 2026'da yazıldı, aşağıda "Kalan adımlar"), kod yok. `app-ads.txt` hazır (`kidolab-studio.github.io` deposu). Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, ekip arkadaşının AdMob hesabıyla (reklam geliri onun hesabına, Play satış geliri emirsalihgmrk'in hesabına). Yerleşim ve sıklık kararları aşağıdaki açık sorularda. Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
+**Durum:** plan (14 Aralık 2026; kalan adımlar 17 Aralık 2026'da yazıldı, aşağıda "Kalan adımlar"), kod yok. `app-ads.txt` hazır (`kidolab-studio.github.io` deposu). Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, **emirsalihgmrk**'in AdMob hesabıyla (onaylı hesap; içinde başka bir oyun da var). Yerleşim ve sıklık kararları aşağıdaki açık sorularda. Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
 
 **Amaç:** Ücretsiz oyunlardan da gelir almak. Bugün Bouncy Zoo reklamsız; mağaza metinleri, gizlilik politikası ve Play Console beyanları buna göre yazıldı. Hepsi bu planla değişir.
 
@@ -165,14 +165,14 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 - [ ] Plus satışları birkaç hafta izlendi (reklamsız dönemin satış oranı not edildi; reklamdan sonra karşılaştırmak için).
 - [ ] Yerleşim ve sıklık kararı (aşağıdaki açık sorular). Kod bu karar verilmeden yazılmaz.
 
-**1. AdMob tarafı** (kod dışı; AdMob hesabı ekip arkadaşının, Play Console emirsalihgmrk'in)
+**1. AdMob tarafı** (kod dışı; AdMob ve Play Console hesapları emirsalihgmrk'in)
 
 - [ ] AdMob → Uygulamalar → Uygulama ekle → Android → "Google Play'de yayında" → `com.kidolab.bouncyzoo`. Uygulama kimliği (`ca-app-pub-…~…`) not edilir; koda girer, gizli değildir.
 - [ ] Reklam birimi: bir **ara reklam (interstitial)** birimi (`ca-app-pub-…/…`). Ödüllü, uygulama açılışı (app open) ve banner birimi açılmaz (karar: "Aileler politikası", "Yerleşim önerisi").
 - [ ] Uygulama ayarları: çocuklara yönelik (COPPA / Aileler) işaretleri; Engelleme kontrolleri → **en yüksek içerik derecesi G**; hassas kategoriler (kumar, flört, alkol vb.) engelli; gerekirse rakip / uygunsuz reklamveren engelleri.
-- [ ] **app-ads.txt:** `kidolab-studio/kidolab-studio.github.io` deposunda zaten var (`google.com, pub-4548004848176961, DIRECT, f08c47fec0942fa0`). Bu yayıncı kimliğinin reklamın verileceği AdMob hesabına ait olduğunu doğrula (değilse satır ekle, silme: başka bir uygulama kullanıyor olabilir).
+- [ ] **app-ads.txt:** `kidolab-studio/kidolab-studio.github.io` deposunda zaten var (`google.com, pub-4548004848176961, DIRECT, f08c47fec0942fa0`). Bu yayıncı kimliğinin emirsalihgmrk'in AdMob hesabındaki kimlik olduğunu doğrula (AdMob → Ayarlar → Hesap bilgileri → Yayıncı kimliği) (değilse satır ekle, silme: başka bir uygulama kullanıyor olabilir).
 - [ ] Play Console → Mağaza ayarları → **Web sitesi** `https://kidolab-studio.github.io` olmalı (bugün `listing.md`'de "isteğe bağlı" olarak `/legal/` yazıyor; AdMob app-ads.txt'yi alan adının kökünde arar). Sonra AdMob'da uygulamanın app-ads.txt durumu "Doğrulandı" olana kadar bekle (bir gün sürebilir).
-- [ ] AdMob'da ödeme profili ve vergi bilgileri ekip arkadaşının hesabında tamam (gelir onun hesabına gider; "Premium yayını"ndaki mali müşavir notu onun için de geçerli).
+- [ ] AdMob'da ödeme profili ve vergi bilgileri tamam ("Premium yayını"ndaki mali müşavir notu AdMob geliri için de geçerli).
 
 **2. Eklenti seçimi ve inceleme** (kod yok)
 
@@ -230,5 +230,4 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 **Açık sorular**
 
 - Yerleşim: yalnızca oyundan menüye dönüşte ara reklam mı, yoksa başka yerler de mi (ör. `OyunBitti` düğmelerinden sonra)? Aileler politikası "kullanıcı başka bir şey yapmayı seçmişken beklenmedik anda çıkan" tam ekran reklamı yasaklıyor; menüye dönüşte ara reklam yaygın bir doğal ara sayılır ama sık olursa bu kurala takılabilir. Sıklık ne olacak (öneri: en fazla 4 dakikada bir, ilk 3 dakika hiç)?
-- Ekip arkadaşının AdMob hesabındaki yayıncı kimliği `app-ads.txt`'deki `pub-4548004848176961` mi?
 - "Diğer oyunlarımız" kartı reklamlarla aynı sürümde mi çıkacak (Aileler formu ve gizlilik metni bir kez değişsin diye öneri: evet)?
