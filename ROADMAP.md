@@ -118,7 +118,7 @@ en-US (460 karakter)
 
 ## Reklamlar
 
-**Durum:** plan (14 Aralık 2026), kod yok. Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, ekip arkadaşının AdMob hesabıyla (reklam geliri onun hesabına, Play satış geliri emirsalihgmrk'in hesabına). Yerleşim ve sıklık kararları aşağıdaki açık sorularda. Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
+**Durum:** plan (14 Aralık 2026; kalan adımlar 17 Aralık 2026'da yazıldı, aşağıda "Kalan adımlar"), kod yok. `app-ads.txt` hazır (`kidolab-studio.github.io` deposu). Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, ekip arkadaşının AdMob hesabıyla (reklam geliri onun hesabına, Play satış geliri emirsalihgmrk'in hesabına). Yerleşim ve sıklık kararları aşağıdaki açık sorularda. Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
 
 **Amaç:** Ücretsiz oyunlardan da gelir almak. Bugün Bouncy Zoo reklamsız; mağaza metinleri, gizlilik politikası ve Play Console beyanları buna göre yazıldı. Hepsi bu planla değişir.
 
@@ -155,13 +155,80 @@ en-US (460 karakter)
 - `.playstore/listing.md` ve Play Console: "Reklamlar: Evet", tam açıklamaya ve Plus maddesine "Plus sahipleri reklam görmez", Veri güvenliği formu, Aileler formu, IARC soruları. (Premium sürümünün metinlerinde "reklamsız" vurgusu zaten yok.)
 - `CHANGELOG.md`'ye TR + EN madde.
 
-**Uygulama sırası** (küçük PR'lar, dallar `emir/reklam-*`)
+### Kalan adımlar
 
-1. AdMob hesabı, uygulama kaydı ve reklam birimleri (kod dışı); eklentinin seçimi ve lisans incelemesi.
-2. `ortak/reklam.gd` + sahte mod + `reklam_testi.gd`; menüye dönüşte ara reklam.
-3. Eklenti, Android derlemesi, manifest kontrolü (AD_ID), çocuklara yönelik ayarlar; telefonda test reklamlarıyla deneme.
-4. `lisans_denetle.py` kuralları, metinler ve Play Console formları; dahili test, sonra kademeli yayın.
+Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak dosyalara dokunduğu için başlamadan mem1nce'ye haber ver. Bu aşamada repoda "yeni özellik için önce sor" kuralı geçerli; reklam kodu kullanıcının onayıyla başlar.
+
+**0. Ön koşullar**
+
+- [ ] Premium üretime çıkmış ve kademeli yayın %100 olmuş ("Premium yayını", Yayın günü 3-6). Reklamlı sürüm ondan sonra gelir.
+- [ ] Plus satışları birkaç hafta izlendi (reklamsız dönemin satış oranı not edildi; reklamdan sonra karşılaştırmak için).
+- [ ] Yerleşim ve sıklık kararı (aşağıdaki açık sorular). Kod bu karar verilmeden yazılmaz.
+
+**1. AdMob tarafı** (kod dışı; AdMob hesabı ekip arkadaşının, Play Console emirsalihgmrk'in)
+
+- [ ] AdMob → Uygulamalar → Uygulama ekle → Android → "Google Play'de yayında" → `com.kidolab.bouncyzoo`. Uygulama kimliği (`ca-app-pub-…~…`) not edilir; koda girer, gizli değildir.
+- [ ] Reklam birimi: bir **ara reklam (interstitial)** birimi (`ca-app-pub-…/…`). Ödüllü, uygulama açılışı (app open) ve banner birimi açılmaz (karar: "Aileler politikası", "Yerleşim önerisi").
+- [ ] Uygulama ayarları: çocuklara yönelik (COPPA / Aileler) işaretleri; Engelleme kontrolleri → **en yüksek içerik derecesi G**; hassas kategoriler (kumar, flört, alkol vb.) engelli; gerekirse rakip / uygunsuz reklamveren engelleri.
+- [ ] **app-ads.txt:** `kidolab-studio/kidolab-studio.github.io` deposunda zaten var (`google.com, pub-4548004848176961, DIRECT, f08c47fec0942fa0`). Bu yayıncı kimliğinin reklamın verileceği AdMob hesabına ait olduğunu doğrula (değilse satır ekle, silme: başka bir uygulama kullanıyor olabilir).
+- [ ] Play Console → Mağaza ayarları → **Web sitesi** `https://kidolab-studio.github.io` olmalı (bugün `listing.md`'de "isteğe bağlı" olarak `/legal/` yazıyor; AdMob app-ads.txt'yi alan adının kökünde arar). Sonra AdMob'da uygulamanın app-ads.txt durumu "Doğrulandı" olana kadar bekle (bir gün sürebilir).
+- [ ] AdMob'da ödeme profili ve vergi bilgileri ekip arkadaşının hesabında tamam (gelir onun hesabına gider; "Premium yayını"ndaki mali müşavir notu onun için de geçerli).
+
+**2. Eklenti seçimi ve inceleme** (kod yok)
+
+- [ ] Google'ın güncel **Aileler politikası** ve **Families Self-Certified Ads SDK** listesini yeniden oku; AdMob (Google Mobile Ads SDK) listede mi, en düşük sürüm ne?
+- [ ] Godot 4.7 için Android eklentisi seç. Adaylar (ikisi de MIT; Godot Asset Library'de): cengiz-pz "Android Admob Plugin" ve Poing Studios "AdMob". Bak: Godot 4.7 ve Android eklentisi v2 desteği, içindeki Google Mobile Ads SDK sürümü (Aileler listesindeki en düşük sürümden yeni olmalı; çocuklara yönelik etiketli isteklerde reklam kimliği gönderilmemesi için en az 20.6.0), çocuklara yönelik işlem / `max_ad_content_rating` / UMP ayarlarını GDScript'ten verebiliyor mu, faturalama eklentisiyle (`addons/GodotGooglePlayBilling` 3.3.0) bağımlılık çakışması var mı, son güncelleme tarihi.
+- [ ] Seçilen eklentinin lisansını ve eklediği izinleri / bağımlılıkları kaydet (faturalama eklentisi incelemesi gibi).
+
+**3. Ortak kod, sahte modla** (`emir/reklam-kod`; telefonsuz test edilir)
+
+- [ ] `ortak/reklam.gd` (autoload `Reklam`): `hazirla()`, `ara_reklam_goster(bitince: Callable)`, sıklık sabitleri, `Premium.acik_mi()` kontrolü (Plus'ta hiç reklam yok; `Premium.degisti` gelince hemen kapanır), `deneme_kapali` / sahte mod (bilgisayarda ve testlerde gerçek reklam yok, debug derlemede yalnızca AdMob test kimlikleri).
+- [ ] `SahneGecis.ana_menuye_don()`: perde kapalıyken `Reklam.ara_reklam_goster(...)`, reklam bitince ya da yüklenemezse menü açılır. Reklam açıkken `SesYoneticisi` müziği durur, dokunmalar ve geri tuşu alttaki sahneye gitmez (`geri_yakalayici`).
+- [ ] Reklam yalnızca bir önceki geçişte önceden yüklenmişse gösterilir; yükleme beklenmez (internetsiz oyun hiç takılmaz).
+- [ ] `ortak/testler/reklam_testi.gd`: sıklık sınırı, ilk oturumun ilk dakikalarında yok, Plus'ta yok, açılışta / ana sayfada / ebeveyn panelinde / `OyunBitti` kutlamasında yok, yüklenemezse geçiş takılmaz. `menu_testi.gd` ve öteki ortak testler yine geçer.
+- [ ] `lisans_denetle.py`: `AG_VE_IZIN` için yalnızca `ortak/reklam.gd`'ye dar istisna ("admob" sözcüğü dahil); eklenti `INCELENMIS_EKLENTILER`'e sürümüyle; "YAYIN ENGELİ" kuralı reklam eklentisi için de: eklenti açıkken `lisans_metinleri.gd`, `PRIVACY_POLICY.md`, `listing.md`'de "reklam yok" ifadeleri kalırsa hata.
+
+**4. Eklenti ve Android derlemesi** (`emir/reklam-eklenti`)
+
+- [ ] Eklenti `addons/` altına; `project.godot`'ta açılır; AdMob uygulama kimliği eklentinin istediği yere (manifest meta-data / dışa aktarma ayarı).
+- [ ] İstek ayarları her istekte: **çocuklara yönelik işlem açık** (`tag_for_child_directed_treatment`), yaş sınırı altı (`tag_for_under_age_of_consent`), **en yüksek içerik derecesi G**, kişiselleştirilmemiş reklam.
+- [ ] **AD_ID izni kaldırılır:** hedef kitle yalnızca çocuk olduğu için reklam kimliği gönderilmez. Gradle derlemesi açık (`export_presets.cfg` `use_gradle_build=true`); `android/build` manifest'ine `com.google.android.gms.permission.AD_ID` için `tools:node="remove"`. Derlenmiş APK'da kontrol: `aapt dump permissions` (ya da `apkanalyzer manifest permissions`); AD_ID ve beklenmeyen başka izin olmamalı (INTERNET ve ACCESS_NETWORK_STATE faturalamayla zaten var).
+- [ ] UMP (AB / Birleşik Krallık onay formu): çocuklara yönelik etiketli isteklerde gerekip gerekmediğine Google'ın güncel AdMob belgesinden bak; gerekiyorsa form yalnızca ebeveyn panelinde ya da ilk açılışta ebeveyn kapısının arkasında açılır, çocuk ekranında değil.
+- [ ] Sürüm kodu artırılır (`export_presets.cfg`), AAB derlenir; faturalama eklentisi hâlâ çalışıyor mu (satın alma, geri yükleme) denenir.
+
+**5. Telefonda deneme** (dahili test)
+
+- [ ] Telefon AdMob'a **test cihazı** olarak eklenir (gerçek reklama kendin hiç dokunma; geçersiz tıklama hesabı kapattırabilir). Debug'da test birimi kimlikleri.
+- [ ] Bak: reklam yalnızca menüye dönüşte ve sıklık sınırına göre çıkıyor mu; kapatma düğmesi var mı; kapanınca müzik ve menü düzgün geri geliyor mu; geri tuşu reklamdayken ne yapıyor; uçak modunda oyundan dönüş takılmıyor mu; Plus satın alınca (lisans test kullanıcısı) reklam kesiliyor mu; uygulama arka plana atılıp dönünce sorun var mı; eski telefonda gecikme.
+- [ ] Gösterilen test reklamlarının içeriği çocuğa uygun görünüyor mu (G derecesi gerçekten uygulanıyor mu: AdMob → Reklam inceleme merkezi).
+
+**6. Metinler** (`emir/reklam-metinler`; yayın gününe kadar birleştirilmez ya da birleştirilir ama üretime çıkmaz)
+
+- [ ] `PRIVACY_POLICY.md` ve `kidolab-studio/legal` (ayrı PR, yayın günü birleşir): AdMob, topladığı veriler (Play SDK Dizini'ndeki Google Mobile Ads açıklamasına göre: ör. IP adresi / yaklaşık konum, uygulama etkileşimi, teşhis), çocuklara yönelik işlem, kişiselleştirilmemiş reklam, reklam kimliği gönderilmez, Plus sahiplerine reklam yok, Google'ın gizlilik politikasına bağlantı, tarih.
+- [ ] `ana_menu/lisans_metinleri.gd` gizlilik özeti (TR + EN; "Reklam … yoktur" cümlesi) ve eklentinin lisansı; `CREDITS.md`, `LISANSLAR.md`, `LISANS_KANITLARI.md`.
+- [ ] `ana_menu/plus_ekrani.gd`: "Reklam yok" maddesi (çeviri `ortak/ceviri/ceviriler.csv`).
+- [ ] `.playstore/listing.md`: tam açıklamaya ve Plus maddesine "Plus sahipleri reklam görmez"; form cevapları (aşağıda 7); "reklam yok" ifadelerinin hepsi.
+- [ ] `CHANGELOG.md` "Yayınlanmamış": TR + EN madde (ör. "Ücretsiz oyunlarda, oyundan menüye dönerken ara sıra reklam; Plus sahipleri reklam görmez").
+- [ ] `python lisans_denetle.py` hatasız.
+
+**7. Play Console** (yayın günü, şu sırayla)
+
+1. [ ] Gizlilik sayfası PR'ı birleştirilir (Play Console'daki adres aynı kalır).
+2. [ ] Uygulama içeriği → **Reklamlar: Evet** (mağazada "Reklam içerir" etiketi çıkar).
+3. [ ] Uygulama içeriği → **Reklam kimliği**: uygulama reklam kimliğini kullanmıyor (AD_ID izni yok); cevap derlenmiş manifest'le uyumlu olmalı.
+4. [ ] **Veri güvenliği**: Google Mobile Ads'in SDK Dizini açıklamasına göre veri türleri (toplanır / paylaşılır, amaç: Reklam veya pazarlama, Analiz, Dolandırıcılık önleme); satın alma maddeleri aynen kalır.
+5. [ ] **Hedef kitle ve içerik / Aileler**: yaş grupları aynı; reklam soruları: yalnızca Aileler sertifikalı SDK, çocuklara yönelik işlem, kişiselleştirilmemiş reklam. İçerik derecelendirmesi (IARC) anketinde reklamla ilgili soru varsa güncelle; derece değişmemeli.
+6. [ ] Mağaza sayfası: TR + EN tam açıklama `listing.md`'den.
+7. [ ] Dahili test sürümü → **Üretim**'e tanıt, "Bu sürümdeki yenilikler" (dil başına ≤500 karakter), **kademeli yayın %20**.
+
+**8. Yayından sonra**
+
+- [ ] İlk günlerde AdMob'da politika uyarısı, geçersiz trafik ya da "Uygulama hazır değil" durumu var mı; app-ads.txt doğrulandı mı.
+- [ ] Mağaza puanlarında / yorumlarda reklam şikayeti var mı; Plus satış oranı reklamdan önceki dönemle karşılaştırılır.
+- [ ] Sorun yoksa kademeli yayın %100; `CHANGELOG.md`'de sürüm başlığı; bu bölümün işaretleri; "Diğer oyunlarımız kartı" bölümündeki "Reklam içeriyor" beyanı artık "Evet".
 
 **Açık sorular**
 
-- Yerleşim: yalnızca menüye dönüşte ara reklam mı, yoksa başka yerler de mi? Sıklık ne olacak?
+- Yerleşim: yalnızca oyundan menüye dönüşte ara reklam mı, yoksa başka yerler de mi (ör. `OyunBitti` düğmelerinden sonra)? Aileler politikası "kullanıcı başka bir şey yapmayı seçmişken beklenmedik anda çıkan" tam ekran reklamı yasaklıyor; menüye dönüşte ara reklam yaygın bir doğal ara sayılır ama sık olursa bu kurala takılabilir. Sıklık ne olacak (öneri: en fazla 4 dakikada bir, ilk 3 dakika hiç)?
+- Ekip arkadaşının AdMob hesabındaki yayıncı kimliği `app-ads.txt`'deki `pub-4548004848176961` mi?
+- "Diğer oyunlarımız" kartı reklamlarla aynı sürümde mi çıkacak (Aileler formu ve gizlilik metni bir kez değişsin diye öneri: evet)?
