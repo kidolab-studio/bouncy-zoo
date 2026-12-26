@@ -10,9 +10,11 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 
 ### Türkçe
 - Ana sayfadaki ebeveyn düğmesi artık daha kolay bulunuyor: dişlinin yerinde ebeveyn ve çocuk simgesi, altında "Ebeveynler" yazısı var.
+- Bouncy Zoo Plus ekranı yenilendi: Plus oyunları artık karakterlerinin resimleriyle görünüyor. Oyun listesinin üst çubuğunda da bir Plus düğmesi var; satın alma yine ebeveyn onayının arkasında, Plus alınınca düğme kayboluyor.
 
 ### English
 - The parents' button on the home screen is now easier to find: the gear is replaced by a parent-and-child icon with a "Parents" label below it.
+- A refreshed Bouncy Zoo Plus screen: the Plus games now show pictures of their characters. The game list also has a Plus button in its top bar; buying still sits behind a parental check, and the button disappears once Plus is unlocked.
 
 ## 1.2 (kod 6) — 2026-12-15
 
