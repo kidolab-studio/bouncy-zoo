@@ -167,10 +167,10 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **1. AdMob tarafı** (kod dışı; AdMob ve Play Console hesapları emirsalihgmrk'in)
 
-- [ ] AdMob → Uygulamalar → Uygulama ekle → Android → "Google Play'de yayında" → `com.kidolab.bouncyzoo`. Uygulama kimliği (`ca-app-pub-…~…`) not edilir; koda girer, gizli değildir.
+- [x] AdMob → Uygulamalar → Uygulama ekle → Android → "Google Play'de yayında" → `com.kidolab.bouncyzoo`. (26 Aralık 2026: AdMob uygulamayı onayladı.) **Uygulama kimliği: `ca-app-pub-4548004848176961~7534270736`** (koda girer, gizli değildir; reklam birimi kimliği değildir, birim kimliği `~` yerine `/` içerir).
 - [ ] Reklam birimi: bir **ara reklam (interstitial)** birimi (`ca-app-pub-…/…`). Ödüllü, uygulama açılışı (app open) ve banner birimi açılmaz (karar: "Aileler politikası", "Yerleşim önerisi").
 - [ ] Uygulama ayarları: çocuklara yönelik (COPPA / Aileler) işaretleri; Engelleme kontrolleri → **en yüksek içerik derecesi G**; hassas kategoriler (kumar, flört, alkol vb.) engelli; gerekirse rakip / uygunsuz reklamveren engelleri.
-- [ ] **app-ads.txt:** `kidolab-studio/kidolab-studio.github.io` deposunda zaten var (`google.com, pub-4548004848176961, DIRECT, f08c47fec0942fa0`). Bu yayıncı kimliğinin emirsalihgmrk'in AdMob hesabındaki kimlik olduğunu doğrula (AdMob → Ayarlar → Hesap bilgileri → Yayıncı kimliği) (değilse satır ekle, silme: başka bir uygulama kullanıyor olabilir).
+- [x] **app-ads.txt:** (26 Aralık 2026: uygulama kimliğindeki yayıncı kimliği `pub-4548004848176961` app-ads.txt'deki satırla aynı; dosya https://kidolab-studio.github.io/app-ads.txt adresinde yayında.) `kidolab-studio/kidolab-studio.github.io` deposunda zaten var (`google.com, pub-4548004848176961, DIRECT, f08c47fec0942fa0`). Bu yayıncı kimliğinin emirsalihgmrk'in AdMob hesabındaki kimlik olduğunu doğrula (AdMob → Ayarlar → Hesap bilgileri → Yayıncı kimliği) (değilse satır ekle, silme: başka bir uygulama kullanıyor olabilir).
 - [ ] Play Console → Mağaza ayarları → **Web sitesi** `https://kidolab-studio.github.io` olmalı (bugün `listing.md`'de "isteğe bağlı" olarak `/legal/` yazıyor; AdMob app-ads.txt'yi alan adının kökünde arar). Sonra AdMob'da uygulamanın app-ads.txt durumu "Doğrulandı" olana kadar bekle (bir gün sürebilir).
 - [ ] AdMob'da ödeme profili ve vergi bilgileri tamam ("Premium yayını"ndaki mali müşavir notu AdMob geliri için de geçerli).
 
@@ -198,7 +198,7 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **5. Telefonda deneme** (dahili test)
 
-- [ ] Telefon AdMob'a **test cihazı** olarak eklenir (gerçek reklama kendin hiç dokunma; geçersiz tıklama hesabı kapattırabilir). Debug'da test birimi kimlikleri.
+- [ ] Telefon AdMob'a **test cihazı** olarak eklenir (AdMob → Ayarlar → Test cihazları → Test cihazı ekle; telefonun reklam kimliği: telefonda Ayarlar → Google → Reklamlar). Gerçek reklama kendin hiç dokunma; geçersiz tıklama hesabı kapattırabilir. Debug'da test birimi kimlikleri. "Test uygulamaları" (uygulamanın tamamını test moduna alma) gerekmez; kullanılırsa yayından önce kapatılır, yoksa gelir gelmez.
 - [ ] Bak: reklam yalnızca menüye dönüşte ve sıklık sınırına göre çıkıyor mu; kapatma düğmesi var mı; kapanınca müzik ve menü düzgün geri geliyor mu; geri tuşu reklamdayken ne yapıyor; uçak modunda oyundan dönüş takılmıyor mu; Plus satın alınca (lisans test kullanıcısı) reklam kesiliyor mu; uygulama arka plana atılıp dönünce sorun var mı; eski telefonda gecikme.
 - [ ] Gösterilen test reklamlarının içeriği çocuğa uygun görünüyor mu (G derecesi gerçekten uygulanıyor mu: AdMob → Reklam inceleme merkezi).
 
