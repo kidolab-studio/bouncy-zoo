@@ -9,10 +9,12 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 ## Yayınlanmamış
 
 ### Türkçe
+- Ücretsiz sürümde reklamlar: yalnızca bir oyundan oyun listesine dönerken, en fazla 3 dakikada bir ve uygulama açıldıktan sonraki ilk 3 dakikada hiç. Oyun sırasında reklam yok; reklamlar çocuklara uygun ve kişiselleştirilmemiş. Bouncy Zoo Plus sahipleri reklam görmez.
 - Ana sayfadaki ebeveyn düğmesi artık daha kolay bulunuyor: dişlinin yerinde ebeveyn ve çocuk simgesi, altında "Ebeveynler" yazısı var.
 - Bouncy Zoo Plus ekranı yenilendi: Plus oyunları artık karakterlerinin resimleriyle görünüyor. Oyun listesinin üst çubuğunda da bir Plus düğmesi var; satın alma yine ebeveyn onayının arkasında, Plus alınınca düğme kayboluyor.
 
 ### English
+- Ads in the free version: only when returning from a game to the game list, at most once every 3 minutes, and never in the first 3 minutes after opening the app. No ads during gameplay; ads are child-appropriate and non-personalized. Bouncy Zoo Plus owners see no ads.
 - The parents' button on the home screen is now easier to find: the gear is replaced by a parent-and-child icon with a "Parents" label below it.
 - A refreshed Bouncy Zoo Plus screen: the Plus games now show pictures of their characters. The game list also has a Plus button in its top bar; buying still sits behind a parental check, and the button disappears once Plus is unlocked.
 

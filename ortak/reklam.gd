@@ -7,7 +7,7 @@ extends Node
 # Yalnızca SahneGecis çağırır: bir oyundan ana menüye dönerken, perde kapalıyken. Açılışta, ana sayfada, menüde,
 # ebeveyn ekranlarında ve oyun sırasında reklam yoktur.
 # Kurallar:
-#   - Bouncy Zoo Plus açıksa hiç reklam yok (yüklenmez de).
+#   - Bouncy Zoo Plus açıksa hiç reklam yok: reklam istenmez, açılışta Plus biliniyorsa AdMob SDK'sı hiç başlatılmaz.
 #   - Uygulama açıldıktan sonraki ILK_BEKLEME saniye ve bir reklamdan sonraki ARALIK saniye boyunca reklam yok.
 #   - Reklam yalnızca önceden yüklenmişse gösterilir; yükleme beklenmez (internet yoksa oyun hiç takılmaz).
 #   - Reklam açıkken müzik durur; SahneGecis geçişte olduğu için geri tuşu ve dokunmalar alttaki sahneye gitmez.
@@ -57,15 +57,17 @@ var _gosterim_no := 0                # eski bir gösterimin zamanlayıcısı yen
 var _sahte_perde: CanvasLayer = null
 var _admob: Node = null              # eklenti varsa Admob düğümü (addons/AdmobPlugin/Admob.gd)
 var _admob_hazir := false            # SDK başlatıldı
+var _eklenti_var := Engine.has_singleton(EKLENTI)
 var _acildi := false                 # gösterilen reklam ekranı açıldı mı (showed_full_screen_content)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Premium.degisti.connect(_premium_degisti)
-	if Engine.has_singleton(EKLENTI):
+	if _eklenti_var:
 		etkin = true
-		_admob_kur()
+		if not Premium.acik_mi():
+			_admob_kur()
 	else:
 		hazirla.call_deferred()
 
@@ -81,7 +83,7 @@ func birim() -> String:
 func gosterilebilir_mi() -> bool:
 	if not etkin or Premium.acik_mi() or _gosteriliyor or not _yuklu:
 		return false
-	if _admob and not _admob.is_interstitial_ad_loaded():
+	if _eklenti_var and not (_admob and _admob.is_interstitial_ad_loaded()):
 		return false
 	var simdi := Time.get_ticks_msec()
 	if simdi - _acilis_ms < ILK_BEKLEME * 1000.0:
@@ -92,8 +94,8 @@ func gosterilebilir_mi() -> bool:
 func hazirla() -> void:
 	if not etkin or Premium.acik_mi() or _yuklu or _yukleniyor:
 		return
-	if _admob:
-		if _admob_hazir:
+	if _eklenti_var:
+		if _admob and _admob_hazir:
 			_yukleniyor = true
 			_admob.load_interstitial_ad()     # sonuç sinyalle gelir (_yuklendi / _yuklenemedi)
 		return
@@ -112,7 +114,7 @@ func ara_reklam_goster() -> bool:
 	_son_reklam_ms = Time.get_ticks_msec()
 	_gosterim_no += 1
 	SesYoneticisi.duraklat(true)
-	if _admob:
+	if _eklenti_var:
 		_acildi = false
 		_admob.show_interstitial_ad()
 		_acilmazsa_kapat()
@@ -154,6 +156,8 @@ func _kapat() -> void:
 func _premium_degisti(acik: bool) -> void:
 	if acik:
 		_yuklu = false
+	elif _eklenti_var and _admob == null:
+		_admob_kur()                      # Plus kalktı (iade): SDK şimdi başlatılır, hazır olunca reklam yüklenir
 	else:
 		hazirla()
 

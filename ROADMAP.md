@@ -208,24 +208,35 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **6. Metinler** (`emir/reklam-metinler`; yayın gününe kadar birleştirilmez ya da birleştirilir ama üretime çıkmaz)
 
-- [ ] `PRIVACY_POLICY.md` ve `kidolab-studio/legal` (ayrı PR, yayın günü birleşir): AdMob, topladığı veriler (Play SDK Dizini'ndeki Google Mobile Ads açıklamasına göre: ör. IP adresi / yaklaşık konum, uygulama etkileşimi, teşhis), çocuklara yönelik işlem, kişiselleştirilmemiş reklam, reklam kimliği gönderilmez, Plus sahiplerine reklam yok, Google'ın gizlilik politikasına bağlantı, tarih.
-- [ ] `ana_menu/lisans_metinleri.gd` gizlilik özeti (TR + EN; "Reklam … yoktur" cümlesi) ve eklentinin lisansı; `CREDITS.md`, `LISANSLAR.md`, `LISANS_KANITLARI.md`.
-- [ ] `ana_menu/plus_ekrani.gd`: "Reklam yok" maddesi (çeviri `ortak/ceviri/ceviriler.csv`).
-- [ ] `.playstore/listing.md`: tam açıklamaya ve Plus maddesine "Plus sahipleri reklam görmez"; form cevapları (aşağıda 7); "reklam yok" ifadelerinin hepsi.
-- [ ] `CHANGELOG.md` "Yayınlanmamış": TR + EN madde (ör. "Ücretsiz oyunlarda, oyundan menüye dönerken ara sıra reklam; Plus sahipleri reklam görmez").
-- [ ] `python lisans_denetle.py` hatasız.
+- [x] (26 Aralık 2026; canlı sayfa: `kidolab-studio/legal` **taslak PR #3**) `PRIVACY_POLICY.md` ve `kidolab-studio/legal` (ayrı PR, yayın günü birleşir): AdMob, topladığı veriler (Play SDK Dizini'ndeki Google Mobile Ads açıklamasına göre: ör. IP adresi / yaklaşık konum, uygulama etkileşimi, teşhis), çocuklara yönelik işlem, kişiselleştirilmemiş reklam, reklam kimliği gönderilmez, Plus sahiplerine reklam yok, Google'ın gizlilik politikasına bağlantı, tarih.
+- [x] `ana_menu/lisans_metinleri.gd` gizlilik özeti (TR + EN; "Reklam … yoktur" cümlesi) ve eklentinin lisansı; `CREDITS.md`, `LISANSLAR.md`, `LISANS_KANITLARI.md`.
+- [x] `ana_menu/plus_ekrani.gd`: "Reklam yok" maddesi ("Reklam yok; tek seferlik ödeme, abonelik yok") (çeviri `ortak/ceviri/ceviriler.csv`).
+- [x] `.playstore/listing.md` (web sitesi alanı da `https://kidolab-studio.github.io`): tam açıklamaya ve Plus maddesine "Plus sahipleri reklam görmez"; form cevapları (aşağıda 7); "reklam yok" ifadelerinin hepsi.
+- [x] `CHANGELOG.md` "Yayınlanmamış": TR + EN madde (ör. "Ücretsiz oyunlarda, oyundan menüye dönerken ara sıra reklam; Plus sahipleri reklam görmez").
+- [x] `python lisans_denetle.py` hatasız (26 Aralık 2026; "YAYIN ENGELİ" kalktı).
+- [x] Plus sahiplerinde AdMob SDK'sı hiç başlatılmaz (`ortak/reklam.gd`; gizlilik metni "reklam istenmez" der).
 
 **7. Play Console** (yayın günü, şu sırayla)
 
 0. [ ] **`ortak/reklam.gd` `GERCEK_REKLAM = true`** (dahili testte false: Google'ın test reklamları, cihaz test cihazı sayılır). Değiştirip yeni sürüm kodu ile AAB derle, dahili teste yükle, bir kez dene; sonra üretime.
 
-1. [ ] Gizlilik sayfası PR'ı birleştirilir (Play Console'daki adres aynı kalır).
+1. [ ] Gizlilik sayfası PR'ı (`kidolab-studio/legal` #3, taslak) hazır işaretlenip birleştirilir; o gün tarih sayfada ve `PRIVACY_POLICY.md`'de yayın gününe çekilir (Play Console'daki adres aynı kalır).
 2. [ ] Uygulama içeriği → **Reklamlar: Evet** (mağazada "Reklam içerir" etiketi çıkar).
 3. [ ] Uygulama içeriği → **Reklam kimliği**: uygulama reklam kimliğini kullanmıyor (AD_ID izni yok); cevap derlenmiş manifest'le uyumlu olmalı.
 4. [ ] **Veri güvenliği**: Google Mobile Ads'in SDK Dizini açıklamasına göre veri türleri (toplanır / paylaşılır, amaç: Reklam veya pazarlama, Analiz, Dolandırıcılık önleme); satın alma maddeleri aynen kalır.
 5. [ ] **Hedef kitle ve içerik / Aileler**: yaş grupları aynı; reklam soruları: yalnızca Aileler sertifikalı SDK, çocuklara yönelik işlem, kişiselleştirilmemiş reklam. İçerik derecelendirmesi (IARC) anketinde reklamla ilgili soru varsa güncelle; derece değişmemeli.
 6. [ ] Mağaza sayfası: TR + EN tam açıklama `listing.md`'den.
-7. [ ] Dahili test sürümü → **Üretim**'e tanıt, "Bu sürümdeki yenilikler" (dil başına ≤500 karakter), **kademeli yayın %20**.
+7. [ ] Dahili test sürümü → **Üretim**'e tanıt, "Bu sürümdeki yenilikler" (dil başına ≤500 karakter, aşağıda), **kademeli yayın %20**.
+
+"Bu sürümdeki yenilikler" (26 Aralık 2026; yeni değişiklik eklenirse güncelle):
+
+tr-TR
+
+	Yenilenen Bouncy Zoo Plus ekranında Plus oyunları artık resimleriyle görünüyor; oyun listesinin üst çubuğunda bir Plus düğmesi, ana sayfada daha kolay bulunan bir ebeveyn düğmesi var. Ücretsiz sürümde reklamlar geldi: yalnızca bir oyundan oyun listesine dönerken ve en fazla 3 dakikada bir; oyun sırasında reklam yok, reklamlar çocuklara uygun ve kişiselleştirilmemiş. Bouncy Zoo Plus sahipleri reklam görmez.
+
+en-US
+
+	The refreshed Bouncy Zoo Plus screen now shows pictures of the Plus games; the game list has a Plus button in its top bar, and the parents' button on the home screen is easier to find. The free version now has ads: only when returning from a game to the game list, and at most once every 3 minutes; no ads during gameplay, and ads are child-appropriate and non-personalized. Bouncy Zoo Plus owners see no ads.
 
 **8. Yayından sonra**
 
