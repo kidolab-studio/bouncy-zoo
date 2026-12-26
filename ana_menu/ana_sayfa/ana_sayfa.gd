@@ -199,14 +199,15 @@ func _ust_dugmeleri_olustur() -> void:
 	add_child(_ses_dugmesi)
 	_ses_dugmesi.kur(DUGME_BOYU)
 	_ses_dugmesi.position = Vector2(_ekran.x - pay - DUGME_BOYU, UST_BOSLUK)
-	# Ebeveyn düğmesi: ses düğmesiyle aynı yuvarlak zemin, içinde dişli; soluk (çocuğun gözüne batmasın)
+	# Ebeveyn düğmesi: ses düğmesiyle aynı yuvarlak zemin, içinde ebeveyn ve çocuk, altında "Ebeveynler" yazısı;
+	# biraz soluk (çocuğun gözüne batmasın, ebeveyn yine de fark etsin)
 	_ebeveyn_dugmesi = Control.new()
 	_ebeveyn_dugmesi.name = "EbeveynDugmesi"
 	_ebeveyn_dugmesi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ebeveyn_dugmesi.size = Vector2(DUGME_BOYU, DUGME_BOYU)
 	_ebeveyn_dugmesi.pivot_offset = _ebeveyn_dugmesi.size / 2.0
 	_ebeveyn_dugmesi.position = Vector2(pay, UST_BOSLUK)
-	_ebeveyn_dugmesi.modulate.a = 0.7
+	_ebeveyn_dugmesi.modulate.a = 0.9
 	_ebeveyn_dugmesi.draw.connect(_yuvarlak_zemin.bind(_ebeveyn_dugmesi))
 	add_child(_ebeveyn_dugmesi)
 	var simge := TextureRect.new()
@@ -217,6 +218,20 @@ func _ust_dugmeleri_olustur() -> void:
 	simge.position = _ebeveyn_dugmesi.size * 0.18
 	simge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ebeveyn_dugmesi.add_child(simge)
+	var yazi := Label.new()
+	yazi.text = "Ebeveynler"
+	yazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	yazi.add_theme_font_size_override("font_size", 20)
+	yazi.add_theme_color_override("font_color", YAZI_RENGI)
+	yazi.add_theme_color_override("font_outline_color", Color.WHITE)
+	yazi.add_theme_constant_override("outline_size", 8)
+	yazi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ebeveyn_dugmesi.add_child(yazi)
+	# Boyut ağaca eklendikten sonra (çevrilmiş yazıya ve küçük yazı boyuna göre) alınır, yazı düğmenin ortasına gelir
+	yazi.reset_size()
+	var tasma := maxf(0.0, (yazi.size.x - DUGME_BOYU) / 2.0)
+	yazi.position = Vector2(-tasma, DUGME_BOYU + 2.0)
+	_ebeveyn_dugmesi.position.x += tasma          # düğmeden geniş yazı da kenar payının içinde kalsın
 
 
 func _yuvarlak_zemin(dugme: Control) -> void:
@@ -278,7 +293,10 @@ func _dugme_bul(nokta: Vector2) -> Control:
 	if Vector2(_oyna.position + _oyna.size / 2.0).distance_to(nokta) <= OYNA_CAPI / 2.0 + 20.0:
 		return _oyna
 	for dugme in [_ses_dugmesi, _ebeveyn_dugmesi]:
-		if dugme.get_global_rect().grow(DOKUNMA_PAYI).has_point(nokta):
+		var alan: Rect2 = dugme.get_global_rect()
+		if dugme == _ebeveyn_dugmesi:
+			alan.size.y += 30.0         # altındaki yazıya dokunmak da düğmeye sayılır
+		if alan.grow(DOKUNMA_PAYI).has_point(nokta):
 			return dugme
 	return null
 
