@@ -45,6 +45,9 @@ AG_VE_IZIN = ("HTTPRequest", "HTTPClient", "WebSocketPeer", "StreamPeerTCP", "Pa
               "vibrate_handheld", "AudioStreamMicrophone", "AudioEffectRecord", "AudioEffectCapture", "CameraFeed",
               "CameraServer", "get_unique_id", "request_permission", "get_system_dir", "admob", "firebase",
               "analytics", "crashlytics")
+# Dar istisnalar: bu dosya bu sözcükleri bilerek kullanır. Reklam yalnızca ortak/reklam.gd'de (ROADMAP.md
+# "Reklamlar"); başka bir dosyada reklam ya da ağ kodu yine hata verir.
+AG_ISTISNALARI = {"ortak/reklam.gd": ("admob",)}
 # Elle incelenmiş eklentiler: klasör → plugin.cfg'deki sürüm. Lisansı ve Android izni (BILLING) LISANSLAR.md'de.
 # Sürüm değişirse ya da başka bir eklenti eklenirse denetim hata verir; yeniden incelenip buraya yazılmalı.
 INCELENMIS_EKLENTILER = {"addons/GodotGooglePlayBilling": "3.3.0"}
@@ -189,6 +192,8 @@ def denetle():
             continue
         icerik = oku(d)
         for sozcuk in AG_VE_IZIN:
+            if sozcuk in AG_ISTISNALARI.get(d, ()):
+                continue
             if re.search(r"(?<![A-Za-z_])%s(?![A-Za-z_])" % re.escape(sozcuk), icerik, re.I if sozcuk.islower() else 0):
                 sorun("%s: gizlilik politikasıyla çelişebilir ('%s')" % (d, sozcuk))
         if "globalize_path" in icerik or re.search(r'"([A-Za-z]:[\\/]|file://)', icerik):

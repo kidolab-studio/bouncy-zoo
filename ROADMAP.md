@@ -186,11 +186,11 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **3. Ortak kod, sahte modla** (`emir/reklam-kod`; telefonsuz test edilir)
 
-- [ ] `ortak/reklam.gd` (autoload `Reklam`): `hazirla()`, `ara_reklam_goster(bitince: Callable)`, sıklık sabitleri, `Premium.acik_mi()` kontrolü (Plus'ta hiç reklam yok; `Premium.degisti` gelince hemen kapanır), `deneme_kapali` / sahte mod (bilgisayarda ve testlerde gerçek reklam yok, debug derlemede yalnızca AdMob test kimlikleri).
-- [ ] `SahneGecis.ana_menuye_don()`: perde kapalıyken `Reklam.ara_reklam_goster(...)`, reklam bitince ya da yüklenemezse menü açılır. Reklam açıkken `SesYoneticisi` müziği durur, dokunmalar ve geri tuşu alttaki sahneye gitmez (`geri_yakalayici`).
-- [ ] Reklam yalnızca bir önceki geçişte önceden yüklenmişse gösterilir; yükleme beklenmez (internetsiz oyun hiç takılmaz).
-- [ ] `ortak/testler/reklam_testi.gd`: sıklık sınırı, ilk oturumun ilk dakikalarında yok, Plus'ta yok, açılışta / ana sayfada / ebeveyn panelinde / `OyunBitti` kutlamasında yok, yüklenemezse geçiş takılmaz. `menu_testi.gd` ve öteki ortak testler yine geçer.
-- [ ] `lisans_denetle.py`: `AG_VE_IZIN` için yalnızca `ortak/reklam.gd`'ye dar istisna ("admob" sözcüğü dahil); eklenti `INCELENMIS_EKLENTILER`'e sürümüyle; "YAYIN ENGELİ" kuralı reklam eklentisi için de: eklenti açıkken `lisans_metinleri.gd`, `PRIVACY_POLICY.md`, `listing.md`'de "reklam yok" ifadeleri kalırsa hata.
+- [x] (26 Aralık 2026; eklenti yokken sahte mod) `ortak/reklam.gd` (autoload `Reklam`): `hazirla()`, `await ara_reklam_goster()` (Callable yerine bekleme; gösterilemezse hemen false), sıklık sabitleri, `Premium.acik_mi()` kontrolü (Plus'ta hiç reklam yok; `Premium.degisti` gelince hemen kapanır), `deneme_kapali` / sahte mod (bilgisayarda ve testlerde gerçek reklam yok, debug derlemede yalnızca AdMob test kimlikleri).
+- [x] `SahneGecis.ana_menuye_don()` (yalnızca bir oyundan dönerken; ana sayfadan Oyna ile menüye geçişte değil): perde kapalıyken `Reklam.ara_reklam_goster(...)`, reklam bitince ya da yüklenemezse menü açılır. Reklam açıkken `SesYoneticisi` müziği durur, dokunmalar ve geri tuşu alttaki sahneye gitmez (geçiş sürdüğü için `SahneGecis.geri()` bir şey yapmaz; `SesYoneticisi.duraklat()`).
+- [x] Reklam yalnızca bir önceki geçişte önceden yüklenmişse gösterilir; yükleme beklenmez (internetsiz oyun hiç takılmaz).
+- [x] `ortak/testler/reklam_testi.gd`: sıklık sınırı, ilk oturumun ilk dakikalarında yok, Plus'ta yok, açılışta / ana sayfada / ebeveyn panelinde / `OyunBitti` kutlamasında yok, yüklenemezse geçiş takılmaz. `menu_testi.gd` ve öteki ortak testler yine geçer.
+- [x] `lisans_denetle.py`: `AG_VE_IZIN` için yalnızca `ortak/reklam.gd`'ye dar istisna (`AG_ISTISNALARI`, "admob"). **Adım 4'te:** eklenti `INCELENMIS_EKLENTILER`'e sürümüyle; "YAYIN ENGELİ" kuralı reklam eklentisi için de: eklenti açıkken `lisans_metinleri.gd`, `PRIVACY_POLICY.md`, `listing.md`'de "reklam yok" ifadeleri kalırsa hata.
 
 **4. Eklenti ve Android derlemesi** (`emir/reklam-eklenti`)
 

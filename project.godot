@@ -25,6 +25,7 @@ EkranDurumu="*res://ortak/ekran_yardimcisi.gd"
 SahneGecis="*res://ortak/sahne_gecis.gd"
 SesYoneticisi="*res://ortak/ses_yoneticisi.gd"
 Premium="*res://ortak/premium.gd"
+Reklam="*res://ortak/reklam.gd"
 
 [display]
 

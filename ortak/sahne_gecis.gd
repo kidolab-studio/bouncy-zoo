@@ -4,6 +4,7 @@ extends CanvasLayer
 # - Ana menüye (oyun listesi) ve ana sayfaya (uygulamanın açılış ekranı) dönüş
 # - Ekran yönü: her oyun dikey ya da yatay olabilir; geçişte ekran karartılınca döndürülür
 # - Android geri tuşu ve bilgisayarda Escape: oyundan ana menüye, ana menüden ana sayfaya, ana sayfadan çıkış
+# - Oyundan ana menüye dönerken perde kapalıyken ara reklam (Reklam autoload'u izin verirse; geçiş o sırada sürer)
 #
 # Kullanım:
 #   SahneGecis.sahne_degistir("res://oyunlar/hafiza/hafiza.tscn")
@@ -80,6 +81,11 @@ func sahne_degistir(yol: String) -> void:
 	var tween := create_tween()
 	tween.tween_property(_perde, "modulate:a", 1.0, KARARMA_SURESI).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tween.finished
+	# Bir oyundan ana menüye dönüş doğal bir ara: gösterilebilirse ara reklam perde kapalıyken çıkar (ortak/reklam.gd)
+	if yol == ANA_MENU and mevcut and not mevcut.scene_file_path in [ANA_MENU, ANA_SAYFA]:
+		var reklam := get_node_or_null("/root/Reklam")
+		if reklam:
+			await reklam.ara_reklam_goster()
 	get_tree().paused = false
 	var yeni := _yukle(yol)
 	if yeni == null:
