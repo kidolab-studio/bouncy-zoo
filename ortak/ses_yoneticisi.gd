@@ -301,6 +301,11 @@ func _notification(what: int) -> void:
 			_duraklat(false)
 
 
+# Uygulamanın önüne tam ekran bir şey gelince (ara reklam, ortak/reklam.gd) müzik ve döngüler durur / sürer
+func duraklat(deger: bool) -> void:
+	_duraklat(deger)
+
+
 func _duraklat(deger: bool) -> void:
 	for p in _muzikler:
 		p.stream_paused = deger
