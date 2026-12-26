@@ -132,6 +132,10 @@ func _icerigi_doldur() -> void:
 	_metin(tr("GodotGooglePlayBilling (github.com/godot-sdk-integrations), MIT lisansıyla dağıtılır:"), 24, YAZI)
 	_metin(_akit(Metinler.FATURALANDIRMA_LISANS), 20, SOLUK)
 
+	_bolum(tr("Reklam eklentisi"))
+	_metin(tr("godot-admob (github.com/godot-mobile-plugins), MIT lisansıyla dağıtılır:"), 24, YAZI)
+	_metin(_akit(Metinler.ADMOB_LISANS), 20, SOLUK)
+
 	_bolum(tr("Sesler ve müzikler"))
 	_metin(tr(Metinler.SES_ACIKLAMA), 24, YAZI)
 	var satirlar := PackedStringArray()

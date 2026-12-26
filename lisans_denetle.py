@@ -47,10 +47,16 @@ AG_VE_IZIN = ("HTTPRequest", "HTTPClient", "WebSocketPeer", "StreamPeerTCP", "Pa
               "analytics", "crashlytics")
 # Dar istisnalar: bu dosya bu sözcükleri bilerek kullanır. Reklam yalnızca ortak/reklam.gd'de (ROADMAP.md
 # "Reklamlar"); başka bir dosyada reklam ya da ağ kodu yine hata verir.
-AG_ISTISNALARI = {"ortak/reklam.gd": ("admob",)}
+AG_ISTISNALARI = {"ortak/reklam.gd": ("admob",), "addons/android_izinleri/android_izinleri.gd": ("admob",),
+                  # Lisanslar ekranı yalnızca eklentinin adını ve lisansını gösterir
+                  "ana_menu/lisans_metinleri.gd": ("admob",), "ana_menu/lisanslar.gd": ("admob",)}
 # Elle incelenmiş eklentiler: klasör → plugin.cfg'deki sürüm. Lisansı ve Android izni (BILLING) LISANSLAR.md'de.
 # Sürüm değişirse ya da başka bir eklenti eklenirse denetim hata verir; yeniden incelenip buraya yazılmalı.
-INCELENMIS_EKLENTILER = {"addons/GodotGooglePlayBilling": "3.3.0"}
+INCELENMIS_EKLENTILER = {"addons/GodotGooglePlayBilling": "3.3.0", "addons/AdmobPlugin": "7.0",
+                         "addons/GMPShared": None, "addons/android_izinleri": "1.0"}
+# Ağ / kayıt taramasından muaf, elle incelenmiş üçüncü taraf eklenti kodu (dışa aktarma ve reklam SDK'sı köprüsü;
+# AdmobPlugin.gd iOS dışa aktarmasında proje dışına betik yazar). Kendi kodumuz (ortak/reklam.gd) taranır.
+TARANMAYAN_EKLENTILER = ("addons/AdmobPlugin/", "addons/GMPShared/")
 # Çalışırken değil, geliştirirken kullanılan ve proje klasörüne yazan araçlar
 GELISTIRICI_ARACLARI = ("oyunlar/boyama_kitabi/sayfalar/derle.gd",)
 # Bu dosyalar marka adlarını ve yasak sözcükleri bilerek anar (inceleme raporu, kanıtlar, bu betik)
@@ -188,7 +194,7 @@ def denetle():
     yazma = re.compile(r"(FileAccess\.open\(|\.save\(|save_png\(|save_jpg\(|make_dir_recursive_absolute\(|"
                        r"remove_absolute\()")
     for d in hepsi:
-        if not d.endswith(".gd") or "/testler/" in d or d in GELISTIRICI_ARACLARI:
+        if not d.endswith(".gd") or "/testler/" in d or d in GELISTIRICI_ARACLARI or d.startswith(TARANMAYAN_EKLENTILER):
             continue
         icerik = oku(d)
         for sozcuk in AG_VE_IZIN:
@@ -205,7 +211,7 @@ def denetle():
             sorun("%s: incelenmemiş eklenti; lisansı ve izinleri elle incelenmeli (INCELENMIS_EKLENTILER)" % d)
     for klasor, surum in INCELENMIS_EKLENTILER.items():
         cfg = klasor + "/plugin.cfg"
-        if cfg in hepsi and ('version="%s"' % surum) not in oku(cfg):
+        if surum and cfg in hepsi and ('version="%s"' % surum) not in oku(cfg):
             sorun("%s: eklenti sürümü değişti (incelenen: %s); yeniden incelenmeli" % (cfg, surum))
     # Faturalama eklentisi açıksa derlemeye INTERNET, ACCESS_NETWORK_STATE (Play Billing Library'nin datatransport
     # bağımlılığı) ve BILLING izinleri girer; gizlilik metinleri bunu anlatmadan üretime sürüm çıkmamalı (ROADMAP.md "Premium yayını")
@@ -223,6 +229,20 @@ def denetle():
                 sorun("YAYIN ENGELİ: faturalama eklentisi açık (INTERNET, ACCESS_NETWORK_STATE, BILLING izinleri gelir) "
                       "ama %s hâlâ '%s' diyor. Metni satın almayı ve Google Play satın alma kütüphanesini anlatacak şekilde "
                       "güncellemeden üretime sürüm çıkarma (dahili test sürümü yüklenebilir)" % (dosya, bulunan[0]))
+    # Reklam eklentisi açıksa (ROADMAP.md "Reklamlar") gizlilik metinleri ve formlar reklamı anlatmadan üretime
+    # sürüm çıkmamalı: "reklam yok" diyen eski ifadeler kalırsa yayın engeli (dahili test serbest).
+    if "AdmobPlugin/plugin.cfg" in oku("project.godot"):
+        reklam_yok = {
+            "ana_menu/lisans_metinleri.gd": ("Reklam, kullanım istatistiği", "It has no ads"),
+            "PRIVACY_POLICY.md": ("oturum açma, reklam,", "authentication, advertisements,"),
+            ".playstore/listing.md": ("uygulamada reklam yok", "gereklilikleri: reklam yok"),
+        }
+        for dosya, ifadeler in reklam_yok.items():
+            bulunan = [i for i in ifadeler if i in oku(dosya)]
+            if bulunan:
+                sorun("YAYIN ENGELİ: reklam eklentisi açık (AdMob) ama %s hâlâ '%s' diyor. Gizlilik metinlerini ve "
+                      "formları reklamı anlatacak şekilde güncellemeden üretime sürüm çıkarma (dahili test sürümü "
+                      "yüklenebilir)" % (dosya, bulunan[0]))
     if "export_presets.cfg" in hepsi:
         ayar = oku("export_presets.cfg")
         for izin in re.findall(r"permissions/(\w+)=true", ayar):
