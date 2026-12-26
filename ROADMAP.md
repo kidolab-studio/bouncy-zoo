@@ -202,6 +202,8 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **5. Telefonda deneme** (dahili test)
 
+26 Aralık 2026: kod 7 (test reklamları) dahili teste yüklendi; telefonda oyundan menüye dönüşte reklam çıktı. Aşağıdaki öteki maddeler kod 8'in dahili testinde bakılır.
+
 - [ ] Telefon AdMob'a **test cihazı** olarak eklenir (AdMob → Ayarlar → Test cihazları → Test cihazı ekle; telefonun reklam kimliği: telefonda Ayarlar → Google → Reklamlar). Gerçek reklama kendin hiç dokunma; geçersiz tıklama hesabı kapattırabilir. Debug'da test birimi kimlikleri. "Test uygulamaları" (uygulamanın tamamını test moduna alma) gerekmez; kullanılırsa yayından önce kapatılır, yoksa gelir gelmez.
 - [ ] Bak: reklam yalnızca menüye dönüşte ve sıklık sınırına göre çıkıyor mu; kapatma düğmesi var mı; kapanınca müzik ve menü düzgün geri geliyor mu; geri tuşu reklamdayken ne yapıyor; uçak modunda oyundan dönüş takılmıyor mu; Plus satın alınca (lisans test kullanıcısı) reklam kesiliyor mu; uygulama arka plana atılıp dönünce sorun var mı; eski telefonda gecikme.
 - [ ] Gösterilen test reklamlarının içeriği çocuğa uygun görünüyor mu (G derecesi gerçekten uygulanıyor mu: AdMob → Reklam inceleme merkezi).
@@ -218,7 +220,7 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **7. Play Console** (yayın günü, şu sırayla)
 
-0. [ ] **`ortak/reklam.gd` `GERCEK_REKLAM = true`** (dahili testte false: Google'ın test reklamları, cihaz test cihazı sayılır). Değiştirip yeni sürüm kodu ile AAB derle, dahili teste yükle, bir kez dene; sonra üretime.
+0. [x] (26 Aralık 2026: kod 8 derlendi; dahili teste yükleyip bir kez dene, kendi reklamına dokunma) **`ortak/reklam.gd` `GERCEK_REKLAM = true`** (dahili testte false: Google'ın test reklamları, cihaz test cihazı sayılır). Değiştirip yeni sürüm kodu ile AAB derle, dahili teste yükle, bir kez dene; sonra üretime.
 
 1. [ ] Gizlilik sayfası PR'ı (`kidolab-studio/legal` #3, taslak) hazır işaretlenip birleştirilir; o gün tarih sayfada ve `PRIVACY_POLICY.md`'de yayın gününe çekilir (Play Console'daki adres aynı kalır).
 2. [ ] Uygulama içeriği → **Reklamlar: Evet** (mağazada "Reklam içerir" etiketi çıkar).

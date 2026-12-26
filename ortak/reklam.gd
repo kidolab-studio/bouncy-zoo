@@ -38,7 +38,7 @@ const YAS_SINIRI_BELIRTILMEDI := -1
 const KISISELLESTIRME_YOK := 2
 
 # false: test reklamları (dahili test). Üretim sürümünden önce true yapılır; debug derleme her zaman test kullanır.
-const GERCEK_REKLAM := false
+const GERCEK_REKLAM := true
 
 # AdMob kimlikleri (gizli değildir). Debug derlemede yalnızca Google'ın test birimi kullanılır.
 const UYGULAMA_KIMLIGI := "ca-app-pub-4548004848176961~7534270736"
