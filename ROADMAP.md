@@ -182,7 +182,7 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
   - GDScript'ten: `child_directed`, `max_ad_content_rating` (varsayılan G), `under_age_of_consent`, `personalization_state`, `is_real` (false iken Google'ın test kimlikleri), `android_real_application_id` / `android_debug_application_id`, `load_interstitial_ad` / `is_interstitial_ad_loaded` / `show_interstitial_ad`, sinyaller `interstitial_ad_loaded` / `_failed_to_load` / `_dismissed_full_screen_content` / `_failed_to_show_full_screen_content`; UMP onay sinyalleri de var.
   - v7.1 (23 Aralık 2026) **Godot 4.8 istiyor**; biz 4.7.2'deyiz, v7.0 kalır. v7.0'da ara reklam kapanınca kendiliğinden yeniden yükleniyor (v7.1'de düzeltilen #24); bizim "önceden yüklenmiş reklam" planına uyar, testte bak.
   - Elenen: Poing Studios godot-admob-plugin v5.x (Next-Gen SDK, Aileler listesinde değil); v4.x eski Godot sürümleri için.
-- [ ] Seçilen eklentinin lisansını ve eklediği izinleri / bağımlılıkları kaydet (faturalama eklentisi incelemesi gibi). Şimdiden bilinen: eklentinin kendi manifest'i `android.permission.AD_ID`, `INTERNET`, `ACCESS_NETWORK_STATE` ekliyor; `play-services-ads` de `com.google.android.gms.permission.AD_ID` ekler. **İkisi de kaldırılacak** (adım 4). Faturalama eklentisi `com.android.billingclient:billing-ktx:9.1.0` kullanıyor; `play-services-ads` ile bilinen bir çakışma yok, ilk derlemede doğrulanır.
+- [x] Seçilen eklentinin lisansını ve eklediği izinleri / bağımlılıkları kaydet (26 Aralık 2026: `CREDITS.md`, `LISANSLAR.md`, `LISANS_KANITLARI.md` SHA-256'larla, Lisanslar ekranı). Bilinen: eklentinin kendi manifest'i `android.permission.AD_ID`, `INTERNET`, `ACCESS_NETWORK_STATE` ekliyor; `play-services-ads` de `com.google.android.gms.permission.AD_ID` ekler. **İkisi de kaldırılacak** (adım 4). Faturalama eklentisi `com.android.billingclient:billing-ktx:9.1.0` kullanıyor; `play-services-ads` ile bilinen bir çakışma yok, ilk derlemede doğrulanır.
 
 **3. Ortak kod, sahte modla** (`emir/reklam-kod`; telefonsuz test edilir)
 
@@ -194,11 +194,11 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **4. Eklenti ve Android derlemesi** (`emir/reklam-eklenti`)
 
-- [ ] Eklenti `addons/` altına; `project.godot`'ta açılır; AdMob uygulama kimliği eklentinin istediği yere (manifest meta-data / dışa aktarma ayarı).
-- [ ] İstek ayarları her istekte: **çocuklara yönelik işlem açık** (eklentide `child_directed`), **en yüksek içerik derecesi G**, kişiselleştirilmemiş reklam. `under_age_of_consent` belirtilmez: Google ikisinin birlikte açılmamasını söylüyor, ikisi açıksa çocuklara yönelik ayar geçerli olur (https://developers.google.com/admob/android/targeting). Bu yöntemler yeni SDK'larda `setAgeRestrictedTreatment` lehine eskimiş sayılıyor ama 24.9.0'da çalışıyor; eklenti güncellenince bakılır.
-- [ ] **AD_ID izni kaldırılır:** hedef kitle yalnızca çocuk olduğu için reklam kimliği gönderilmez. Gradle derlemesi açık (`export_presets.cfg` `use_gradle_build=true`); `android/build` manifest'ine hem `com.google.android.gms.permission.AD_ID` (SDK) hem `android.permission.AD_ID` (eklenti) için `tools:node="remove"`. Derlenmiş APK'da kontrol: `aapt dump permissions` (ya da `apkanalyzer manifest permissions`); AD_ID ve beklenmeyen başka izin olmamalı (INTERNET ve ACCESS_NETWORK_STATE faturalamayla zaten var).
+- [x] Eklenti `addons/` altına; `project.godot`'ta açılır; AdMob uygulama kimliği eklentinin istediği yere. (26 Aralık 2026: `addons/AdmobPlugin/` + `addons/GMPShared/`; uygulama kimliği `addons/AdmobPlugin/android_export.cfg` ile manifest'e (`is_real=true`: her zaman gerçek uygulama kimliği). `ortak/reklam.gd` eklenti varsa `Admob` düğümünü kendisi kurar.)
+- [x] (`ortak/reklam.gd` `_admob_kur`: `set_request_configuration()` başlatmadan önce ve sonra; kişiselleştirme DISABLED, `first_party_id_enabled` false, önbellek 1, gösterilen reklam önbellekten silinir) İstek ayarları her istekte: **çocuklara yönelik işlem açık** (eklentide `child_directed`), **en yüksek içerik derecesi G**, kişiselleştirilmemiş reklam. `under_age_of_consent` belirtilmez: Google ikisinin birlikte açılmamasını söylüyor, ikisi açıksa çocuklara yönelik ayar geçerli olur (https://developers.google.com/admob/android/targeting). Bu yöntemler yeni SDK'larda `setAgeRestrictedTreatment` lehine eskimiş sayılıyor ama 24.9.0'da çalışıyor; eklenti güncellenince bakılır.
+- [ ] **AD_ID izni kaldırılır:** hedef kitle yalnızca çocuk olduğu için reklam kimliği gönderilmez. `android/` git'e girmediği için kural kendi dışa aktarma eklentimizde (`addons/android_izinleri/`): manifest'e `com.google.android.gms.permission.AD_ID` (SDK), `android.permission.AD_ID` (eklenti) ve SDK'nın Privacy Sandbox izinleri `ACCESS_ADSERVICES_AD_ID` / `_TOPICS` / `_ATTRIBUTION` için `tools:node="remove"`. Derlenmiş APK'da kontrol: `aapt dump permissions` (ya da `apkanalyzer manifest permissions`); AD_ID ve beklenmeyen başka izin olmamalı (INTERNET ve ACCESS_NETWORK_STATE faturalamayla zaten var).
 - [x] UMP (AB / Birleşik Krallık onay formu): (26 Aralık 2026) **onay formu gösterilmez.** Google'ın GDPR belgesine göre kullanıcı yaş sınırının altında etiketlenince UMP onay istemez; çocuk kullanıcıların isteklerinde TC dizesi olmaz ve "Sınırlı reklamlar" (Limited Ads) uygulanır (https://developers.google.com/admob/android/privacy/gdpr). Kitlemizin tamamı çocuk olduğu için çocuk ekranında hiç onay formu açılmaz. AB'de gelir daha düşük olur; kabul.
-- [ ] Sürüm kodu artırılır (`export_presets.cfg`), AAB derlenir; faturalama eklentisi hâlâ çalışıyor mu (satın alma, geri yükleme) denenir.
+- [ ] Sürüm kodu artırılır (`export_presets.cfg`; 26 Aralık 2026: kod 7, ad 1.3), AAB derlenir; faturalama eklentisi hâlâ çalışıyor mu (satın alma, geri yükleme) denenir.
 
 **5. Telefonda deneme** (dahili test)
 
@@ -216,6 +216,8 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 - [ ] `python lisans_denetle.py` hatasız.
 
 **7. Play Console** (yayın günü, şu sırayla)
+
+0. [ ] **`ortak/reklam.gd` `GERCEK_REKLAM = true`** (dahili testte false: Google'ın test reklamları, cihaz test cihazı sayılır). Değiştirip yeni sürüm kodu ile AAB derle, dahili teste yükle, bir kez dene; sonra üretime.
 
 1. [ ] Gizlilik sayfası PR'ı birleştirilir (Play Console'daki adres aynı kalır).
 2. [ ] Uygulama içeriği → **Reklamlar: Evet** (mağazada "Reklam içerir" etiketi çıkar).
