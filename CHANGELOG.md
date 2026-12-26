@@ -8,6 +8,10 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 
 ## Yayınlanmamış
 
+## 1.2 (kod 6) — 2026-12-15
+
+Şu an Google Play'de yayında olan sürüm.
+
 ### Türkçe
 - Yeni ana sayfa! Uygulama açılınca büyük Oyna düğmesiyle karşılıyor; iki yanında trambolinlerde aslan, tavşan, panda ve fil sırayla zıplıyor, dokununca takla atıp seslerini çıkarıyorlar; oyun listesindeki ev düğmesi ana sayfaya döndürüyor. Ebeveyn bölümü (Bouncy Zoo Plus, ilerlemeyi sıfırlama, lisanslar ve gizlilik) ana sayfadaki dişli düğmenin arkasında, kısa bir işlem sorusuyla korunuyor.
 - Yeni: Bouncy Zoo Plus! İsteğe bağlı, tek seferlik bir satın almayla 10 yeni ve daha uzun oyun açılır: Hayvan İnşaatçıları, Hayvan Spor Şenliği, Hayvan Postacısı, Hayvan Pastanesi, Tamirhane, Hayvan Kuaförü, Hayvan Doktoru, Hayvan İtfaiyesi, Hayvan Denizaltısı ve Hayvan Dedektifi. Ücretsiz oyunların hepsi ücretsiz kalır; satın alma ebeveyn onayının arkasındadır.
@@ -49,5 +53,3 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 - Round and slanted shapes in the games now have smooth, clean edges instead of jagged ones.
 
 ## 1.1 (kod 2) — 2026-10-20
-
-Şu an Google Play'de yayında olan sürüm.
