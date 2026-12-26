@@ -50,18 +50,18 @@ Bu sıralamanın sonuçları:
 
 1. [x] **Gizlilik sayfası:** `kidolab-studio/legal` PR #2 16 Aralık 2026'da birleştirildi (sayfada ve `PRIVACY_POLICY.md`'de tarih 16 Aralık 2026). Adres: https://kidolab-studio.github.io/legal/bouncy-zoo/privacy-policy ("Uygulama İçi Satın Alma" bölümü). Play Console'daki gizlilik adresi aynı kalır.
 2. [x] **Ürün çevirisi:** Para kazanın → Ürünler → Tek seferlik ürünler → `premium_unlock` → Çevirileri yönet → Türkçe (tr-TR): ad "Bouncy Zoo Plus", açıklama "Hayvan Doktoru, Hayvan Pastanesi ve Hayvan Dedektifi dahil 10 yeni ve daha uzun oyunu açar. Abonelik yok, tek seferlik ödeme. Ücretsiz oyunların hepsi ücretsiz kalır." (yukarıdaki maddeyle aynı iş; yapıldıysa atla).
-3. [ ] **Mağaza sayfası:** Büyüme → Mağaza varlığı → Ana mağaza girişi:
+3. [x] **Mağaza sayfası:** Büyüme → Mağaza varlığı → Ana mağaza girişi:
    - Türkçe (varsayılan): kısa ve tam açıklama `.playstore/listing.md`'den.
    - Çeviriler → English (en-US): aynısı İngilizce metinlerle.
    - Telefon ekran görüntüleri: eski 8'i sil, `.playstore/screenshots/telefon/01…08` sırayla.
    - 7" ve 10" tablet ekran görüntüleri: ikisine de `.playstore/screenshots/tablet/01…08`.
    - Kaydet.
-4. [ ] **Formlar** (Politika → Uygulama içeriği; cevaplar `.playstore/listing.md` "Uygulama içeriği formları"):
+4. [x] **Formlar** (Politika → Uygulama içeriği; cevaplar `.playstore/listing.md` "Uygulama içeriği formları"):
    - İçerik derecelendirmesi: anketi düzenle, "Dijital ürün satın alma" → **Evet**, öteki cevaplar aynı; gönder. Derecelendirme değişmemeli (PEGI 3 vb.).
    - Veri güvenliği: önce Google Play SDK Dizini'nde (https://play.google.com/sdks) Play Billing Library sayfasındaki veri açıklamasına bak. "Veri topluyor mu" → **Evet**; aksi yazmıyorsa Finansal bilgiler → Satın alma geçmişi (toplanır, paylaşılmaz, Uygulama işlevselliği), kütüphane gönderiyorsa Uygulama bilgileri ve performansı → Teşhis; aktarımda şifreleme → Evet.
    - Hedef kitle ve içerik: yaş grupları aynı; satın alma sorulursa: ebeveyn kapısının arkasında, karakterler satın almaya yönlendirmez.
    - Reklamlar: **Hayır** kalır.
-5. [ ] **Üretim sürümü:** Test et ve yayınla → Dahili test → son sürüm → **Sürümü tanıt → Üretim** (AAB yeniden yüklenmez). "Bu sürümdeki yenilikler" alanına aşağıdaki metinler; **kademeli yayın %20**; incelemeye gönder.
+5. [x] **Üretim sürümü:** (Aralık 2026 ortası: premium üretimde; 26 Aralık itibarıyla yaklaşık 2 haftadır yayında.) Test et ve yayınla → Dahili test → son sürüm → **Sürümü tanıt → Üretim** (AAB yeniden yüklenmez). "Bu sürümdeki yenilikler" alanına aşağıdaki metinler; **kademeli yayın %20**; incelemeye gönder.
 6. [ ] **Sonrası:** inceleme genelde birkaç gün sürer; "Uygulama içi satın alma içerir" etiketini Play kendisi gösterir. Birkaç gün sorun çıkmazsa kademeli yayını %100'e çıkar. `CHANGELOG.md`'de "Yayınlanmamış" başlığını `## 1.2 (kod N) — <tarih>` yap, üstüne boş "Yayınlanmamış" aç; bu bölümün maddelerini işaretle.
 
 "Bu sürümdeki yenilikler" (15 Aralık 2026; yeni değişiklikler eklenirse güncelle, dil başına en fazla 500 karakter):
@@ -118,7 +118,7 @@ en-US (460 karakter)
 
 ## Reklamlar
 
-**Durum:** plan (14 Aralık 2026; kalan adımlar 17 Aralık 2026'da yazıldı, aşağıda "Kalan adımlar"), kod yok. `app-ads.txt` hazır (`kidolab-studio.github.io` deposu). Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, **emirsalihgmrk**'in AdMob hesabıyla (onaylı hesap; içinde başka bir oyun da var). Yerleşim ve sıklık kararları aşağıdaki açık sorularda. Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
+**Durum:** plan (14 Aralık 2026; kalan adımlar 17 Aralık 2026'da yazıldı, aşağıda "Kalan adımlar"), kod yok. `app-ads.txt` hazır (`kidolab-studio.github.io` deposu). Reklam ekleme kararı verildi; premium yayınından **sonraki** sürümde çıkar ("Sıralama"). Ağ: **AdMob**, **emirsalihgmrk**'in AdMob hesabıyla (onaylı hesap; içinde başka bir oyun da var). Yerleşim ve sıklık kararı verildi (26 Aralık 2026, "Yerleşim"). Play Console: **emirsalihgmrk**. Menü, `SahneGecis` ve gizlilik metinleri ortak olduğu için mem1nce'ye haber verilir.
 
 **Amaç:** Ücretsiz oyunlardan da gelir almak. Bugün Bouncy Zoo reklamsız; mağaza metinleri, gizlilik politikası ve Play Console beyanları buna göre yazıldı. Hepsi bu planla değişir.
 
@@ -131,11 +131,11 @@ en-US (460 karakter)
 - Reklam oyun içeriğinden açıkça ayrılır: oyunun içinde, oyun kartı ya da karakter gibi görünen reklam yok; karakterler reklamı övmez.
 - Ödüllü reklam ("reklam izle, ödül al") **yok**: çocuğu reklam izlemeye yönlendirir.
 
-**Yerleşim önerisi** (karar bekliyor)
+**Yerleşim** (karar: 26 Aralık 2026)
 
 - **Oyun sırasında reklam yok.** Çocuk bir bölümün ortasında kesilmez.
 - Tam ekran reklam (interstitial) yalnızca **doğal aralarda**: bir oyundan ana menüye dönerken, `SahneGecis` perdesi kapalıyken. Uygulama açılışında, ana sayfada, ebeveyn panelinde, satın alma akışında ve `OyunBitti` kutlamasının ortasında yok.
-- **Sıklık sınırı**: ör. en fazla 4 dakikada bir, ilk oturumun ilk birkaç dakikasında hiç. Ayarlar tek bir yerde (`ortak/reklam.gd` sabitleri).
+- **Sıklık sınırı** (karar): en fazla **3 dakikada bir**; uygulama açıldıktan sonraki **ilk 3 dakikada hiç**. Süre dolsa da reklam yalnızca bir sonraki menüye dönüşte ve önceden yüklenmişse çıkar. Her menüye dönüşte reklam düşünüldü, seçilmedi: oyunlar 1-2 dakika sürdüğü için saatte 20-30 reklam olur (Aileler politikası, kazara tıklama, puan riski; kişiselleştirilmemiş reklamda ek gelir az). Ayarlar tek bir yerde (`ortak/reklam.gd` sabitleri); yayından sonra AdMob raporlarına ve yorumlara göre değişebilir.
 - Banner varsayılan olarak yok: menüde sürekli duran banner, çocuğun kazara dokunacağı en olası yer ve geçersiz tıklama (AdMob hesap uyarısı) riski taşır.
 - **Bouncy Zoo Plus alınmışsa hiç reklam gösterilmez** (`Premium.acik_mi()`; karar verildi, "Sıralama"). Plus ekranına ve mağazadaki Plus açıklamasına "reklamsız" maddesi eklenir; paketin değerini artırır.
 
@@ -161,14 +161,14 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **0. Ön koşullar**
 
-- [ ] Premium üretime çıkmış ve kademeli yayın %100 olmuş ("Premium yayını", Yayın günü 3-6). Reklamlı sürüm ondan sonra gelir.
-- [ ] Plus satışları birkaç hafta izlendi (reklamsız dönemin satış oranı not edildi; reklamdan sonra karşılaştırmak için).
-- [ ] Yerleşim ve sıklık kararı (aşağıdaki açık sorular). Kod bu karar verilmeden yazılmaz.
+- [ ] Premium üretime çıkmış (yapıldı, Aralık 2026 ortası) ve kademeli yayın %100 olmuş ("Premium yayını", Yayın günü 3-6). Reklamlı sürüm ondan sonra gelir.
+- [ ] Plus satışları birkaç hafta izlendi (reklamsız dönemin satış oranı not edildi; reklamdan sonra karşılaştırmak için). (26 Aralık 2026: yaklaşık 2 haftadır yayında, henüz satış yok.)
+- [x] Yerleşim ve sıklık kararı (26 Aralık 2026: yalnızca oyundan menüye dönüşte, en fazla 3 dakikada bir, ilk 3 dakikada hiç; "Yerleşim").
 
 **1. AdMob tarafı** (kod dışı; AdMob ve Play Console hesapları emirsalihgmrk'in)
 
 - [x] AdMob → Uygulamalar → Uygulama ekle → Android → "Google Play'de yayında" → `com.kidolab.bouncyzoo`. (26 Aralık 2026: AdMob uygulamayı onayladı.) **Uygulama kimliği: `ca-app-pub-4548004848176961~7534270736`** (koda girer, gizli değildir; reklam birimi kimliği değildir, birim kimliği `~` yerine `/` içerir).
-- [ ] Reklam birimi: bir **ara reklam (interstitial)** birimi (`ca-app-pub-…/…`). Ödüllü, uygulama açılışı (app open) ve banner birimi açılmaz (karar: "Aileler politikası", "Yerleşim önerisi").
+- [ ] Reklam birimi: bir **ara reklam (interstitial)** birimi (`ca-app-pub-…/…`). Ödüllü, uygulama açılışı (app open) ve banner birimi açılmaz (karar: "Aileler politikası", "Yerleşim").
 - [ ] Uygulama ayarları: çocuklara yönelik (COPPA / Aileler) işaretleri; Engelleme kontrolleri → **en yüksek içerik derecesi G**; hassas kategoriler (kumar, flört, alkol vb.) engelli; gerekirse rakip / uygunsuz reklamveren engelleri.
 - [x] **app-ads.txt:** (26 Aralık 2026: uygulama kimliğindeki yayıncı kimliği `pub-4548004848176961` app-ads.txt'deki satırla aynı; dosya https://kidolab-studio.github.io/app-ads.txt adresinde yayında.) `kidolab-studio/kidolab-studio.github.io` deposunda zaten var (`google.com, pub-4548004848176961, DIRECT, f08c47fec0942fa0`). Bu yayıncı kimliğinin emirsalihgmrk'in AdMob hesabındaki kimlik olduğunu doğrula (AdMob → Ayarlar → Hesap bilgileri → Yayıncı kimliği) (değilse satır ekle, silme: başka bir uygulama kullanıyor olabilir).
 - [ ] Play Console → Mağaza ayarları → **Web sitesi** `https://kidolab-studio.github.io` olmalı (bugün `listing.md`'de "isteğe bağlı" olarak `/legal/` yazıyor; AdMob app-ads.txt'yi alan adının kökünde arar). Sonra AdMob'da uygulamanın app-ads.txt durumu "Doğrulandı" olana kadar bekle (bir gün sürebilir).
@@ -229,5 +229,4 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **Açık sorular**
 
-- Yerleşim: yalnızca oyundan menüye dönüşte ara reklam mı, yoksa başka yerler de mi (ör. `OyunBitti` düğmelerinden sonra)? Aileler politikası "kullanıcı başka bir şey yapmayı seçmişken beklenmedik anda çıkan" tam ekran reklamı yasaklıyor; menüye dönüşte ara reklam yaygın bir doğal ara sayılır ama sık olursa bu kurala takılabilir. Sıklık ne olacak (öneri: en fazla 4 dakikada bir, ilk 3 dakika hiç)?
 - "Diğer oyunlarımız" kartı reklamlarla aynı sürümde mi çıkacak (Aileler formu ve gizlilik metni bir kez değişsin diye öneri: evet)?
