@@ -222,7 +222,7 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 0. [x] (26 Aralık 2026: kod 8 derlendi; dahili teste yükleyip bir kez dene, kendi reklamına dokunma) **`ortak/reklam.gd` `GERCEK_REKLAM = true`** (dahili testte false: Google'ın test reklamları, cihaz test cihazı sayılır). Değiştirip yeni sürüm kodu ile AAB derle, dahili teste yükle, bir kez dene; sonra üretime.
 
-1. [ ] Gizlilik sayfası PR'ı (`kidolab-studio/legal` #3, taslak) hazır işaretlenip birleştirilir; o gün tarih sayfada ve `PRIVACY_POLICY.md`'de yayın gününe çekilir (Play Console'daki adres aynı kalır).
+1. [x] (26 Aralık 2026: birleşti, sayfa yayında, tarih 26.12.2026) Gizlilik sayfası PR'ı (`kidolab-studio/legal` #3) hazır işaretlenip birleştirilir; o gün tarih sayfada ve `PRIVACY_POLICY.md`'de yayın gününe çekilir (Play Console'daki adres aynı kalır).
 2. [ ] Uygulama içeriği → **Reklamlar: Evet** (mağazada "Reklam içerir" etiketi çıkar).
 3. [ ] Uygulama içeriği → **Reklam kimliği**: uygulama reklam kimliğini kullanmıyor (AD_ID izni yok); cevap derlenmiş manifest'le uyumlu olmalı.
 4. [ ] **Veri güvenliği**: Google Mobile Ads'in SDK Dizini açıklamasına göre veri türleri (toplanır / paylaşılır, amaç: Reklam veya pazarlama, Analiz, Dolandırıcılık önleme); satın alma maddeleri aynen kalır.
