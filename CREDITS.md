@@ -9,6 +9,7 @@ Dışarıdan alınan her varlık (yazı tipi, görsel, ses, kod eklentisi) burad
 ## Kod eklentisi
 
 - **GodotGooglePlayBilling 3.3.0**: Copyright (c) 2020 Godot Engine contributors (https://github.com/godot-sdk-integrations/godot-google-play-billing). MIT lisansı (`addons/GodotGooglePlayBilling/LICENSE`). Kullanım: premium paketin Google Play üzerinden satın alınması (`ortak/premium.gd`).
+- **godot-admob (AdmobPlugin) 7.0**: Copyright (c) 2025 Cengiz (https://github.com/cengiz-pz) and Godot Engine Community SDK Integrations (https://github.com/godot-mobile-plugins/godot-admob). MIT lisansı (`addons/AdmobPlugin/LICENSE`; ortak `addons/GMPShared/` de aynı pakettendir). Kullanım: ücretsiz sürümdeki ara reklam (`ortak/reklam.gd`). Derlemede Google Mobile Ads SDK'sı (`com.google.android.gms:play-services-ads:24.9.0`) eklenir; Google'ın şartlarıyla dağıtılır, repoda bulunmaz.
 
 ## Görseller ve sesler
 

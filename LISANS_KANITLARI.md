@@ -168,6 +168,27 @@ sürüm sayfasından indirildi ve değiştirilmeden `addons/GodotGooglePlayBilli
 Eklenti derlemede Google'ın Play Billing Library'sini (`com.android.billingclient:billing-ktx:9.1.0`) Google Maven'dan
 ekler. Bu kütüphane Google'ın kendi şartlarıyla dağıtılır, uygulamalarda kullanılmak içindir ve repoda bulunmaz.
 
+## AdMob reklam eklentisi
+
+godot-admob 7.0 (AdmobPlugin; Cengiz ve Godot Engine Community SDK Integrations, MIT lisansı). 26 Aralık 2026'da
+sürüm sayfasından `AdmobPlugin-Android-v7.0.zip` indirildi; içindeki `addons/AdmobPlugin/` ve `addons/GMPShared/`
+değiştirilmeden kondu. Paketin içinde lisans dosyası olmadığı için repodaki `LICENSE` (aynı sürüm) iki klasöre de
+kopyalandı. `addons/AdmobPlugin/android_export.cfg` bizim ayar dosyamızdır.
+
+| Kanıt | Değer |
+|---|---|
+| Sürüm sayfası | https://github.com/godot-mobile-plugins/godot-admob/releases/tag/v7.0 |
+| Lisans sayfası ve arşiv kopyası | https://github.com/godot-mobile-plugins/godot-admob/blob/v7.0/LICENSE (depo eskiden godot-sdk-integrations altındaydı: [2026-07-02 arşivi](http://web.archive.org/web/20260702173651/https://github.com/godot-sdk-integrations/godot-admob/blob/main/LICENSE)) |
+| İndirilen arşiv `AdmobPlugin-Android-v7.0.zip` | `ce38b75aeb4bb870fda8b74e1513d807696d8485d237c263b7b7a9613493aee8` |
+| `bin/release/AdmobPlugin-release.aar` | `85ff6247e6f78f15aa4e20c26bd7c8db7d385e3923e4e9174e7786d7ea75be07` |
+| `bin/debug/AdmobPlugin-debug.aar` | `2bcbe8a39720f8898464fa83c686d8daa96594532b3646e5fbb5ce09ee8e9314` |
+| `LICENSE` (v7.0) | `b1eb3c04ba04f9261b4405f890aa0e3a3e63fed3a4988f77b85c37f6fbd5ce13`: "MIT License, Copyright (c) 2025 Cengiz (https://github.com/cengiz-pz) and Godot Engine Community SDK Integrations"; Lisanslar ekranında da gösterilir |
+
+Eklenti derlemede Google Mobile Ads SDK'sını (`com.google.android.gms:play-services-ads:24.9.0`) Google Maven'dan
+ekler. SDK Google'ın kendi şartlarıyla dağıtılır ve repoda bulunmaz. Google Play'in Aileler sertifikalı reklam SDK'ları
+listesinde "Google AdMob, play-services-ads, 19.0.0 or later" olarak geçer (26 Aralık 2026,
+https://support.google.com/googleplay/android-developer/answer/12955712).
+
 ## Dışarıdan alınmayanlar
 
 Bütün görseller (SVG, PNG), uygulama simgesi ve oyunların `sesler/ses_uret.py` betikleriyle üretilen sesler bu

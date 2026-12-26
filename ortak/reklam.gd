@@ -11,6 +11,10 @@ extends Node
 #   - Uygulama açıldıktan sonraki ILK_BEKLEME saniye ve bir reklamdan sonraki ARALIK saniye boyunca reklam yok.
 #   - Reklam yalnızca önceden yüklenmişse gösterilir; yükleme beklenmez (internet yoksa oyun hiç takılmaz).
 #   - Reklam açıkken müzik durur; SahneGecis geçişte olduğu için geri tuşu ve dokunmalar alttaki sahneye gitmez.
+# Android'de AdMob eklentisi (addons/AdmobPlugin, godot-admob v7.0) varsa etkindir. Her istekte: çocuklara yönelik
+# işlem açık, en yüksek içerik derecesi G, kişiselleştirilmemiş reklam; reklam kimliği izni derlemeden kaldırılır
+# (addons/android_izinleri). GERCEK_REKLAM false iken (ve debug derlemede her zaman) Google'ın test birimi kullanılır
+# ve cihaz test cihazı sayılır; üretime çıkmadan önce true yapılır (ROADMAP.md "Reklamlar" adım 7).
 # Etkin değilken (bilgisayar, testler, eklentisiz derleme) hiçbir şey yapmaz. Sahte mod (eklenti yokken etkin):
 # yükleme kısa bir bekleyişle "başarılı" olur, gösterim tam ekran gri bir "TEST" perdesidir (dokununca ya da
 # SAHTE_GOSTERIM saniye sonra kapanır). Bilgisayarda denemek için (debug):
@@ -24,6 +28,17 @@ const GUVENLIK_SURESI := 90.0       # reklam kapandı haberi hiç gelmezse geçi
 const SAHTE_YUKLEME := 0.3
 const SAHTE_GOSTERIM := 2.0
 const KATMAN := 129                 # SahneGecis perdesinin (128) üstü
+const ACILMA_BEKLEME := 5.0         # show çağrıldıktan sonra reklam bu kadar sürede açılmazsa geçiş sürer (sn)
+const EKLENTI := "AdmobPlugin"
+# AdmobConfig değerleri (eklentinin model/AdmobConfig.gd'si): içerik derecesi G = 0, çocuklara yönelik TRUE = 1,
+# yaş sınırı belirtilmedi = -1 (çocuklara yönelik ayarla birlikte açılmaz), kişiselleştirme DISABLED = 2
+const DERECE_G := 0
+const COCUKLARA_YONELIK := 1
+const YAS_SINIRI_BELIRTILMEDI := -1
+const KISISELLESTIRME_YOK := 2
+
+# false: test reklamları (dahili test). Üretim sürümünden önce true yapılır; debug derleme her zaman test kullanır.
+const GERCEK_REKLAM := false
 
 # AdMob kimlikleri (gizli değildir). Debug derlemede yalnızca Google'ın test birimi kullanılır.
 const UYGULAMA_KIMLIGI := "ca-app-pub-4548004848176961~7534270736"
@@ -40,20 +55,33 @@ var _yukleniyor := false
 var _gosteriliyor := false
 var _gosterim_no := 0                # eski bir gösterimin zamanlayıcısı yenisini kapatmasın
 var _sahte_perde: CanvasLayer = null
+var _admob: Node = null              # eklenti varsa Admob düğümü (addons/AdmobPlugin/Admob.gd)
+var _admob_hazir := false            # SDK başlatıldı
+var _acildi := false                 # gösterilen reklam ekranı açıldı mı (showed_full_screen_content)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Premium.degisti.connect(_premium_degisti)
-	hazirla.call_deferred()
+	if Engine.has_singleton(EKLENTI):
+		etkin = true
+		_admob_kur()
+	else:
+		hazirla.call_deferred()
+
+
+func gercek_mi() -> bool:
+	return GERCEK_REKLAM and not OS.is_debug_build()
 
 
 func birim() -> String:
-	return TEST_ARA_REKLAM_BIRIMI if OS.is_debug_build() else ARA_REKLAM_BIRIMI
+	return ARA_REKLAM_BIRIMI if gercek_mi() else TEST_ARA_REKLAM_BIRIMI
 
 
 func gosterilebilir_mi() -> bool:
 	if not etkin or Premium.acik_mi() or _gosteriliyor or not _yuklu:
+		return false
+	if _admob and not _admob.is_interstitial_ad_loaded():
 		return false
 	var simdi := Time.get_ticks_msec()
 	if simdi - _acilis_ms < ILK_BEKLEME * 1000.0:
@@ -63,6 +91,11 @@ func gosterilebilir_mi() -> bool:
 
 func hazirla() -> void:
 	if not etkin or Premium.acik_mi() or _yuklu or _yukleniyor:
+		return
+	if _admob:
+		if _admob_hazir:
+			_yukleniyor = true
+			_admob.load_interstitial_ad()     # sonuç sinyalle gelir (_yuklendi / _yuklenemedi)
 		return
 	_yukleniyor = true
 	await get_tree().create_timer(SAHTE_YUKLEME, true, false, true).timeout
@@ -79,7 +112,12 @@ func ara_reklam_goster() -> bool:
 	_son_reklam_ms = Time.get_ticks_msec()
 	_gosterim_no += 1
 	SesYoneticisi.duraklat(true)
-	_sahte_goster()
+	if _admob:
+		_acildi = false
+		_admob.show_interstitial_ad()
+		_acilmazsa_kapat()
+	else:
+		_sahte_goster()
 	_sonra_kapat(GUVENLIK_SURESI)
 	await _kapandi
 	SesYoneticisi.duraklat(false)
@@ -92,6 +130,14 @@ func _sonra_kapat(sure: float) -> void:
 	var no := _gosterim_no
 	await get_tree().create_timer(sure, true, false, true).timeout
 	if no == _gosterim_no:
+		_kapat()
+
+
+# show çağrıldı ama reklam ekranı açılmadıysa (ör. önbellekte reklam kalmamış) geçiş beklemeden sürer
+func _acilmazsa_kapat() -> void:
+	var no := _gosterim_no
+	await get_tree().create_timer(ACILMA_BEKLEME, true, false, true).timeout
+	if no == _gosterim_no and not _acildi:
 		_kapat()
 
 
@@ -110,6 +156,48 @@ func _premium_degisti(acik: bool) -> void:
 		_yuklu = false
 	else:
 		hazirla()
+
+
+# --- AdMob eklentisi (Android) ---
+
+func _admob_kur() -> void:
+	_admob = load("res://addons/AdmobPlugin/Admob.gd").new()
+	_admob.is_real = gercek_mi()
+	_admob.android_real_application_id = UYGULAMA_KIMLIGI
+	_admob.android_real_interstitial_id = ARA_REKLAM_BIRIMI
+	_admob.android_debug_interstitial_id = TEST_ARA_REKLAM_BIRIMI
+	_admob.max_ad_content_rating = DERECE_G
+	_admob.child_directed = COCUKLARA_YONELIK
+	_admob.under_age_of_consent = YAS_SINIRI_BELIRTILMEDI
+	_admob.personalization_state = KISISELLESTIRME_YOK
+	_admob.first_party_id_enabled = false
+	_admob.max_interstitial_ad_cache = 1
+	_admob.remove_interstitial_ads_after_displayed = true
+	_admob.auto_configure_on_initialize = true
+	_admob.initialization_completed.connect(func(_durum) -> void:
+		_admob_hazir = true
+		hazirla())
+	_admob.interstitial_ad_loaded.connect(func(_reklam, _yanit) -> void: _yuklendi())
+	_admob.interstitial_ad_refreshed.connect(func(_reklam, _yanit) -> void: _yuklendi())
+	_admob.interstitial_ad_failed_to_load.connect(func(_reklam, _hata) -> void: _yuklenemedi())
+	_admob.interstitial_ad_showed_full_screen_content.connect(func(_reklam) -> void: _acildi = true)
+	_admob.interstitial_ad_failed_to_show_full_screen_content.connect(func(_reklam, _hata) -> void: _kapat())
+	_admob.interstitial_ad_dismissed_full_screen_content.connect(func(_reklam) -> void: _kapat())
+	add_child(_admob)
+	# Çocuklara yönelik işlem ve G derecesi ilk istekten önce verilir (başlatma bittiğinde de yeniden uygulanır)
+	_admob.set_request_configuration()
+	_admob.initialize()
+
+
+func _yuklendi() -> void:
+	_yukleniyor = false
+	_yuklu = not Premium.acik_mi()
+
+
+# Yüklenemezse (internet yok, reklam bulunamadı) yeniden denenmez; bir sonraki oyundan dönüşte yine denenir
+func _yuklenemedi() -> void:
+	_yukleniyor = false
+	_yuklu = false
 
 
 # --- Sahte mod (eklenti yokken) ---
