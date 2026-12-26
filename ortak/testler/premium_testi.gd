@@ -2,6 +2,7 @@ extends SceneTree
 # Premium testi (başsız): autoload Premium'un sahte satın alması (eklentisiz, debug), geri yükleme, deneme modu,
 # Play'den gelen satın alma listelerinin işlenmesi (alındı, bekliyor, başka ürün, iade), fiyat ve kayıt dosyası.
 # Menü akışı: premium kartlar kilitli ve her sekmede en altta; kilitli kart oyunu açmaz, ebeveyn kapısını açar;
+# üst çubuktaki Plus düğmesi de kapıyı açar ve satın alınca gizlenir;
 # kapı geçilince Plus ekranı; sahte satın alma kartları açar; açılan kart oyunu başlatır.
 #   godot --headless --path . --fixed-fps 60 -s res://ortak/testler/premium_testi.gd
 # user://premium.cfg ve user://ana_menu.cfg (ve .bak'ları) yedeklenir, sonunda geri yazılır.
@@ -114,6 +115,16 @@ func _menu_akisi(premium: Node) -> void:
 	await _kareler(30)
 	_kontrol(menu._ust_ekran == null and not premium.acik_mi(), "kapı geçilmeden kapandı, paket kapalı")
 
+	# Üst çubuktaki Plus düğmesi: görünür, dokununca da ebeveyn kapısı açılır (Plus ekranı doğrudan açılmaz)
+	var plus_dugmesi: Control = menu._plus_dugmesi
+	_kontrol(plus_dugmesi != null and plus_dugmesi.visible, "Plus düğmesi üst çubukta görünür")
+	await _dokun(plus_dugmesi.get_global_rect().get_center())
+	await _kareler(30)
+	kapi = menu._ust_ekran
+	_kontrol(kapi != null and kapi.get_script().resource_path.ends_with("ebeveyn_kapisi.gd"), "Plus düğmesi ebeveyn kapısını açtı")
+	await _dokun(kapi._kapat.get_global_rect().get_center())
+	await _kareler(30)
+
 	# Kapıyı geç, Plus ekranında satın al
 	await _karta_dokun(menu, kart)
 	await _kareler(30)
@@ -132,6 +143,7 @@ func _menu_akisi(premium: Node) -> void:
 	_kontrol(premium.acik_mi() and not kart.kilitli and not kart._kilit.visible, "satın alınca kart açıldı")
 	_kontrol(not menu._plus_basligi.visible and kart._gorsel.material == null, "satın alınca Plus başlığı ve soluk görsel kalktı")
 	_kontrol(not plus._al.visible and not plus._durum.text.is_empty(), "Plus ekranı teşekkür ediyor, düğme gizli")
+	_kontrol(not plus_dugmesi.visible, "satın alınca üst çubuktaki Plus düğmesi gizlendi")
 	await _dokun(plus._geri.get_global_rect().get_center())
 	await _kareler(30)
 	_kontrol(menu._ust_ekran == null, "Plus ekranı kapandı")

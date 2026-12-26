@@ -14,6 +14,7 @@ const SesDugmesi := preload("res://ana_menu/ses_dugmesi.gd")
 const PlusEkrani := preload("res://ana_menu/plus_ekrani.gd")
 const BasiliDugme := preload("res://ortak/basili_geri_dugmesi.gd")
 const EV_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/ev.svg")
+const PLUS_SIMGESI: Texture2D = preload("res://ana_menu/gorseller/plus.svg")
 const YUMUSAK_DAIRE: Texture2D = preload("res://ana_menu/gorseller/yumusak_daire.svg")
 
 # Oyun testleri menüden oyun açarken bunları kullanır: OYUNLAR[i]["sahne"] ve _kartlar[i] (aynı sıra)
@@ -44,6 +45,7 @@ var _ekran := Vector2(1280, 720)
 var _baslik: HBoxContainer
 var _ses_dugmesi: Control
 var _ev_dugmesi: Control              # ana sayfaya döner (çift dokunuş, oyunların geri düğmesi gibi)
+var _plus_dugmesi: Control = null     # Plus alınmadıysa ses düğmesinin solunda; ebeveyn kapısı → Plus ekranı
 var _ust_ekran: Control = null         # kilitli karttan açılan ebeveyn kapısı ya da Plus ekranı
 var _alan: Control                     # kartların kaydığı, kırpılan bölge
 var _icerik: Control
@@ -68,6 +70,7 @@ var _kayiyor := false
 var _basili_kart: Control = null
 var _basili_sekme: Control = null
 var _ses_basili := false
+var _plus_basili := false
 var _secildi := false
 
 
@@ -82,6 +85,7 @@ func _ready() -> void:
 	_arka_plan_olustur()
 	_baslik_olustur()
 	_ses_dugmesi_olustur()
+	_plus_dugmesi_olustur()
 	_ev_dugmesi_olustur()
 	_sekmeleri_olustur()
 	_alani_olustur()
@@ -164,6 +168,61 @@ func _ses_dugmesi_olustur() -> void:
 	_ses_dugmesi.position = Vector2(_ekran.x - _yan_kenar() - boyut, _baslik.position.y + (_baslik.size.y - boyut) / 2.0)
 
 
+# Ses düğmesinin solunda Bouncy Zoo Plus düğmesi (yıldız, altında "Plus"): yalnızca Plus alınmadıysa. Dokununca
+# kilitli kartlardaki gibi önce ebeveyn kapısı, sonra Plus ekranı; çocuk satın alma ekranına doğrudan ulaşamaz.
+func _plus_dugmesi_olustur() -> void:
+	if Premium.acik_mi():
+		return
+	_plus_dugmesi = Control.new()
+	_plus_dugmesi.name = "PlusDugmesi"
+	_plus_dugmesi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plus_dugmesi.size = Vector2(DUGME_BOYU, DUGME_BOYU)
+	_plus_dugmesi.pivot_offset = _plus_dugmesi.size / 2.0
+	_plus_dugmesi.position = _ses_dugmesi.position - Vector2(DUGME_BOYU + 20.0, 0.0)
+	_plus_dugmesi.draw.connect(_plus_zemini_ciz)
+	add_child(_plus_dugmesi)
+	var simge := TextureRect.new()
+	simge.texture = PLUS_SIMGESI
+	simge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	simge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	simge.size = _plus_dugmesi.size * 0.66
+	simge.position = _plus_dugmesi.size * 0.17
+	simge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plus_dugmesi.add_child(simge)
+	var yazi := Label.new()
+	yazi.text = "Plus"
+	yazi.add_theme_font_size_override("font_size", 20)
+	yazi.add_theme_color_override("font_color", Color("7a5cd6"))
+	yazi.add_theme_color_override("font_outline_color", Color.WHITE)
+	yazi.add_theme_constant_override("outline_size", 8)
+	yazi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plus_dugmesi.add_child(yazi)
+	yazi.reset_size()
+	yazi.position = Vector2((DUGME_BOYU - yazi.size.x) / 2.0, DUGME_BOYU - 4.0)
+
+
+func _plus_zemini_ciz() -> void:
+	var stil := StyleBoxFlat.new()
+	stil.bg_color = Color.WHITE
+	stil.set_corner_radius_all(roundi(DUGME_BOYU / 2.0))
+	stil.set_border_width_all(4)
+	stil.border_color = Color("ffc94d")
+	stil.shadow_color = Color(0.35, 0.25, 0.55, 0.15)
+	stil.shadow_size = 6
+	stil.shadow_offset = Vector2(0, 3)
+	stil.anti_aliasing_size = 1.2
+	_plus_dugmesi.draw_style_box(stil, Rect2(Vector2.ZERO, _plus_dugmesi.size))
+
+
+# Plus düğmesinin dokunma alanı: altındaki yazı dahil, görünenden geniş
+func _plus_icinde_mi(nokta: Vector2) -> bool:
+	if _plus_dugmesi == null or not _plus_dugmesi.visible:
+		return false
+	var alan := _plus_dugmesi.get_global_rect()
+	alan.size.y += 20.0
+	return alan.grow(16.0).has_point(nokta)
+
+
 # Sol üstte ev düğmesi: ortak geri düğmesinin görünümü ve çift dokunuşu, içinde ev simgesi; ana sayfaya döner
 func _ev_dugmesi_olustur() -> void:
 	_ev_dugmesi = BasiliDugme.new()
@@ -191,8 +250,9 @@ func _sekmeleri_olustur() -> void:
 	var boyut := _sekme_boyu()
 	var sayi := OyunListesi.KATEGORILER.size()
 	var aralik := 12.0
-	# Sekmeler ses düğmesinin soluna dayanır
-	var sol := _ekran.x - _yan_kenar() - DUGME_BOYU - 24.0 - boyut.x * sayi - aralik * (sayi - 1)
+	# Sekmeler ses düğmesinin (varsa Plus düğmesinin) soluna dayanır
+	var sag := _plus_dugmesi.position.x if _plus_dugmesi else _ses_dugmesi.position.x
+	var sol := sag - 24.0 - boyut.x * sayi - aralik * (sayi - 1)
 	for i in sayi:
 		var sekme: Control = Sekme.new()
 		add_child(sekme)
@@ -353,6 +413,9 @@ func _acilis_animasyonu() -> void:
 		_sekmeler[i].giris(0.1 + i * 0.05)
 	_ses_dugmesi.modulate.a = 0.0
 	_ses_dugmesi.create_tween().tween_property(_ses_dugmesi, "modulate:a", 1.0, 0.4).set_delay(0.3)
+	if _plus_dugmesi:
+		_plus_dugmesi.modulate.a = 0.0
+		_plus_dugmesi.create_tween().tween_property(_plus_dugmesi, "modulate:a", 1.0, 0.4).set_delay(0.35)
 	_ev_dugmesi.modulate.a = 0.0
 	_ev_dugmesi.create_tween().tween_property(_ev_dugmesi, "modulate:a", 1.0, 0.4).set_delay(0.3)
 	_kartlari_getir(0.25)
@@ -430,6 +493,10 @@ func _dokunma_basladi(dokunma: InputEventScreenTouch) -> void:
 		_ses_basili = true
 		_ses_dugmesi.bas()
 		return
+	if _plus_icinde_mi(dokunma.position):
+		_plus_basili = true
+		_plus_dugmesi.create_tween().tween_property(_plus_dugmesi, "scale", Vector2(0.9, 0.9), 0.08)
+		return
 	if dokunma.position.y < _alan_ust():
 		for sekme in _sekmeler:
 			if sekme.get_global_rect().has_point(dokunma.position):
@@ -462,6 +529,9 @@ func _suruklendi(surukleme: InputEventScreenDrag) -> void:
 		if _ses_basili:
 			_ses_basili = false
 			_ses_dugmesi.iptal()
+		if _plus_basili:
+			_plus_basili = false
+			_plus_birak()
 	if not _surukleniyor:
 		return
 	var fark := _son_y - surukleme.position.y
@@ -488,6 +558,11 @@ func _dokunma_bitti(dokunma: InputEventScreenTouch) -> void:
 			_ses_dugmesi.degistir()
 		else:
 			_ses_dugmesi.iptal()
+	if _plus_basili:
+		_plus_basili = false
+		_plus_birak()
+		if _plus_icinde_mi(dokunma.position):
+			_plus_kapisini_ac()
 	if _basili_sekme:
 		var sekme := _basili_sekme
 		_basili_sekme = null
@@ -517,9 +592,18 @@ func _oyunu_ac(kart: Control) -> void:
 	kart.birak(SahneGecis.sahne_degistir.bind(kart.oyun["sahne"]))
 
 
+func _plus_birak() -> void:
+	_plus_dugmesi.create_tween().tween_property(_plus_dugmesi, "scale", Vector2.ONE, 0.15)
+
+
 # Kilitli premium kart: oyun açılmaz; önce ebeveyn kapısı, geçilirse Bouncy Zoo Plus ekranı
 func _kilitli_karta_dokunuldu(kart: Control) -> void:
 	kart.iptal()
+	_plus_kapisini_ac()
+
+
+# Kilitli kart ve Plus düğmesi: önce ebeveyn kapısı, geçilirse Bouncy Zoo Plus ekranı
+func _plus_kapisini_ac() -> void:
 	_hiz = 0.0
 	SesYoneticisi.efekt("dugme_tik")
 	var kapi := EbeveynKapisi.ac(self)
@@ -537,7 +621,9 @@ func _plus_ekranini_ac() -> void:
 
 
 # Satın alma, geri yükleme ya da iade: kartların kilidi ve Plus başlığı yenilenir
-func _premium_degisti(_acik: bool) -> void:
+func _premium_degisti(acik: bool) -> void:
+	if _plus_dugmesi:
+		_plus_dugmesi.visible = not acik
 	for kart in _kartlar:
 		kart.kilit_guncelle()
 	_yerlestir()
