@@ -1,6 +1,7 @@
 extends Control
 # Bouncy Zoo Plus ekranı (ebeveyne yönelik). Menüde kilitli premium karta dokunulunca ebeveyn
-# kapısından (EbeveynKapisi) sonra açılır. Solda paketin kısa tanıtımı ve Plus oyunlarının adları, sağda altıgen
+# kapısından (EbeveynKapisi) sonra açılır. Solda paketin kısa tanıtımı ve Plus oyunlarının resimli kutucukları
+# (kart görselinin ortasındaki ana karakter ve oyunun adı), sağda altıgen
 # uygulama simgesi, altında "Satın al" (Play'in verdiği yerel fiyatla) ve "Satın alımları geri yükle". Sonuç (Premium.sonuc) düğmelerin altında sade bir
 # cümleyle yazılır. Açılır pencere, geri sayım ya da indirim baskısı yoktur.
 # Sol üstteki geri düğmesi, Escape ve Android geri tuşu kapatır. Açıkken dokunmalar menüye gitmez.
@@ -24,6 +25,10 @@ const ZAMAN_ASIMI := 30.0          # Play'den sonuç gelmezse düğmeler yeniden
 const DUGME_GENISLIGI := 420.0
 const SIMGE_YUKSEKLIGI := 196.0     # altıgen simge (sivri ucu üstte); genişliği yüksekliğin √3/2'si
 const SIMGE_KESIT := 0.8            # altıgenin yüksekliği simge resminin bu kadarını gösterir
+const KUTU_GENISLIGI := 132.0       # Plus oyunlarının resimli kutucukları (5 sütun)
+const KUTU_YUKSEKLIGI := 136.0
+const KUTU_ARASI := 10.0
+const KART_KESIT := 290.0           # geniş kart görselinin ortasından alınan genişlik (ana karakter)
 
 const MESAJLAR := {
 	"satin_alindi": "Teşekkürler! Bouncy Zoo Plus açıldı.",
@@ -117,24 +122,51 @@ func _tanitimi_olustur(sol: float, ust: float, genislik: float) -> void:
 		var yazi := _etiket(madde, 25, YAZI, Vector2(sol + 30.0, y), Vector2(genislik - 30.0, 36))
 		yazi.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		y += 38.0
-	y += 10.0
+	y += 6.0
 	_etiket(tr("Plus oyunları"), 25, SOLUK, Vector2(sol, y), Vector2(genislik, 36))
 	y += 40.0
-	var hap_genisligi := minf(316.0, (genislik - 14.0) / 2.0)
+	# Her oyun için resimli kutucuk: kart görselinin ortası (oyunun ana karakteri) ve altında adı, 5 sütun x 2 satır
+	var kutu := Vector2(minf(KUTU_GENISLIGI, (genislik - 4.0 * KUTU_ARASI) / 5.0), KUTU_YUKSEKLIGI)
 	for i in premium.size():
-		var oyun: Dictionary = premium[i]
-		var konum := Vector2(sol + (i % 2) * (hap_genisligi + 14.0), y + (i / 2) * 44.0)
-		var hap := Panel.new()
-		var stil := StyleBoxFlat.new()
-		stil.bg_color = OyunListesi.renk(oyun)
-		stil.set_corner_radius_all(18)
-		hap.add_theme_stylebox_override("panel", stil)
-		hap.position = konum
-		hap.size = Vector2(hap_genisligi, 38)
-		hap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(hap)
-		var ad := _etiket(tr(oyun["ad"]), 22, YAZI, Vector2(0, -2), hap.size, hap)
-		ad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var konum := Vector2(sol + (i % 5) * (kutu.x + KUTU_ARASI), y + (i / 5) * (kutu.y + KUTU_ARASI))
+		_oyun_kutusu(premium[i], konum, kutu)
+
+
+func _oyun_kutusu(oyun: Dictionary, konum: Vector2, olcu: Vector2) -> void:
+	var kutu := Panel.new()
+	var stil := StyleBoxFlat.new()
+	stil.bg_color = OyunListesi.renk(oyun)
+	stil.set_corner_radius_all(20)
+	stil.anti_aliasing = true
+	kutu.add_theme_stylebox_override("panel", stil)
+	kutu.position = konum
+	kutu.size = olcu
+	kutu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(kutu)
+	var resim := TextureRect.new()
+	resim.texture = _kart_ortasi(oyun)
+	resim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	resim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	resim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	resim.position = Vector2(4, 4)
+	resim.size = Vector2(olcu.x - 8.0, olcu.y - 54.0)
+	resim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kutu.add_child(resim)
+	var ad := _etiket(tr(oyun["ad"]), 17, YAZI, Vector2(4, olcu.y - 52.0), Vector2(olcu.x - 8.0, 48), kutu)
+	ad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ad.add_theme_constant_override("line_spacing", -4)
+	ad.size = Vector2(olcu.x - 8.0, 48)          # satır kaydırma açılmadan önce uzun ada göre genişlemişti
+
+
+# Geniş kart görselinin (1200x180) ortası: oyunun ana karakteri orada durur (svg_uret.py GENIS_KARTLAR)
+func _kart_ortasi(oyun: Dictionary) -> Texture2D:
+	var kart: Texture2D = load("res://ana_menu/kartlar/" + oyun["kart"])
+	var olcek := kart.get_width() / 1200.0
+	var parca := AtlasTexture.new()
+	parca.atlas = kart
+	parca.region = Rect2(Vector2(600.0 - KART_KESIT / 2.0, 0.0) * olcek, Vector2(KART_KESIT, 180.0) * olcek)
+	return parca
 
 
 func _simgeyi_olustur(sag: float, ust: float) -> void:
