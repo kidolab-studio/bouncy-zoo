@@ -62,7 +62,7 @@ Bu sıralamanın sonuçları:
    - Hedef kitle ve içerik: yaş grupları aynı; satın alma sorulursa: ebeveyn kapısının arkasında, karakterler satın almaya yönlendirmez.
    - Reklamlar: **Hayır** kalır.
 5. [x] **Üretim sürümü:** (Aralık 2026 ortası: premium üretimde; 26 Aralık itibarıyla yaklaşık 2 haftadır yayında.) Test et ve yayınla → Dahili test → son sürüm → **Sürümü tanıt → Üretim** (AAB yeniden yüklenmez). "Bu sürümdeki yenilikler" alanına aşağıdaki metinler; **kademeli yayın %20**; incelemeye gönder.
-6. [ ] **Sonrası:** inceleme genelde birkaç gün sürer; "Uygulama içi satın alma içerir" etiketini Play kendisi gösterir. Birkaç gün sorun çıkmazsa kademeli yayını %100'e çıkar. `CHANGELOG.md`'de "Yayınlanmamış" başlığını `## 1.2 (kod N) — <tarih>` yap, üstüne boş "Yayınlanmamış" aç; bu bölümün maddelerini işaretle.
+6. [x] **Sonrası:** (Kademeli yayın %100, 15 Aralık 2026 sürümü kod 6; CHANGELOG başlığı 26 Aralık 2026.) inceleme genelde birkaç gün sürer; "Uygulama içi satın alma içerir" etiketini Play kendisi gösterir. Birkaç gün sorun çıkmazsa kademeli yayını %100'e çıkar. `CHANGELOG.md`'de "Yayınlanmamış" başlığını `## 1.2 (kod N) — <tarih>` yap, üstüne boş "Yayınlanmamış" aç; bu bölümün maddelerini işaretle.
 
 "Bu sürümdeki yenilikler" (15 Aralık 2026; yeni değişiklikler eklenirse güncelle, dil başına en fazla 500 karakter):
 
@@ -161,7 +161,7 @@ Sırayla; küçük PR'lar, dallar `emir/reklam-*`. Kod adımları (3-5) ortak do
 
 **0. Ön koşullar**
 
-- [ ] Premium üretime çıkmış (yapıldı, Aralık 2026 ortası) ve kademeli yayın %100 olmuş ("Premium yayını", Yayın günü 3-6). Reklamlı sürüm ondan sonra gelir.
+- [x] Premium üretime çıkmış (15 Aralık 2026, kod 6) ve kademeli yayın %100 olmuş ("Premium yayını", Yayın günü 3-6). Reklamlı sürüm ondan sonra gelir.
 - [ ] Plus satışları birkaç hafta izlendi (reklamsız dönemin satış oranı not edildi; reklamdan sonra karşılaştırmak için). (26 Aralık 2026: yaklaşık 2 haftadır yayında, henüz satış yok.)
 - [x] Yerleşim ve sıklık kararı (26 Aralık 2026: yalnızca oyundan menüye dönüşte, en fazla 3 dakikada bir, ilk 3 dakikada hiç; "Yerleşim").
 
