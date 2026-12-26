@@ -187,7 +187,7 @@ basit / casual. Play Console'daki listede birebir karşılıkları seçilir.
 - Mağaza sayfası doğrudan çocuklar ve aileler için.
 - Aileler politikası gereklilikleri: reklam yok, yayıncı veri toplamaz, oyunda tıklanabilir dış bağlantı yok.
   Kullanılan tek dış SDK Google'ın Play Billing Library'si. Satın alma (Bouncy Zoo Plus) ve Lisanslar / gizlilik
-  ekranları ebeveyn kapısının arkasında (ana sayfadaki dişli düğme → iki basamaklı işlem sorusu; kilitli premium
+  ekranları ebeveyn kapısının arkasında (ana sayfadaki "Ebeveynler" düğmesi → iki basamaklı işlem sorusu; kilitli premium
   karta dokununca da aynı kapı açılır). Karakterler ve oyunlar satın almayı istemez; açılır pencere ya da hatırlatma yok.
 
 **Veri güvenliği (Data safety):**

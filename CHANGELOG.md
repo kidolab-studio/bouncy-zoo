@@ -8,6 +8,12 @@ Oyuncunun fark edeceği her değişiklik (yeni oyun, yeni özellik, hata düzelt
 
 ## Yayınlanmamış
 
+### Türkçe
+- Ana sayfadaki ebeveyn düğmesi artık daha kolay bulunuyor: dişlinin yerinde ebeveyn ve çocuk simgesi, altında "Ebeveynler" yazısı var.
+
+### English
+- The parents' button on the home screen is now easier to find: the gear is replaced by a parent-and-child icon with a "Parents" label below it.
+
 ## 1.2 (kod 6) — 2026-12-15
 
 Şu an Google Play'de yayında olan sürüm.

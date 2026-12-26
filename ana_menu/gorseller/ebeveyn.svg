@@ -1,27 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-<defs><linearGradient id="disli" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B8CFF"/><stop offset="1" stop-color="#6A5AE8"/></linearGradient></defs>
-<g transform="translate(60 60)">
-<g fill="#3B2F6B">
-<rect x="-13" y="-52" width="26" height="30" rx="7"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(45)"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(90)"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(135)"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(180)"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(225)"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(270)"/>
-<rect x="-13" y="-52" width="26" height="30" rx="7" transform="rotate(315)"/>
-</g>
-<g fill="url(#disli)">
-<rect x="-7" y="-46" width="14" height="24" rx="4"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(45)"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(90)"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(135)"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(180)"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(225)"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(270)"/>
-<rect x="-7" y="-46" width="14" height="24" rx="4" transform="rotate(315)"/>
-</g>
-<circle r="35" fill="url(#disli)" stroke="#3B2F6B" stroke-width="6"/>
-<circle r="13" fill="#FFFFFF" stroke="#3B2F6B" stroke-width="6"/>
+<defs><linearGradient id="yetiskin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B8CFF"/><stop offset="1" stop-color="#6A5AE8"/></linearGradient><linearGradient id="cocuk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB3D1"/><stop offset="1" stop-color="#F0709F"/></linearGradient></defs>
+<g stroke="#3B2F6B" stroke-width="6" stroke-linejoin="round">
+<path d="M14 108 C14 76 24 62 44 62 C64 62 74 76 74 108 Z" fill="url(#yetiskin)"/>
+<circle cx="44" cy="36" r="18" fill="url(#yetiskin)"/>
+<path d="M66 108 C66 88 73 80 87 80 C101 80 108 88 108 108 Z" fill="url(#cocuk)"/>
+<circle cx="87" cy="62" r="13" fill="url(#cocuk)"/>
 </g>
 </svg>
