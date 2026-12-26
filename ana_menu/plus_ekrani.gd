@@ -110,7 +110,7 @@ func _tanitimi_olustur(sol: float, ust: float, genislik: float) -> void:
 	var premium := OyunListesi.OYUNLAR.filter(func(o: Dictionary) -> bool: return o.get("premium", false))
 	var maddeler := [
 		tr("%d yeni, uzun ve zengin oyun") % premium.size(),
-		tr("Tek seferlik ödeme: abonelik yok, reklam yok"),
+		tr("Reklam yok; tek seferlik ödeme, abonelik yok"),
 		tr("Ücretsiz oyunların hepsi ücretsiz kalır"),
 		tr("Ödeme Google Play üzerinden yapılır"),
 		tr("Ödeme bilgilerinizi biz görmeyiz"),

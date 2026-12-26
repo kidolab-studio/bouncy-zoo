@@ -61,15 +61,19 @@ const GIZLILIK_ADRESI := "https://kidolab-studio.github.io/legal/bouncy-zoo/priv
 
 const GIZLILIK := """Gizlilik / Privacy
 
-Oyunlar internet olmadan oynanır. Uygulama kişisel veri, cihaz kimliği, konum, kamera veya mikrofon verisi toplamaz. Reklam, kullanım istatistiği, çökme raporlama, hesap ve sosyal özellik yoktur.
+Oyunlar internet olmadan oynanır. Yayıncı kişisel veri toplamaz; uygulama ad, kesin konum, kamera veya mikrofon verisi istemez. Hesap, kullanım istatistiği, çökme raporlama ve sosyal özellik yoktur.
 
-Bouncy Zoo Plus isteğe bağlı, tek seferlik bir satın almadır. Yalnızca ebeveyn onayından sonra, Google Play üzerinden yapılır. Ödeme bilgilerini Google işler; uygulama ve yayıncı bu bilgileri görmez. Satın almayı doğrulamak için uygulamadaki Google Play satın alma kütüphanesi Google ile iletişim kurar ve Google'a teşhis bilgisi gönderebilir (Google'ın gizlilik politikasına tabidir). Uygulama yayıncıya veri göndermez.
+Ücretsiz sürümde, yalnızca bir oyundan oyun listesine dönerken ve en fazla birkaç dakikada bir Google AdMob ile reklam gösterilir; oyun sırasında reklam yoktur. Reklam istekleri çocuklara yönelik olarak işaretlenir: kişiselleştirilmiş reklam yoktur, yalnızca genel izleyiciye uygun reklamlar istenir ve reklam kimliği kullanılmaz. Reklam göstermek için Google'ın reklam kütüphanesi Google'a IP adresi (yaklaşık konum), reklam etkileşimleri, teşhis bilgisi ve uygulama kümesi kimliği gibi cihaz tanımlayıcıları gönderir (Google'ın gizlilik politikasına tabidir). Bouncy Zoo Plus alınmışsa reklam gösterilmez ve reklam istenmez.
+
+Bouncy Zoo Plus isteğe bağlı, tek seferlik bir satın almadır; ek oyunları açar ve reklamları kaldırır. Yalnızca ebeveyn onayından sonra, Google Play üzerinden yapılır. Ödeme bilgilerini Google işler; uygulama ve yayıncı bu bilgileri görmez. Satın almayı doğrulamak için uygulamadaki Google Play satın alma kütüphanesi Google ile iletişim kurar ve Google'a teşhis bilgisi gönderebilir (Google'ın gizlilik politikasına tabidir). Uygulama yayıncıya veri göndermez.
 
 Oyun ilerlemesi, ses tercihi, Boyama Kitabı eserleri ve satın alma durumu yalnızca bu cihazda saklanır. Uygulama silinirse yerel kayıtlar kaybolabilir; satın alma Google hesabına bağlıdır ve "Satın alımları geri yükle" ile geri gelir.
 
-Games are played without an internet connection. The app does not collect personal data, device identifiers, location, camera or microphone data. It has no ads, usage measurement, crash reporting, accounts or social features.
+Games are played without an internet connection. The publisher does not collect personal data; the app does not ask for names, precise location, camera or microphone data. There are no accounts, usage measurement, crash reporting or social features.
 
-Bouncy Zoo Plus is an optional one-time purchase. It is made only through Google Play, after a parental check. Payment details are handled by Google; the app and the publisher never see them. To verify purchases, the Google Play billing library in the app communicates with Google and may send diagnostic information to Google (subject to Google's privacy policy). The app does not send any data to the publisher.
+In the free version, ads are shown through Google AdMob only when returning from a game to the game list, and at most once every few minutes; there are no ads during gameplay. Ad requests are tagged as child-directed: no personalized ads, only ads suitable for general audiences, and the advertising ID is not used. To serve ads, Google's ad library sends Google the IP address (approximate location), ad interactions, diagnostic information and device identifiers such as the App Set ID (subject to Google's privacy policy). If Bouncy Zoo Plus has been purchased, no ads are shown and none are requested.
+
+Bouncy Zoo Plus is an optional one-time purchase that unlocks more games and removes ads. It is made only through Google Play, after a parental check. Payment details are handled by Google; the app and the publisher never see them. To verify purchases, the Google Play billing library in the app communicates with Google and may send diagnostic information to Google (subject to Google's privacy policy). The app does not send any data to the publisher.
 
 Game progress, sound preferences, Coloring Book artwork and the purchase status are stored only on this device. Local records may be lost when the app is deleted; the purchase is tied to the Google account and returns with "Restore purchases".
 
